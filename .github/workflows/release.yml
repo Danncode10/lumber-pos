@@ -45,6 +45,7 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       target: ${{ steps.meta.outputs.target }}
       slug: ${{ steps.meta.outputs.slug }}
+      notes: ${{ steps.notes.outputs.body }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -203,6 +204,9 @@ jobs:
         with:
           tauriScript: pnpm tauri
           releaseId: ${{ needs.create-release.outputs.id }}
+          # With releaseId the action leaves the release alone and uses this only as the
+          # "What's new" text in latest.json (what the app's update dialog shows).
+          releaseBody: ${{ needs.create-release.outputs.notes }}
           owner: ${{ steps.target.outputs.owner }}
           repo: ${{ steps.target.outputs.repo }}
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
