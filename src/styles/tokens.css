@@ -1,24 +1,40 @@
 /*
  * Design tokens: the ONLY place raw colors, sizes and fonts live.
  * Components use var(--…) names, never hex values, so a rebrand is one file.
- * Follows the system light/dark setting.
+ * Brand: Big A Lumber and Hardware (royal blue + red). Follows the system light/dark setting.
  */
 :root {
   color-scheme: light dark;
 
+  /* Brand (logo colors: the same in light and dark) */
+  --brand-blue: #1f4fb4;
+  --brand-blue-bright: #2e6cf0;
+  --brand-red: #d9342b;
+  --brand-white: #ffffff;
+
   /* Color (dark is the default look) */
-  --bg: #0e0f11;
-  --surface: #16181b;
-  --surface-2: #1d2024;
-  --border: #2a2e33;
-  --text: #ececee;
-  --text-muted: #8b9098;
-  --accent: #f2f2f2;          /* primary button fill */
-  --accent-text: #0e0f11;
-  --danger: #ff6b6b;
-  --danger-bg: rgba(255, 107, 107, 0.1);
-  --warn: #f2b84b;           /* low stock */
-  --focus: #5b9dff;
+  --bg: #0a1020;
+  --surface: #111a2e;
+  --surface-2: #19243c;
+  --surface-3: #22304d;
+  --border: #253350;
+  --border-strong: #34466b;
+  --text: #e9eef8;
+  --text-muted: #93a0ba;
+  --accent: #3a78f2;          /* primary buttons, active tab, focus */
+  --accent-hover: #4f88f5;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(58, 120, 242, 0.16);
+  --danger: #ff6b63;
+  --danger-bg: rgba(255, 107, 99, 0.12);
+  --warn: #f6b94c;            /* low stock */
+  --warn-bg: rgba(246, 185, 76, 0.14);
+  --ok: #3ccf91;
+  --ok-bg: rgba(60, 207, 145, 0.14);
+  --focus: #6ea0ff;
+  --backdrop: rgba(3, 7, 18, 0.62);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.5);
   /* Receipt paper: always black on white, also in dark mode */
   --paper: #ffffff;
   --ink: #000000;
@@ -27,12 +43,13 @@
   /* Type */
   --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --text-xs: 11px;
+  --text-xs: 12px;
   --text-sm: 13px;
   --text-md: 15px;
-  --text-lg: 20px;
+  --text-lg: 19px;
   --text-xl: 26px;
-  --tracking-caps: 0.14em;
+  --text-2xl: 34px;
+  --tracking-caps: 0.08em;
 
   /* Space (4px grid) */
   --s-1: 4px;
@@ -43,25 +60,39 @@
   --s-6: 32px;
 
   /* Shape and motion */
-  --radius: 2px;
-  --control-h: 36px;
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --control-h: 40px;
+  --control-h-lg: 52px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --dur: 140ms;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f6f6f7;
+    --bg: #f2f5fb;
     --surface: #ffffff;
-    --surface-2: #f0f0f2;
-    --border: #dcdde1;
-    --text: #141518;
-    --text-muted: #61656d;
-    --accent: #141518;
+    --surface-2: #eef2f9;
+    --surface-3: #e3e9f4;
+    --border: #dfe5ef;
+    --border-strong: #c7d1e2;
+    --text: #0f1a30;
+    --text-muted: #5a6782;
+    --accent: #1f4fb4;
+    --accent-hover: #2a5cc7;
     --accent-text: #ffffff;
-    --danger: #c92a2a;
-    --danger-bg: rgba(201, 42, 42, 0.08);
-    --warn: #a35f00;
+    --accent-soft: rgba(31, 79, 180, 0.1);
+    --danger: #c8302a;
+    --danger-bg: rgba(200, 48, 42, 0.08);
+    --warn: #9a5b00;
+    --warn-bg: rgba(214, 140, 20, 0.12);
+    --ok: #12825a;
+    --ok-bg: rgba(18, 130, 90, 0.1);
+    --focus: #2e6cf0;
+    --backdrop: rgba(15, 26, 48, 0.4);
+    --shadow-sm: 0 1px 2px rgba(15, 26, 48, 0.06), 0 1px 3px rgba(15, 26, 48, 0.06);
+    --shadow-lg: 0 24px 64px rgba(15, 26, 48, 0.22);
   }
 }
 

@@ -16,8 +16,8 @@ pub struct StoreSettings {
 impl Default for StoreSettings {
     fn default() -> Self {
         Self {
-            store_name: "My Lumber & Hardware".into(),
-            address: String::new(),
+            store_name: "Big A Lumber and Hardware".into(),
+            address: "Bagabag, Nueva Vizcaya".into(),
             tin: String::new(),
             phone: String::new(),
             receipt_footer: "Thank you! Please keep this slip for returns.".into(),

@@ -7,6 +7,7 @@ import { SellScreen } from "./features/sell/SellScreen";
 import { ProductsScreen } from "./features/products/ProductsScreen";
 import { SalesScreen } from "./features/sales/SalesScreen";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
+import { LogoMark } from "./components/Logo";
 
 const TABS = [
   { id: "sell", label: "Sell" },
@@ -37,7 +38,13 @@ export default function App() {
   return (
     <div className="shell">
       <header className="topbar">
-        <span className="topbar__brand">{store?.storeName || appName}</span>
+        <div className="topbar__brand">
+          <LogoMark />
+          <span className="topbar__name">
+            <strong>{store?.storeName || appName}</strong>
+            <small>{appName}</small>
+          </span>
+        </div>
         <nav className="tabs" aria-label="Main">
           {TABS.map((t) => (
             <button
@@ -70,8 +77,9 @@ export default function App() {
       </main>
 
       <footer className="statusbar">
+        <span className="statusbar__dot" aria-hidden="true" />
         <span>
-          {appName} v{info?.version ?? "…"}
+          {appName} v{info?.version ?? "…"} · works offline, data stays on this computer
         </span>
       </footer>
 

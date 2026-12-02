@@ -3,6 +3,7 @@ import { productsApi, type Product } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { peso, qty } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { Icon } from "../../components/Icon";
 import { ProductForm } from "./ProductForm";
 import { StockDialog } from "./StockDialog";
 
@@ -74,6 +75,9 @@ export function ProductsScreen() {
 
       {emptyCatalog && (
         <div className="empty">
+          <span className="empty__icon">
+            <Icon name="box" />
+          </span>
           <p>No products yet.</p>
           <p className="muted">Add your own, or start with 22 common lumber and hardware items (example prices) to try the app.</p>
           <div className="row row--center">

@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo-badge.svg" width="140" alt="Big A Lumber and Hardware logo"></p>
+
 # Lumber POS
 
 <!-- download:start -->

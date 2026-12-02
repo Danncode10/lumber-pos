@@ -8,6 +8,7 @@ import { productsApi, salesApi, type Discount, type Product, type Quote, type Sa
 import type { AppError } from "../../lib/errors";
 import { peso, qty } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { Icon } from "../../components/Icon";
 import { PaymentDialog } from "./PaymentDialog";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
 
@@ -124,27 +125,36 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
         <label htmlFor="sell-search" className="sr-only">
           Search items
         </label>
-        <input
-          id="sell-search"
-          ref={searchRef}
-          className="input input--lg"
-          placeholder="Search item name or code…  ( / )"
-          value={query}
-          autoFocus
-          autoComplete="off"
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            const first = results?.find((p) => p.stock > 0);
-            if (e.key === "Enter" && !e.metaKey && !e.ctrlKey && first) {
-              e.preventDefault();
-              add(first);
-            }
-          }}
-        />
+        <div className="search">
+          <span className="search__icon">
+            <Icon name="search" />
+          </span>
+          <input
+            id="sell-search"
+            ref={searchRef}
+            className="input input--lg"
+            placeholder="Search item name, code or category…"
+            value={query}
+            autoFocus
+            autoComplete="off"
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              const first = results?.find((p) => p.stock > 0);
+              if (e.key === "Enter" && !e.metaKey && !e.ctrlKey && first) {
+                e.preventDefault();
+                add(first);
+              }
+            }}
+          />
+          <kbd className="search__key" aria-hidden="true">/</kbd>
+        </div>
         {searchError && <ErrorBanner error={searchError} onRetry={() => void search(query)} />}
         {results === null && !searchError && <p className="muted" role="status">Loading items…</p>}
         {results?.length === 0 && (
           <div className="empty">
+            <span className="empty__icon">
+              <Icon name={query ? "search" : "box"} />
+            </span>
             {query ? (
               <p>No item matches “{query}”.</p>
             ) : (
@@ -168,12 +178,14 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
                       {p.name}
                       <small>{p.sku}</small>
                     </span>
-                    <span className="result__price">
-                      {peso(p.priceCents)}
-                      <small>/{p.unit}</small>
-                    </span>
-                    <span className={`result__stock${out ? " is-out" : p.lowStock ? " is-low" : ""}`}>
-                      {out ? "Out of stock" : `${qty(p.stock)} ${p.unit}`}
+                    <span className="result__foot">
+                      <span className="result__price">
+                        {peso(p.priceCents)}
+                        <small>/{p.unit}</small>
+                      </span>
+                      <span className={`result__stock${out ? " is-out" : p.lowStock ? " is-low" : ""}`}>
+                        {out ? "Out of stock" : `${qty(p.stock)} left`}
+                      </span>
                     </span>
                   </button>
                 </li>
@@ -184,9 +196,15 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
       </section>
 
       <section className="sell__cart" aria-label="Current sale">
-        <h2 className="cart__title">Current sale</h2>
+        <h2 className="cart__title">
+          Current sale
+          {lines.length > 0 && <span className="cart__count">{lines.length}</span>}
+        </h2>
         {lines.length === 0 ? (
           <div className="empty empty--cart">
+            <span className="empty__icon">
+              <Icon name="cart" />
+            </span>
             <p>No items yet.</p>
             <p className="muted">Search on the left and press Enter, or click an item.</p>
           </div>
@@ -278,7 +296,7 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
         </dl>
 
         <div className="row">
-          <button className="btn" onClick={newSale} disabled={lines.length === 0}>
+          <button className="btn btn--lg" onClick={newSale} disabled={lines.length === 0}>
             Clear
           </button>
           <button className="btn btn--primary btn--grow btn--lg" disabled={!canCharge} onClick={() => setPaying(true)}>

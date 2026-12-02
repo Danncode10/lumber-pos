@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Big A Lumber and Hardware, est. 2019">
+  <defs><path id="arc" d="M120.2 391.8 A192 192 0 1 1 391.8 391.8"/></defs>
+  <circle cx="256" cy="256" r="252" fill="#2E6CF0"/>
+  <circle cx="256" cy="256" r="240" fill="#FFFFFF"/>
+  <circle cx="256" cy="256" r="232" fill="#1F4FB4"/>
+  <circle cx="256" cy="256" r="148" fill="#FFFFFF"/>
+  <text font-family="'Arial Black', 'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="42" letter-spacing="2" fill="#FFFFFF"><textPath href="#arc" startOffset="50%" text-anchor="middle">BIG A LUMBER AND HARDWARE</textPath></text>
+  <text x="256" y="452" text-anchor="middle" font-family="'Arial Black', 'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="26" letter-spacing="2" fill="#FFFFFF">EST. 2019</text>
+  <g transform="translate(116 132) scale(1.4)">
+  <path d="M100 22 L152 50 V112 H48 V50 Z" fill="#D9342B" stroke="#D9342B" stroke-width="6" stroke-linejoin="round"/>
+  <g fill="#FFFFFF" transform="translate(100 68) scale(0.82) translate(-100 -68)">
+    <g transform="rotate(45 100 64)">
+      <rect x="96" y="48" width="8" height="40" rx="3"/>
+      <rect x="80" y="36" width="40" height="13" rx="3"/>
+    </g>
+    <g transform="rotate(-45 100 64)">
+      <rect x="96" y="50" width="8" height="38" rx="4"/>
+      <path d="M100 26 a13 13 0 1 1 -0.01 0 Z M95.5 22 h9 v13 h-9 Z" fill-rule="evenodd"/>
+    </g>
+  </g>
+  <path d="M18 134 L100 84 L182 134 V154 L100 104 L18 154 Z" fill="#1F4FB4" stroke="#1F4FB4" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M88 150 V128 a12 12 0 0 1 24 0 V150 Z" fill="#D9342B"/>
+  <path d="M100 118 V150 M88 136 H112" stroke="#FFFFFF" stroke-width="3"/>
+  </g>
+</svg>

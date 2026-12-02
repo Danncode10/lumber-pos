@@ -2,8 +2,12 @@
 
 What Lumber POS can do, in user words. Update this with every feature.
 
+## Look
+- Big A Lumber and Hardware logo in the top bar, on the Settings page and as the app icon.
+- Big A blue and red colors; follows the computer's light or dark mode.
+
 ## Sell (counter screen)
-- Search items by name, item code or category. Press **/** to jump to the search box.
+- Items show as cards with price and stock left (green, amber when low, red when out). Search by name, item code or category; press **/** to jump to the search box.
 - **Enter** adds the first item that is in stock; clicking an item adds it too. Adding it again adds 1 more.
 - Items out of stock can't be added; low stock shows in amber.
 - Change the quantity in the cart. Items sold by kg, meter, foot, board foot, cubic meter or liter accept decimals (e.g. 2.5 kg); pieces, sacks, sheets and lengths need whole numbers.

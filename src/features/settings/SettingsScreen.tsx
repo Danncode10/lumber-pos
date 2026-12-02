@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { storeApi, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { LogoBadge } from "../../components/Logo";
 
 type Props = { store: StoreSettings | null; onSaved: (s: StoreSettings) => void };
 
@@ -40,7 +41,10 @@ export function SettingsScreen({ store, onSaved }: Props) {
       <header className="page__head">
         <h1 id="settings-title">Store settings</h1>
       </header>
-      <p className="muted">These details print at the top and bottom of every sales slip.</p>
+      <div className="page__brand">
+        <LogoBadge size={88} />
+        <p className="muted">These details print at the top and bottom of every sales slip.</p>
+      </div>
       <form className="form" onSubmit={submit}>
         <div className="field">
           <label htmlFor="st-name">Store name</label>

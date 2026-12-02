@@ -3,6 +3,7 @@ import { productsApi, salesApi, type Product, type Sale, type StoreSettings, typ
 import type { AppError } from "../../lib/errors";
 import { PAYMENT_LABELS, dateTime, dayRange, peso, qty, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { Icon } from "../../components/Icon";
 import { ReceiptDialog } from "./ReceiptDialog";
 
 /** One day's sales: totals, by payment method, the list (click to reprint), and low stock. */
@@ -81,6 +82,9 @@ export function SalesScreen({ store }: { store: StoreSettings | null }) {
       {sales === null && !error && <p className="muted" role="status">Loading…</p>}
       {sales?.length === 0 && (
         <div className="empty">
+          <span className="empty__icon">
+            <Icon name="receipt" />
+          </span>
           <p>No sales on this day.</p>
         </div>
       )}
