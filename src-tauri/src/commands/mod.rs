@@ -7,4 +7,6 @@
 //! main thread and freeze the window while they work).
 
 pub mod app;
-pub mod tasks;
+pub mod catalog;
+pub mod sales;
+pub mod store;

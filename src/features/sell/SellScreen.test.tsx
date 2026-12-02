@@ -1,0 +1,80 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { SellScreen } from "./SellScreen";
+import { productsApi, salesApi, type Product, type Quote } from "../../lib/api";
+
+vi.mock("../../lib/api", () => ({
+  productsApi: { list: vi.fn() },
+  salesApi: { quote: vi.fn(), checkout: vi.fn() },
+}));
+
+const products = vi.mocked(productsApi);
+const sales = vi.mocked(salesApi);
+
+const cement: Product = {
+  id: 1, sku: "CEM-40", name: "Portland cement 40kg", category: "Cement & Aggregates", unit: "sack",
+  priceCents: 26_500, costCents: 0, stock: 50, reorderLevel: 10, lumber: null, active: true, lowStock: false,
+};
+const outOfStock: Product = { ...cement, id: 2, sku: "CHB-4", name: "Hollow block 4\"", stock: 0, lowStock: true };
+
+function quoteFor(qty: number): Quote {
+  const total = 26_500 * qty;
+  return {
+    lines: [{ productId: 1, sku: "CEM-40", name: cement.name, unit: "sack", qty, priceCents: 26_500, lineTotalCents: total, stock: 50 }],
+    totals: { subtotalCents: total, discountCents: 0, totalCents: total, vatableCents: Math.round(total / 1.12), vatCents: total - Math.round(total / 1.12) },
+  };
+}
+
+describe("SellScreen", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    products.list.mockResolvedValue([cement, outOfStock]);
+    sales.quote.mockImplementation(async (lines) => quoteFor(lines[0]?.qty ?? 1));
+  });
+
+  it("Enter adds the first item in stock, and totals come from Rust", async () => {
+    render(<SellScreen store={null} onGoToProducts={() => {}} />);
+    const search = screen.getByLabelText("Search items");
+    await screen.findByText("Portland cement 40kg");
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(await screen.findByRole("button", { name: "Charge ₱265.00" })).toBeTruthy();
+    expect(sales.quote).toHaveBeenCalledWith([{ productId: 1, qty: 1 }], { kind: "none", value: 0 });
+  });
+
+  it("out-of-stock items can't be added", async () => {
+    render(<SellScreen store={null} onGoToProducts={() => {}} />);
+    const out = await screen.findByRole("button", { name: /Hollow block/ });
+    expect((out as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("changing the quantity re-prices the sale", async () => {
+    render(<SellScreen store={null} onGoToProducts={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Portland cement/ }));
+    fireEvent.change(await screen.findByLabelText("Quantity of Portland cement 40kg"), { target: { value: "3" } });
+    expect(await screen.findByRole("button", { name: "Charge ₱795.00" })).toBeTruthy();
+  });
+
+  it("a bad quantity blocks charging", async () => {
+    render(<SellScreen store={null} onGoToProducts={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Portland cement/ }));
+    fireEvent.change(await screen.findByLabelText("Quantity of Portland cement 40kg"), { target: { value: "0" } });
+    expect((await screen.findByRole("alert")).textContent).toContain("Fix the quantity");
+    expect((screen.getByRole("button", { name: /^Charge/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("completing payment shows the receipt", async () => {
+    sales.checkout.mockResolvedValue({
+      id: 1, receiptNo: "00000001", createdAt: Date.now(), customer: "", totals: quoteFor(1).totals,
+      paymentMethod: "Cash", tenderedCents: 50_000, changeCents: 23_500, reference: "", itemCount: 1,
+      items: [{ sku: "CEM-40", name: cement.name, unit: "sack", qty: 1, priceCents: 26_500, lineTotalCents: 26_500 }],
+    });
+    render(<SellScreen store={null} onGoToProducts={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Portland cement/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Charge ₱265.00" }));
+    fireEvent.change(screen.getByLabelText("Cash received"), { target: { value: "500" } });
+    fireEvent.click(screen.getByRole("button", { name: "Complete sale" }));
+    expect(await screen.findByRole("dialog", { name: "Change ₱235.00" })).toBeTruthy();
+    expect(screen.getByLabelText("Receipt 00000001")).toBeTruthy();
+    await waitFor(() => expect(sales.checkout).toHaveBeenCalledOnce());
+  });
+});

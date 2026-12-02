@@ -1,18 +1,32 @@
 import { useEffect, useState } from "react";
-import { appApi, type AppInfo } from "./lib/api";
+import { appApi, storeApi, type AppInfo, type StoreSettings } from "./lib/api";
 import { useUpdater } from "./features/updater/useUpdater";
 import { UpdateDialog } from "./features/updater/UpdateDialog";
 import { AboutDialog } from "./features/about/AboutDialog";
-import { TasksPanel } from "./features/tasks/TasksPanel";
+import { SellScreen } from "./features/sell/SellScreen";
+import { ProductsScreen } from "./features/products/ProductsScreen";
+import { SalesScreen } from "./features/sales/SalesScreen";
+import { SettingsScreen } from "./features/settings/SettingsScreen";
+
+const TABS = [
+  { id: "sell", label: "Sell" },
+  { id: "products", label: "Products" },
+  { id: "sales", label: "Sales" },
+  { id: "settings", label: "Settings" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
 
 export default function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
+  const [store, setStore] = useState<StoreSettings | null>(null);
+  const [tab, setTab] = useState<Tab>("sell");
   const [aboutOpen, setAboutOpen] = useState(false);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const { status, checkNow, install } = useUpdater();
 
   useEffect(() => {
     appApi.info().then(setInfo).catch(() => {});
+    storeApi.get().then(setStore).catch(() => {});
   }, []);
 
   const update = status.kind === "available" || status.kind === "installing" ? status.update : null;
@@ -23,7 +37,19 @@ export default function App() {
   return (
     <div className="shell">
       <header className="topbar">
-        <span className="topbar__brand">{appName}</span>
+        <span className="topbar__brand">{store?.storeName || appName}</span>
+        <nav className="tabs" aria-label="Main">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              className={`tabs__item${tab === t.id ? " is-on" : ""}`}
+              aria-current={tab === t.id ? "page" : undefined}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
         <div className="topbar__actions">
           {update && !showUpdate && (
             <button className="pill" onClick={() => setDismissed(null)}>
@@ -36,12 +62,17 @@ export default function App() {
         </div>
       </header>
 
-      <main className="content">
-        <TasksPanel />
+      <main className={`content${tab === "sell" ? " content--full" : ""}`}>
+        {tab === "sell" && <SellScreen store={store} onGoToProducts={() => setTab("products")} />}
+        {tab === "products" && <ProductsScreen />}
+        {tab === "sales" && <SalesScreen store={store} />}
+        {tab === "settings" && <SettingsScreen store={store} onSaved={setStore} />}
       </main>
 
       <footer className="statusbar">
-        <span>v{info?.version ?? "…"}</span>
+        <span>
+          {appName} v{info?.version ?? "…"}
+        </span>
       </footer>
 
       {showUpdate && update && (

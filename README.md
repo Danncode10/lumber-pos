@@ -23,7 +23,7 @@ After that, the app tells you when an update is ready: click **Update and restar
 <!-- download:end -->
 
 
-<!-- One sentence for clients: what Lumber POS does for them. -->
+Point of sale for lumber and hardware stores in the Philippines: sell at the counter, print sales slips, track stock (lumber by board foot), and see each day's sales. Works offline on Windows, Mac and Linux.
 
 ## For developers
 

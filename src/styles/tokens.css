@@ -17,7 +17,12 @@
   --accent-text: #0e0f11;
   --danger: #ff6b6b;
   --danger-bg: rgba(255, 107, 107, 0.1);
+  --warn: #f2b84b;           /* low stock */
   --focus: #5b9dff;
+  /* Receipt paper: always black on white, also in dark mode */
+  --paper: #ffffff;
+  --ink: #000000;
+  --ink-muted: #444444;
 
   /* Type */
   --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -56,6 +61,7 @@
     --accent-text: #ffffff;
     --danger: #c92a2a;
     --danger-bg: rgba(201, 42, 42, 0.08);
+    --warn: #a35f00;
   }
 }
 

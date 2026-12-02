@@ -1,0 +1,47 @@
+//! Money is always whole centavos (`i64`), never floating point, so totals never drift.
+//! Prices in the Philippines are VAT-inclusive (12%); the receipt shows the split.
+
+pub type Cents = i64;
+
+/// Highest single price or payment the app accepts (₱10,000,000). Catches typos like an extra zero row.
+pub const MAX_CENTS: Cents = 1_000_000_000;
+
+/// Split a VAT-inclusive amount into (VATable sales, 12% VAT), rounded to the centavo.
+/// VATable = total ÷ 1.12, rounded half up; VAT = the rest, so both always add up to the total.
+pub fn vat_breakdown(total: Cents) -> (Cents, Cents) {
+    let vatable = (total * 100 + 56).div_euclid(112);
+    (vatable, total - vatable)
+}
+
+/// Price × quantity, rounded to the nearest centavo (quantities can be fractional, e.g. 2.5 kg).
+pub fn line_total(price: Cents, qty: f64) -> Cents {
+    #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+    let total = (price as f64 * qty).round() as Cents;
+    total
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vat_split_of_round_number() {
+        assert_eq!(vat_breakdown(11_200), (10_000, 1_200)); // ₱112.00 = ₱100.00 + ₱12.00
+    }
+
+    #[test]
+    fn vat_split_always_adds_up() {
+        for total in [0, 1, 99, 26_500, 123_457, 99_999_999] {
+            let (vatable, vat) = vat_breakdown(total);
+            assert_eq!(vatable + vat, total);
+            assert!(vat >= 0);
+        }
+    }
+
+    #[test]
+    fn line_total_rounds_to_centavo() {
+        assert_eq!(line_total(8_500, 2.5), 21_250); // 2.5 kg nails at ₱85.00
+        assert_eq!(line_total(3_333, 3.0), 9_999);
+        assert_eq!(line_total(1_001, 0.5), 501); // ₱5.005 rounds up
+    }
+}

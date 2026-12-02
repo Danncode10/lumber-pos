@@ -69,10 +69,21 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
-            commands::tasks::task_list,
-            commands::tasks::task_create,
-            commands::tasks::task_set_done,
-            commands::tasks::task_delete,
+            commands::catalog::products_list,
+            commands::catalog::products_low_stock,
+            commands::catalog::product_save,
+            commands::catalog::product_set_active,
+            commands::catalog::stock_change,
+            commands::catalog::lumber_quote,
+            commands::catalog::units_list,
+            commands::catalog::catalog_load_sample,
+            commands::sales::cart_quote,
+            commands::sales::sale_checkout,
+            commands::sales::sale_get,
+            commands::sales::sales_list,
+            commands::sales::sales_summary,
+            commands::store::store_get,
+            commands::store::store_set,
         ])
         .run(tauri::generate_context!());
 

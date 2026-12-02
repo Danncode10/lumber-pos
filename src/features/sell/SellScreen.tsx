@@ -1,0 +1,305 @@
+/**
+ * The counter screen: search → cart → charge → receipt.
+ * Totals always come from Rust (`cart_quote`), which prices from the database.
+ * Keys: "/" search, Enter adds the first result, Ctrl/⌘+Enter charges.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { productsApi, salesApi, type Discount, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
+import type { AppError } from "../../lib/errors";
+import { peso, qty } from "../../lib/format";
+import { ErrorBanner } from "../../components/ErrorBanner";
+import { PaymentDialog } from "./PaymentDialog";
+import { ReceiptDialog } from "../sales/ReceiptDialog";
+
+type Line = { productId: number; qtyText: string };
+
+const NO_DISCOUNT: Discount = { kind: "none", value: 0 };
+
+export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | null; onGoToProducts: () => void }) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<Product[] | null>(null);
+  const [searchError, setSearchError] = useState<AppError | null>(null);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [discount, setDiscount] = useState<Discount>(NO_DISCOUNT);
+  const [discountText, setDiscountText] = useState("");
+  const [customer, setCustomer] = useState("");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoteError, setQuoteError] = useState<AppError | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [sale, setSale] = useState<Sale | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // Search (small delay so typing stays smooth).
+  const search = useCallback(async (q: string) => {
+    try {
+      setResults(await productsApi.list(q));
+      setSearchError(null);
+    } catch (e) {
+      setSearchError(e as AppError);
+    }
+  }, []);
+  useEffect(() => {
+    const t = window.setTimeout(() => void search(query), 120);
+    return () => window.clearTimeout(t);
+  }, [query, search]);
+
+  // Cart lines with a valid number, for pricing.
+  const cart = useMemo(() => lines.map((l) => ({ productId: l.productId, qty: Number(l.qtyText) })), [lines]);
+  const badQty = cart.some((l) => !Number.isFinite(l.qty) || l.qty <= 0);
+
+  useEffect(() => {
+    if (lines.length === 0) {
+      setQuote(null);
+      setQuoteError(null);
+      return;
+    }
+    if (badQty) return;
+    let live = true;
+    salesApi
+      .quote(cart, discount)
+      .then((q) => live && (setQuote(q), setQuoteError(null)))
+      .catch((e) => live && setQuoteError(e as AppError));
+    return () => {
+      live = false;
+    };
+  }, [cart, discount, badQty, lines.length]);
+
+  const add = (p: Product) => {
+    setLines((prev) => {
+      const found = prev.find((l) => l.productId === p.id);
+      if (found) {
+        return prev.map((l) => (l === found ? { ...l, qtyText: String(Number(l.qtyText || 0) + 1) } : l));
+      }
+      return [...prev, { productId: p.id, qtyText: "1" }];
+    });
+  };
+
+  const setQty = (productId: number, qtyText: string) =>
+    setLines((prev) => prev.map((l) => (l.productId === productId ? { ...l, qtyText } : l)));
+  const remove = (productId: number) => setLines((prev) => prev.filter((l) => l.productId !== productId));
+
+  const setDiscountInput = (kind: Discount["kind"], text: string) => {
+    setDiscountText(text);
+    const n = Number(text.replace(/[₱,\s%]/g, ""));
+    if (kind === "none" || text.trim() === "" || !Number.isFinite(n)) setDiscount(NO_DISCOUNT);
+    else setDiscount({ kind, value: kind === "amount" ? Math.round(n * 100) : Math.round(n) });
+  };
+  const [discountKind, setDiscountKind] = useState<Discount["kind"]>("none");
+
+  const canCharge = lines.length > 0 && !badQty && quote !== null && quoteError === null;
+
+  const newSale = () => {
+    setLines([]);
+    setDiscountKind("none");
+    setDiscountInput("none", "");
+    setCustomer("");
+    setSale(null);
+    setQuery("");
+    void search("");
+    searchRef.current?.focus();
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement;
+      if (e.key === "/" && !typing && !paying && !sale) {
+        e.preventDefault();
+        searchRef.current?.focus();
+      }
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && canCharge && !paying && !sale) {
+        e.preventDefault();
+        setPaying(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canCharge, paying, sale]);
+
+  const lineInfo = (productId: number) => quote?.lines.find((l) => l.productId === productId);
+  const productInfo = (productId: number) => results?.find((p) => p.id === productId);
+
+  return (
+    <div className="sell">
+      <section className="sell__search" aria-label="Find items">
+        <label htmlFor="sell-search" className="sr-only">
+          Search items
+        </label>
+        <input
+          id="sell-search"
+          ref={searchRef}
+          className="input input--lg"
+          placeholder="Search item name or code…  ( / )"
+          value={query}
+          autoFocus
+          autoComplete="off"
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            const first = results?.find((p) => p.stock > 0);
+            if (e.key === "Enter" && !e.metaKey && !e.ctrlKey && first) {
+              e.preventDefault();
+              add(first);
+            }
+          }}
+        />
+        {searchError && <ErrorBanner error={searchError} onRetry={() => void search(query)} />}
+        {results === null && !searchError && <p className="muted" role="status">Loading items…</p>}
+        {results?.length === 0 && (
+          <div className="empty">
+            {query ? (
+              <p>No item matches “{query}”.</p>
+            ) : (
+              <>
+                <p>No products yet.</p>
+                <button className="btn btn--primary" onClick={onGoToProducts}>
+                  Add products
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        {results && results.length > 0 && (
+          <ul className="results">
+            {results.map((p) => {
+              const out = p.stock <= 0;
+              return (
+                <li key={p.id}>
+                  <button className="result" onClick={() => add(p)} disabled={out}>
+                    <span className="result__name">
+                      {p.name}
+                      <small>{p.sku}</small>
+                    </span>
+                    <span className="result__price">
+                      {peso(p.priceCents)}
+                      <small>/{p.unit}</small>
+                    </span>
+                    <span className={`result__stock${out ? " is-out" : p.lowStock ? " is-low" : ""}`}>
+                      {out ? "Out of stock" : `${qty(p.stock)} ${p.unit}`}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section className="sell__cart" aria-label="Current sale">
+        <h2 className="cart__title">Current sale</h2>
+        {lines.length === 0 ? (
+          <div className="empty empty--cart">
+            <p>No items yet.</p>
+            <p className="muted">Search on the left and press Enter, or click an item.</p>
+          </div>
+        ) : (
+          <ul className="cart">
+            {lines.map((l) => {
+              const info = lineInfo(l.productId);
+              const p = productInfo(l.productId);
+              const name = info?.name ?? p?.name ?? "…";
+              return (
+                <li key={l.productId} className="cart__line">
+                  <div className="cart__name">
+                    {name}
+                    <small>
+                      {info ? `${peso(info.priceCents)}/${info.unit}` : ""}
+                    </small>
+                  </div>
+                  <label className="sr-only" htmlFor={`qty-${l.productId}`}>
+                    Quantity of {name}
+                  </label>
+                  <input
+                    id={`qty-${l.productId}`}
+                    className="input input--qty"
+                    inputMode="decimal"
+                    value={l.qtyText}
+                    onChange={(e) => setQty(l.productId, e.target.value)}
+                  />
+                  <span className="cart__total num">{info ? peso(info.lineTotalCents) : "—"}</span>
+                  <button className="btn btn--ghost btn--icon" aria-label={`Remove ${name}`} onClick={() => remove(l.productId)}>
+                    ×
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {badQty && <div className="banner banner--error" role="alert">Fix the quantity: it must be more than 0.</div>}
+        {quoteError && !badQty && <ErrorBanner error={quoteError} />}
+
+        <div className="cart__extras">
+          <div className="field">
+            <label htmlFor="customer">Customer (optional)</label>
+            <input id="customer" className="input" value={customer} maxLength={80} onChange={(e) => setCustomer(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="discount-kind">Discount</label>
+            <div className="row">
+              <select
+                id="discount-kind"
+                className="input"
+                value={discountKind}
+                onChange={(e) => {
+                  const k = e.target.value as Discount["kind"];
+                  setDiscountKind(k);
+                  setDiscountInput(k, k === "none" ? "" : discountText);
+                }}
+              >
+                <option value="none">None</option>
+                <option value="percent">Percent %</option>
+                <option value="amount">Amount ₱</option>
+              </select>
+              {discountKind !== "none" && (
+                <input
+                  aria-label={discountKind === "percent" ? "Discount percent" : "Discount amount in pesos"}
+                  className="input"
+                  inputMode="decimal"
+                  value={discountText}
+                  onChange={(e) => setDiscountInput(discountKind, e.target.value)}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+
+        <dl className="totals">
+          <dt>Subtotal</dt>
+          <dd>{peso(quote?.totals.subtotalCents ?? 0)}</dd>
+          {(quote?.totals.discountCents ?? 0) > 0 && (
+            <>
+              <dt>Discount</dt>
+              <dd>−{peso(quote?.totals.discountCents ?? 0)}</dd>
+            </>
+          )}
+          <dt className="muted">VAT included (12%)</dt>
+          <dd className="muted">{peso(quote?.totals.vatCents ?? 0)}</dd>
+          <dt className="totals__grand">Total</dt>
+          <dd className="totals__grand">{peso(quote?.totals.totalCents ?? 0)}</dd>
+        </dl>
+
+        <div className="row">
+          <button className="btn" onClick={newSale} disabled={lines.length === 0}>
+            Clear
+          </button>
+          <button className="btn btn--primary btn--grow btn--lg" disabled={!canCharge} onClick={() => setPaying(true)}>
+            Charge {quote ? peso(quote.totals.totalCents) : ""}
+          </button>
+        </div>
+      </section>
+
+      {paying && quote && (
+        <PaymentDialog
+          totalCents={quote.totals.totalCents}
+          onCancel={() => setPaying(false)}
+          onPay={async (payment) => {
+            const done = await salesApi.checkout({ lines: cart, discount, payment, customer });
+            setPaying(false);
+            setSale(done);
+          }}
+        />
+      )}
+
+      {sale && <ReceiptDialog sale={sale} store={store} onClose={newSale} closeLabel="New sale" />}
+    </div>
+  );
+}

@@ -6,14 +6,25 @@
 //! fails, the user's data is still in that backup.
 
 mod migrations;
-pub mod tasks;
+pub mod products;
+pub mod sales;
+pub mod sample;
+pub mod settings;
 
 use crate::error::AppResult;
 use rusqlite::Connection;
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 pub use migrations::LATEST_VERSION;
+
+/// Milliseconds since 1970 (UTC). Stored in every row; the screen shows local time.
+pub fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
+}
 
 #[derive(Debug)]
 pub struct Db(Mutex<Connection>);
@@ -65,10 +76,10 @@ mod tests {
         let path = dir.path().join("app.db");
         {
             let db = Db::open(&path).unwrap();
-            tasks::create(&db, "keep me").unwrap();
+            products::save(&db, &products::tests::cement()).unwrap();
         }
         let db = Db::open(&path).unwrap();
-        assert_eq!(tasks::list(&db).unwrap().len(), 1);
+        assert_eq!(products::count(&db).unwrap(), 1);
         assert_eq!(
             migrations::current_version(&db.conn()).unwrap(),
             LATEST_VERSION

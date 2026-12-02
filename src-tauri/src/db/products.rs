@@ -1,0 +1,342 @@
+//! Product catalog and stock. Validation lives in `domain::products`.
+
+use super::{Db, now_ms};
+use crate::domain::lumber::LumberSpec;
+use crate::domain::money::Cents;
+use crate::domain::products::{ProductInput, check_qty, validate};
+use crate::error::{AppError, AppResult};
+use rusqlite::{Connection, OptionalExtension, Row, params};
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Product {
+    pub id: i64,
+    pub sku: String,
+    pub name: String,
+    pub category: String,
+    pub unit: String,
+    pub price_cents: Cents,
+    pub cost_cents: Cents,
+    pub stock: f64,
+    pub reorder_level: f64,
+    pub lumber: Option<LumberSpec>,
+    pub active: bool,
+    pub low_stock: bool,
+}
+
+pub(crate) const COLS: &str = "id, sku, name, category, unit, price_cents, cost_cents, stock, reorder_level, \
+     lumber_thickness_in, lumber_width_in, lumber_length_ft, lumber_rate_cents, active";
+
+pub(crate) fn row_to_product(row: &Row) -> rusqlite::Result<Product> {
+    let stock: f64 = row.get(7)?;
+    let reorder_level: f64 = row.get(8)?;
+    let lumber = match (
+        row.get::<_, Option<f64>>(9)?,
+        row.get::<_, Option<f64>>(10)?,
+        row.get::<_, Option<f64>>(11)?,
+        row.get::<_, Option<i64>>(12)?,
+    ) {
+        (Some(thickness_in), Some(width_in), Some(length_ft), Some(rate_cents)) => {
+            Some(LumberSpec {
+                thickness_in,
+                width_in,
+                length_ft,
+                rate_cents,
+            })
+        }
+        _ => None,
+    };
+    Ok(Product {
+        id: row.get(0)?,
+        sku: row.get(1)?,
+        name: row.get(2)?,
+        category: row.get(3)?,
+        unit: row.get(4)?,
+        price_cents: row.get(5)?,
+        cost_cents: row.get(6)?,
+        stock,
+        reorder_level,
+        lumber,
+        active: row.get::<_, i64>(13)? != 0,
+        low_stock: stock <= reorder_level,
+    })
+}
+
+pub(crate) fn get_with(conn: &Connection, id: i64) -> AppResult<Product> {
+    conn.query_row(
+        &format!("SELECT {COLS} FROM products WHERE id = ?1"),
+        [id],
+        row_to_product,
+    )
+    .optional()?
+    .ok_or_else(|| AppError::not_found("That product no longer exists."))
+}
+
+pub fn get(db: &Db, id: i64) -> AppResult<Product> {
+    get_with(&db.conn(), id)
+}
+
+/// Products whose code, name or category contains `query` (any case), by name.
+pub fn list(db: &Db, query: &str, include_inactive: bool) -> AppResult<Vec<Product>> {
+    let conn = db.conn();
+    let pattern = format!(
+        "%{}%",
+        query
+            .trim()
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_")
+    );
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {COLS} FROM products
+         WHERE (?2 OR active = 1)
+           AND (sku LIKE ?1 ESCAPE '\\' OR name LIKE ?1 ESCAPE '\\' OR category LIKE ?1 ESCAPE '\\')
+         ORDER BY active DESC, name COLLATE NOCASE
+         LIMIT 500"
+    ))?;
+    let rows = stmt.query_map(params![pattern, include_inactive], row_to_product)?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+pub fn low_stock(db: &Db) -> AppResult<Vec<Product>> {
+    let conn = db.conn();
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {COLS} FROM products WHERE active = 1 AND stock <= reorder_level
+         ORDER BY (stock - reorder_level), name COLLATE NOCASE LIMIT 100"
+    ))?;
+    let rows = stmt.query_map([], row_to_product)?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+pub fn count(db: &Db) -> AppResult<i64> {
+    Ok(db
+        .conn()
+        .query_row("SELECT COUNT(*) FROM products", [], |r| r.get(0))?)
+}
+
+/// Add a product (with its starting stock) or update one. Stock is never changed by editing.
+pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
+    let p = validate(input)?;
+    let mut conn = db.conn();
+    let tx = conn.transaction()?;
+    let taken: Option<i64> = tx
+        .query_row(
+            "SELECT id FROM products WHERE sku = ?1 AND id IS NOT ?2",
+            params![p.sku, input.id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if taken.is_some() {
+        return Err(AppError::invalid(format!(
+            "Item code {} is already used.",
+            p.sku
+        )));
+    }
+    let (t, w, l, r) = match p.lumber {
+        Some(s) => (
+            Some(s.thickness_in),
+            Some(s.width_in),
+            Some(s.length_ft),
+            Some(s.rate_cents),
+        ),
+        None => (None, None, None, None),
+    };
+    let now = now_ms();
+    let id = match input.id {
+        Some(id) => {
+            let changed = tx.execute(
+                "UPDATE products SET sku=?1, name=?2, category=?3, unit=?4, price_cents=?5, cost_cents=?6,
+                   reorder_level=?7, lumber_thickness_in=?8, lumber_width_in=?9, lumber_length_ft=?10,
+                   lumber_rate_cents=?11, updated_at=?12 WHERE id=?13",
+                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.reorder_level, t, w, l, r, now, id],
+            )?;
+            if changed == 0 {
+                return Err(AppError::not_found("That product no longer exists."));
+            }
+            id
+        }
+        None => {
+            tx.execute(
+                "INSERT INTO products (sku, name, category, unit, price_cents, cost_cents, stock, reorder_level,
+                   lumber_thickness_in, lumber_width_in, lumber_length_ft, lumber_rate_cents, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13)",
+                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.initial_stock, p.reorder_level, t, w, l, r, now],
+            )?;
+            let id = tx.last_insert_rowid();
+            if p.initial_stock > 0.0 {
+                record_move(&tx, id, p.initial_stock, "initial", "")?;
+            }
+            id
+        }
+    };
+    let product = get_with(&tx, id)?;
+    tx.commit()?;
+    Ok(product)
+}
+
+/// Hide a product from selling (kept for old receipts) or bring it back.
+pub fn set_active(db: &Db, id: i64, active: bool) -> AppResult<Product> {
+    let changed = db.conn().execute(
+        "UPDATE products SET active = ?1, updated_at = ?2 WHERE id = ?3",
+        params![active, now_ms(), id],
+    )?;
+    if changed == 0 {
+        return Err(AppError::not_found("That product no longer exists."));
+    }
+    get(db, id)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum StockReason {
+    /// A delivery came in: adds `qty`.
+    Receive,
+    /// Physical count: sets stock to `qty`.
+    Count,
+}
+
+/// Receive a delivery or record a physical count. Every change is logged in `stock_moves`.
+pub fn change_stock(
+    db: &Db,
+    id: i64,
+    reason: StockReason,
+    qty: f64,
+    note: &str,
+) -> AppResult<Product> {
+    let mut conn = db.conn();
+    let tx = conn.transaction()?;
+    let product = get_with(&tx, id)?;
+    let note: String = note.trim().chars().take(120).collect();
+    let delta = match reason {
+        StockReason::Receive => check_qty(qty, &product.unit)?,
+        StockReason::Count => {
+            let counted = if qty == 0.0 {
+                0.0
+            } else {
+                check_qty(qty, &product.unit)?
+            };
+            ((counted - product.stock) * 1000.0).round() / 1000.0
+        }
+    };
+    if delta != 0.0 {
+        tx.execute(
+            "UPDATE products SET stock = ROUND(stock + ?1, 3), updated_at = ?2 WHERE id = ?3",
+            params![delta, now_ms(), id],
+        )?;
+        let label = match reason {
+            StockReason::Receive => "receive",
+            StockReason::Count => "count",
+        };
+        record_move(&tx, id, delta, label, &note)?;
+    }
+    let product = get_with(&tx, id)?;
+    tx.commit()?;
+    Ok(product)
+}
+
+pub(crate) fn record_move(
+    conn: &Connection,
+    product_id: i64,
+    delta: f64,
+    reason: &str,
+    note: &str,
+) -> AppResult<()> {
+    conn.execute(
+        "INSERT INTO stock_moves (product_id, delta, reason, note, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![product_id, delta, reason, note, now_ms()],
+    )?;
+    Ok(())
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+
+    pub fn cement() -> ProductInput {
+        ProductInput {
+            id: None,
+            sku: "CEM-40".into(),
+            name: "Portland cement 40kg".into(),
+            category: "Cement & Aggregates".into(),
+            unit: "sack".into(),
+            price_cents: 26_500,
+            cost_cents: 24_000,
+            reorder_level: 10.0,
+            initial_stock: 50.0,
+            lumber: None,
+        }
+    }
+
+    #[test]
+    fn add_search_and_edit() {
+        let db = Db::in_memory().unwrap();
+        let p = save(&db, &cement()).unwrap();
+        assert_eq!(p.stock, 50.0);
+        assert_eq!(list(&db, "portland", false).unwrap().len(), 1);
+        assert_eq!(list(&db, "cem-", false).unwrap().len(), 1);
+        assert!(list(&db, "plywood", false).unwrap().is_empty());
+
+        let mut edit = cement();
+        edit.id = Some(p.id);
+        edit.price_cents = 27_000;
+        edit.initial_stock = 999.0; // ignored on edit
+        let p2 = save(&db, &edit).unwrap();
+        assert_eq!((p2.price_cents, p2.stock), (27_000, 50.0));
+    }
+
+    #[test]
+    fn item_codes_are_unique_in_any_case() {
+        let db = Db::in_memory().unwrap();
+        save(&db, &cement()).unwrap();
+        let mut dup = cement();
+        dup.sku = "cem-40".into();
+        assert!(matches!(save(&db, &dup), Err(AppError::Invalid(_))));
+    }
+
+    #[test]
+    fn search_treats_percent_as_text() {
+        let db = Db::in_memory().unwrap();
+        save(&db, &cement()).unwrap();
+        assert!(list(&db, "%", false).unwrap().is_empty());
+    }
+
+    #[test]
+    fn receive_and_count_stock_are_logged() {
+        let db = Db::in_memory().unwrap();
+        let p = save(&db, &cement()).unwrap();
+        assert_eq!(
+            change_stock(&db, p.id, StockReason::Receive, 20.0, "DR 1001")
+                .unwrap()
+                .stock,
+            70.0
+        );
+        assert_eq!(
+            change_stock(&db, p.id, StockReason::Count, 68.0, "")
+                .unwrap()
+                .stock,
+            68.0
+        );
+        assert!(
+            change_stock(&db, p.id, StockReason::Receive, 1.5, "").is_err(),
+            "sacks are whole"
+        );
+        let moves: i64 = db
+            .conn()
+            .query_row("SELECT COUNT(*) FROM stock_moves", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(moves, 3); // initial + receive + count
+    }
+
+    #[test]
+    fn low_stock_and_hidden_products() {
+        let db = Db::in_memory().unwrap();
+        let p = save(&db, &cement()).unwrap();
+        change_stock(&db, p.id, StockReason::Count, 5.0, "").unwrap();
+        assert_eq!(low_stock(&db).unwrap().len(), 1);
+        set_active(&db, p.id, false).unwrap();
+        assert!(list(&db, "", false).unwrap().is_empty());
+        assert_eq!(list(&db, "", true).unwrap().len(), 1);
+        assert!(low_stock(&db).unwrap().is_empty());
+    }
+}

@@ -6,6 +6,16 @@ Desktop app made from `~/dev/rust-lab/rust-template`: Tauri 2 (Rust) + React + V
 **Read `docs/RULES.md` before changing code.** It holds the structure, error, data, test,
 security and UI rules. `docs/UPDATES.md` explains auto-updates and the client maintenance loop.
 
+## This app
+
+Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/RULES.md`:
+- Money is **whole centavos (`i64`)** everywhere in Rust; the screen only formats it (`src/lib/format.ts`).
+- Prices are VAT-inclusive (12%); `domain::money::vat_breakdown` is the only VAT formula.
+- Checkout re-prices from the database in one transaction (`db::sales::checkout`). Never trust a price from the UI.
+- Stock changes always write a `stock_moves` row. Products are hidden, never deleted (old slips point at them).
+- The slip must keep saying "THIS IS NOT AN OFFICIAL RECEIPT" (not BIR-accredited).
+- Schema v1 (template sample `tasks`) shipped in the first release and stays.
+
 ## Commands
 
 | Command | What it does |

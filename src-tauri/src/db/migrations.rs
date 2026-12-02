@@ -9,7 +9,7 @@ use crate::error::AppResult;
 use rusqlite::Connection;
 
 const MIGRATIONS: &[&str] = &[
-    // v1: sample feature (tasks). Replace with your own first migration in a new app.
+    // v1: template sample (tasks). Shipped in the first release, so it stays.
     "CREATE TABLE tasks (
         id          INTEGER PRIMARY KEY AUTOINCREMENT,
         title       TEXT    NOT NULL,
@@ -17,6 +17,68 @@ const MIGRATIONS: &[&str] = &[
         created_at  INTEGER NOT NULL
     );
     CREATE INDEX tasks_created_at ON tasks(created_at DESC);",
+    // v2: point of sale. (v1 shipped in the first release; it stays, unused.)
+    "CREATE TABLE settings (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+    );
+    CREATE TABLE products (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        sku                 TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+        name                TEXT    NOT NULL,
+        category            TEXT    NOT NULL,
+        unit                TEXT    NOT NULL,
+        price_cents         INTEGER NOT NULL CHECK (price_cents >= 0),
+        cost_cents          INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
+        stock               REAL    NOT NULL DEFAULT 0,
+        reorder_level       REAL    NOT NULL DEFAULT 0,
+        lumber_thickness_in REAL,
+        lumber_width_in     REAL,
+        lumber_length_ft    REAL,
+        lumber_rate_cents   INTEGER,
+        active              INTEGER NOT NULL DEFAULT 1,
+        created_at          INTEGER NOT NULL,
+        updated_at          INTEGER NOT NULL
+    );
+    CREATE INDEX products_name ON products(name COLLATE NOCASE);
+    CREATE TABLE sales (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        receipt_no      TEXT    NOT NULL UNIQUE,
+        created_at      INTEGER NOT NULL,
+        customer        TEXT    NOT NULL DEFAULT '',
+        subtotal_cents  INTEGER NOT NULL,
+        discount_cents  INTEGER NOT NULL,
+        total_cents     INTEGER NOT NULL,
+        vatable_cents   INTEGER NOT NULL,
+        vat_cents       INTEGER NOT NULL,
+        payment_method  TEXT    NOT NULL,
+        tendered_cents  INTEGER NOT NULL,
+        change_cents    INTEGER NOT NULL,
+        reference       TEXT    NOT NULL DEFAULT ''
+    );
+    CREATE INDEX sales_created_at ON sales(created_at DESC);
+    CREATE TABLE sale_items (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        sale_id           INTEGER NOT NULL REFERENCES sales(id),
+        product_id        INTEGER NOT NULL REFERENCES products(id),
+        sku               TEXT    NOT NULL,
+        name              TEXT    NOT NULL,
+        unit              TEXT    NOT NULL,
+        qty               REAL    NOT NULL,
+        price_cents       INTEGER NOT NULL,
+        line_total_cents  INTEGER NOT NULL
+    );
+    CREATE INDEX sale_items_sale ON sale_items(sale_id);
+    -- Every stock change (sale, delivery, correction), so counts can always be explained.
+    CREATE TABLE stock_moves (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_id  INTEGER NOT NULL REFERENCES products(id),
+        delta       REAL    NOT NULL,
+        reason      TEXT    NOT NULL,
+        note        TEXT    NOT NULL DEFAULT '',
+        created_at  INTEGER NOT NULL
+    );
+    CREATE INDEX stock_moves_product ON stock_moves(product_id, created_at DESC);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
