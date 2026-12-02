@@ -28,7 +28,7 @@ What Lumber POS can do, in user words. Update this with every feature.
 - Units: pc, length, sheet, sack, box, roll, set, pair, gal, kg, m, ft, bd ft, cu m, L.
 - **Stock → Receive delivery** adds stock; **Stock → Physical count** sets it to what you counted. Every change is recorded.
 - Reorder warning level per product.
-- New store: **Load sample items** adds 22 common Philippine lumber and hardware items (example prices) to try the app.
+- A new store starts with no products: the owner adds each item with its price and current stock.
 
 ## Sales
 - Pick a day: total sales, number of transactions, VAT included, discounts given, totals per payment method.

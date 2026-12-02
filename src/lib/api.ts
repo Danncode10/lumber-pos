@@ -62,7 +62,6 @@ export const productsApi = {
     call<Product>("stock_change", { id, reason, qty, note }),
   lumberQuote: (spec: LumberSpec) => call<LumberQuote>("lumber_quote", { spec }),
   units: () => call<[string, boolean][]>("units_list"),
-  loadSample: () => call<number>("catalog_load_sample"),
 };
 
 // ── Selling ─────────────────────────────────────────────────────────────────

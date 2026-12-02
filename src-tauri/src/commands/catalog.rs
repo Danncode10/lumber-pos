@@ -1,7 +1,7 @@
-//! Products and stock commands. Thin wrappers over `db::products` / `db::sample`.
+//! Products and stock commands. Thin wrappers over `db::products`.
 
+use crate::db::Db;
 use crate::db::products::{self, Product, StockReason};
-use crate::db::{Db, sample};
 use crate::domain::lumber::{self, LumberQuote, LumberSpec};
 use crate::domain::products::{ProductInput, UNITS};
 use crate::error::AppResult;
@@ -50,9 +50,4 @@ pub async fn lumber_quote(spec: LumberSpec) -> AppResult<LumberQuote> {
 #[tauri::command]
 pub async fn units_list() -> Vec<(&'static str, bool)> {
     UNITS.to_vec()
-}
-
-#[tauri::command]
-pub async fn catalog_load_sample(db: State<'_, Db>) -> AppResult<usize> {
-    sample::load(&db)
 }

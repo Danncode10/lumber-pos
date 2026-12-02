@@ -7,7 +7,7 @@ import { Icon } from "../../components/Icon";
 import { ProductForm } from "./ProductForm";
 import { StockDialog } from "./StockDialog";
 
-/** Product list: search, add/edit, receive/count stock, hide/show, sample catalog for new stores. */
+/** Product list: search, add/edit, receive/count stock, hide/show. A new store starts empty: the owner adds their own products. */
 export function ProductsScreen() {
   const [query, setQuery] = useState("");
   const [showHidden, setShowHidden] = useState(false);
@@ -79,15 +79,10 @@ export function ProductsScreen() {
             <Icon name="box" />
           </span>
           <p>No products yet.</p>
-          <p className="muted">Add your own, or start with 22 common lumber and hardware items (example prices) to try the app.</p>
-          <div className="row row--center">
-            <button className="btn btn--primary" onClick={() => setEditing("new")}>
-              Add product
-            </button>
-            <button className="btn" disabled={busy} onClick={() => void run(() => productsApi.loadSample())}>
-              Load sample items
-            </button>
-          </div>
+          <p className="muted">Add the items you sell, with their price and the stock you have now.</p>
+          <button className="btn btn--primary" onClick={() => setEditing("new")}>
+            Add your first product
+          </button>
         </div>
       )}
       {items?.length === 0 && !emptyCatalog && <p className="muted">No product matches.</p>}

@@ -8,7 +8,6 @@
 mod migrations;
 pub mod products;
 pub mod sales;
-pub mod sample;
 pub mod settings;
 
 use crate::error::AppResult;

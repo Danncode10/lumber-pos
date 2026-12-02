@@ -2,8 +2,31 @@
 //! including closing and reopening the app.
 
 use lumber_pos_lib::db::sales::{CartLine, CheckoutInput};
-use lumber_pos_lib::db::{Db, products, sales, sample};
+use lumber_pos_lib::db::{Db, products, sales};
+use lumber_pos_lib::domain::lumber::LumberSpec;
+use lumber_pos_lib::domain::products::ProductInput;
 use lumber_pos_lib::domain::sale::{Discount, DiscountKind, PaymentInput, PaymentMethod};
+
+fn item(
+    sku: &str,
+    name: &str,
+    unit: &str,
+    price_cents: i64,
+    lumber: Option<LumberSpec>,
+) -> ProductInput {
+    ProductInput {
+        id: None,
+        sku: sku.into(),
+        name: name.into(),
+        category: "Test".into(),
+        unit: unit.into(),
+        price_cents,
+        cost_cents: 0,
+        reorder_level: 10.0,
+        initial_stock: 200.0,
+        lumber,
+    }
+}
 
 #[test]
 fn first_day_of_selling_survives_a_restart() {
@@ -12,7 +35,28 @@ fn first_day_of_selling_survives_a_restart() {
 
     let receipt = {
         let db = Db::open(&path).unwrap();
-        sample::load(&db).unwrap();
+        products::save(
+            &db,
+            &item("CEM-40", "Portland cement 40kg", "sack", 26_500, None),
+        )
+        .unwrap();
+        let two_by_four = LumberSpec {
+            thickness_in: 2.0,
+            width_in: 4.0,
+            length_ft: 10.0,
+            rate_cents: 5_500,
+        };
+        products::save(
+            &db,
+            &item(
+                "GL-2X4X10",
+                "Good lumber 2x4x10",
+                "pc",
+                0,
+                Some(two_by_four),
+            ),
+        )
+        .unwrap();
         let cement = &products::list(&db, "CEM-40", false).unwrap()[0];
         let lumber = &products::list(&db, "GL-2X4X10", false).unwrap()[0];
 

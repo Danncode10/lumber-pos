@@ -76,7 +76,6 @@ pub fn run() {
             commands::catalog::stock_change,
             commands::catalog::lumber_quote,
             commands::catalog::units_list,
-            commands::catalog::catalog_load_sample,
             commands::sales::cart_quote,
             commands::sales::sale_checkout,
             commands::sales::sale_get,
