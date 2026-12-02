@@ -1,0 +1,355 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-md) / 1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+  user-select: none; /* desktop feel; inputs and .path stay selectable */
+}
+
+input,
+textarea,
+.path {
+  user-select: text;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ── Shell ───────────────────────────────────────────── */
+.shell {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-3) var(--s-5);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.topbar__brand {
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  font-size: var(--text-sm);
+}
+
+.topbar__actions {
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+}
+
+.content {
+  overflow: auto;
+  padding: var(--s-6) var(--s-5);
+}
+
+.statusbar {
+  padding: var(--s-2) var(--s-5);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font: var(--text-xs) var(--font-mono);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+/* ── Controls ────────────────────────────────────────── */
+.btn {
+  height: var(--control-h);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  font: 600 var(--text-xs) var(--font);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: var(--accent);
+  opacity: 0.88;
+}
+
+.btn--ghost {
+  border-color: transparent;
+}
+
+.btn--link {
+  border: none;
+  padding: 0;
+  color: var(--text-muted);
+}
+
+.btn--link:hover:not(:disabled) {
+  background: none;
+  color: var(--text);
+}
+
+.pill {
+  height: 26px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--text);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: 600 var(--text-xs) var(--font);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.input {
+  flex: 1;
+  height: var(--control-h);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+/* ── Panel / list ────────────────────────────────────── */
+.panel {
+  max-width: 640px;
+  margin: 0 auto;
+  display: grid;
+  gap: var(--s-4);
+}
+
+.panel__head h1 {
+  font-size: var(--text-xl);
+  letter-spacing: -0.01em;
+}
+
+.row {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.list__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+}
+
+.list__item + .list__item {
+  border-top: 1px solid var(--border);
+}
+
+.list__item.is-done span {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.check {
+  display: flex;
+  gap: var(--s-3);
+  align-items: center;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.check span {
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  padding: var(--s-6);
+  border: 1px dashed var(--border);
+  text-align: center;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+}
+
+.banner--error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* ── Dialog ──────────────────────────────────────────── */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--s-5);
+  background: rgba(0, 0, 0, 0.55);
+  animation: fade var(--dur) var(--ease);
+}
+
+.dialog {
+  width: min(560px, 100%);
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-5) var(--s-6);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+}
+
+.dialog__title {
+  font-size: var(--text-lg);
+  line-height: 1.25;
+}
+
+.dialog__text {
+  color: var(--text-muted);
+}
+
+.dialog__notes {
+  max-height: 180px;
+  overflow: auto;
+  margin: 0;
+  padding: var(--s-3);
+  background: var(--surface-2);
+  font: var(--text-sm) / 1.5 var(--font);
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.dialog__field {
+  display: grid;
+  gap: var(--s-1);
+}
+
+.label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.path {
+  padding: var(--s-2);
+  background: var(--surface-2);
+  font: var(--text-xs) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.dialog__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
+}
+
+.dialog__buttons {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.progress {
+  display: grid;
+  gap: var(--s-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.progress__track {
+  height: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.progress__fill {
+  height: 100%;
+  background: var(--text);
+  transition: width var(--dur) linear;
+}
+
+.progress__fill.is-indeterminate {
+  width: 30%;
+  animation: slide 1.2s var(--ease) infinite;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}

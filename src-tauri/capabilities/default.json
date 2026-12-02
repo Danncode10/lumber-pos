@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Least privilege: add a permission only when a feature needs it, and say why in docs/RULES.md.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "log:default",
+    "updater:default",
+    "process:allow-restart"
+  ]
+}

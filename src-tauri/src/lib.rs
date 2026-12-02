@@ -1,0 +1,84 @@
+//! App wiring only: plugins, state, commands. Logic lives in `domain`, storage in `db`,
+//! the UI-facing surface in `commands`.
+
+pub mod commands;
+pub mod db;
+pub mod domain;
+pub mod error;
+
+use tauri::Manager;
+use tauri_plugin_log::{Target, TargetKind};
+
+const DB_FILE: &str = "app.db";
+
+/// Release builds abort on panic with no message. Write the reason to the log first,
+/// so a client's crash report (the log folder from About) says what happened.
+fn log_panics() {
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        log::error!("crash: {info}");
+        log::logger().flush();
+        default_hook(info);
+    }));
+}
+
+/// Bring the main window to the front (used when the app is launched a second time).
+fn focus_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    log_panics();
+    let builder = tauri::Builder::default();
+    // Must be the first plugin registered.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        focus_main_window(app);
+    }));
+    let result = builder
+        .plugin(
+            // Log file in the app log dir (shown in About), kept small, plus the terminal in dev.
+            tauri_plugin_log::Builder::new()
+                .targets([
+                    Target::new(TargetKind::LogDir { file_name: None }),
+                    Target::new(TargetKind::Stdout),
+                ])
+                .level(log::LevelFilter::Info)
+                .max_file_size(2_000_000)
+                .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(3))
+                .build(),
+        )
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
+        .setup(|app| {
+            let dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&dir)?;
+            let db = db::Db::open(&dir.join(DB_FILE))?;
+            app.manage(db);
+            log::info!(
+                "{} {} started",
+                app.package_info().name,
+                app.package_info().version
+            );
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::app::app_info,
+            commands::tasks::task_list,
+            commands::tasks::task_create,
+            commands::tasks::task_set_done,
+            commands::tasks::task_delete,
+        ])
+        .run(tauri::generate_context!());
+
+    if let Err(e) = result {
+        // Nothing to show a window with at this point; log and exit non-zero.
+        log::error!("app failed to start: {e}");
+        std::process::exit(1);
+    }
+}

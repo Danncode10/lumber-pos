@@ -1,0 +1,22 @@
+# Dependencies and builds
+node_modules/
+dist/
+target/
+*.log
+
+# Secrets: never commit (updater signing key lives in ~/.tauri/)
+.env
+.env.*
+*.key
+*.pem
+
+# Local data
+*.db
+*.db-*
+*.db.bak-*
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

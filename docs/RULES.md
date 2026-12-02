@@ -1,0 +1,178 @@
+# Rules for apps built from rust-template
+
+These rules make an app safe to hand to a client and maintain from far away.
+Each rule says **why**, so you can judge edge cases. They came from reviewing the
+earlier rust-lab apps (Dann Notes, Follow Boost, Dann Printing Cost, the bid checkers):
+what worked there is kept, and what caused trouble is fixed here.
+
+`pnpm verify` checks the rules that a machine can check. Check the rest in review.
+
+---
+
+## 1. Folder structure (one job per folder)
+
+```
+src-tauri/src/
+  lib.rs          wiring only: plugins, state, the list of commands
+  error.rs        AppError: the one error type
+  domain/         pure logic: no Tauri, no DB, no files. Unit tests here.
+  db/             SQLite: open + migrations (mod.rs, migrations.rs), one file per table group
+  commands/       thin Tauri commands, one file per feature
+src-tauri/tests/  integration tests through the public library API
+src/
+  lib/api.ts      the ONLY file that calls invoke(); typed wrappers per command
+  lib/errors.ts   AppError type that mirrors error.rs
+  features/<x>/   one folder per feature: component, hook, test side by side
+  components/     shared UI pieces (no feature logic)
+  styles/         tokens.css (all raw values) + app.css
+scripts/          init, version, release, release-setup, install-local
+docs/             RULES.md (this), UPDATES.md, FEATURES.md
+```
+
+- **Logic flows one way:** UI → `api.ts` → command → `domain` / `db`. A command never holds
+  business rules; `domain` never imports Tauri. *Why:* logic that needs no window can be
+  tested in milliseconds, and moving the app (CLI, web, other UI) stays possible.
+- **One feature = one file in each layer** (`domain/x.rs`, `db/x.rs`, `commands/x.rs`,
+  `src/features/x/`). Split a file when it passes ~300 lines or does two jobs.
+  *Why:* Follow Boost's 450-line `github.rs` / `queue.rs` were the hardest files to change.
+
+## 2. Errors (never crash, never confuse)
+
+- Every command returns `AppResult<T>`. Add a variant to `AppError` instead of returning `String`.
+- **No `unwrap`/`expect`/`panic!`/`todo!` outside tests** (clippy denies them). Release builds
+  use `panic = "abort"`: one panic closes the client's app with no message. Use `?`.
+- Locks: use a helper that recovers from poisoning (`Db::conn()`), never `.lock().unwrap()`.
+- Users see `user_message()`: plain words, what to do next, no paths/SQL/stack traces.
+  The full detail is logged once (in `Serialize for AppError`).
+- The frontend turns every failure into an `AppError` (`toAppError`) and shows it inline
+  with **Try again** where retrying makes sense. Never `alert()`, never a blank screen.
+
+## 3. Data safety (a client's data is the product)
+
+- Schema changes = a new entry **appended** to `MIGRATIONS`. Never edit a shipped migration.
+- Add columns/tables; don't rename or drop what an older release still reads.
+- `Db::open` backs up the file (`app.db.bak-v<N>`) before migrating. Keep that.
+- A newer database than the app knows is left alone (a client may reinstall an older build).
+- User data lives only in the app data dir. Never next to the app, never in the repo.
+- Writes that must all happen or none happen go in one transaction.
+- SQL uses parameters (`?1`), never string formatting with user input.
+
+## 4. Tests (in layers, cheapest first)
+
+| Layer | Where | What it proves |
+|---|---|---|
+| Domain unit tests | `#[cfg(test)]` in `domain/*.rs` | rules and edge cases (empty, too long, unicode, zero, negative) |
+| DB tests | `#[cfg(test)]` in `db/*.rs`, `Db::in_memory()` | queries, ordering, not-found, injection-safe |
+| Migration tests | `db/mod.rs`, `db/migrations.rs` | idempotent, backup made, data survives reopen |
+| Integration | `src-tauri/tests/` | real file DB through the public API, survives restart |
+| Component tests | `src/**/*.test.tsx` (Vitest + Testing Library) | states: loading, empty, error + retry, input kept on failure |
+
+- Every bug fix starts with a failing test that reproduces it.
+- Test names say the behavior: `old_database_is_backed_up_before_migrating`.
+- Query by role/label in UI tests (`getByRole("button", { name: "Add" })`): it also checks accessibility.
+- Run in layers while working (`pnpm test:rust`, `pnpm test:web`), `pnpm verify` once at the end.
+
+## 5. Security (least privilege)
+
+- `capabilities/default.json` lists only permissions a feature uses. Adding one (e.g. `fs`,
+  `shell`, `http`, `opener`) needs a line in this file saying which feature and why.
+- Keep the strict CSP in `tauri.conf.json`. Never set `"csp": null`
+  (Dann Printing Cost had this). No remote scripts, no inline scripts.
+- Never load a remote website into a window that has Tauri permissions.
+- Validate every command argument in Rust (`domain`), even if the UI validates too.
+  The UI is not a security boundary.
+- File paths from the UI: resolve them against an allowed base folder; reject `..` escapes.
+- Secrets: never in the repo, never in the frontend bundle. The updater private key lives in
+  `~/.tauri/<app>.key` + GitHub secrets only.
+- Network: only the updater, unless a feature needs more. Say in the README what is sent.
+
+## 6. UI design rules
+
+**Every screen handles five states:** loading, empty (with a hint of what to do),
+error (message + retry), success, and busy (controls disabled while saving).
+
+- **Tokens only.** Colors, spacing, font sizes and radius come from `styles/tokens.css`.
+  No hex values in components. Light and dark both work (system setting).
+- **4px spacing grid** (`--s-1`…`--s-6`). Generous whitespace; one primary button per view.
+- **Type scale** is fixed (`--text-xs`…`--text-xl`). Uppercase + letter spacing only for
+  labels, buttons and small meta text, never for paragraphs.
+- **Keyboard first:** every action reachable by Tab, Enter submits forms, Escape closes
+  dialogs (except while an update installs), visible `:focus-visible` ring.
+- **Accessible names:** inputs have a `<label>` (visually hidden is fine), icon-only
+  buttons have `aria-label`, dialogs have `role="dialog"` + `aria-labelledby`,
+  status changes use `role="status"`, errors use `role="alert"`.
+- **Plain words.** Buttons say what happens ("Update and restart", not "OK").
+  Errors say what to do next. No jargon, no codes.
+- **Never lose input.** Failed saves keep what the user typed. Destructive actions on
+  important data get a confirm or an undo.
+- **Desktop feel:** no text selection on chrome (`user-select: none` on body; inputs
+  and paths stay selectable), no web-page scroll bounce on the shell, window min size set.
+- **Motion** is short (`--dur` 140ms), purposeful, and off with `prefers-reduced-motion`.
+- Long text wraps (`overflow-wrap: anywhere`) and never breaks the layout.
+
+## 7. Updates and releases
+
+See [UPDATES.md](UPDATES.md). In short:
+
+- **`main` = what clients have.** Every code push to main is released to every installed copy.
+  Work on a branch (`feat/<x>`, `fix/<x>`); merge with `git merge --ff-only` when it's done and verified.
+- Push main only with `pnpm release` (clean + up to date + `pnpm verify` + confirmation). Never push
+  main with unfinished work, and never hand-make release tags (CI tags `v<version>`).
+- Versions are `major.minor.<commits on main>` (`scripts/version.mjs`); they only go up.
+- An update must open old data: test migrations against a copy of real-shaped data.
+- Clients install from the README **Download** table (fixed links to the latest release). Keep it working.
+- The update dialog is in `src/features/updater/`. Keep "Later", and keep the data-safety text.
+- Never regenerate the signing key for a released app. Back it up.
+
+## 8. One codebase for macOS, Windows and Linux
+
+Supported: **macOS 10.15+** (Apple Silicon + Intel, one universal app), **Windows 10 and 11**
+(64-bit and 32-bit; ARM laptops run the 64-bit build), **Linux** (AppImage on most distros, `.deb`
+for Debian/Ubuntu). Windows 7/8/8.1 are impossible: Microsoft's WebView2 and Rust both dropped them.
+
+- Paths: always from Tauri's path API (`app_data_dir`, `download_dir`…) and `PathBuf::join`.
+  Never hard-code `/`, `\`, `~`, `/Users/...` or `C:\...`.
+- OS-specific code only behind `#[cfg(target_os = "...")]` in one small module per concern,
+  with a fallback for the other systems. The rest of the code never checks the OS.
+- File names a user types: sanitize for the strictest system (Windows forbids `<>:"/\|?*`
+  and names like `CON`), and compare case-insensitively where it matters (macOS/Windows).
+- Line endings: don't assume `\n` when reading user files (Windows writes `\r\n`).
+- Keyboard shortcuts: use `CmdOrCtrl`, and show ⌘ on Mac, Ctrl elsewhere.
+- Fonts: the system font stack in `tokens.css`; never a font only one OS has.
+- CI runs every check on Linux and Windows; your Mac's `pnpm verify` covers macOS.
+- Test by installing the real build on each OS before handing a big change to a client.
+
+## 9. Code style
+
+- `cargo fmt`, clippy with `-D warnings`, TypeScript `strict` + `noUncheckedIndexedAccess`.
+- Doc comment (`//!`) at the top of every Rust module saying what it owns.
+- Comments explain **why**, not what.
+- Small functions with clear names beat comments.
+- `unsafe` is denied. If a platform API needs it, `#[allow(unsafe_code)]` on that one
+  item with a `// SAFETY:` comment.
+- Commands that touch disk or network are `async` (sync commands run on the main thread
+  and freeze the window).
+- Logging: `log::info!/warn!/error!`, never `println!`. Logs go to the file shown in About.
+  Never log user content or secrets.
+- Dependencies: prefer std and existing crates. Before adding a crate, check it is
+  maintained and needed. Keep tauri/serde/rusqlite versions the same as other rust-lab
+  apps (the shared build folder reuses them).
+
+## 10. Definition of done
+
+1. `pnpm verify` passes (typecheck, build, fmt, clippy, all tests).
+2. New behavior has tests at the right layer (section 4).
+3. All five UI states are handled (section 6).
+4. `docs/FEATURES.md` describes it in user words. `CHANGELOG.md` has a line under Unreleased.
+5. Committed with a Conventional Commit (`feat:`, `fix:`…). Subjects become the client's
+   "What's new", so write them for the client: `fix: report export works with long names`.
+6. History stays clean: one logical change per commit, no WIP/fixup commits (amend or
+   squash before pushing), never rewrite pushed history. See CLAUDE.md "Git: clean history".
+
+## Removing the sample
+
+The task list shows the full pattern. When the app has its first real feature, delete:
+`src-tauri/src/domain/tasks.rs`, `src-tauri/src/db/tasks.rs`, `src-tauri/src/commands/tasks.rs`,
+`src-tauri/tests/tasks_flow.rs`, `src/features/tasks/`, the `tasks*` entries in
+`lib.rs`/`mod.rs`/`api.ts`. **Before the first release only**, replace the v1 migration
+with your own. After a release, add new migrations instead (section 3).

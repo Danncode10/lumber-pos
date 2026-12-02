@@ -1,0 +1,10 @@
+//! Tauri commands: the only door from the UI into Rust.
+//!
+//! Commands are THIN: read arguments, call `domain`/`db`, return `AppResult`.
+//! No business rules here, so all logic stays testable without a window.
+//!
+//! Commands that touch disk or network are `async` (non-async commands run on the
+//! main thread and freeze the window while they work).
+
+pub mod app;
+pub mod tasks;

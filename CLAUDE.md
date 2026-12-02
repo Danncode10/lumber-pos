@@ -1,0 +1,80 @@
+# Lumber POS: Claude instructions
+
+Desktop app made from `~/dev/rust-lab/rust-template`: Tauri 2 (Rust) + React + Vite + TypeScript, pnpm.
+`template.json` says whether this folder is the template itself (`"template": true`) or an app made from it.
+
+**Read `docs/RULES.md` before changing code.** It holds the structure, error, data, test,
+security and UI rules. `docs/UPDATES.md` explains auto-updates and the client maintenance loop.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Run the app (hot reload for `src/`, rebuild for `src-tauri/`) |
+| `pnpm verify` | Everything CI checks: typecheck, build, fmt, clippy, all tests. Must pass before a commit. |
+| `pnpm test:rust` / `pnpm test:web` | One test layer |
+| `pnpm lint` / `pnpm format` | clippy `-D warnings` / cargo fmt |
+| `pnpm install-app` | Build (fast local profile) and install to /Applications, relaunch |
+| `pnpm release:setup` | One-time: signing key, public key, GitHub secrets |
+| `pnpm release` | On main: verify, then push main. CI builds macOS/Windows/Linux and publishes the update to every client |
+
+First Rust build takes a few minutes. Build files go to the shared `~/dev/rust-lab/.shared-target`
+(via `~/dev/rust-lab/.cargo/config.toml`). Never run `cargo install`.
+
+## Where things go
+
+- New feature: `domain/<x>.rs` (rules + unit tests) → `db/<x>.rs` (queries + tests) →
+  `commands/<x>.rs` (thin) → register in `lib.rs` → typed wrapper in `src/lib/api.ts` →
+  UI in `src/features/<x>/` with a `.test.tsx`.
+- Schema change: append to `MIGRATIONS` in `src-tauri/src/db/migrations.rs`. Never edit a shipped one.
+- New permission/plugin: add to `capabilities/default.json` only with a reason in `docs/RULES.md` §5.
+- Colors/sizes: `src/styles/tokens.css` only.
+
+## Definition of done (every feature/fix)
+
+1. `pnpm verify` passes.
+2. Tests at the right layer; a bug fix starts with a failing test.
+3. UI handles loading / empty / error+retry / busy.
+4. `docs/FEATURES.md` + `CHANGELOG.md` (Unreleased) updated.
+5. Commit with a Conventional Commit, and write the subject for the client: it becomes the release notes.
+
+## Git: branches, auto-commit, clean history
+
+**`main` is what every client has: each code push to main is released.** So:
+
+- Work on a branch: `feat/<thing>` or `fix/<thing>` (`git switch -c ...` from an up-to-date main).
+- **Commit automatically** (no need to ask) whenever a logical step is done and `pnpm verify` passes.
+  One logical change per commit: code + tests + docs together.
+- Conventional Commits: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, `build:`, `ci:`.
+  Subject ≤ 72 chars, imperative, lowercase after the prefix, no period. `feat:`/`fix:` subjects
+  become the client's "What's new": write them for the client.
+- No WIP, "fix typo" or fixup commits: amend or squash while the branch is unpushed. Never rewrite
+  pushed history; never force-push main.
+- Finish a branch, linear history only: `git rebase main`, `pnpm verify`,
+  `git switch main && git merge --ff-only <branch>`, `git branch -d <branch>`. No merge commits.
+- **Ask before pushing main** (`pnpm release`): it ships to every client. Pushing a feature branch is fine.
+- An app starts with ONE commit (`chore: create <app> from rust-template`) in a fresh `git init`.
+  Never copy the template's `.git`.
+- Before committing: `git status` + `git diff --staged`; never `git add -A` on files you haven't looked at.
+
+## One codebase, every OS
+
+Builds for macOS (universal), Windows 10/11 x64 + x86, Linux (AppImage + deb). No Windows 7/8.
+Follow `docs/RULES.md` §8: Tauri path APIs only, OS-specific code only behind `#[cfg(target_os)]`
+in one small module, `CmdOrCtrl` shortcuts. CI checks Linux + Windows; `pnpm verify` on the Mac covers macOS.
+
+## Never
+
+- `unwrap`/`expect`/`panic!` outside tests (release builds abort: the client's app just vanishes).
+- `"csp": null`, remote scripts, or broad permissions "just in case".
+- Commit `.env*`, `*.key`, `*.db`, or real client data. The updater key is `~/.tauri/<app>.key`.
+- Regenerate the signing key of a released app, or make release tags by hand (CI tags).
+- Push main without the user's OK: it goes to every client.
+
+## Template fixes
+
+In an app (`template: false`): if you fix something in a template file (scripts, workflows,
+`error.rs`, `db/mod.rs`, updater, tokens, RULES) that would help every app, tell the user in one
+line ("This is a rust-template fix") and offer to apply the same generic change in
+`~/dev/rust-lab/rust-template` (no app names, copy or data). In the template itself, keep the
+sample feature working and `pnpm verify` green.

@@ -1,0 +1,49 @@
+# Same checks as `pnpm verify`.
+# - Push to a branch: Linux only (fast, cheapest minutes).
+# - Pull request, or called by release.yml before shipping: Linux + Windows.
+# macOS is covered by running `pnpm verify` on the dev Mac (and by the release build),
+# because macOS runner minutes cost 10x on private repos.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main] # main is verified by release.yml right before it ships
+  workflow_call:
+    inputs:
+      all-os:
+        type: boolean
+        default: true
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON((github.event_name == 'push' && !inputs.all-os) && '["ubuntu-24.04"]' || '["ubuntu-24.04","windows-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Linux packages Tauri needs
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify
