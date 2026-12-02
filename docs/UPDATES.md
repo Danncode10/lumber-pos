@@ -42,7 +42,7 @@ Those links never change and always give the newest version. The README also sho
 one-time security prompts for each system:
 
 - **Windows:** "Windows protected your PC" → **More info → Run anyway**.
-- **Mac:** first open is blocked → **System Settings → Privacy & Security → Open Anyway**.
+- **Mac:** drag to Applications and open it from there (never from the `.dmg` window: it can't update itself there). First open is blocked → **Done** (not Move to Trash) → **System Settings → Privacy & Security → Open Anyway**.
   (The app is ad-hoc signed, so macOS doesn't call it "damaged"; without a paid Apple Developer ID
   it is still "unidentified".)
 - **Linux AppImage:** allow running it as a program, then double-click it.

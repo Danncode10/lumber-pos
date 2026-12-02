@@ -16,7 +16,7 @@ Not sure which Windows? Settings → System → About → "System type". Choose 
 **Installing the first time**
 
 - **Windows:** open the downloaded file. If a blue "Windows protected your PC" box appears, click **More info → Run anyway**. No admin password needed.
-- **Mac:** open the `.dmg` and drag the app into **Applications**. The first time you open it, macOS blocks it: open **System Settings → Privacy & Security**, scroll down, click **Open Anyway**, then confirm.
+- **Mac:** open the `.dmg`, drag the app onto the **Applications** folder, then eject the `.dmg` and open the app from **Applications** (not from the installer window, or it can't update itself). The first time, macOS says it "could not verify" the app: click **Done** (not Move to Trash), open **System Settings → Privacy & Security**, scroll down, click **Open Anyway**, then confirm.
 - **Linux (AppImage):** right-click the file → Properties → Permissions → allow running it as a program (or `chmod +x`), then double-click it.
 
 After that, the app tells you when an update is ready: click **Update and restart**. Your data is kept.
