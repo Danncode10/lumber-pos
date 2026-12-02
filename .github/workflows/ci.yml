@@ -22,15 +22,23 @@ jobs:
       matrix:
         os: ${{ fromJSON((github.event_name == 'push' && !inputs.all-os) && '["ubuntu-24.04"]' || '["ubuntu-24.04","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
       - name: Linux packages Tauri needs
         if: runner.os == 'Linux'
+        timeout-minutes: 15
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
-            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+          # A slow package mirror can hang for hours: each try gets 4 minutes, 3 tries.
+          APT="sudo timeout 240 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30"
+          for try in 1 2 3; do
+            $APT update && $APT install -y libwebkit2gtk-4.1-dev build-essential curl wget file \
+              libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev && exit 0
+            echo "::warning::Installing Linux packages failed (try $try of 3), retrying"
+            sleep 15
+          done
+          exit 1
 
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v7
