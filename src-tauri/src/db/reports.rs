@@ -140,6 +140,7 @@ pub fn csv(db: &Db, r: &ReportRange, kind: ExportKind) -> AppResult<String> {
                     "VAT",
                     "Tendered",
                     "Change",
+                    "VAT applied",
                 ]
                 .map(String::from),
             );
@@ -319,6 +320,11 @@ mod tests {
         assert!(lines[1].starts_with("00000001,"));
         assert!(lines[1].contains("\"Dela Cruz, Juan\",Bank transfer,REF1,1,265.00,0.00,265.00"));
         assert!(lines[2].contains(",'=cmd,"));
+        // Every row has as many columns as the header (no quoted commas in these rows).
+        let columns = |l: &str| l.replace("\"Dela Cruz, Juan\"", "x").split(',').count();
+        assert_eq!(columns(lines[1]), columns(lines[0]));
+        assert!(lines[0].ends_with(",Tendered,Change,VAT applied"));
+        assert!(lines[1].ends_with(",Yes"));
     }
 
     #[test]

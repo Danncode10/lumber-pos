@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: the sales CSV's last column now has its title (**VAT applied**)
 - Sell: category buttons with icons and colors, colored category icons on the item cards, and **Show more** for long lists
 - Products: the list shows 50 products a page with Previous / Next
 - Products: the **Stock** button is now **Add stock** (just adds what arrived); fix a wrong number in **Edit**
