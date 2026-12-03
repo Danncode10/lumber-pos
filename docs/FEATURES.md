@@ -7,7 +7,9 @@ What Lumber POS can do, in user words. Update this with every feature.
 - Big A blue and red colors, in a light or dark look: **Settings → Appearance** → Same as computer (default), Light or Dark. Saved on each computer.
 
 ## Sell (counter screen)
-- Items show as cards with price and stock left (green, amber when low, red when out). Search by name, item code or category; press **/** to jump to the search box.
+- Items show as cards with their category icon and color, price and stock left (green, amber when low, red when out). Search by name, item code or category; press **/** to jump to the search box.
+- **Category buttons** above the cards (All, Lumber, Plywood & Boards…, each with its icon and how many items): click one to show only that category, click it again (or All) to show everything. The search works inside the chosen category; if nothing matches there, **Search all categories** looks everywhere. Each default category has its own icon and color; categories you add get a tag icon and a color of their own. The name is always written next to the color.
+- The first 60 cards load at once; **Show more** loads the next 60.
 - **Enter** adds the first item that is in stock; clicking an item adds it too. Adding it again adds 1 more.
 - Items out of stock can't be added; low stock shows in amber.
 - Change the quantity in the cart. Items sold by kg, meter, foot, board foot, cubic meter or liter accept decimals (e.g. 2.5 kg); pieces, sacks, sheets and lengths need whole numbers.
@@ -34,6 +36,7 @@ What Lumber POS can do, in user words. Update this with every feature.
 - **Edit** shows **Stock on hand now**: change it to what you counted and save. It is recorded as a physical count, together with the other changes (if the number is refused, nothing is saved).
 - **Add stock** (in the list) adds what arrived: "Now 65 → after 115". To correct the number after counting, use **Edit** and type the stock you counted. Every change is recorded.
 - Reorder warning level per product.
+- The list shows 50 products a page: **‹ Previous** / **Next ›** with "51–100 of 230". Each category shows its icon.
 - A new store starts with no products: the owner adds each item with its price and current stock.
 
 ## Reports

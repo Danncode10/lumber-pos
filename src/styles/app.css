@@ -745,6 +745,126 @@ select.input {
   color: var(--danger);
 }
 
+/* ── Category icon tiles and filter chips ─────────────── */
+.tone-1 { --tone: var(--tone-1); }
+.tone-2 { --tone: var(--tone-2); }
+.tone-3 { --tone: var(--tone-3); }
+.tone-4 { --tone: var(--tone-4); }
+.tone-5 { --tone: var(--tone-5); }
+.tone-6 { --tone: var(--tone-6); }
+.tone-7 { --tone: var(--tone-7); }
+.tone-8 { --tone: var(--tone-8); }
+.tone-9 { --tone: var(--tone-9); }
+.tone-10 { --tone: var(--tone-10); }
+
+.cat-icon {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  color: var(--tone);
+  isolation: isolate;
+}
+
+/* Soft tile in the same tone (no color-mix: works on every OS webview). */
+.cat-icon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--tone);
+  opacity: var(--tone-soft-opacity);
+}
+
+.cat-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.cat-cell .cat-icon {
+  width: 26px;
+  height: 26px;
+}
+
+.chips {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-2);
+  height: var(--control-h);
+  padding: 0 var(--s-3) 0 var(--s-1);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+
+.chip--plain {
+  padding-left: var(--s-4);
+}
+
+.chip:hover {
+  border-color: var(--border-strong);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.chip small {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.chip .cat-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+}
+
+.result__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+
+.result__cat {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.more {
+  align-self: center;
+}
+
+/* ── Pager ─────────────────────────────────────────────── */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+}
+
 .sell__cart {
   display: flex;
   flex-direction: column;

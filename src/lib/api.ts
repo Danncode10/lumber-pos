@@ -64,8 +64,14 @@ export type ProductInput = {
 
 export type StockReason = "receive" | "count";
 
+/** One page of the product list. Leave out what you don't filter on. */
+export type ProductQuery = { query?: string; includeInactive?: boolean; category?: string | null; offset?: number; limit?: number };
+export type ProductPage = { items: Product[]; total: number };
+export type CategoryCount = { name: string; count: number };
+
 export const productsApi = {
-  list: (query: string, includeInactive = false) => call<Product[]>("products_list", { query, includeInactive }),
+  /** Products matching the search (and category), one page at a time, with the total for the pager. */
+  list: (filter: ProductQuery) => call<ProductPage>("products_list", { filter }),
   lowStock: () => call<Product[]>("products_low_stock"),
   save: (input: ProductInput) => call<Product>("product_save", { input }),
   setActive: (id: number, active: boolean) => call<Product>("product_set_active", { id, active }),
@@ -81,6 +87,8 @@ export const productsApi = {
 
 export const categoriesApi = {
   list: () => call<string[]>("categories_list"),
+  /** Categories with products on sale (Sell screen buttons). */
+  inUse: () => call<CategoryCount[]>("categories_in_use"),
   /** Adds the category and returns its stored name (an existing one in another case is reused). */
   add: (name: string) => call<string>("category_add", { name }),
 };

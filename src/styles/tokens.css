@@ -36,6 +36,18 @@
   --backdrop: rgba(3, 7, 18, 0.62);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.5);
+  /* Category tones (icon + its soft tile); the category name is always written beside them */
+  --tone-1: #f5b04c;  /* lumber: amber */
+  --tone-2: #f08a5d;  /* plywood: orange */
+  --tone-3: #a9b4c7;  /* cement, others: stone */
+  --tone-4: #6aa2ff;  /* steel: blue */
+  --tone-5: #b294ff;  /* nails: violet */
+  --tone-6: #4fd1e0;  /* plumbing: cyan */
+  --tone-7: #f4d35e;  /* electrical: yellow */
+  --tone-8: #f47fb0;  /* paint: pink */
+  --tone-9: #f0736a;  /* roofing: terracotta */
+  --tone-10: #5fd39a; /* tools: green */
+  --tone-soft-opacity: 0.16;
   /* Receipt paper: always black on white, also in dark mode */
   --paper: #ffffff;
   --ink: #000000;
@@ -95,6 +107,17 @@
   --backdrop: rgba(15, 26, 48, 0.4);
   --shadow-sm: 0 1px 2px rgba(15, 26, 48, 0.06), 0 1px 3px rgba(15, 26, 48, 0.06);
   --shadow-lg: 0 24px 64px rgba(15, 26, 48, 0.22);
+  --tone-1: #b26a00;
+  --tone-2: #c2501f;
+  --tone-3: #5b6b85;
+  --tone-4: #1f5fd1;
+  --tone-5: #6b46c1;
+  --tone-6: #0b8494;
+  --tone-7: #8f7200;
+  --tone-8: #c2387a;
+  --tone-9: #c4402f;
+  --tone-10: #13845a;
+  --tone-soft-opacity: 0.12;
 }
 
 /* Printed reports are always light (ink on paper), whatever the screen mode. */

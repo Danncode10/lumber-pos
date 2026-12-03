@@ -2,19 +2,17 @@
 
 use crate::db::Db;
 use crate::db::categories;
-use crate::db::products::{self, Product, StockReason};
+use crate::db::products::{self, Product, ProductPage, StockReason};
 use crate::domain::lumber::{self, LumberQuote, LumberSpec};
-use crate::domain::products::{PriceSplit, ProductInput, UNITS, price_split, shelf_spec};
+use crate::domain::products::{
+    PriceSplit, ProductInput, ProductQuery, UNITS, price_split, shelf_spec,
+};
 use crate::error::AppResult;
 use tauri::State;
 
 #[tauri::command]
-pub async fn products_list(
-    db: State<'_, Db>,
-    query: String,
-    include_inactive: bool,
-) -> AppResult<Vec<Product>> {
-    products::list(&db, &query, include_inactive)
+pub async fn products_list(db: State<'_, Db>, filter: ProductQuery) -> AppResult<ProductPage> {
+    products::page(&db, &filter)
 }
 
 #[tauri::command]
@@ -67,6 +65,12 @@ pub async fn product_suggest_sku(db: State<'_, Db>, category: String) -> AppResu
 #[tauri::command]
 pub async fn categories_list(db: State<'_, Db>) -> AppResult<Vec<String>> {
     categories::list(&db)
+}
+
+/// Categories with products on sale, and how many (Sell screen buttons).
+#[tauri::command]
+pub async fn categories_in_use(db: State<'_, Db>) -> AppResult<Vec<categories::CategoryCount>> {
+    categories::in_use(&db)
 }
 
 #[tauri::command]

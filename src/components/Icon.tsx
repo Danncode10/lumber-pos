@@ -4,7 +4,21 @@ const PATHS = {
   box: "M21 8 12 3 3 8v8l9 5 9-5V8ZM3 8l9 5 9-5M12 13v8",
   cart: "M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 8H6.2M10 20.5h.01M17 20.5h.01",
   receipt: "M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6M9 12h6M9 16h4",
+  // Category icons (Sell cards, product list).
+  planks: "M3 5h18v6H3zM3 13h18v6H3zM7 8h5M12 16h5",
+  layers: "M12 3 2 8l10 5 10-5-10-5ZM2 12.5l10 5 10-5M2 17l10 5 10-5",
+  sack: "M8 3h8l-1.5 3c3 1.5 4.5 4.5 4.5 8v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5c0-3.5 1.5-6.5 4.5-8L8 3Zm1.5 3h5",
+  beam: "M4 4h16M4 20h16M12 4v16M8 4v2.5M16 4v2.5M8 20v-2.5M16 20v-2.5",
+  screw: "M7 3h10M12 3v18M9 7l6 2M9 11l6 2M9 15l6 2",
+  droplet: "M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z",
+  bolt: "M13 2 4 14h7l-1 8 9-12h-7l1-8Z",
+  brush: "M4 4h13v5H4zM17 6.5h3v5h-8v3M11 14.5h2V21h-2z",
+  roof: "M2 12 12 4l10 8M5 10v10h14V10M10 20v-5h4v5",
+  wrench: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z",
+  tag: "M3 12V4h8l10 10-8 8L3 12Zm4.5-4.5h.01",
 } as const;
+
+export type IconName = keyof typeof PATHS;
 
 export function Icon({ name, size = 20 }: { name: keyof typeof PATHS; size?: number }) {
   return (

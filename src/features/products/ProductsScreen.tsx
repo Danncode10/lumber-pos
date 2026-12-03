@@ -4,14 +4,20 @@ import type { AppError } from "../../lib/errors";
 import { peso, qty } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Icon } from "../../components/Icon";
+import { CategoryIcon } from "../../components/CategoryIcon";
+import { Pager } from "../../components/Pager";
 import { ProductForm } from "./ProductForm";
 import { StockDialog } from "./StockDialog";
+
+const PAGE = 50;
 
 /** Product list: search, add/edit (incl. the counted stock), add stock that arrived, hide/show. A new store starts empty: the owner adds their own products. */
 export function ProductsScreen() {
   const [query, setQuery] = useState("");
   const [showHidden, setShowHidden] = useState(false);
   const [items, setItems] = useState<Product[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [offset, setOffset] = useState(0);
   const [error, setError] = useState<AppError | null>(null);
   const [units, setUnits] = useState<string[]>(["pc"]);
   const [editing, setEditing] = useState<Product | "new" | null>(null);
@@ -20,12 +26,17 @@ export function ProductsScreen() {
 
   const load = useCallback(async () => {
     try {
-      setItems(await productsApi.list(query, showHidden));
+      const page = await productsApi.list({ query, includeInactive: showHidden, offset, limit: PAGE });
+      setItems(page.items);
+      setTotal(page.total);
       setError(null);
     } catch (e) {
       setError(e as AppError);
     }
-  }, [query, showHidden]);
+  }, [query, showHidden, offset]);
+
+  // A new search or filter starts again at page 1.
+  useEffect(() => setOffset(0), [query, showHidden]);
 
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 120);
@@ -48,7 +59,7 @@ export function ProductsScreen() {
     }
   };
 
-  const emptyCatalog = items?.length === 0 && !query && !showHidden;
+  const emptyCatalog = items?.length === 0 && total === 0 && !query && !showHidden;
 
   return (
     <section className="page" aria-labelledby="products-title">
@@ -111,7 +122,12 @@ export function ProductsScreen() {
                       {p.lumber && ` · ${p.lumber.thicknessIn}"×${p.lumber.widthIn}"×${p.lumber.lengthFt}' @ ${peso(p.lumber.rateCents)}/bd ft`}
                     </small>
                   </td>
-                  <td>{p.category}</td>
+                  <td>
+                    <span className="cat-cell">
+                      <CategoryIcon category={p.category} />
+                      {p.category}
+                    </span>
+                  </td>
                   <td className="num">
                     {peso(p.priceCents)}
                     <small className="muted">/{p.unit}</small>
@@ -137,6 +153,7 @@ export function ProductsScreen() {
           </table>
         </div>
       )}
+      <Pager label="Product pages" offset={offset} limit={PAGE} total={total} onPage={setOffset} />
 
       {editing && (
         <ProductForm

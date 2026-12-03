@@ -5,11 +5,36 @@ use super::{Db, now_ms};
 use crate::domain::catalog::clean_category;
 use crate::error::AppResult;
 use rusqlite::{Connection, OptionalExtension, params};
+use serde::Serialize;
 
 pub fn list(db: &Db) -> AppResult<Vec<String>> {
     let conn = db.conn();
     let mut stmt = conn.prepare("SELECT name FROM categories ORDER BY name COLLATE NOCASE")?;
     let rows = stmt.query_map([], |r| r.get(0))?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CategoryCount {
+    pub name: String,
+    /// Products on sale (not hidden) in it.
+    pub count: i64,
+}
+
+/// Categories that have products on sale, by name: the Sell screen's category buttons.
+pub fn in_use(db: &Db) -> AppResult<Vec<CategoryCount>> {
+    let conn = db.conn();
+    let mut stmt = conn.prepare(
+        "SELECT category, COUNT(*) FROM products WHERE active = 1
+         GROUP BY category COLLATE NOCASE ORDER BY category COLLATE NOCASE",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(CategoryCount {
+            name: r.get(0)?,
+            count: r.get(1)?,
+        })
+    })?;
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
@@ -98,5 +123,23 @@ mod tests {
         q.category = "Wire".into();
         products::save(&db, &q).unwrap();
         assert!(list(&db).unwrap().contains(&"Wire".to_string()));
+    }
+
+    #[test]
+    fn only_categories_with_products_on_sale_are_in_use() {
+        let db = Db::in_memory().unwrap();
+        let first = products::save(&db, &cement()).unwrap();
+        let mut q = cement();
+        q.sku = "CEM-2".into();
+        products::save(&db, &q).unwrap();
+        assert_eq!(
+            in_use(&db).unwrap(),
+            vec![CategoryCount {
+                name: "Cement & Aggregates".into(),
+                count: 2
+            }]
+        );
+        products::set_active(&db, first.id, false).unwrap();
+        assert_eq!(in_use(&db).unwrap()[0].count, 1);
     }
 }

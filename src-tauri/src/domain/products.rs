@@ -27,6 +27,38 @@ pub const UNITS: &[(&str, bool)] = &[
 
 pub const MAX_QTY: f64 = 100_000.0;
 
+/// Most products one page can show (the screens use 50 or 60).
+pub const MAX_PAGE: i64 = 200;
+
+/// One page of the product list: search text, an optional category, and where the page starts.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProductQuery {
+    #[serde(default)]
+    pub query: String,
+    #[serde(default)]
+    pub include_inactive: bool,
+    /// Only this category (any case). `None` = all.
+    #[serde(default)]
+    pub category: Option<String>,
+    #[serde(default)]
+    pub offset: i64,
+    #[serde(default)]
+    pub limit: i64,
+}
+
+impl ProductQuery {
+    /// Offset and page size kept in range (a bad value from the screen never errors).
+    pub fn window(&self) -> (i64, i64) {
+        let limit = if self.limit <= 0 {
+            50
+        } else {
+            self.limit.min(MAX_PAGE)
+        };
+        (self.offset.max(0), limit)
+    }
+}
+
 pub fn unit_allows_fraction(unit: &str) -> AppResult<bool> {
     UNITS
         .iter()

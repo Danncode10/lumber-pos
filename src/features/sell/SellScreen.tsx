@@ -2,23 +2,33 @@
  * The counter screen: search → cart → charge → receipt.
  * Totals always come from Rust (`cart_quote`), which prices from the database.
  * Keys: "/" search, Enter adds the first result, Ctrl/⌘+Enter charges.
+ * Category buttons above the cards narrow the items; "Show more" loads the next cards.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { productsApi, salesApi, type Discount, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
+import { categoriesApi, productsApi, salesApi, type CategoryCount, type Discount, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { peso, qty } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Icon } from "../../components/Icon";
+import { CategoryIcon } from "../../components/CategoryIcon";
 import { PaymentDialog } from "./PaymentDialog";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
 
 type Line = { productId: number; qtyText: string };
 
 const NO_DISCOUNT: Discount = { kind: "none", value: 0 };
+/** Cards loaded at a time; "Show more" adds another batch. */
+const BATCH = 60;
 
 export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | null; onGoToProducts: () => void }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Product[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [category, setCategory] = useState<string | null>(null);
+  const [categories, setCategories] = useState<CategoryCount[]>([]);
+  /** Products in the cart, kept so a line keeps its name when its card is filtered out. */
+  const [known, setKnown] = useState<Record<number, Product>>({});
   const [searchError, setSearchError] = useState<AppError | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [discount, setDiscount] = useState<Discount>(NO_DISCOUNT);
@@ -34,18 +44,46 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Search (small delay so typing stays smooth).
-  const search = useCallback(async (q: string) => {
-    try {
-      setResults(await productsApi.list(q));
-      setSearchError(null);
-    } catch (e) {
-      setSearchError(e as AppError);
-    }
-  }, []);
+  const search = useCallback(
+    async (q: string) => {
+      try {
+        const page = await productsApi.list({ query: q, category, limit: BATCH });
+        setResults(page.items);
+        setTotal(page.total);
+        setSearchError(null);
+      } catch (e) {
+        setSearchError(e as AppError);
+      }
+    },
+    [category],
+  );
   useEffect(() => {
     const t = window.setTimeout(() => void search(query), 120);
     return () => window.clearTimeout(t);
   }, [query, search]);
+  /** Next batch of cards, added below the ones shown. */
+  const showMore = async () => {
+    if (!results) return;
+    setLoadingMore(true);
+    try {
+      const page = await productsApi.list({ query, category, offset: results.length, limit: BATCH });
+      setResults([...results, ...page.items.filter((p) => !results.some((r) => r.id === p.id))]);
+      setTotal(page.total);
+    } catch (e) {
+      setSearchError(e as AppError);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
+  const loadCategories = useCallback(() => {
+    categoriesApi
+      .inUse()
+      .then(setCategories)
+      .catch(() => setCategories([])); // Buttons are a shortcut: search still finds everything.
+  }, []);
+  useEffect(loadCategories, [loadCategories]);
+  const allCount = categories.reduce((n, c) => n + c.count, 0);
 
   useEffect(() => {
     salesApi
@@ -79,6 +117,7 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
   }, [cart, discount, withVat, badQty, lines.length]);
 
   const add = (p: Product) => {
+    setKnown((prev) => ({ ...prev, [p.id]: p }));
     setLines((prev) => {
       const found = prev.find((l) => l.productId === p.id);
       if (found) {
@@ -110,7 +149,9 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
     setWithVat(lastWithVat);
     setSale(null);
     setQuery("");
+    setCategory(null);
     void search("");
+    loadCategories();
     searchRef.current?.focus();
   };
 
@@ -131,7 +172,7 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
   }, [canCharge, paying, sale]);
 
   const lineInfo = (productId: number) => quote?.lines.find((l) => l.productId === productId);
-  const productInfo = (productId: number) => results?.find((p) => p.id === productId);
+  const productInfo = (productId: number) => known[productId] ?? results?.find((p) => p.id === productId);
 
   return (
     <div className="sell">
@@ -162,6 +203,19 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
           />
           <kbd className="search__key" aria-hidden="true">/</kbd>
         </div>
+        {categories.length > 1 && (
+          <div className="chips" role="group" aria-label="Categories">
+            <button type="button" className="chip chip--plain" aria-pressed={category === null} onClick={() => setCategory(null)}>
+              All <small>{allCount}</small>
+            </button>
+            {categories.map((c) => (
+              <button key={c.name} type="button" className="chip" aria-pressed={category === c.name} onClick={() => setCategory(category === c.name ? null : c.name)}>
+                <CategoryIcon category={c.name} />
+                {c.name} <small>{c.count}</small>
+              </button>
+            ))}
+          </div>
+        )}
         {searchError && <ErrorBanner error={searchError} onRetry={() => void search(query)} />}
         {results === null && !searchError && <p className="muted" role="status">Loading items…</p>}
         {results?.length === 0 && (
@@ -170,7 +224,18 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
               <Icon name={query ? "search" : "box"} />
             </span>
             {query ? (
-              <p>No item matches “{query}”.</p>
+              <>
+                <p>
+                  No item matches “{query}”{category ? ` in ${category}` : ""}.
+                </p>
+                {category && (
+                  <button type="button" className="btn" onClick={() => setCategory(null)}>
+                    Search all categories
+                  </button>
+                )}
+              </>
+            ) : category ? (
+              <p>No items in {category}.</p>
             ) : (
               <>
                 <p>No products yet.</p>
@@ -188,9 +253,14 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
               return (
                 <li key={p.id}>
                   <button className="result" onClick={() => add(p)} disabled={out}>
-                    <span className="result__name">
-                      {p.name}
-                      <small>{p.sku}</small>
+                    <span className="result__head">
+                      <CategoryIcon category={p.category} />
+                      <span className="result__name">
+                        {p.name}
+                        <small>
+                          {p.sku} · <span className="result__cat">{p.category}</span>
+                        </small>
+                      </span>
                     </span>
                     <span className="result__foot">
                       <span className="result__price">
@@ -206,6 +276,11 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
               );
             })}
           </ul>
+        )}
+        {results && total > results.length && (
+          <button type="button" className="btn more" disabled={loadingMore} onClick={() => void showMore()}>
+            {loadingMore ? "Loading…" : `Show more (${(total - results.length).toLocaleString("en-PH")} more)`}
+          </button>
         )}
       </section>
 

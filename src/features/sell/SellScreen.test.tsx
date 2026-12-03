@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SellScreen } from "./SellScreen";
-import { productsApi, salesApi, type Product, type Quote } from "../../lib/api";
+import { categoriesApi, productsApi, salesApi, type Product, type Quote } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
   productsApi: { list: vi.fn() },
+  categoriesApi: { inUse: vi.fn() },
   salesApi: { quote: vi.fn(), checkout: vi.fn(), vatDefault: vi.fn() },
 }));
 
 const products = vi.mocked(productsApi);
 const sales = vi.mocked(salesApi);
+const categories = vi.mocked(categoriesApi);
 
 const cement: Product = {
   id: 1, sku: "CEM-40", name: "Portland cement 40kg", category: "Cement & Aggregates", unit: "sack",
@@ -30,7 +32,8 @@ function quoteFor(qty: number, withVat = true): Quote {
 describe("SellScreen", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    products.list.mockResolvedValue([cement, outOfStock]);
+    products.list.mockResolvedValue({ items: [cement, outOfStock], total: 2 });
+    categories.inUse.mockResolvedValue([]);
     sales.quote.mockImplementation(async (lines, _discount, withVat) => quoteFor(lines[0]?.qty ?? 1, withVat));
     sales.vatDefault.mockResolvedValue(true);
   });
@@ -108,5 +111,33 @@ describe("SellScreen", () => {
     expect(await screen.findByRole("dialog", { name: "Change ₱235.00" })).toBeTruthy();
     expect(screen.getByLabelText("Receipt 00000001")).toBeTruthy();
     await waitFor(() => expect(sales.checkout).toHaveBeenCalledOnce());
+  });
+
+  it("category buttons narrow the cards, and Show more adds the next ones", async () => {
+    const wire: Product = { ...cement, id: 3, sku: "ELE-1", name: "THHN wire", category: "Electrical" };
+    categories.inUse.mockResolvedValue([
+      { name: "Cement & Aggregates", count: 2 },
+      { name: "Electrical", count: 1 },
+    ]);
+    products.list.mockImplementation(async (f) => {
+      if (f.category === "Electrical") return { items: [wire], total: 1 };
+      return (f.offset ?? 0) === 0 ? { items: [cement], total: 3 } : { items: [outOfStock, wire], total: 3 };
+    });
+    render(<SellScreen store={null} onGoToProducts={() => {}} />);
+    expect(await screen.findByRole("button", { name: /All/ })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Show more (2 more)" }));
+    expect(await screen.findByRole("button", { name: /THHN wire/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Show more/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Electrical/ }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Portland cement/ })).toBeNull());
+    expect(screen.getByRole("button", { name: /^Electrical/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(products.list).toHaveBeenLastCalledWith(expect.objectContaining({ category: "Electrical" }));
+
+    // Searching for something in another category offers to search them all.
+    products.list.mockResolvedValue({ items: [], total: 0 });
+    fireEvent.change(screen.getByLabelText("Search items"), { target: { value: "cement" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Search all categories" }));
+    expect(screen.getByRole("button", { name: /^All/ }).getAttribute("aria-pressed")).toBe("true");
   });
 });

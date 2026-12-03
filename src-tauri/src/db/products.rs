@@ -4,7 +4,7 @@ use super::{Db, now_ms};
 use crate::domain::catalog::{next_sku, sku_prefix};
 use crate::domain::lumber::LumberSpec;
 use crate::domain::money::{Cents, vat_breakdown};
-use crate::domain::products::{ProductInput, check_qty, validate};
+use crate::domain::products::{ProductInput, ProductQuery, check_qty, validate};
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
@@ -96,26 +96,64 @@ pub fn get(db: &Db, id: i64) -> AppResult<Product> {
     get_with(&db.conn(), id)
 }
 
-/// Products whose code, name or category contains `query` (any case), by name.
-pub fn list(db: &Db, query: &str, include_inactive: bool) -> AppResult<Vec<Product>> {
+/// One page of products and how many match in all (for "51–100 of 230").
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProductPage {
+    pub items: Vec<Product>,
+    pub total: i64,
+}
+
+const MATCHES: &str = "(?2 OR active = 1)
+    AND (sku LIKE ?1 ESCAPE '\\' OR name LIKE ?1 ESCAPE '\\' OR category LIKE ?1 ESCAPE '\\')
+    AND (?3 IS NULL OR category = ?3 COLLATE NOCASE)";
+
+/// Products whose code, name or category contains the search text (any case), by name,
+/// optionally in one category, one page at a time.
+pub fn page(db: &Db, q: &ProductQuery) -> AppResult<ProductPage> {
     let conn = db.conn();
     let pattern = format!(
         "%{}%",
-        query
+        q.query
             .trim()
             .replace('\\', "\\\\")
             .replace('%', "\\%")
             .replace('_', "\\_")
     );
+    let category = q
+        .category
+        .as_deref()
+        .map(str::trim)
+        .filter(|c| !c.is_empty());
+    let (offset, limit) = q.window();
+    let total = conn.query_row(
+        &format!("SELECT COUNT(*) FROM products WHERE {MATCHES}"),
+        params![pattern, q.include_inactive, category],
+        |r| r.get(0),
+    )?;
     let mut stmt = conn.prepare(&format!(
-        "SELECT {COLS} FROM products
-         WHERE (?2 OR active = 1)
-           AND (sku LIKE ?1 ESCAPE '\\' OR name LIKE ?1 ESCAPE '\\' OR category LIKE ?1 ESCAPE '\\')
-         ORDER BY active DESC, name COLLATE NOCASE
-         LIMIT 500"
+        "SELECT {COLS} FROM products WHERE {MATCHES}
+         ORDER BY active DESC, name COLLATE NOCASE, id LIMIT ?4 OFFSET ?5"
     ))?;
-    let rows = stmt.query_map(params![pattern, include_inactive], row_to_product)?;
-    Ok(rows.collect::<Result<_, _>>()?)
+    let rows = stmt.query_map(
+        params![pattern, q.include_inactive, category, limit, offset],
+        row_to_product,
+    )?;
+    Ok(ProductPage {
+        items: rows.collect::<Result<_, _>>()?,
+        total,
+    })
+}
+
+/// First page of a search (tests and small lists).
+pub fn list(db: &Db, query: &str, include_inactive: bool) -> AppResult<Vec<Product>> {
+    let q = ProductQuery {
+        query: query.to_string(),
+        include_inactive,
+        limit: crate::domain::products::MAX_PAGE,
+        ..ProductQuery::default()
+    };
+    Ok(page(db, &q)?.items)
 }
 
 /// A free item code for a product in `category`, like `LUM-0004`. Hidden products count too,
@@ -385,6 +423,39 @@ pub(crate) mod tests {
             .query_row("SELECT COUNT(*) FROM stock_moves", [], |r| r.get(0))
             .unwrap();
         assert_eq!(moves, 3); // initial + receive + count
+    }
+
+    #[test]
+    fn pages_and_category_filter() {
+        let db = Db::in_memory().unwrap();
+        for i in 0..7 {
+            let category = if i < 3 { "Paint" } else { "Tools" };
+            save(
+                &db,
+                &ProductInput {
+                    sku: format!("P-{i}"),
+                    name: format!("Item {i}"),
+                    category: category.into(),
+                    ..cement()
+                },
+            )
+            .unwrap();
+        }
+        let q = |category: Option<&str>, offset, limit| ProductQuery {
+            category: category.map(str::to_string),
+            offset,
+            limit,
+            ..ProductQuery::default()
+        };
+        let first = page(&db, &q(None, 0, 5)).unwrap();
+        assert_eq!((first.items.len(), first.total), (5, 7));
+        let second = page(&db, &q(None, 5, 5)).unwrap();
+        assert_eq!(second.items.len(), 2);
+        assert_eq!(second.items[0].name, "Item 5");
+        let paint = page(&db, &q(Some("paint"), 0, 50)).unwrap();
+        assert_eq!((paint.items.len(), paint.total), (3, 3));
+        // Out-of-range numbers from the screen are clamped, never an error.
+        assert_eq!(page(&db, &q(None, -4, 0)).unwrap().items.len(), 7);
     }
 
     #[test]

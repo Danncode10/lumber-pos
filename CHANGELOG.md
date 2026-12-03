@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sell: category buttons with icons and colors, colored category icons on the item cards, and **Show more** for long lists
+- Products: the list shows 50 products a page with Previous / Next
 - Products: the **Stock** button is now **Add stock** (just adds what arrived); fix a wrong number in **Edit**
 - Products: **Price includes VAT** checkbox: type the selling price with or without VAT; it is saved with VAT and shown back the way you typed it
 - Products: Add product starts with empty boxes instead of a 0 to erase

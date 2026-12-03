@@ -79,6 +79,7 @@ pub fn run() {
             commands::catalog::units_list,
             commands::catalog::product_suggest_sku,
             commands::catalog::categories_list,
+            commands::catalog::categories_in_use,
             commands::catalog::category_add,
             commands::sales::cart_quote,
             commands::sales::sale_vat_default,
