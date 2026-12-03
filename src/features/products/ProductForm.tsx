@@ -1,23 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { productsApi, type LumberQuote, type Product, type ProductInput } from "../../lib/api";
+import { categoriesApi, productsApi, type LumberQuote, type Product, type ProductInput } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { peso, toCents } from "../../lib/format";
 import { Modal } from "../../components/Modal";
 import { ErrorBanner } from "../../components/ErrorBanner";
 
-export const CATEGORIES = [
-  "Lumber",
-  "Plywood & Boards",
-  "Cement & Aggregates",
-  "Steel & Rebar",
-  "Nails & Fasteners",
-  "Plumbing",
-  "Electrical",
-  "Paint",
-  "Roofing",
-  "Tools",
-  "Others",
-];
+/** Select value that opens the "new category" box instead of picking a category. */
+const NEW_CATEGORY = "__new__";
 
 type Props = { product: Product | null; units: string[]; onSaved: (p: Product) => void; onClose: () => void };
 
@@ -44,7 +33,56 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
   const [lumberQuote, setLumberQuote] = useState<LumberQuote | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
+  const [categories, setCategories] = useState<string[] | null>(null);
+  const [categoriesError, setCategoriesError] = useState<AppError | null>(null);
+  const [newCategory, setNewCategory] = useState<string | null>(null);
+  const [helperBusy, setHelperBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+
+  const loadCategories = async () => {
+    setCategoriesError(null);
+    try {
+      setCategories(await categoriesApi.list());
+    } catch (err) {
+      setCategoriesError(err as AppError);
+    }
+  };
+
+  useEffect(() => {
+    void loadCategories();
+  }, []);
+
+  // A product's category is always in the list (saving adds it), but keep it visible even if the list is stale.
+  const categoryOptions = categories && f.category && !categories.some((c) => c.toLowerCase() === f.category.toLowerCase()) ? [...categories, f.category] : (categories ?? []);
+
+  const generateSku = async () => {
+    setHelperBusy(true);
+    setError(null);
+    try {
+      const sku = await productsApi.suggestSku(f.category);
+      setF((prev) => ({ ...prev, sku }));
+    } catch (err) {
+      setError(err as AppError);
+    } finally {
+      setHelperBusy(false);
+    }
+  };
+
+  const addCategory = async () => {
+    if (newCategory === null) return;
+    setHelperBusy(true);
+    setError(null);
+    try {
+      const name = await categoriesApi.add(newCategory);
+      setCategories((prev) => (prev && !prev.includes(name) ? [...prev, name].sort((a, b) => a.localeCompare(b)) : prev));
+      setF((prev) => ({ ...prev, category: name }));
+      setNewCategory(null);
+    } catch (err) {
+      setError(err as AppError);
+    } finally {
+      setHelperBusy(false);
+    }
+  };
 
   const lumber = f.isLumber
     ? { thicknessIn: Number(f.thickness), widthIn: Number(f.width), lengthFt: Number(f.length), rateCents: toCents(f.rate) ?? 0 }
@@ -77,6 +115,14 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
       initialStock: editing ? 0 : Number(f.stock) || 0,
       lumber,
     };
+    if (newCategory !== null) {
+      setError({ kind: "invalid", message: "Add the new category first, or press Cancel next to it." });
+      return;
+    }
+    if (!f.category) {
+      setError({ kind: "invalid", message: "Choose a category." });
+      return;
+    }
     if (!f.isLumber && input.priceCents < 0) {
       setError({ kind: "invalid", message: "Enter the selling price." });
       return;
@@ -97,20 +143,64 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
         <div className="form__grid">
           <div className="field">
             <label htmlFor="p-sku">Item code</label>
-            <input id="p-sku" className="input" value={f.sku} onChange={set("sku")} maxLength={32} autoFocus required />
+            <div className="row">
+              <input id="p-sku" className="input" value={f.sku} onChange={set("sku")} maxLength={32} placeholder="e.g. LUM-0001" autoFocus required />
+              <button type="button" className="btn" onClick={() => void generateSku()} disabled={busy || helperBusy} title="Make a free code from the category">
+                Generate
+              </button>
+            </div>
           </div>
           <div className="field field--wide">
             <label htmlFor="p-name">Name</label>
             <input id="p-name" className="input" value={f.name} onChange={set("name")} maxLength={120} required />
           </div>
-          <div className="field">
-            <label htmlFor="p-cat">Category</label>
-            <input id="p-cat" className="input" list="categories" value={f.category} onChange={set("category")} maxLength={40} required />
-            <datalist id="categories">
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c} />
-              ))}
-            </datalist>
+          <div className="field field--wide">
+            <label htmlFor={newCategory === null ? "p-cat" : "p-newcat"}>{newCategory === null ? "Category" : "New category name"}</label>
+            {newCategory === null ? (
+              <select
+                id="p-cat"
+                className="input"
+                value={f.category}
+                disabled={categories === null}
+                onChange={(e) => (e.target.value === NEW_CATEGORY ? setNewCategory("") : setF({ ...f, category: e.target.value }))}
+              >
+                <option value="" disabled>
+                  {categories === null ? "Loading…" : "Choose a category"}
+                </option>
+                {categoryOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+                <option value={NEW_CATEGORY}>+ Add new category…</option>
+              </select>
+            ) : (
+              <div className="row">
+                <input
+                  id="p-newcat"
+                  className="input"
+                  value={newCategory}
+                  maxLength={40}
+                  placeholder="e.g. Glass & Aluminum"
+                  autoFocus
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Enter adds the category instead of saving the whole product.
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void addCategory();
+                    }
+                  }}
+                />
+                <button type="button" className="btn" onClick={() => void addCategory()} disabled={busy || helperBusy || !newCategory.trim()}>
+                  Add category
+                </button>
+                <button type="button" className="btn btn--ghost" onClick={() => setNewCategory(null)} disabled={helperBusy}>
+                  Cancel
+                </button>
+              </div>
+            )}
+            {categoriesError && <ErrorBanner error={categoriesError} onRetry={loadCategories} />}
           </div>
         </div>
 
@@ -134,13 +224,13 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
               <input id="p-l" className="input" inputMode="decimal" value={f.length} onChange={set("length")} />
             </div>
             <div className="field">
-              <label htmlFor="p-rate">Price per board foot (₱)</label>
-              <input id="p-rate" className="input" inputMode="decimal" value={f.rate} onChange={set("rate")} />
+              <label htmlFor="p-rate">Selling price per board foot (₱)</label>
+              <input id="p-rate" className="input" inputMode="decimal" value={f.rate} onChange={set("rate")} placeholder="e.g. 55.00" />
             </div>
             <p className="form__hint field--wide" role="status">
               {lumberQuote
-                ? `${lumberQuote.boardFeet} bd ft per piece → ${peso(lumberQuote.piecePriceCents)} per piece`
-                : "Enter the size and price per board foot."}
+                ? `${lumberQuote.boardFeet} bd ft per piece × ${peso(lumber?.rateCents ?? 0)} → sells for ${peso(lumberQuote.piecePriceCents)} per piece`
+                : "Board feet = thickness (in) × width (in) × length (ft) ÷ 12. Enter the size and your selling price per board foot; the piece price is worked out for you."}
             </p>
           </div>
         ) : (
@@ -164,7 +254,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
 
         <div className="form__grid">
           <div className="field">
-            <label htmlFor="p-cost">Cost (₱, optional)</label>
+            <label htmlFor="p-cost">{f.isLumber ? "Your cost per piece (₱, optional)" : `Your cost per ${f.unit} (₱, optional)`}</label>
             <input id="p-cost" className="input" inputMode="decimal" value={f.cost} onChange={set("cost")} />
           </div>
           <div className="field">

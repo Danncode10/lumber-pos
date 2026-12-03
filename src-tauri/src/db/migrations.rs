@@ -79,6 +79,17 @@ const MIGRATIONS: &[&str] = &[
         created_at  INTEGER NOT NULL
     );
     CREATE INDEX stock_moves_product ON stock_moves(product_id, created_at DESC);",
+    // v3: categories the owner can add to. Starts with the default list plus any category
+    // already used by a product. Keep this list in step with `domain::catalog::DEFAULT_CATEGORIES`.
+    "CREATE TABLE categories (
+        name        TEXT    PRIMARY KEY COLLATE NOCASE,
+        created_at  INTEGER NOT NULL
+    );
+    INSERT INTO categories (name, created_at) VALUES
+        ('Lumber', 0), ('Plywood & Boards', 0), ('Cement & Aggregates', 0), ('Steel & Rebar', 0),
+        ('Nails & Fasteners', 0), ('Plumbing', 0), ('Electrical', 0), ('Paint', 0), ('Roofing', 0),
+        ('Tools', 0), ('Others', 0);
+    INSERT OR IGNORE INTO categories (name, created_at) SELECT DISTINCT category, 0 FROM products;",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
@@ -115,6 +126,38 @@ mod tests {
         migrate(&conn).unwrap();
         migrate(&conn).unwrap();
         assert_eq!(current_version(&conn).unwrap(), LATEST_VERSION);
+    }
+
+    #[test]
+    fn categories_already_used_by_products_survive_the_v3_update() {
+        let conn = Connection::open_in_memory().unwrap();
+        for sql in &MIGRATIONS[..2] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 2).unwrap();
+        conn.execute(
+            "INSERT INTO products (sku, name, category, unit, price_cents, created_at, updated_at)
+             VALUES ('G-1', 'Glass', 'Glass & Aluminum', 'pc', 100, 0, 0),
+                    ('L-1', '2x4', 'lumber', 'pc', 100, 0, 0)",
+            [],
+        )
+        .unwrap();
+        migrate(&conn).unwrap();
+        let names: Vec<String> = conn
+            .prepare("SELECT name FROM categories")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert!(names.contains(&"Glass & Aluminum".to_string()));
+        assert_eq!(
+            names
+                .iter()
+                .filter(|n| n.eq_ignore_ascii_case("lumber"))
+                .count(),
+            1
+        );
     }
 
     #[test]

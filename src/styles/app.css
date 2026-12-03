@@ -320,6 +320,11 @@ select.input {
   gap: var(--s-2);
 }
 
+.row > .input {
+  flex: 1;
+  min-width: 0;
+}
+
 .row--wrap {
   flex-wrap: wrap;
 }

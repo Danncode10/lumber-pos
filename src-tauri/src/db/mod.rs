@@ -5,6 +5,7 @@
 //! existing database we copy it next to itself (`app.db.bak-v<old>`). If a migration
 //! fails, the user's data is still in that backup.
 
+pub mod categories;
 mod migrations;
 pub mod products;
 pub mod sales;

@@ -1,6 +1,7 @@
 //! Product catalog and stock. Validation lives in `domain::products`.
 
 use super::{Db, now_ms};
+use crate::domain::catalog::{next_sku, sku_prefix};
 use crate::domain::lumber::LumberSpec;
 use crate::domain::money::Cents;
 use crate::domain::products::{ProductInput, check_qty, validate};
@@ -99,6 +100,19 @@ pub fn list(db: &Db, query: &str, include_inactive: bool) -> AppResult<Vec<Produ
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
+/// A free item code for a product in `category`, like `LUM-0004`. Hidden products count too,
+/// so an old code is never handed out again.
+pub fn suggest_sku(db: &Db, category: &str) -> AppResult<String> {
+    let prefix = sku_prefix(category);
+    let conn = db.conn();
+    let mut stmt = conn.prepare("SELECT sku FROM products WHERE sku LIKE ?1 ESCAPE '\\'")?;
+    // The prefix is only A–Z/0–9, so it needs no LIKE escaping.
+    let codes = stmt
+        .query_map([format!("{prefix}-%")], |r| r.get::<_, String>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(next_sku(&prefix, codes.iter().map(String::as_str)))
+}
+
 pub fn low_stock(db: &Db) -> AppResult<Vec<Product>> {
     let conn = db.conn();
     let mut stmt = conn.prepare(&format!(
@@ -117,9 +131,10 @@ pub fn count(db: &Db) -> AppResult<i64> {
 
 /// Add a product (with its starting stock) or update one. Stock is never changed by editing.
 pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
-    let p = validate(input)?;
+    let mut p = validate(input)?;
     let mut conn = db.conn();
     let tx = conn.transaction()?;
+    p.category = super::categories::ensure(&tx, &p.category)?;
     let taken: Option<i64> = tx
         .query_row(
             "SELECT id FROM products WHERE sku = ?1 AND id IS NOT ?2",
@@ -292,6 +307,18 @@ pub(crate) mod tests {
         let mut dup = cement();
         dup.sku = "cem-40".into();
         assert!(matches!(save(&db, &dup), Err(AppError::Invalid(_))));
+    }
+
+    #[test]
+    fn suggested_codes_follow_the_category_and_skip_used_ones() {
+        let db = Db::in_memory().unwrap();
+        assert_eq!(suggest_sku(&db, "Lumber").unwrap(), "LUM-0001");
+        let mut p = cement();
+        p.sku = suggest_sku(&db, "Cement & Aggregates").unwrap();
+        assert_eq!(p.sku, "CA-0001");
+        let saved = save(&db, &p).unwrap();
+        set_active(&db, saved.id, false).unwrap(); // hidden still counts
+        assert_eq!(suggest_sku(&db, "Cement & Aggregates").unwrap(), "CA-0002");
     }
 
     #[test]

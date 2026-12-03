@@ -1,5 +1,6 @@
 //! Product rules: units, quantities and validation of what the user types in the product form.
 
+use super::catalog::clean_category;
 use super::lumber::{self, LumberSpec};
 use super::money::{Cents, MAX_CENTS};
 use crate::error::{AppError, AppResult};
@@ -115,7 +116,7 @@ pub fn validate(input: &ProductInput) -> AppResult<CleanProduct> {
         ));
     }
     let name = clean_text(&input.name, 120, "Name")?;
-    let category = clean_text(&input.category, 40, "Category")?;
+    let category = clean_category(&input.category)?;
 
     // Lumber: sold per piece, price comes from board feet × rate.
     let (unit, price_cents) = match &input.lumber {

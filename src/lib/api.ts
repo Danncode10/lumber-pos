@@ -62,6 +62,14 @@ export const productsApi = {
     call<Product>("stock_change", { id, reason, qty, note }),
   lumberQuote: (spec: LumberSpec) => call<LumberQuote>("lumber_quote", { spec }),
   units: () => call<[string, boolean][]>("units_list"),
+  /** A free item code for the category, like "LUM-0004". */
+  suggestSku: (category: string) => call<string>("product_suggest_sku", { category }),
+};
+
+export const categoriesApi = {
+  list: () => call<string[]>("categories_list"),
+  /** Adds the category and returns its stored name (an existing one in another case is reused). */
+  add: (name: string) => call<string>("category_add", { name }),
 };
 
 // ── Selling ─────────────────────────────────────────────────────────────────

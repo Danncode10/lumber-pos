@@ -6,4 +6,7 @@
 - Point of sale for lumber and hardware: sell, sales slip, products and stock, daily sales, store settings
 - Big A logo, app icon and colors; cleaner, modern look with item cards on the Sell screen
 - Removed the sample products button: every store starts empty and adds its own items
+- Products: **Generate** button makes a free item code from the category (LUM-0001, PB-0001…)
+- Products: pick the category from a list and add your own with **+ Add new category…**
+- Clearer lumber and cost labels in the product form
 - Fixed: **Try again** inside a form no longer also submits the form

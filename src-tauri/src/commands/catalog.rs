@@ -1,6 +1,7 @@
 //! Products and stock commands. Thin wrappers over `db::products`.
 
 use crate::db::Db;
+use crate::db::categories;
 use crate::db::products::{self, Product, StockReason};
 use crate::domain::lumber::{self, LumberQuote, LumberSpec};
 use crate::domain::products::{ProductInput, UNITS};
@@ -50,4 +51,19 @@ pub async fn lumber_quote(spec: LumberSpec) -> AppResult<LumberQuote> {
 #[tauri::command]
 pub async fn units_list() -> Vec<(&'static str, bool)> {
     UNITS.to_vec()
+}
+
+#[tauri::command]
+pub async fn product_suggest_sku(db: State<'_, Db>, category: String) -> AppResult<String> {
+    products::suggest_sku(&db, &category)
+}
+
+#[tauri::command]
+pub async fn categories_list(db: State<'_, Db>) -> AppResult<Vec<String>> {
+    categories::list(&db)
+}
+
+#[tauri::command]
+pub async fn category_add(db: State<'_, Db>, name: String) -> AppResult<String> {
+    categories::add(&db, &name)
 }
