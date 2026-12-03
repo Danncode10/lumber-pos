@@ -259,6 +259,7 @@ fn load_inner(db: &Db, tz_offset_min: i32) -> AppResult<SampleSummary> {
             sell_one(db, &mut rng, &catalog, total_pop, at)?;
             count += 1;
         }
+        add_sample_expenses(db, &mut rng, day_start, tz_offset_min, now)?;
     }
 
     // Shelf counts that look real, with a few items running low.
@@ -365,18 +366,76 @@ fn sell_one(
     Ok(())
 }
 
+/// The usual bills of a hardware store: rent, power, water, wages and stock bought each week.
+fn add_sample_expenses(
+    db: &Db,
+    rng: &mut Rng,
+    day_start: i64,
+    tz_offset_min: i32,
+    now: i64,
+) -> AppResult<()> {
+    use crate::domain::expenses::{ExpenseInput, STOCK_PURCHASE};
+    let (date, _) = crate::domain::report::local_date_time(day_start, tz_offset_min);
+    let day: i64 = date.get(8..10).and_then(|d| d.parse().ok()).unwrap_or(0);
+    let weekday = (day_start + i64::from(tz_offset_min) * 60_000)
+        .div_euclid(DAY_MS)
+        .rem_euclid(7);
+    let mut bills: Vec<(&str, &str, i64)> = Vec::new();
+    match day {
+        1 => bills.push(("Rent", "Store and bodega", 2_500_000)),
+        10 => bills.push(("Electricity", "Meralco", rng.range(600_000, 950_000))),
+        12 => bills.push(("Water", "", rng.range(60_000, 110_000))),
+        15 | 30 => bills.push(("Salaries & wages", "3 helpers, half month", 2_700_000)),
+        20 => bills.push(("Internet & phone", "PLDT", 169_900)),
+        _ => {}
+    }
+    if weekday == 0 {
+        bills.push((
+            STOCK_PURCHASE,
+            "Weekly supplier delivery",
+            rng.range(3_000_000, 8_000_000),
+        ));
+    }
+    if rng.chance(0.08) {
+        bills.push((
+            "Transport & delivery",
+            "Truck fuel",
+            rng.range(150_000, 400_000),
+        ));
+    }
+    for (category, note, amount_cents) in bills {
+        let at = day_start + 10 * HOUR_MS;
+        if at >= now {
+            continue;
+        }
+        super::expenses::add(
+            db,
+            &ExpenseInput {
+                spent_at: at,
+                category: category.into(),
+                note: note.into(),
+                amount_cents,
+                items: vec![],
+            },
+        )?;
+    }
+    Ok(())
+}
+
 /// Back to a new, empty store: no products, sales or stock history, default categories, slip
 /// numbers from 00000001 again. Store details (name, address…) are kept. One transaction.
 pub fn clear(db: &Db) -> AppResult<()> {
     let mut conn = db.conn();
     let tx = conn.transaction()?;
     tx.execute_batch(
-        "DELETE FROM sale_items;
+        "DELETE FROM expense_items;
+         DELETE FROM expenses;
+         DELETE FROM sale_items;
          DELETE FROM sales;
          DELETE FROM stock_moves;
          DELETE FROM products;
          DELETE FROM categories;
-         DELETE FROM sqlite_sequence WHERE name IN ('sale_items', 'sales', 'stock_moves', 'products');",
+         DELETE FROM sqlite_sequence WHERE name IN ('sale_items', 'sales', 'stock_moves', 'products', 'expenses', 'expense_items');",
     )?;
     for name in crate::domain::catalog::DEFAULT_CATEGORIES {
         tx.execute(

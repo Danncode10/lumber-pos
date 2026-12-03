@@ -1,0 +1,47 @@
+//! Expense commands. Thin wrappers over `db::expenses`.
+
+use crate::db::Db;
+use crate::db::expenses::{self, CashFlow, Expense, ExpensePage};
+use crate::domain::expenses::{
+    EXPENSE_CATEGORIES, ExpenseInput, ExpenseItemInput, ItemsQuote, items_quote,
+};
+use crate::error::AppResult;
+use tauri::State;
+
+#[tauri::command]
+pub async fn expense_categories() -> Vec<&'static str> {
+    EXPENSE_CATEGORIES.to_vec()
+}
+
+/// Each line's costs and the running total of a stock purchase form.
+#[tauri::command]
+pub async fn expense_items_total(items: Vec<ExpenseItemInput>) -> ItemsQuote {
+    items_quote(&items)
+}
+
+#[tauri::command]
+pub async fn expense_add(db: State<'_, Db>, input: ExpenseInput) -> AppResult<Expense> {
+    expenses::add(&db, &input)
+}
+
+#[tauri::command]
+pub async fn expenses_list(
+    db: State<'_, Db>,
+    from_ms: i64,
+    to_ms: i64,
+    offset: i64,
+    limit: i64,
+) -> AppResult<ExpensePage> {
+    expenses::page(&db, from_ms, to_ms, offset, limit)
+}
+
+/// Sales, expenses and sales minus expenses for a period.
+#[tauri::command]
+pub async fn cash_flow(db: State<'_, Db>, from_ms: i64, to_ms: i64) -> AppResult<CashFlow> {
+    expenses::cash_flow(&db, from_ms, to_ms)
+}
+
+#[tauri::command]
+pub async fn expense_delete(db: State<'_, Db>, id: i64) -> AppResult<()> {
+    expenses::delete(&db, id)
+}

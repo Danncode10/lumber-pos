@@ -95,6 +95,26 @@ const MIGRATIONS: &[&str] = &[
     // v5: whether the owner typed the selling price with VAT. Prices are still stored with VAT;
     // this only lets the edit window show the price the way it was typed. Older products: with VAT.
     "ALTER TABLE products ADD COLUMN price_has_vat INTEGER NOT NULL DEFAULT 1;",
+    // v6: expenses (bills, rent, stock bought…). A stock purchase lists the products bought;
+    // their quantities were added to stock (logged in stock_moves with the expense number).
+    "CREATE TABLE expenses (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        spent_at      INTEGER NOT NULL,
+        category      TEXT    NOT NULL,
+        note          TEXT    NOT NULL DEFAULT '',
+        amount_cents  INTEGER NOT NULL,
+        created_at    INTEGER NOT NULL
+    );
+    CREATE INDEX expenses_spent ON expenses(spent_at DESC);
+    CREATE TABLE expense_items (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        expense_id        INTEGER NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
+        product_id        INTEGER NOT NULL REFERENCES products(id),
+        qty               REAL    NOT NULL,
+        unit_cost_cents   INTEGER NOT NULL,
+        line_total_cents  INTEGER NOT NULL
+    );
+    CREATE INDEX expense_items_expense ON expense_items(expense_id);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

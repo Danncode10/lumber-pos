@@ -33,8 +33,14 @@ pub async fn sale_get(db: State<'_, Db>, id: i64) -> AppResult<Sale> {
 }
 
 #[tauri::command]
-pub async fn sales_list(db: State<'_, Db>, from_ms: i64, to_ms: i64) -> AppResult<Vec<Sale>> {
-    sales::list(&db, from_ms, to_ms)
+pub async fn sales_list(
+    db: State<'_, Db>,
+    from_ms: i64,
+    to_ms: i64,
+    offset: i64,
+    limit: i64,
+) -> AppResult<sales::SalePage> {
+    sales::page(&db, from_ms, to_ms, offset, limit)
 }
 
 #[tauri::command]

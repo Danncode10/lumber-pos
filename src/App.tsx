@@ -6,12 +6,14 @@ import { AboutDialog } from "./features/about/AboutDialog";
 import { SellScreen } from "./features/sell/SellScreen";
 import { ProductsScreen } from "./features/products/ProductsScreen";
 import { ReportsScreen } from "./features/reports/ReportsScreen";
+import { TransactionsScreen } from "./features/transactions/TransactionsScreen";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
 import { LogoMark } from "./components/Logo";
 
 const TABS = [
   { id: "sell", label: "Sell" },
   { id: "products", label: "Products" },
+  { id: "transactions", label: "Transactions" },
   { id: "reports", label: "Reports" },
   { id: "settings", label: "Settings" },
 ] as const;
@@ -72,6 +74,7 @@ export default function App() {
       <main className={`content${tab === "sell" ? " content--full" : ""}`}>
         {tab === "sell" && <SellScreen store={store} onGoToProducts={() => setTab("products")} />}
         {tab === "products" && <ProductsScreen />}
+        {tab === "transactions" && <TransactionsScreen store={store} />}
         {tab === "reports" && <ReportsScreen store={store} />}
         {tab === "settings" && <SettingsScreen store={store} onSaved={setStore} />}
       </main>

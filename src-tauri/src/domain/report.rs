@@ -162,6 +162,8 @@ pub enum ExportKind {
     Sales,
     /// One row per item line sold.
     Items,
+    /// One row per expense.
+    Expenses,
 }
 
 /// File name for an export, e.g. `sales-2026-12.csv`. `label` comes from the screen, so it is
@@ -176,6 +178,7 @@ pub fn export_file_name(kind: ExportKind, label: &str) -> AppResult<String> {
     let base = match kind {
         ExportKind::Sales => "sales",
         ExportKind::Items => "items-sold",
+        ExportKind::Expenses => "expenses",
     };
     Ok(format!("{base}-{label}.csv"))
 }
@@ -274,6 +277,10 @@ mod tests {
         assert_eq!(
             export_file_name(ExportKind::Items, "2026").unwrap(),
             "items-sold-2026.csv"
+        );
+        assert_eq!(
+            export_file_name(ExportKind::Expenses, "2026-12").unwrap(),
+            "expenses-2026-12.csv"
         );
         assert!(export_file_name(ExportKind::Sales, "../x").is_err());
         assert!(export_file_name(ExportKind::Sales, "").is_err());

@@ -215,6 +215,29 @@ pub fn csv(db: &Db, r: &ReportRange, kind: ExportKind) -> AppResult<String> {
                 ]);
             }
         }
+        ExportKind::Expenses => {
+            line(&["Date", "Category", "Note", "Products bought", "Amount"].map(String::from));
+            let mut stmt = conn.prepare(
+                "SELECT e.spent_at, e.category, e.note,
+                        (SELECT GROUP_CONCAT(p.name || ' x' || i.qty, '; ')
+                           FROM expense_items i JOIN products p ON p.id = i.product_id
+                          WHERE i.expense_id = e.id),
+                        e.amount_cents
+                 FROM expenses e WHERE e.spent_at >= ?1 AND e.spent_at < ?2
+                 ORDER BY e.spent_at, e.id",
+            )?;
+            let mut rows = stmt.query(params![r.from_ms, r.to_ms])?;
+            while let Some(row) = rows.next()? {
+                let (date, _) = local_date_time(row.get(0)?, tz);
+                line(&[
+                    date,
+                    csv_text(&row.get::<_, String>(1)?),
+                    csv_text(&row.get::<_, String>(2)?),
+                    csv_text(&row.get::<_, Option<String>>(3)?.unwrap_or_default()),
+                    csv_money(row.get(4)?),
+                ]);
+            }
+        }
     }
     Ok(out)
 }
@@ -337,6 +360,27 @@ mod tests {
         assert!(
             row.ends_with(",CEM-40,Portland cement 40kg,Cement & Aggregates,3,sack,265.00,795.00")
         );
+    }
+
+    #[test]
+    fn expenses_csv_lists_each_expense() {
+        let db = Db::in_memory().unwrap();
+        let r = today_utc();
+        crate::db::expenses::add(
+            &db,
+            &crate::domain::expenses::ExpenseInput {
+                spent_at: r.from_ms + 1,
+                category: "Electricity".into(),
+                note: "Meralco, Nov".into(),
+                amount_cents: 450_050,
+                items: vec![],
+            },
+        )
+        .unwrap();
+        let text = csv(&db, &r, ExportKind::Expenses).unwrap();
+        let lines: Vec<&str> = text.trim_start_matches('\u{feff}').split("\r\n").collect();
+        assert_eq!(lines[0], "Date,Category,Note,Products bought,Amount");
+        assert!(lines[1].ends_with(",Electricity,\"Meralco, Nov\",,4500.50"));
     }
 
     #[test]

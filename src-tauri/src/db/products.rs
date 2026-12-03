@@ -307,7 +307,13 @@ fn apply_count(conn: &Connection, product: &Product, counted: f64, note: &str) -
     add_stock(conn, product.id, delta, "count", note)
 }
 
-fn add_stock(conn: &Connection, id: i64, delta: f64, reason: &str, note: &str) -> AppResult<()> {
+pub(crate) fn add_stock(
+    conn: &Connection,
+    id: i64,
+    delta: f64,
+    reason: &str,
+    note: &str,
+) -> AppResult<()> {
     if delta != 0.0 {
         conn.execute(
             "UPDATE products SET stock = ROUND(stock + ?1, 3), updated_at = ?2 WHERE id = ?3",

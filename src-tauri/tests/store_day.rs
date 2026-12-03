@@ -96,7 +96,7 @@ fn first_day_of_selling_survives_a_restart() {
     };
 
     let db = Db::open(&path).unwrap();
-    let today = sales::list(&db, 0, i64::MAX).unwrap();
+    let today = sales::page(&db, 0, i64::MAX, 0, 50).unwrap().items;
     assert_eq!(today.len(), 1);
     assert_eq!(today[0].receipt_no, receipt);
     assert_eq!(

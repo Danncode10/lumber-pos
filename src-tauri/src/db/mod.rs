@@ -6,6 +6,7 @@
 //! fails, the user's data is still in that backup.
 
 pub mod categories;
+pub mod expenses;
 mod migrations;
 pub mod products;
 pub mod reports;

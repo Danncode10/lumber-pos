@@ -15,6 +15,9 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
   (the VATable part) and stores `with_vat = 0`. A price typed without VAT in the product form gets `add_vat`
   on saving; `products.price_has_vat` only remembers how it was typed (for the edit window).
 - Checkout re-prices from the database in one transaction (`db::sales::checkout`). Never trust a price from the UI.
+- Expenses (`domain::expenses`, `db::expenses`): a "Stock purchase" may list products; saving adds them to
+  stock (`stock_moves` reason `receive`, note `Expense #N`) in the same transaction, and deleting it takes them
+  back out (`receive_undo`), refused if they were already sold.
 - Stock changes always write a `stock_moves` row. Products are hidden, never deleted (old slips point at them).
 - The slip must keep saying "THIS IS NOT AN OFFICIAL RECEIPT" (not BIR-accredited).
 - Schema v1 (template sample `tasks`) shipped in the first release and stays.

@@ -34,17 +34,28 @@ What Lumber POS can do, in user words. Update this with every feature.
 - A new product starts with empty boxes (no 0 to erase): a blank stock or reorder level counts as 0.
 - Units: pc, length, sheet, sack, box, roll, set, pair, gal, kg, m, ft, bd ft, cu m, L.
 - **Edit** shows **Stock on hand now**: change it to what you counted and save. It is recorded as a physical count, together with the other changes (if the number is refused, nothing is saved).
-- **Add stock** (in the list) adds what arrived: "Now 65 → after 115". To correct the number after counting, use **Edit** and type the stock you counted. Every change is recorded.
+- **Add stock** (in the list) adds what arrived: "Now 65 → after 115". To also record what you paid, use Transactions → Add expense → Stock purchase instead (it adds the stock too). To correct the number after counting, use **Edit** and type the stock you counted. Every change is recorded.
 - Reorder warning level per product.
 - The list shows 50 products a page: **‹ Previous** / **Next ›** with "51–100 of 230". Each category shows its icon.
 - A new store starts with no products: the owner adds each item with its price and current stock.
+
+## Transactions
+- One place for money in and out: pick **Daily**, **Monthly** or **Yearly** and the day, month or year (‹ › and **Today**).
+- Tiles: **Sales** (and how many), **Expenses** (and how many), **Sales minus expenses** (red when below 0). This is money in minus money out for the period, not profit.
+- **Sales**: every sale of the period, newest first, 50 a page. Click one to see its sales slip and print it again.
+- After **Save expense**, the list shows the expense's day with "Expense saved: …", so it never seems to vanish.
+- **Download sales CSV** (on Sales) and **Download expenses CSV** (on Expenses).
+- **Expenses**: every expense of the period, 50 a page, with **Download expenses CSV** (Date, Category, Note, Products bought, Amount; saved to Downloads like the other CSVs).
+- **Add expense**: what it was for (Stock purchase, Electricity, Water, Rent, Salaries & wages, Transport & delivery, Internet & phone, Repairs & maintenance, Taxes & permits, Supplies, Other), the date paid (today or earlier), a note and the amount.
+- **Stock purchase**: search for the products you bought (**Enter** adds the first one found), and type how many and either the **cost of one** (filled in from the product's cost) or the **total cost** of the line, whichever the receipt shows; the other is shown worked out (₱2,808 for 20 → ₱140.40 each). The total of the purchase is worked out for you. Saving adds the quantities to stock (recorded in the stock history as "Expense #N"). A stock purchase can also be just an amount, without products.
+- **Delete** (asks first) removes an expense entered by mistake. Deleting a stock purchase also takes its products back out of stock; it is refused if some were already sold (correct the stock in Products first).
 
 ## Reports
 - **Daily**, **Monthly** or **Yearly**. Pick the day (calendar), the month and year, or the year; **‹ ›** go to the previous/next one, **Today** comes back.
 - Totals: total sales, number of transactions, average sale, VAT included, discounts given.
 - Charts: sales by hour (daily), by day (monthly) or by month (yearly), with the best hour/day/month labeled. Point at a bar (or Tab to it) to see its exact amount and number of sales.
 - Payment methods, sales by category and the 10 best sellers, each with amount and share.
-- Every transaction of the period (newest first); click one to see its sales slip and print it again.
+- Each sale and its slip, and the expenses, are in the **Transactions** tab.
 - **Download sales CSV** (one row per sale, with a "VAT applied" Yes/No column) and **Download items CSV** (one row per item sold) save to the Downloads folder, named like `sales-2026-12.csv`; an earlier file is never overwritten. They open in Excel or Google Sheets and include every sale of the period.
 - **Print / Save as PDF** prints the report with its charts (always light, on as many pages as needed); choose "Save as PDF" in the print window to keep or send a file.
 - Low stock list.

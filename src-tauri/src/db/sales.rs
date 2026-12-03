@@ -270,15 +270,46 @@ pub fn get(db: &Db, id: i64) -> AppResult<Sale> {
     get_with(&db.conn(), id)
 }
 
-/// Sales between two moments (ms since 1970), newest first. The screen sends the local day.
-pub fn list(db: &Db, from_ms: i64, to_ms: i64) -> AppResult<Vec<Sale>> {
+/// One page of sales and how many there are in the period (for the pager).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SalePage {
+    pub items: Vec<Sale>,
+    pub total: i64,
+}
+
+/// Sales between two moments (ms since 1970), newest first, one page at a time.
+/// The screen sends the local day, month or year.
+pub fn page(db: &Db, from_ms: i64, to_ms: i64, offset: i64, limit: i64) -> AppResult<SalePage> {
     let conn = db.conn();
+    let total = conn.query_row(
+        "SELECT COUNT(*) FROM sales WHERE created_at >= ?1 AND created_at < ?2",
+        [from_ms, to_ms],
+        |r| r.get(0),
+    )?;
+    let limit = if limit <= 0 {
+        50
+    } else {
+        limit.min(crate::domain::products::MAX_PAGE)
+    };
     let mut stmt = conn.prepare(&format!(
         "SELECT {SALE_COLS} FROM sales s WHERE s.created_at >= ?1 AND s.created_at < ?2
-         ORDER BY s.created_at DESC, s.id DESC LIMIT 1000"
+         ORDER BY s.created_at DESC, s.id DESC LIMIT ?3 OFFSET ?4"
     ))?;
-    let rows = stmt.query_map([from_ms, to_ms], row_to_sale)?;
-    Ok(rows.collect::<Result<_, _>>()?)
+    let rows = stmt.query_map(
+        rusqlite::params![from_ms, to_ms, limit, offset.max(0)],
+        row_to_sale,
+    )?;
+    Ok(SalePage {
+        items: rows.collect::<Result<_, _>>()?,
+        total,
+    })
+}
+
+/// Every sale of a period on one page (tests).
+#[cfg(test)]
+pub fn list(db: &Db, from_ms: i64, to_ms: i64) -> AppResult<Vec<Sale>> {
+    Ok(page(db, from_ms, to_ms, 0, crate::domain::products::MAX_PAGE)?.items)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

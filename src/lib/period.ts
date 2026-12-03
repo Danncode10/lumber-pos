@@ -1,5 +1,5 @@
 /** The day, month or year a report covers, in the computer's local time. */
-import type { Period, ReportRange } from "../../lib/api";
+import type { Period, ReportRange } from "./api";
 
 export type PeriodPick = { period: Period; year: number; month: number; day: number }; // month 0–11
 

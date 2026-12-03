@@ -155,13 +155,16 @@ export type Summary = {
 
 export type CheckoutInput = { lines: CartLine[]; discount: Discount; payment: Payment; customer: string; withVat: boolean };
 
+export type SalePage = { items: Sale[]; total: number };
+
 export const salesApi = {
   quote: (lines: CartLine[], discount: Discount, withVat: boolean) => call<Quote>("cart_quote", { lines, discount, withVat }),
   /** Whether a new sale starts with VAT: the same as the last completed sale. */
   vatDefault: () => call<boolean>("sale_vat_default"),
   checkout: (input: CheckoutInput) => call<Sale>("sale_checkout", { input }),
   get: (id: number) => call<Sale>("sale_get", { id }),
-  list: (fromMs: number, toMs: number) => call<Sale[]>("sales_list", { fromMs, toMs }),
+  /** Sales of a period, newest first, one page at a time, with the total for the pager. */
+  list: (fromMs: number, toMs: number, offset = 0, limit = 50) => call<SalePage>("sales_list", { fromMs, toMs, offset, limit }),
   summary: (fromMs: number, toMs: number) => call<Summary>("sales_summary", { fromMs, toMs }),
 };
 
@@ -174,7 +177,42 @@ export type Bucket = { key: number; totalCents: number; count: number };
 export type ProductTotal = { sku: string; name: string; unit: string; qty: number; totalCents: number };
 export type CategoryTotal = { category: string; totalCents: number };
 export type Report = { summary: Summary; series: Bucket[]; topProducts: ProductTotal[]; byCategory: CategoryTotal[] };
-export type ExportKind = "sales" | "items";
+export type ExportKind = "sales" | "items" | "expenses";
+
+// ── Expenses ────────────────────────────────────────────────────────────────
+/** The expense kind whose products bought are added to stock. */
+export const STOCK_PURCHASE = "Stock purchase";
+
+/** One product bought: give the cost of one (unitCostCents) or of the whole line (lineTotalCents). */
+export type ExpenseItemInput = { productId: number; qty: number; unitCostCents: number; lineTotalCents: number | null };
+export type LineCost = { unitCostCents: number; lineTotalCents: number };
+/** Each line's costs (null while not filled in) and the running total. */
+export type ItemsQuote = { lines: (LineCost | null)[]; totalCents: number };
+export type ExpenseInput = {
+  /** When it was paid (ms). */
+  spentAt: number;
+  category: string;
+  note: string;
+  /** Ignored when items are listed: the amount is then their total. */
+  amountCents: number;
+  items: ExpenseItemInput[];
+};
+export type ExpenseItem = { productId: number; sku: string; name: string; unit: string; qty: number; unitCostCents: number; lineTotalCents: number };
+export type Expense = { id: number; spentAt: number; category: string; note: string; amountCents: number; items: ExpenseItem[] };
+export type ExpensePage = { items: Expense[]; total: number; totalCents: number };
+/** Money in and out for a period; netCents = sales minus expenses (can be below 0). */
+export type CashFlow = { salesCount: number; salesCents: number; expenseCount: number; expenseCents: number; netCents: number };
+
+export const expensesApi = {
+  categories: () => call<string[]>("expense_categories"),
+  /** Running total of the products in a stock purchase form. */
+  itemsTotal: (items: ExpenseItemInput[]) => call<ItemsQuote>("expense_items_total", { items }),
+  add: (input: ExpenseInput) => call<Expense>("expense_add", { input }),
+  list: (fromMs: number, toMs: number, offset = 0, limit = 50) => call<ExpensePage>("expenses_list", { fromMs, toMs, offset, limit }),
+  /** Delete one entered by mistake. A stock purchase takes its products back out of stock. */
+  remove: (id: number) => call<void>("expense_delete", { id }),
+  cashFlow: (fromMs: number, toMs: number) => call<CashFlow>("cash_flow", { fromMs, toMs }),
+};
 
 export const reportsApi = {
   get: (range: ReportRange) => call<Report>("report_get", { range }),

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New **Transactions** tab: each sale with its slip, and expenses (bills, rent, wages, stock bought) with sales minus expenses for the day, month or year
+- Expenses: a **Stock purchase** lets you search for the products bought, type the cost of one or the total cost of each line, and adds them to stock
+- Reports: the list of sales moved to Transactions
 - Fixed: the sales CSV's last column now has its title (**VAT applied**)
 - Sell: category buttons with icons and colors, colored category icons on the item cards, and **Show more** for long lists
 - Products: the list shows 50 products a page with Previous / Next
