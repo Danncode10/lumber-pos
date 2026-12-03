@@ -25,6 +25,7 @@ fn item(
         reorder_level: 10.0,
         initial_stock: 200.0,
         stock_count: None,
+        price_includes_vat: true,
         lumber,
     }
 }

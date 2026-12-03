@@ -2,9 +2,9 @@
 
 use super::catalog::clean_category;
 use super::lumber::{self, LumberSpec};
-use super::money::{Cents, MAX_CENTS};
+use super::money::{Cents, MAX_CENTS, add_vat, vat_breakdown};
 use crate::error::{AppError, AppResult};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Units sold in Philippine hardware stores, and whether they can be sold in fractions.
 pub const UNITS: &[(&str, bool)] = &[
@@ -58,6 +58,10 @@ pub struct ProductInput {
     pub category: String,
     pub unit: String,
     pub price_cents: Cents,
+    /// Whether the selling price (or the lumber price per board foot) was typed with VAT in it.
+    /// When false, 12% is added before saving: stored prices always include VAT.
+    #[serde(default = "yes")]
+    pub price_includes_vat: bool,
     #[serde(default)]
     pub cost_cents: Cents,
     #[serde(default)]
@@ -73,6 +77,43 @@ pub struct ProductInput {
     pub lumber: Option<LumberSpec>,
 }
 
+fn yes() -> bool {
+    true
+}
+
+/// The shelf price (VAT included) of a price typed with or without VAT.
+pub fn shelf_price(typed: Cents, includes_vat: bool) -> Cents {
+    if includes_vat { typed } else { add_vat(typed) }
+}
+
+/// What the customer pays for a typed price, and the VAT inside it (the product form's preview).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PriceSplit {
+    pub shelf_cents: Cents,
+    pub vatable_cents: Cents,
+    pub vat_cents: Cents,
+}
+
+pub fn price_split(typed: Cents, includes_vat: bool) -> AppResult<PriceSplit> {
+    let shelf_cents = shelf_price(typed, includes_vat);
+    check_money(shelf_cents, "Price")?;
+    let (vatable_cents, vat_cents) = vat_breakdown(shelf_cents);
+    Ok(PriceSplit {
+        shelf_cents,
+        vatable_cents,
+        vat_cents,
+    })
+}
+
+/// A lumber price per board foot typed with or without VAT, as stored (with VAT).
+pub fn shelf_spec(spec: LumberSpec, includes_vat: bool) -> LumberSpec {
+    LumberSpec {
+        rate_cents: shelf_price(spec.rate_cents, includes_vat),
+        ..spec
+    }
+}
+
 /// A validated product, ready to store.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CleanProduct {
@@ -80,10 +121,14 @@ pub struct CleanProduct {
     pub name: String,
     pub category: String,
     pub unit: String,
+    /// VAT included, whatever way it was typed.
     pub price_cents: Cents,
+    /// How the owner typed it, so the edit window shows it back the same way.
+    pub price_has_vat: bool,
     pub cost_cents: Cents,
     pub reorder_level: f64,
     pub initial_stock: f64,
+    /// Price per board foot VAT included.
     pub lumber: Option<LumberSpec>,
 }
 
@@ -123,9 +168,14 @@ pub fn validate(input: &ProductInput) -> AppResult<CleanProduct> {
     let category = clean_category(&input.category)?;
 
     // Lumber: sold per piece, price comes from board feet × rate.
-    let (unit, price_cents) = match &input.lumber {
+    let vat = input.price_includes_vat;
+    let lumber = input.lumber.map(|spec| shelf_spec(spec, vat));
+    let (unit, price_cents) = match &lumber {
         Some(spec) => ("pc".to_string(), lumber::quote(spec)?.piece_price_cents),
-        None => (input.unit.trim().to_string(), input.price_cents),
+        None => (
+            input.unit.trim().to_string(),
+            shelf_price(input.price_cents, vat),
+        ),
     };
     unit_allows_fraction(&unit)?;
     check_money(price_cents, "Price")?;
@@ -144,10 +194,11 @@ pub fn validate(input: &ProductInput) -> AppResult<CleanProduct> {
         category,
         unit,
         price_cents,
+        price_has_vat: vat,
         cost_cents: input.cost_cents,
         reorder_level: check_level(input.reorder_level, "Reorder level")?,
         initial_stock: check_level(input.initial_stock, "Starting stock")?,
-        lumber: input.lumber,
+        lumber,
     })
 }
 
@@ -168,7 +219,38 @@ mod tests {
             initial_stock: 100.0,
             stock_count: None,
             lumber: None,
+            price_includes_vat: true,
         }
+    }
+
+    #[test]
+    fn preview_shows_what_the_customer_pays() {
+        let p = price_split(10_000, false).unwrap();
+        assert_eq!(
+            (p.shelf_cents, p.vatable_cents, p.vat_cents),
+            (11_200, 10_000, 1_200)
+        );
+        assert_eq!(price_split(11_200, true).unwrap(), p);
+        assert!(price_split(-5, true).is_err());
+    }
+
+    #[test]
+    fn a_price_typed_without_vat_is_saved_with_vat() {
+        let mut i = input();
+        i.price_includes_vat = false;
+        i.price_cents = 10_000;
+        let p = validate(&i).unwrap();
+        assert_eq!((p.price_cents, p.price_has_vat), (11_200, false));
+        i.lumber = Some(LumberSpec {
+            thickness_in: 2.0,
+            width_in: 4.0,
+            length_ft: 12.0,
+            rate_cents: 5_000,
+        });
+        let p = validate(&i).unwrap();
+        // ₱50.00 per bd ft before VAT → ₱56.00 with VAT × 8 bd ft = ₱448.00 a piece.
+        assert_eq!(p.lumber.map(|s| s.rate_cents), Some(5_600));
+        assert_eq!((p.price_cents, p.unit.as_str()), (44_800, "pc"));
     }
 
     #[test]

@@ -92,6 +92,9 @@ const MIGRATIONS: &[&str] = &[
     INSERT OR IGNORE INTO categories (name, created_at) SELECT DISTINCT category, 0 FROM products;",
     // v4: a sale can be rung up without VAT. Every older sale had VAT.
     "ALTER TABLE sales ADD COLUMN with_vat INTEGER NOT NULL DEFAULT 1;",
+    // v5: whether the owner typed the selling price with VAT. Prices are still stored with VAT;
+    // this only lets the edit window show the price the way it was typed. Older products: with VAT.
+    "ALTER TABLE products ADD COLUMN price_has_vat INTEGER NOT NULL DEFAULT 1;",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

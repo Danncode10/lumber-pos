@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Products: **Price includes VAT** checkbox: type the selling price with or without VAT; it is saved with VAT and shown back the way you typed it
+- Products: Add product starts with empty boxes instead of a 0 to erase
 - Settings: **Appearance** with Light, Dark or Same as computer
 ## 1.0.0
 

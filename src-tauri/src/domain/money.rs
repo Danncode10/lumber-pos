@@ -13,6 +13,13 @@ pub fn vat_breakdown(total: Cents) -> (Cents, Cents) {
     (vatable, total - vatable)
 }
 
+/// The VAT-inclusive price of an amount typed before VAT: ₱100.00 → ₱112.00 (rounded half up).
+/// The exact inverse of `vat_breakdown`: `vat_breakdown(add_vat(x)).0 == x` for every amount,
+/// so a price typed without VAT always shows back unchanged.
+pub fn add_vat(before_vat: Cents) -> Cents {
+    (before_vat * 112 + 50).div_euclid(100)
+}
+
 /// Price × quantity, rounded to the nearest centavo (quantities can be fractional, e.g. 2.5 kg).
 pub fn line_total(price: Cents, qty: f64) -> Cents {
     #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
@@ -35,6 +42,19 @@ mod tests {
             let (vatable, vat) = vat_breakdown(total);
             assert_eq!(vatable + vat, total);
             assert!(vat >= 0);
+        }
+    }
+
+    #[test]
+    fn adding_vat_is_the_inverse_of_the_split() {
+        assert_eq!(add_vat(10_000), 11_200);
+        assert_eq!(add_vat(9_999), 11_199); // ₱99.99 → ₱111.99
+        for before in (0..20_000).chain([123_457, 99_999_999]) {
+            assert_eq!(
+                vat_breakdown(add_vat(before)).0,
+                before,
+                "₱{before} before VAT"
+            );
         }
     }
 

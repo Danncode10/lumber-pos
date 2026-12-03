@@ -3,7 +3,7 @@
 use super::{Db, now_ms};
 use crate::domain::catalog::{next_sku, sku_prefix};
 use crate::domain::lumber::LumberSpec;
-use crate::domain::money::Cents;
+use crate::domain::money::{Cents, vat_breakdown};
 use crate::domain::products::{ProductInput, check_qty, validate};
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -17,7 +17,13 @@ pub struct Product {
     pub name: String,
     pub category: String,
     pub unit: String,
+    /// Shelf price, VAT included.
     pub price_cents: Cents,
+    /// False when the owner typed the price without VAT (12% was added on saving).
+    pub price_has_vat: bool,
+    /// The selling price as the owner typed it: `price_cents`, or its VATable part when
+    /// `price_has_vat` is false. For lumber, the price per board foot the same way.
+    pub typed_price_cents: Cents,
     pub cost_cents: Cents,
     pub stock: f64,
     pub reorder_level: f64,
@@ -27,7 +33,7 @@ pub struct Product {
 }
 
 pub(crate) const COLS: &str = "id, sku, name, category, unit, price_cents, cost_cents, stock, reorder_level, \
-     lumber_thickness_in, lumber_width_in, lumber_length_ft, lumber_rate_cents, active";
+     lumber_thickness_in, lumber_width_in, lumber_length_ft, lumber_rate_cents, active, price_has_vat";
 
 pub(crate) fn row_to_product(row: &Row) -> rusqlite::Result<Product> {
     let stock: f64 = row.get(7)?;
@@ -48,13 +54,25 @@ pub(crate) fn row_to_product(row: &Row) -> rusqlite::Result<Product> {
         }
         _ => None,
     };
+    let price_cents: Cents = row.get(5)?;
+    let price_has_vat = row.get::<_, i64>(14)? != 0;
+    let typed = |cents: Cents| {
+        if price_has_vat {
+            cents
+        } else {
+            vat_breakdown(cents).0
+        }
+    };
+    let typed_price_cents = typed(lumber.map_or(price_cents, |s| s.rate_cents));
     Ok(Product {
         id: row.get(0)?,
         sku: row.get(1)?,
         name: row.get(2)?,
         category: row.get(3)?,
         unit: row.get(4)?,
-        price_cents: row.get(5)?,
+        price_cents,
+        price_has_vat,
+        typed_price_cents,
         cost_cents: row.get(6)?,
         stock,
         reorder_level,
@@ -163,8 +181,8 @@ pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
             let changed = tx.execute(
                 "UPDATE products SET sku=?1, name=?2, category=?3, unit=?4, price_cents=?5, cost_cents=?6,
                    reorder_level=?7, lumber_thickness_in=?8, lumber_width_in=?9, lumber_length_ft=?10,
-                   lumber_rate_cents=?11, updated_at=?12 WHERE id=?13",
-                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.reorder_level, t, w, l, r, now, id],
+                   lumber_rate_cents=?11, updated_at=?12, price_has_vat=?14 WHERE id=?13",
+                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.reorder_level, t, w, l, r, now, id, p.price_has_vat],
             )?;
             if changed == 0 {
                 return Err(AppError::not_found("That product no longer exists."));
@@ -178,9 +196,9 @@ pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
         None => {
             tx.execute(
                 "INSERT INTO products (sku, name, category, unit, price_cents, cost_cents, stock, reorder_level,
-                   lumber_thickness_in, lumber_width_in, lumber_length_ft, lumber_rate_cents, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13)",
-                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.initial_stock, p.reorder_level, t, w, l, r, now],
+                   lumber_thickness_in, lumber_width_in, lumber_length_ft, lumber_rate_cents, created_at, updated_at, price_has_vat)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13, ?14)",
+                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.initial_stock, p.reorder_level, t, w, l, r, now, p.price_has_vat],
             )?;
             let id = tx.last_insert_rowid();
             if p.initial_stock > 0.0 {
@@ -292,6 +310,7 @@ pub(crate) mod tests {
             reorder_level: 10.0,
             initial_stock: 50.0,
             stock_count: None,
+            price_includes_vat: true,
             lumber: None,
         }
     }
@@ -366,6 +385,30 @@ pub(crate) mod tests {
             .query_row("SELECT COUNT(*) FROM stock_moves", [], |r| r.get(0))
             .unwrap();
         assert_eq!(moves, 3); // initial + receive + count
+    }
+
+    #[test]
+    fn a_price_typed_without_vat_shows_back_the_same_way() {
+        let db = Db::in_memory().unwrap();
+        let mut input = cement();
+        input.price_includes_vat = false;
+        input.price_cents = 23_661; // ₱236.61 before VAT
+        let p = save(&db, &input).unwrap();
+        assert_eq!(
+            (p.price_cents, p.price_has_vat, p.typed_price_cents),
+            (26_500, false, 23_661)
+        );
+        assert_eq!(get(&db, p.id).unwrap(), p);
+        // Older products (and new ones typed with VAT) show the shelf price.
+        let q = save(
+            &db,
+            &ProductInput {
+                sku: "CEM-41".into(),
+                ..cement()
+            },
+        )
+        .unwrap();
+        assert_eq!((q.price_has_vat, q.typed_price_cents), (true, 26_500));
     }
 
     #[test]

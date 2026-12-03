@@ -75,6 +75,7 @@ pub fn run() {
             commands::catalog::product_set_active,
             commands::catalog::stock_change,
             commands::catalog::lumber_quote,
+            commands::catalog::price_preview,
             commands::catalog::units_list,
             commands::catalog::product_suggest_sku,
             commands::catalog::categories_list,

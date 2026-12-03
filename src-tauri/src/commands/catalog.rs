@@ -4,7 +4,7 @@ use crate::db::Db;
 use crate::db::categories;
 use crate::db::products::{self, Product, StockReason};
 use crate::domain::lumber::{self, LumberQuote, LumberSpec};
-use crate::domain::products::{ProductInput, UNITS};
+use crate::domain::products::{PriceSplit, ProductInput, UNITS, price_split, shelf_spec};
 use crate::error::AppResult;
 use tauri::State;
 
@@ -44,8 +44,14 @@ pub async fn stock_change(
 }
 
 #[tauri::command]
-pub async fn lumber_quote(spec: LumberSpec) -> AppResult<LumberQuote> {
-    lumber::quote(&spec)
+pub async fn lumber_quote(spec: LumberSpec, includes_vat: Option<bool>) -> AppResult<LumberQuote> {
+    lumber::quote(&shelf_spec(spec, includes_vat.unwrap_or(true)))
+}
+
+/// The product form's price preview: what the customer pays and the VAT inside.
+#[tauri::command]
+pub async fn price_preview(cents: i64, includes_vat: bool) -> AppResult<PriceSplit> {
+    price_split(cents, includes_vat)
 }
 
 #[tauri::command]

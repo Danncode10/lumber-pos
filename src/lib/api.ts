@@ -22,6 +22,8 @@ export const appApi = {
 // ── Products ────────────────────────────────────────────────────────────────
 export type LumberSpec = { thicknessIn: number; widthIn: number; lengthFt: number; rateCents: number };
 export type LumberQuote = { boardFeet: number; piecePriceCents: number };
+/** What the customer pays for a typed price, and the VAT inside it. */
+export type PriceSplit = { shelfCents: number; vatableCents: number; vatCents: number };
 
 export type Product = {
   id: number;
@@ -29,7 +31,12 @@ export type Product = {
   name: string;
   category: string;
   unit: string;
+  /** Shelf price, VAT included. */
   priceCents: number;
+  /** False when the owner typed the price without VAT (12% was added on saving). */
+  priceHasVat: boolean;
+  /** The price as typed (before VAT if priceHasVat is false); for lumber, the price per board foot. */
+  typedPriceCents: number;
   costCents: number;
   stock: number;
   reorderLevel: number;
@@ -44,7 +51,9 @@ export type ProductInput = {
   name: string;
   category: string;
   unit: string;
+  /** As typed: with VAT, or before VAT when priceIncludesVat is false (lumber: lumber.rateCents the same way). */
   priceCents: number;
+  priceIncludesVat: boolean;
   costCents: number;
   reorderLevel: number;
   initialStock: number;
@@ -62,7 +71,9 @@ export const productsApi = {
   setActive: (id: number, active: boolean) => call<Product>("product_set_active", { id, active }),
   changeStock: (id: number, reason: StockReason, qty: number, note: string) =>
     call<Product>("stock_change", { id, reason, qty, note }),
-  lumberQuote: (spec: LumberSpec) => call<LumberQuote>("lumber_quote", { spec }),
+  /** Board feet and the piece price (VAT included) for a price per board foot typed with or without VAT. */
+  lumberQuote: (spec: LumberSpec, includesVat = true) => call<LumberQuote>("lumber_quote", { spec, includesVat }),
+  pricePreview: (cents: number, includesVat: boolean) => call<PriceSplit>("price_preview", { cents, includesVat }),
   units: () => call<[string, boolean][]>("units_list"),
   /** A free item code for the category, like "LUM-0004". */
   suggestSku: (category: string) => call<string>("product_suggest_sku", { category }),

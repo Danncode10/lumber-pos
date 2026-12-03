@@ -223,6 +223,7 @@ fn load_inner(db: &Db, tz_offset_min: i32) -> AppResult<SampleSummary> {
                 reorder_level: reorder as f64,
                 initial_stock: 100_000.0,
                 stock_count: None,
+                price_includes_vat: true,
                 lumber,
             },
         )?;

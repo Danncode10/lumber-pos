@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { categoriesApi, productsApi, type LumberQuote, type Product, type ProductInput } from "../../lib/api";
+import { categoriesApi, productsApi, type LumberQuote, type PriceSplit, type Product, type ProductInput } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { peso, toCents } from "../../lib/format";
 import { Modal } from "../../components/Modal";
@@ -15,6 +15,16 @@ type Props = { product: Product | null; units: string[]; onSaved: (p: Product) =
 
 const money = (cents: number) => (cents ? (cents / 100).toFixed(2) : "");
 
+/** New products start the way the last product was saved: with or without VAT in the price. */
+const VAT_KEY = "lumber-pos.priceHasVat";
+const lastPriceHasVat = () => {
+  try {
+    return localStorage.getItem(VAT_KEY) !== "no";
+  } catch {
+    return true;
+  }
+};
+
 /** Add or edit a product. Lumber is priced from its size × price per board foot. */
 export function ProductForm({ product, units, onSaved, onClose }: Props) {
   const editing = product !== null;
@@ -23,16 +33,19 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
     name: product?.name ?? "",
     category: product?.category ?? "",
     unit: product?.unit ?? "pc",
-    price: money(product?.priceCents ?? 0),
+    // A new product starts with empty boxes (no 0 to erase first).
+    price: product?.lumber ? "" : money(product?.typedPriceCents ?? 0),
+    priceHasVat: product?.priceHasVat ?? lastPriceHasVat(),
     cost: money(product?.costCents ?? 0),
-    reorder: String(product?.reorderLevel ?? 0),
-    stock: product ? String(Number(product.stock.toFixed(3))) : "0",
+    reorder: product ? String(product.reorderLevel) : "",
+    stock: product ? String(Number(product.stock.toFixed(3))) : "",
     isLumber: product?.lumber != null,
-    thickness: String(product?.lumber?.thicknessIn ?? 2),
-    width: String(product?.lumber?.widthIn ?? 4),
-    length: String(product?.lumber?.lengthFt ?? 10),
-    rate: money(product?.lumber?.rateCents ?? 0),
+    thickness: product?.lumber ? String(product.lumber.thicknessIn) : "",
+    width: product?.lumber ? String(product.lumber.widthIn) : "",
+    length: product?.lumber ? String(product.lumber.lengthFt) : "",
+    rate: product?.lumber ? money(product.typedPriceCents) : "",
   });
+  const [split, setSplit] = useState<PriceSplit | null>(null);
   const [lumberQuote, setLumberQuote] = useState<LumberQuote | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
@@ -105,17 +118,33 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
     if (!lumber) return setLumberQuote(null);
     let live = true;
     productsApi
-      .lumberQuote(lumber)
+      .lumberQuote(lumber, f.priceHasVat)
       .then((q) => live && setLumberQuote(q))
       .catch(() => live && setLumberQuote(null));
     return () => {
       live = false;
     };
-  }, [f.isLumber, f.thickness, f.width, f.length, f.rate]);
+  }, [f.isLumber, f.thickness, f.width, f.length, f.rate, f.priceHasVat]);
+
+  // Live "customers pay" preview for a price typed with or without VAT (Rust does the VAT math).
+  useEffect(() => {
+    const cents = toCents(f.price);
+    if (f.isLumber || cents === null || cents <= 0) return setSplit(null);
+    let live = true;
+    productsApi
+      .pricePreview(cents, f.priceHasVat)
+      .then((s) => live && setSplit(s))
+      .catch(() => live && setSplit(null));
+    return () => {
+      live = false;
+    };
+  }, [f.isLumber, f.price, f.priceHasVat]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const stockNumber = Number(f.stock.replace(/,/g, ""));
+    // A new product with the stock box left empty starts at 0.
+    const stockText = !editing && f.stock.trim() === "" ? "0" : f.stock;
+    const stockNumber = Number(stockText.replace(/,/g, ""));
     const input: ProductInput = {
       id: product?.id ?? null,
       sku: f.sku,
@@ -123,6 +152,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
       category: f.category,
       unit: f.isLumber ? "pc" : f.unit,
       priceCents: toCents(f.price) ?? -1,
+      priceIncludesVat: f.priceHasVat,
       costCents: toCents(f.cost) ?? 0,
       reorderLevel: Number(f.reorder) || 0,
       initialStock: editing ? 0 : stockNumber || 0,
@@ -134,7 +164,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
       setError({ kind: "invalid", message: "Add the new category first, or press Cancel next to it." });
       return;
     }
-    if (f.stock.trim() === "" || !Number.isFinite(stockNumber) || stockNumber < 0) {
+    if (stockText.trim() === "" || !Number.isFinite(stockNumber) || stockNumber < 0) {
       setError({ kind: "invalid", message: "Enter the stock on hand (0 or more)." });
       return;
     }
@@ -149,7 +179,13 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
     setBusy(true);
     setError(null);
     try {
-      onSaved(await productsApi.save(input));
+      const saved = await productsApi.save(input);
+      try {
+        localStorage.setItem(VAT_KEY, f.priceHasVat ? "yes" : "no");
+      } catch {
+        // Not remembered: the next product starts with VAT included.
+      }
+      onSaved(saved);
     } catch (err) {
       setError(err as AppError);
       setBusy(false);
@@ -234,23 +270,24 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
           <div className="form__grid">
             <div className="field">
               <label htmlFor="p-t">Thickness (in)</label>
-              <input id="p-t" className="input" inputMode="decimal" value={f.thickness} onChange={set("thickness")} />
+              <input id="p-t" className="input" inputMode="decimal" value={f.thickness} onChange={set("thickness")} placeholder="e.g. 2" />
             </div>
             <div className="field">
               <label htmlFor="p-w">Width (in)</label>
-              <input id="p-w" className="input" inputMode="decimal" value={f.width} onChange={set("width")} />
+              <input id="p-w" className="input" inputMode="decimal" value={f.width} onChange={set("width")} placeholder="e.g. 4" />
             </div>
             <div className="field">
               <label htmlFor="p-l">Length (ft)</label>
-              <input id="p-l" className="input" inputMode="decimal" value={f.length} onChange={set("length")} />
+              <input id="p-l" className="input" inputMode="decimal" value={f.length} onChange={set("length")} placeholder="e.g. 10" />
             </div>
             <div className="field">
               <label htmlFor="p-rate">Selling price per board foot (₱)</label>
               <input id="p-rate" className="input" inputMode="decimal" value={f.rate} onChange={set("rate")} placeholder="e.g. 55.00" />
             </div>
+            <VatCheck checked={f.priceHasVat} onChange={(v) => setF({ ...f, priceHasVat: v })} />
             <p className="form__hint field--wide" role="status">
               {lumberQuote
-                ? `${lumberQuote.boardFeet} bd ft per piece × ${peso(lumber?.rateCents ?? 0)} → sells for ${peso(lumberQuote.piecePriceCents)} per piece`
+                ? `${lumberQuote.boardFeet} bd ft per piece × ${peso(lumber?.rateCents ?? 0)}${f.priceHasVat ? "" : " + 12% VAT"} → sells for ${peso(lumberQuote.piecePriceCents)} per piece (VAT included)`
                 : "Board feet = thickness (in) × width (in) × length (ft) ÷ 12. Enter the size and your selling price per board foot; the piece price is worked out for you."}
             </p>
           </div>
@@ -267,9 +304,19 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
               </select>
             </div>
             <div className="field">
-              <label htmlFor="p-price">Selling price (₱, VAT incl.)</label>
-              <input id="p-price" className="input" inputMode="decimal" value={f.price} onChange={set("price")} required />
+              <label htmlFor="p-price">Selling price (₱)</label>
+              <input id="p-price" className="input" inputMode="decimal" value={f.price} onChange={set("price")} placeholder="e.g. 265.00" required />
             </div>
+            <VatCheck checked={f.priceHasVat} onChange={(v) => setF({ ...f, priceHasVat: v })} />
+            <p className="form__hint field--wide" role="status">
+              {split
+                ? f.priceHasVat
+                  ? `Customers pay ${peso(split.shelfCents)} (${peso(split.vatableCents)} + ${peso(split.vatCents)} VAT inside).`
+                  : `12% VAT is added: customers pay ${peso(split.shelfCents)} (${peso(split.vatableCents)} + ${peso(split.vatCents)} VAT).`
+                : f.priceHasVat
+                  ? "Type the price customers pay, with VAT in it."
+                  : "Type the price before VAT; 12% is added for you."}
+            </p>
           </div>
         )}
 
@@ -280,11 +327,11 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
           </div>
           <div className="field">
             <label htmlFor="p-reorder">Warn when stock is at or below</label>
-            <input id="p-reorder" className="input" inputMode="decimal" value={f.reorder} onChange={set("reorder")} />
+            <input id="p-reorder" className="input" inputMode="decimal" value={f.reorder} onChange={set("reorder")} placeholder="0" />
           </div>
           <div className="field">
             <label htmlFor="p-stock">Stock on hand now ({f.isLumber ? "pc" : f.unit})</label>
-            <input id="p-stock" className="input" inputMode="decimal" value={f.stock} onChange={set("stock")} />
+            <input id="p-stock" className="input" inputMode="decimal" value={f.stock} onChange={set("stock")} placeholder="0" />
           </div>
         </div>
         {editing && (
@@ -308,5 +355,15 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** "Price includes VAT" under the selling price. Unticked: the price is typed before VAT. */
+function VatCheck({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="check field--wide">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>Price includes VAT (12%)</span>
+    </label>
   );
 }
