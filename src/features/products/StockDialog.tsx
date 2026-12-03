@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { productsApi, type Product, type StockReason } from "../../lib/api";
+import { productsApi, type Product } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { qty } from "../../lib/format";
 import { Modal } from "../../components/Modal";
@@ -7,17 +7,16 @@ import { ErrorBanner } from "../../components/ErrorBanner";
 
 type Props = { product: Product; onSaved: (p: Product) => void; onClose: () => void };
 
-/** Receive a delivery (adds) or record a physical count (sets). Both are logged. */
+/** Add stock that arrived (a delivery). To correct the number after counting, use Edit. Both are logged. */
 export function StockDialog({ product, onSaved, onClose }: Props) {
-  const [reason, setReason] = useState<StockReason>("receive");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
 
-  const n = Number(amount);
-  const valid = amount.trim() !== "" && Number.isFinite(n) && (reason === "count" ? n >= 0 : n > 0);
-  const after = reason === "receive" ? product.stock + (valid ? n : 0) : valid ? n : product.stock;
+  const n = Number(amount.replace(/,/g, ""));
+  const valid = amount.trim() !== "" && Number.isFinite(n) && n > 0;
+  const after = product.stock + (valid ? n : 0);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -25,7 +24,7 @@ export function StockDialog({ product, onSaved, onClose }: Props) {
     setBusy(true);
     setError(null);
     try {
-      onSaved(await productsApi.changeStock(product.id, reason, n, note));
+      onSaved(await productsApi.changeStock(product.id, "receive", n, note));
     } catch (err) {
       setError(err as AppError);
       setBusy(false);
@@ -33,33 +32,20 @@ export function StockDialog({ product, onSaved, onClose }: Props) {
   };
 
   return (
-    <Modal title={`Stock: ${product.name}`} onClose={onClose} locked={busy}>
+    <Modal title={`Add stock: ${product.name}`} onClose={onClose} locked={busy}>
       <form className="form" onSubmit={submit}>
-        <div className="segmented" role="radiogroup" aria-label="Stock change">
-          {(["receive", "count"] as const).map((r) => (
-            <button
-              key={r}
-              type="button"
-              role="radio"
-              aria-checked={reason === r}
-              className={`segmented__item${reason === r ? " is-on" : ""}`}
-              onClick={() => setReason(r)}
-            >
-              {r === "receive" ? "Receive delivery" : "Physical count"}
-            </button>
-          ))}
-        </div>
         <div className="field">
-          <label htmlFor="s-qty">{reason === "receive" ? `Quantity received (${product.unit})` : `Actual count (${product.unit})`}</label>
+          <label htmlFor="s-qty">How many arrived ({product.unit})</label>
           <input id="s-qty" className="input input--lg" inputMode="decimal" value={amount} autoFocus onChange={(e) => setAmount(e.target.value)} />
         </div>
         <div className="field">
-          <label htmlFor="s-note">Note (e.g. delivery receipt no.)</label>
+          <label htmlFor="s-note">Note (optional, e.g. delivery receipt no.)</label>
           <input id="s-note" className="input" value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} />
         </div>
         <p className="form__hint" role="status">
           Now {qty(product.stock)} {product.unit} → after {qty(after)} {product.unit}
         </p>
+        <p className="form__hint">This adds to the stock. If the number is wrong after counting, use Edit and type the stock you counted.</p>
         {error && <ErrorBanner error={error} />}
         <div className="dialog__actions">
           <span />
@@ -68,7 +54,7 @@ export function StockDialog({ product, onSaved, onClose }: Props) {
               Cancel
             </button>
             <button type="submit" className="btn btn--primary" disabled={!valid || busy}>
-              {busy ? "Saving…" : "Save"}
+              {busy ? "Saving…" : "Add stock"}
             </button>
           </div>
         </div>

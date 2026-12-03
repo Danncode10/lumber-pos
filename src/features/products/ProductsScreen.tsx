@@ -7,7 +7,7 @@ import { Icon } from "../../components/Icon";
 import { ProductForm } from "./ProductForm";
 import { StockDialog } from "./StockDialog";
 
-/** Product list: search, add/edit, receive/count stock, hide/show. A new store starts empty: the owner adds their own products. */
+/** Product list: search, add/edit (incl. the counted stock), add stock that arrived, hide/show. A new store starts empty: the owner adds their own products. */
 export function ProductsScreen() {
   const [query, setQuery] = useState("");
   const [showHidden, setShowHidden] = useState(false);
@@ -121,8 +121,8 @@ export function ProductsScreen() {
                     {p.lowStock && p.active && <small className="block">Reorder</small>}
                   </td>
                   <td className="actions">
-                    <button className="btn btn--ghost" onClick={() => setStocking(p)}>
-                      Stock
+                    <button className="btn btn--ghost" onClick={() => setStocking(p)} disabled={!p.active}>
+                      Add stock
                     </button>
                     <button className="btn btn--ghost" onClick={() => setEditing(p)}>
                       Edit

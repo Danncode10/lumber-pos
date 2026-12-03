@@ -32,7 +32,7 @@ What Lumber POS can do, in user words. Update this with every feature.
 - A new product starts with empty boxes (no 0 to erase): a blank stock or reorder level counts as 0.
 - Units: pc, length, sheet, sack, box, roll, set, pair, gal, kg, m, ft, bd ft, cu m, L.
 - **Edit** shows **Stock on hand now**: change it to what you counted and save. It is recorded as a physical count, together with the other changes (if the number is refused, nothing is saved).
-- **Stock → Receive delivery** adds stock; **Stock → Physical count** sets it to what you counted. Every change is recorded.
+- **Add stock** (in the list) adds what arrived: "Now 65 → after 115". To correct the number after counting, use **Edit** and type the stock you counted. Every change is recorded.
 - Reorder warning level per product.
 - A new store starts with no products: the owner adds each item with its price and current stock.
 
