@@ -64,6 +64,9 @@ pub struct Totals {
     pub total_cents: Cents,
     pub vatable_cents: Cents,
     pub vat_cents: Cents,
+    /// False for a sale the cashier rang up without VAT: prices had the 12% taken out,
+    /// and VATable/VAT are 0 (the slip shows it as a non-VAT sale).
+    pub with_vat: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -73,8 +76,19 @@ pub struct Settlement {
     pub reference: String,
 }
 
-/// Totals for priced lines `(unit price, qty)` after the discount.
-pub fn totals(lines: &[(Cents, f64)], discount: Discount) -> AppResult<Totals> {
+/// The unit price charged. Shelf prices include 12% VAT; a sale without VAT charges the
+/// VATable part only (₱112.00 → ₱100.00), using the one VAT formula.
+pub fn unit_price(shelf_price: Cents, with_vat: bool) -> Cents {
+    if with_vat {
+        shelf_price
+    } else {
+        vat_breakdown(shelf_price).0
+    }
+}
+
+/// Totals for charged lines `(unit price, qty)` after the discount. With VAT the total is
+/// split into VATable + VAT; without, both are 0.
+pub fn totals(lines: &[(Cents, f64)], discount: Discount, with_vat: bool) -> AppResult<Totals> {
     let subtotal: Cents = lines.iter().map(|&(p, q)| line_total(p, q)).sum();
     if subtotal > MAX_CENTS {
         return Err(AppError::invalid(
@@ -99,13 +113,18 @@ pub fn totals(lines: &[(Cents, f64)], discount: Discount) -> AppResult<Totals> {
         }
     };
     let total = subtotal - discount_cents;
-    let (vatable_cents, vat_cents) = vat_breakdown(total);
+    let (vatable_cents, vat_cents) = if with_vat {
+        vat_breakdown(total)
+    } else {
+        (0, 0)
+    };
     Ok(Totals {
         subtotal_cents: subtotal,
         discount_cents,
         total_cents: total,
         vatable_cents,
         vat_cents,
+        with_vat,
     })
 }
 
@@ -153,11 +172,24 @@ mod tests {
     #[test]
     fn totals_with_vat() {
         // 2 sacks cement ₱265 + 2.5 kg nails ₱85/kg
-        let t = totals(&[(26_500, 2.0), (8_500, 2.5)], NONE).unwrap();
+        let t = totals(&[(26_500, 2.0), (8_500, 2.5)], NONE, true).unwrap();
         assert_eq!(t.subtotal_cents, 74_250);
         assert_eq!(t.total_cents, 74_250);
         assert_eq!(t.vatable_cents + t.vat_cents, t.total_cents);
         assert_eq!(t.vat_cents, 7_955);
+    }
+
+    #[test]
+    fn sale_without_vat_takes_the_vat_out_of_each_price() {
+        assert_eq!(unit_price(11_200, true), 11_200);
+        assert_eq!(unit_price(11_200, false), 10_000);
+        assert_eq!(unit_price(26_500, false), 23_661); // ₱265.00 → ₱236.61
+        let t = totals(&[(unit_price(11_200, false), 3.0)], NONE, false).unwrap();
+        assert_eq!(
+            (t.total_cents, t.vatable_cents, t.vat_cents),
+            (30_000, 0, 0)
+        );
+        assert!(!t.with_vat);
     }
 
     #[test]
@@ -168,6 +200,7 @@ mod tests {
                 kind: DiscountKind::Percent,
                 value: 5,
             },
+            true,
         )
         .unwrap();
         assert_eq!((pct.discount_cents, pct.total_cents), (500, 9_500));
@@ -177,6 +210,7 @@ mod tests {
                 kind: DiscountKind::Amount,
                 value: 2_000,
             },
+            true,
         )
         .unwrap();
         assert_eq!(amt.total_cents, 8_000);
@@ -190,7 +224,8 @@ mod tests {
                 Discount {
                     kind: DiscountKind::Percent,
                     value: 101
-                }
+                },
+                true
             )
             .is_err()
         );
@@ -200,7 +235,8 @@ mod tests {
                 Discount {
                     kind: DiscountKind::Amount,
                     value: 10_001
-                }
+                },
+                true
             )
             .is_err()
         );
@@ -210,7 +246,8 @@ mod tests {
                 Discount {
                     kind: DiscountKind::Amount,
                     value: -1
-                }
+                },
+                true
             )
             .is_err()
         );

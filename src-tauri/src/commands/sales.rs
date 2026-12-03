@@ -11,8 +11,15 @@ pub async fn cart_quote(
     db: State<'_, Db>,
     lines: Vec<CartLine>,
     discount: Discount,
+    with_vat: bool,
 ) -> AppResult<Quote> {
-    sales::quote(&db, &lines, discount)
+    sales::quote(&db, &lines, discount, with_vat)
+}
+
+/// Whether the next sale starts with VAT (same as the last completed sale).
+#[tauri::command]
+pub async fn sale_vat_default(db: State<'_, Db>) -> AppResult<bool> {
+    sales::last_with_vat(&db)
 }
 
 #[tauri::command]

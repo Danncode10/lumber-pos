@@ -80,6 +80,7 @@ pub fn run() {
             commands::catalog::categories_list,
             commands::catalog::category_add,
             commands::sales::cart_quote,
+            commands::sales::sale_vat_default,
             commands::sales::sale_checkout,
             commands::sales::sale_get,
             commands::sales::sales_list,

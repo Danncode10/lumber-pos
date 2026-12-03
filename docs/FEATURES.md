@@ -13,12 +13,13 @@ What Lumber POS can do, in user words. Update this with every feature.
 - Change the quantity in the cart. Items sold by kg, meter, foot, board foot, cubic meter or liter accept decimals (e.g. 2.5 kg); pieces, sacks, sheets and lengths need whole numbers.
 - Optional customer name and a discount (percent or peso amount).
 - Totals always show the 12% VAT already included.
+- **VAT included (12%)** checkbox in the totals: uncheck it to ring up the sale without VAT. Each price drops by its VAT (₱112.00 → ₱100.00) and the slip shows "Non-VAT sale" and VAT ₱0.00. The next sale starts the same way as the last completed one (also after restarting the app); a new store starts with VAT on.
 - **Charge** (or **Ctrl/⌘ + Enter**) opens payment: Cash (with Exact / next ₱100 / ₱500 / ₱1,000 buttons and the change shown), GCash, Maya, Card or Bank transfer (reference number required for GCash, Maya and bank).
 - The sale is refused (and nothing is saved) if there isn't enough stock or the cash is short.
 - After the sale: the sales slip with **Print**, then **New sale**.
 
 ## Sales slip
-- Store name, address, phone and TIN from Settings; slip number; date and time; customer; items; subtotal, discount, total, payment, change, reference number; VATable sales and 12% VAT.
+- Store name, address, phone and TIN from Settings; slip number; date and time; customer; items; subtotal, discount, total, payment, change, reference number; VATable sales and 12% VAT (or "Non-VAT sale" and VAT ₱0.00 for a sale without VAT).
 - Says "THIS IS NOT AN OFFICIAL RECEIPT" (the app is not a BIR-accredited receipt system).
 - Sized for 58/80 mm receipt printers.
 
@@ -38,7 +39,7 @@ What Lumber POS can do, in user words. Update this with every feature.
 - Charts: sales by hour (daily), by day (monthly) or by month (yearly), with the best hour/day/month labeled. Point at a bar (or Tab to it) to see its exact amount and number of sales.
 - Payment methods, sales by category and the 10 best sellers, each with amount and share.
 - Every transaction of the period (newest first); click one to see its sales slip and print it again.
-- **Download sales CSV** (one row per sale) and **Download items CSV** (one row per item sold) save to the Downloads folder, named like `sales-2026-12.csv`; an earlier file is never overwritten. They open in Excel or Google Sheets and include every sale of the period.
+- **Download sales CSV** (one row per sale, with a "VAT applied" Yes/No column) and **Download items CSV** (one row per item sold) save to the Downloads folder, named like `sales-2026-12.csv`; an earlier file is never overwritten. They open in Excel or Google Sheets and include every sale of the period.
 - **Print / Save as PDF** prints the report with its charts (always light, on as many pages as needed); choose "Save as PDF" in the print window to keep or send a file.
 - Low stock list.
 

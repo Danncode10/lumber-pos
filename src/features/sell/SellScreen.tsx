@@ -28,6 +28,9 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
   const [quoteError, setQuoteError] = useState<AppError | null>(null);
   const [paying, setPaying] = useState(false);
   const [sale, setSale] = useState<Sale | null>(null);
+  // VAT on/off. A new sale starts the way the last completed sale was rung up.
+  const [withVat, setWithVat] = useState(true);
+  const [lastWithVat, setLastWithVat] = useState(true);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Search (small delay so typing stays smooth).
@@ -44,6 +47,16 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
     return () => window.clearTimeout(t);
   }, [query, search]);
 
+  useEffect(() => {
+    salesApi
+      .vatDefault()
+      .then((v) => {
+        setWithVat(v);
+        setLastWithVat(v);
+      })
+      .catch(() => {}); // Keep VAT on: the cashier can still switch it for this sale.
+  }, []);
+
   // Cart lines with a valid number, for pricing.
   const cart = useMemo(() => lines.map((l) => ({ productId: l.productId, qty: Number(l.qtyText) })), [lines]);
   const badQty = cart.some((l) => !Number.isFinite(l.qty) || l.qty <= 0);
@@ -57,13 +70,13 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
     if (badQty) return;
     let live = true;
     salesApi
-      .quote(cart, discount)
+      .quote(cart, discount, withVat)
       .then((q) => live && (setQuote(q), setQuoteError(null)))
       .catch((e) => live && setQuoteError(e as AppError));
     return () => {
       live = false;
     };
-  }, [cart, discount, badQty, lines.length]);
+  }, [cart, discount, withVat, badQty, lines.length]);
 
   const add = (p: Product) => {
     setLines((prev) => {
@@ -94,6 +107,7 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
     setDiscountKind("none");
     setDiscountInput("none", "");
     setCustomer("");
+    setWithVat(lastWithVat);
     setSale(null);
     setQuery("");
     void search("");
@@ -289,8 +303,13 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
               <dd>−{peso(quote?.totals.discountCents ?? 0)}</dd>
             </>
           )}
-          <dt className="muted">VAT included (12%)</dt>
-          <dd className="muted">{peso(quote?.totals.vatCents ?? 0)}</dd>
+          <dt>
+            <label className="check">
+              <input type="checkbox" checked={withVat} onChange={(e) => setWithVat(e.target.checked)} />
+              <span>VAT included (12%)</span>
+            </label>
+          </dt>
+          <dd className="muted">{withVat ? peso(quote?.totals.vatCents ?? 0) : "No VAT"}</dd>
           <dt className="totals__grand">Total</dt>
           <dd className="totals__grand">{peso(quote?.totals.totalCents ?? 0)}</dd>
         </dl>
@@ -310,7 +329,8 @@ export function SellScreen({ store, onGoToProducts }: { store: StoreSettings | n
           totalCents={quote.totals.totalCents}
           onCancel={() => setPaying(false)}
           onPay={async (payment) => {
-            const done = await salesApi.checkout({ lines: cart, discount, payment, customer });
+            const done = await salesApi.checkout({ lines: cart, discount, payment, customer, withVat });
+            setLastWithVat(withVat);
             setPaying(false);
             setSale(done);
           }}

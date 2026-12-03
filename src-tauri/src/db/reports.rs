@@ -147,7 +147,7 @@ pub fn csv(db: &Db, r: &ReportRange, kind: ExportKind) -> AppResult<String> {
                 "SELECT s.receipt_no, s.created_at, s.customer, s.payment_method, s.reference,
                         (SELECT COUNT(*) FROM sale_items i WHERE i.sale_id = s.id),
                         s.subtotal_cents, s.discount_cents, s.total_cents, s.vatable_cents,
-                        s.vat_cents, s.tendered_cents, s.change_cents
+                        s.vat_cents, s.tendered_cents, s.change_cents, s.with_vat
                  FROM sales s WHERE s.created_at >= ?1 AND s.created_at < ?2
                  ORDER BY s.created_at, s.id",
             )?;
@@ -170,6 +170,7 @@ pub fn csv(db: &Db, r: &ReportRange, kind: ExportKind) -> AppResult<String> {
                     csv_money(row.get(10)?),
                     csv_money(row.get(11)?),
                     csv_money(row.get(12)?),
+                    if row.get::<_, bool>(13)? { "Yes" } else { "No" }.to_string(),
                 ]);
             }
         }
@@ -248,6 +249,7 @@ mod tests {
                     reference: "REF1".into(),
                 },
                 customer: customer.into(),
+                with_vat: true,
             },
         )
         .unwrap();

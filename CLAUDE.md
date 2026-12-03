@@ -10,7 +10,8 @@ security and UI rules. `docs/UPDATES.md` explains auto-updates and the client ma
 
 Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/RULES.md`:
 - Money is **whole centavos (`i64`)** everywhere in Rust; the screen only formats it (`src/lib/format.ts`).
-- Prices are VAT-inclusive (12%); `domain::money::vat_breakdown` is the only VAT formula.
+- Prices are VAT-inclusive (12%); `domain::money::vat_breakdown` is the only VAT formula. A sale rung up
+  without VAT charges `domain::sale::unit_price(price, false)` (the VATable part) and stores `with_vat = 0`.
 - Checkout re-prices from the database in one transaction (`db::sales::checkout`). Never trust a price from the UI.
 - Stock changes always write a `stock_moves` row. Products are hidden, never deleted (old slips point at them).
 - The slip must keep saying "THIS IS NOT AN OFFICIAL RECEIPT" (not BIR-accredited).

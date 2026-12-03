@@ -84,6 +84,8 @@ export type Totals = {
   totalCents: number;
   vatableCents: number;
   vatCents: number;
+  /** False: rung up without VAT (12% taken out of each price; VATable and VAT are 0). */
+  withVat: boolean;
 };
 
 export type QuoteLine = {
@@ -130,10 +132,12 @@ export type Summary = {
   byMethod: { method: PaymentMethod; count: number; totalCents: number }[];
 };
 
-export type CheckoutInput = { lines: CartLine[]; discount: Discount; payment: Payment; customer: string };
+export type CheckoutInput = { lines: CartLine[]; discount: Discount; payment: Payment; customer: string; withVat: boolean };
 
 export const salesApi = {
-  quote: (lines: CartLine[], discount: Discount) => call<Quote>("cart_quote", { lines, discount }),
+  quote: (lines: CartLine[], discount: Discount, withVat: boolean) => call<Quote>("cart_quote", { lines, discount, withVat }),
+  /** Whether a new sale starts with VAT: the same as the last completed sale. */
+  vatDefault: () => call<boolean>("sale_vat_default"),
   checkout: (input: CheckoutInput) => call<Sale>("sale_checkout", { input }),
   get: (id: number) => call<Sale>("sale_get", { id }),
   list: (fromMs: number, toMs: number) => call<Sale[]>("sales_list", { fromMs, toMs }),

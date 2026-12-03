@@ -5,7 +5,7 @@ import { productsApi, salesApi, type Product, type Quote } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
   productsApi: { list: vi.fn() },
-  salesApi: { quote: vi.fn(), checkout: vi.fn() },
+  salesApi: { quote: vi.fn(), checkout: vi.fn(), vatDefault: vi.fn() },
 }));
 
 const products = vi.mocked(productsApi);
@@ -17,11 +17,13 @@ const cement: Product = {
 };
 const outOfStock: Product = { ...cement, id: 2, sku: "CHB-4", name: "Hollow block 4\"", stock: 0, lowStock: true };
 
-function quoteFor(qty: number): Quote {
-  const total = 26_500 * qty;
+function quoteFor(qty: number, withVat = true): Quote {
+  const price = withVat ? 26_500 : 23_661;
+  const total = price * qty;
+  const vatable = withVat ? Math.round(total / 1.12) : 0;
   return {
-    lines: [{ productId: 1, sku: "CEM-40", name: cement.name, unit: "sack", qty, priceCents: 26_500, lineTotalCents: total, stock: 50 }],
-    totals: { subtotalCents: total, discountCents: 0, totalCents: total, vatableCents: Math.round(total / 1.12), vatCents: total - Math.round(total / 1.12) },
+    lines: [{ productId: 1, sku: "CEM-40", name: cement.name, unit: "sack", qty, priceCents: price, lineTotalCents: total, stock: 50 }],
+    totals: { subtotalCents: total, discountCents: 0, totalCents: total, vatableCents: vatable, vatCents: withVat ? total - vatable : 0, withVat },
   };
 }
 
@@ -29,7 +31,37 @@ describe("SellScreen", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     products.list.mockResolvedValue([cement, outOfStock]);
-    sales.quote.mockImplementation(async (lines) => quoteFor(lines[0]?.qty ?? 1));
+    sales.quote.mockImplementation(async (lines, _discount, withVat) => quoteFor(lines[0]?.qty ?? 1, withVat));
+    sales.vatDefault.mockResolvedValue(true);
+  });
+
+  it("unchecking VAT re-prices without VAT and the sale is saved without it", async () => {
+    sales.checkout.mockImplementation(async (input) => ({
+      id: 1, receiptNo: "00000001", createdAt: Date.now(), customer: "", totals: quoteFor(1, input.withVat).totals,
+      paymentMethod: "Cash", tenderedCents: 30_000, changeCents: 6_339, reference: "", itemCount: 1,
+      items: [{ sku: "CEM-40", name: cement.name, unit: "sack", qty: 1, priceCents: 23_661, lineTotalCents: 23_661 }],
+    }));
+    render(<SellScreen store={null} onGoToProducts={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Portland cement/ }));
+    await screen.findByRole("button", { name: "Charge ₱265.00" });
+    fireEvent.click(screen.getByLabelText("VAT included (12%)"));
+    expect(await screen.findByRole("button", { name: "Charge ₱236.61" })).toBeTruthy();
+    expect(screen.getByText("No VAT")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Charge ₱236.61" }));
+    fireEvent.change(screen.getByLabelText("Cash received"), { target: { value: "300" } });
+    fireEvent.click(screen.getByRole("button", { name: "Complete sale" }));
+    expect(await screen.findByText("Non-VAT sale")).toBeTruthy();
+    expect(sales.checkout.mock.calls[0]?.[0].withVat).toBe(false);
+
+    // The next sale starts the same way (unchecked).
+    fireEvent.click(screen.getByRole("button", { name: "New sale" }));
+    expect((screen.getByLabelText("VAT included (12%)") as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("starts unchecked when the last sale had no VAT", async () => {
+    sales.vatDefault.mockResolvedValue(false);
+    render(<SellScreen store={null} onGoToProducts={() => {}} />);
+    await waitFor(() => expect((screen.getByLabelText("VAT included (12%)") as HTMLInputElement).checked).toBe(false));
   });
 
   it("Enter adds the first item in stock, and totals come from Rust", async () => {
@@ -38,7 +70,7 @@ describe("SellScreen", () => {
     await screen.findByText("Portland cement 40kg");
     fireEvent.keyDown(search, { key: "Enter" });
     expect(await screen.findByRole("button", { name: "Charge ₱265.00" })).toBeTruthy();
-    expect(sales.quote).toHaveBeenCalledWith([{ productId: 1, qty: 1 }], { kind: "none", value: 0 });
+    expect(sales.quote).toHaveBeenCalledWith([{ productId: 1, qty: 1 }], { kind: "none", value: 0 }, true);
   });
 
   it("out-of-stock items can't be added", async () => {

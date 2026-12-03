@@ -83,6 +83,7 @@ fn first_day_of_selling_survives_a_restart() {
                     reference: String::new(),
                 },
                 customer: "Contractor Reyes".into(),
+                with_vat: true,
             },
         )
         .unwrap();

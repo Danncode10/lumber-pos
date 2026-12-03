@@ -5,7 +5,7 @@ use super::products::{Product, get_with as get_product, record_move};
 use super::{Db, now_ms};
 use crate::domain::money::Cents;
 use crate::domain::products::check_qty;
-use crate::domain::sale::{Discount, PaymentInput, Totals, settle, totals};
+use crate::domain::sale::{Discount, PaymentInput, Totals, settle, totals, unit_price};
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
@@ -49,6 +49,13 @@ pub struct CheckoutInput {
     pub payment: PaymentInput,
     #[serde(default)]
     pub customer: String,
+    /// False = rung up without VAT (the 12% is taken out of each price).
+    #[serde(default = "yes")]
+    pub with_vat: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -83,6 +90,7 @@ fn quote_with(
     conn: &Connection,
     lines: &[CartLine],
     discount: Discount,
+    with_vat: bool,
 ) -> AppResult<(Quote, Vec<Product>)> {
     if lines.len() > MAX_LINES {
         return Err(AppError::invalid(
@@ -100,26 +108,40 @@ fn quote_with(
             )));
         }
         let qty = check_qty(line.qty, &p.unit)?;
+        let price = unit_price(p.price_cents, with_vat);
         out.push(QuoteLine {
             product_id: p.id,
             sku: p.sku.clone(),
             name: p.name.clone(),
             unit: p.unit.clone(),
             qty,
-            price_cents: p.price_cents,
-            line_total_cents: crate::domain::money::line_total(p.price_cents, qty),
+            price_cents: price,
+            line_total_cents: crate::domain::money::line_total(price, qty),
             stock: p.stock,
         });
         products.push(p);
     }
     let priced: Vec<(Cents, f64)> = out.iter().map(|l| (l.price_cents, l.qty)).collect();
-    let totals = totals(&priced, discount)?;
+    let totals = totals(&priced, discount, with_vat)?;
     Ok((Quote { lines: out, totals }, products))
 }
 
 /// Current prices and totals for a cart (shown live while the cashier builds the sale).
-pub fn quote(db: &Db, lines: &[CartLine], discount: Discount) -> AppResult<Quote> {
-    Ok(quote_with(&db.conn(), lines, discount)?.0)
+pub fn quote(db: &Db, lines: &[CartLine], discount: Discount, with_vat: bool) -> AppResult<Quote> {
+    Ok(quote_with(&db.conn(), lines, discount, with_vat)?.0)
+}
+
+/// Whether a new sale starts with VAT: the same as the last completed sale (VAT for a new store).
+pub fn last_with_vat(db: &Db) -> AppResult<bool> {
+    Ok(db
+        .conn()
+        .query_row(
+            "SELECT with_vat FROM sales ORDER BY id DESC LIMIT 1",
+            [],
+            |r| r.get::<_, bool>(0),
+        )
+        .optional()?
+        .unwrap_or(true))
 }
 
 /// Complete a sale: re-price from the database, check stock and payment, save the sale and
@@ -139,7 +161,7 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
 
     let mut conn = db.conn();
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-    let (quote, products) = quote_with(&tx, &input.lines, input.discount)?;
+    let (quote, products) = quote_with(&tx, &input.lines, input.discount, input.with_vat)?;
 
     // Same product on two lines: check the combined quantity.
     let mut needed: HashMap<i64, f64> = HashMap::new();
@@ -164,11 +186,12 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
     let t = quote.totals;
     tx.execute(
         "INSERT INTO sales (receipt_no, created_at, customer, subtotal_cents, discount_cents, total_cents,
-           vatable_cents, vat_cents, payment_method, tendered_cents, change_cents, reference)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+           vatable_cents, vat_cents, payment_method, tendered_cents, change_cents, reference, with_vat)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
         params![
             receipt_no, now_ms(), customer, t.subtotal_cents, t.discount_cents, t.total_cents,
-            t.vatable_cents, t.vat_cents, input.payment.method.as_str(), s.tendered_cents, s.change_cents, s.reference
+            t.vatable_cents, t.vat_cents, input.payment.method.as_str(), s.tendered_cents, s.change_cents, s.reference,
+            t.with_vat
         ],
     )?;
     let sale_id = tx.last_insert_rowid();
@@ -192,7 +215,7 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
 
 const SALE_COLS: &str = "s.id, s.receipt_no, s.created_at, s.customer, s.subtotal_cents, s.discount_cents, \
      s.total_cents, s.vatable_cents, s.vat_cents, s.payment_method, s.tendered_cents, s.change_cents, s.reference, \
-     (SELECT COUNT(*) FROM sale_items i WHERE i.sale_id = s.id)";
+     (SELECT COUNT(*) FROM sale_items i WHERE i.sale_id = s.id), s.with_vat";
 
 fn row_to_sale(r: &Row) -> rusqlite::Result<Sale> {
     Ok(Sale {
@@ -206,6 +229,7 @@ fn row_to_sale(r: &Row) -> rusqlite::Result<Sale> {
             total_cents: r.get(6)?,
             vatable_cents: r.get(7)?,
             vat_cents: r.get(8)?,
+            with_vat: r.get(14)?,
         },
         payment_method: r.get(9)?,
         tendered_cents: r.get(10)?,
@@ -333,6 +357,7 @@ mod tests {
                 discount: Discount::default(),
                 payment: cash(tendered),
                 customer: String::new(),
+                with_vat: true,
             },
         )
     }
@@ -377,6 +402,7 @@ mod tests {
             discount: Discount::default(),
             payment: cash(100_000_000),
             customer: String::new(),
+            with_vat: true,
         };
         assert!(checkout(&db, &input).is_err());
     }
@@ -404,10 +430,42 @@ mod tests {
                 kind: DiscountKind::Percent,
                 value: 10,
             },
+            true,
         )
         .unwrap();
         assert_eq!(q.lines[0].price_cents, 26_500);
         assert_eq!(q.totals.total_cents, 23_850);
+    }
+
+    #[test]
+    fn sale_without_vat_charges_less_and_is_remembered_for_the_next_sale() {
+        let db = Db::in_memory().unwrap();
+        assert!(last_with_vat(&db).unwrap(), "a new store starts with VAT");
+        let p = products::save(&db, &cement()).unwrap();
+        let sale = checkout(
+            &db,
+            &CheckoutInput {
+                lines: vec![CartLine {
+                    product_id: p.id,
+                    qty: 2.0,
+                }],
+                discount: Discount::default(),
+                payment: cash(50_000),
+                customer: String::new(),
+                with_vat: false,
+            },
+        )
+        .unwrap();
+        // ₱265.00 shelf price → ₱236.61 without VAT, × 2.
+        assert_eq!(sale.items[0].price_cents, 23_661);
+        assert_eq!(sale.totals.total_cents, 47_322);
+        assert_eq!((sale.totals.vatable_cents, sale.totals.vat_cents), (0, 0));
+        assert!(!get(&db, sale.id).unwrap().totals.with_vat);
+        assert!(!last_with_vat(&db).unwrap());
+
+        sell(&db, p.id, 1.0, 26_500).unwrap();
+        assert!(last_with_vat(&db).unwrap());
+        assert_eq!(summary(&db, 0, i64::MAX).unwrap().vat_cents, 2_839);
     }
 
     #[test]
@@ -437,6 +495,7 @@ mod tests {
                     reference: "ABC123".into(),
                 },
                 customer: "Juan Dela Cruz".into(),
+                with_vat: true,
             },
         )
         .unwrap();

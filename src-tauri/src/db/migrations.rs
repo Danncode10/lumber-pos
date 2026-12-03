@@ -90,6 +90,8 @@ const MIGRATIONS: &[&str] = &[
         ('Nails & Fasteners', 0), ('Plumbing', 0), ('Electrical', 0), ('Paint', 0), ('Roofing', 0),
         ('Tools', 0), ('Others', 0);
     INSERT OR IGNORE INTO categories (name, created_at) SELECT DISTINCT category, 0 FROM products;",
+    // v4: a sale can be rung up without VAT. Every older sale had VAT.
+    "ALTER TABLE sales ADD COLUMN with_vat INTEGER NOT NULL DEFAULT 1;",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

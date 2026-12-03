@@ -10,4 +10,5 @@
 - Products: pick the category from a list and add your own with **+ Add new category…**
 - Clearer lumber and cost labels in the product form; board-foot pricing only shows for Lumber
 - Reports tab (replaces Sales): daily, monthly and yearly totals with charts, best sellers, categories, every transaction with its slip, CSV downloads and Print / Save as PDF
+- Sell: **VAT included** checkbox to ring up a sale without VAT; the next sale remembers the last choice
 - Fixed: **Try again** inside a form no longer also submits the form

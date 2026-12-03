@@ -63,10 +63,21 @@ export function Receipt({ sale, store }: { sale: Sale; store: StoreSettings | nu
             <dd>{sale.reference}</dd>
           </>
         )}
-        <dt>VATable sales</dt>
-        <dd>{peso(t.vatableCents)}</dd>
-        <dt>VAT (12%)</dt>
-        <dd>{peso(t.vatCents)}</dd>
+        {t.withVat === false ? (
+          <>
+            <dt>Non-VAT sale</dt>
+            <dd>{peso(t.totalCents)}</dd>
+            <dt>VAT</dt>
+            <dd>{peso(0)}</dd>
+          </>
+        ) : (
+          <>
+            <dt>VATable sales</dt>
+            <dd>{peso(t.vatableCents)}</dd>
+            <dt>VAT (12%)</dt>
+            <dd>{peso(t.vatCents)}</dd>
+          </>
+        )}
       </dl>
 
       {store?.receiptFooter && <p className="receipt__foot">{store.receiptFooter}</p>}

@@ -13,7 +13,7 @@ const products = vi.mocked(productsApi);
 const sales = vi.mocked(salesApi);
 const reports = vi.mocked(reportsApi);
 
-const totals = { subtotalCents: 53_000, discountCents: 0, totalCents: 53_000, vatableCents: 47_321, vatCents: 5_679 };
+const totals = { subtotalCents: 53_000, discountCents: 0, totalCents: 53_000, vatableCents: 47_321, vatCents: 5_679, withVat: true };
 const sale: Sale = {
   id: 7, receiptNo: "00000007", createdAt: new Date(2026, 11, 3, 9, 15).getTime(), customer: "Juan", totals,
   paymentMethod: "GCash", tenderedCents: 53_000, changeCents: 0, reference: "R1", itemCount: 1, items: [],

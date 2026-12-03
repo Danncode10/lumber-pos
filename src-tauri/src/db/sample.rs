@@ -312,7 +312,10 @@ fn sell_one(
     } else {
         Discount::default()
     };
-    let total = sales::quote(db, &lines, discount)?.totals.total_cents;
+    let with_vat = !rng.chance(0.15);
+    let total = sales::quote(db, &lines, discount, with_vat)?
+        .totals
+        .total_cents;
     let r = rng.unit();
     let method = if r < 0.58 {
         PaymentMethod::Cash
@@ -345,6 +348,7 @@ fn sell_one(
                 reference: format!("{}", rng.range(1_000_000_000, 9_999_999_999)),
             },
             customer: customer.into(),
+            with_vat,
         },
     )?;
     let conn = db.conn();
