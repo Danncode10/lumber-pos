@@ -24,9 +24,9 @@ What Lumber POS can do, in user words. Update this with every feature.
 
 ## Products
 - Add, edit, hide and show products. Hidden products can't be sold but stay on old slips.
-- **Generate** next to Item code makes a free code from the category: Lumber → LUM-0001, Plywood & Boards → PB-0001, then the next number (no category → ITM-0001). Codes of hidden products are never reused.
+- **Generate** next to Item code makes a free code from the category: Lumber → LUM-0001, Plywood & Boards → PB-0001, then the next number (no category → ITM-0001). Codes of hidden products are never reused. Changing the category afterwards makes a new code (a code you typed yourself is kept).
 - Category is picked from a list. **+ Add new category…** at the bottom of the list adds your own (e.g. Glass & Aluminum); it is then in the list for every product. "paint" and "Paint" count as the same category.
-- Lumber priced by board foot: enter thickness (in), width (in), length (ft) and the selling price per board foot; the app shows the board feet and the price per piece (e.g. 2"×4"×10' = 6.67 bd ft × ₱55 = ₱366.85 per piece). The cost field is what the store paid for one piece (or one unit).
+- Lumber priced by board foot (offered only for the Lumber category, and on by default there): enter thickness (in), width (in), length (ft) and the selling price per board foot; the app shows the board feet and the price per piece (e.g. 2"×4"×10' = 6.67 bd ft × ₱55 = ₱366.85 per piece). The cost field is what the store paid for one piece (or one unit).
 - Units: pc, length, sheet, sack, box, roll, set, pair, gal, kg, m, ft, bd ft, cu m, L.
 - **Stock → Receive delivery** adds stock; **Stock → Physical count** sets it to what you counted. Every change is recorded.
 - Reorder warning level per product.

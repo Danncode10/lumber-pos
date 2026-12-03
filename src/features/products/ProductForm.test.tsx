@@ -24,7 +24,46 @@ function renderForm(onSaved = vi.fn()) {
 describe("ProductForm", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    categories.list.mockResolvedValue(["Cement & Aggregates", "Lumber"]);
+    categories.list.mockResolvedValue(["Cement & Aggregates", "Electrical", "Lumber"]);
+    products.lumberQuote.mockResolvedValue({ boardFeet: 6.67, piecePriceCents: 36_685 });
+  });
+
+  async function pickCategory(name: string) {
+    const select = await screen.findByLabelText("Category");
+    await waitFor(() => expect((select as HTMLSelectElement).disabled).toBe(false));
+    fireEvent.change(select, { target: { value: name } });
+  }
+
+  it("board-foot pricing is only offered for Lumber, and is on by default there", async () => {
+    renderForm();
+    await pickCategory("Electrical");
+    expect(screen.queryByLabelText(/Price by board foot/)).toBeNull();
+    expect(screen.getByLabelText("Selling price (₱, VAT incl.)")).toBeTruthy();
+
+    await pickCategory("Lumber");
+    const box = screen.getByLabelText(/Price by board foot/) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(screen.getByLabelText("Thickness (in)")).toBeTruthy();
+
+    await pickCategory("Electrical");
+    expect(screen.queryByLabelText(/Price by board foot/)).toBeNull();
+    expect(screen.queryByLabelText("Thickness (in)")).toBeNull();
+  });
+
+  it("a generated code follows a category change, a typed one is kept", async () => {
+    products.suggestSku.mockImplementation(async (c) => (c === "Lumber" ? "LUM-0001" : c === "Electrical" ? "ELE-0001" : "ITM-0001"));
+    renderForm();
+    await screen.findByRole("option", { name: "Lumber" });
+    fireEvent.click(screen.getByRole("button", { name: "Generate" }));
+    const code = screen.getByLabelText("Item code") as HTMLInputElement;
+    await waitFor(() => expect(code.value).toBe("ITM-0001"));
+    await pickCategory("Electrical");
+    await waitFor(() => expect(code.value).toBe("ELE-0001"));
+
+    fireEvent.change(code, { target: { value: "MY-CODE" } });
+    await pickCategory("Lumber");
+    await waitFor(() => expect((screen.getByLabelText("Category") as HTMLSelectElement).value).toBe("Lumber"));
+    expect(code.value).toBe("MY-CODE");
   });
 
   it("Generate fills a free item code for the chosen category", async () => {

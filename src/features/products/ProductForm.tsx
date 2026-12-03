@@ -8,6 +8,9 @@ import { ErrorBanner } from "../../components/ErrorBanner";
 /** Select value that opens the "new category" box instead of picking a category. */
 const NEW_CATEGORY = "__new__";
 
+/** Board-foot pricing is offered for this category (sawn lumber: 2x2, 2x3, 2x4…). */
+const isLumberCategory = (category: string) => category.trim().toLowerCase() === "lumber";
+
 type Props = { product: Product | null; units: string[]; onSaved: (p: Product) => void; onClose: () => void };
 
 const money = (cents: number) => (cents ? (cents / 100).toFixed(2) : "");
@@ -37,6 +40,8 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
   const [categoriesError, setCategoriesError] = useState<AppError | null>(null);
   const [newCategory, setNewCategory] = useState<string | null>(null);
   const [helperBusy, setHelperBusy] = useState(false);
+  /** The last code Generate made: if the code is still that, a new category makes a new one. */
+  const [generated, setGenerated] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   const loadCategories = async () => {
@@ -55,17 +60,24 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
   // A product's category is always in the list (saving adds it), but keep it visible even if the list is stale.
   const categoryOptions = categories && f.category && !categories.some((c) => c.toLowerCase() === f.category.toLowerCase()) ? [...categories, f.category] : (categories ?? []);
 
-  const generateSku = async () => {
+  const generateSku = async (category = f.category) => {
     setHelperBusy(true);
     setError(null);
     try {
-      const sku = await productsApi.suggestSku(f.category);
+      const sku = await productsApi.suggestSku(category);
+      setGenerated(sku);
       setF((prev) => ({ ...prev, sku }));
     } catch (err) {
       setError(err as AppError);
     } finally {
       setHelperBusy(false);
     }
+  };
+
+  /** Pick a category. Lumber turns on board-foot pricing (new products); other categories turn it off. */
+  const chooseCategory = (category: string) => {
+    setF((prev) => ({ ...prev, category, isLumber: isLumberCategory(category) ? prev.isLumber || !editing : false }));
+    if (generated !== null && f.sku === generated) void generateSku(category);
   };
 
   const addCategory = async () => {
@@ -75,7 +87,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
     try {
       const name = await categoriesApi.add(newCategory);
       setCategories((prev) => (prev && !prev.includes(name) ? [...prev, name].sort((a, b) => a.localeCompare(b)) : prev));
-      setF((prev) => ({ ...prev, category: name }));
+      chooseCategory(name);
       setNewCategory(null);
     } catch (err) {
       setError(err as AppError);
@@ -162,7 +174,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
                 className="input"
                 value={f.category}
                 disabled={categories === null}
-                onChange={(e) => (e.target.value === NEW_CATEGORY ? setNewCategory("") : setF({ ...f, category: e.target.value }))}
+                onChange={(e) => (e.target.value === NEW_CATEGORY ? setNewCategory("") : chooseCategory(e.target.value))}
               >
                 <option value="" disabled>
                   {categories === null ? "Loading…" : "Choose a category"}
@@ -204,10 +216,12 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
           </div>
         </div>
 
-        <label className="check">
-          <input type="checkbox" checked={f.isLumber} onChange={(e) => setF({ ...f, isLumber: e.target.checked, category: e.target.checked && !f.category ? "Lumber" : f.category })} />
-          <span>Lumber priced by board foot</span>
-        </label>
+        {(isLumberCategory(f.category) || f.isLumber) && (
+          <label className="check">
+            <input type="checkbox" checked={f.isLumber} onChange={(e) => setF({ ...f, isLumber: e.target.checked })} />
+            <span>Price by board foot (enter the size and the price per board foot)</span>
+          </label>
+        )}
 
         {f.isLumber ? (
           <div className="form__grid">
