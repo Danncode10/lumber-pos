@@ -65,6 +65,10 @@ pub struct ProductInput {
     /// Stock on hand when the product is first added. Ignored when editing (use Receive stock).
     #[serde(default)]
     pub initial_stock: f64,
+    /// When editing: the stock on hand the owner typed in the edit window. Saved as a physical
+    /// count (logged like any count). `None` leaves the stock as it is.
+    #[serde(default)]
+    pub stock_count: Option<f64>,
     #[serde(default)]
     pub lumber: Option<LumberSpec>,
 }
@@ -162,6 +166,7 @@ mod tests {
             cost_cents: 24_000,
             reorder_level: 20.0,
             initial_stock: 100.0,
+            stock_count: None,
             lumber: None,
         }
     }

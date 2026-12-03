@@ -29,6 +29,7 @@ What Lumber POS can do, in user words. Update this with every feature.
 - Category is picked from a list. **+ Add new category…** at the bottom of the list adds your own (e.g. Glass & Aluminum); it is then in the list for every product. "paint" and "Paint" count as the same category.
 - Lumber priced by board foot (offered only for the Lumber category, and on by default there): enter thickness (in), width (in), length (ft) and the selling price per board foot; the app shows the board feet and the price per piece (e.g. 2"×4"×10' = 6.67 bd ft × ₱55 = ₱366.85 per piece). The cost field is what the store paid for one piece (or one unit).
 - Units: pc, length, sheet, sack, box, roll, set, pair, gal, kg, m, ft, bd ft, cu m, L.
+- **Edit** shows **Stock on hand now**: change it to what you counted and save. It is recorded as a physical count, together with the other changes (if the number is refused, nothing is saved).
 - **Stock → Receive delivery** adds stock; **Stock → Physical count** sets it to what you counted. Every change is recorded.
 - Reorder warning level per product.
 - A new store starts with no products: the owner adds each item with its price and current stock.

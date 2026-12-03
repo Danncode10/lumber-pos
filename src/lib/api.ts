@@ -48,6 +48,8 @@ export type ProductInput = {
   costCents: number;
   reorderLevel: number;
   initialStock: number;
+  /** Editing only: the stock on hand typed in the edit window (saved as a count). null = unchanged. */
+  stockCount: number | null;
   lumber: LumberSpec | null;
 };
 

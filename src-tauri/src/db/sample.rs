@@ -222,6 +222,7 @@ fn load_inner(db: &Db, tz_offset_min: i32) -> AppResult<SampleSummary> {
                 cost_cents: price * 78 / 100,
                 reorder_level: reorder as f64,
                 initial_stock: 100_000.0,
+                stock_count: None,
                 lumber,
             },
         )?;

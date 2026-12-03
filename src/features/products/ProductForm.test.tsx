@@ -16,6 +16,11 @@ const saved: Product = {
   priceCents: 50_000, costCents: 0, stock: 0, reorderLevel: 0, lumber: null, active: true, lowStock: true,
 };
 
+const hammer: Product = {
+  id: 3, sku: "TOO-0001", name: "Claw hammer 16oz", category: "Tools", unit: "pc", priceCents: 35_000,
+  costCents: 27_300, stock: 65, reorderLevel: 20, lumber: null, active: true, lowStock: false,
+};
+
 function renderForm(onSaved = vi.fn()) {
   render(<ProductForm product={null} units={["pc", "sack"]} onSaved={onSaved} onClose={() => {}} />);
   return onSaved;
@@ -129,6 +134,38 @@ describe("ProductForm", () => {
     fireEvent.change(screen.getByLabelText("Selling price (₱, VAT incl.)"), { target: { value: "5" } });
     fireEvent.submit(screen.getByRole("button", { name: "Save product" }).closest("form")!);
     expect((await screen.findByRole("alert")).textContent).toContain("Choose a category");
+    expect(products.save).not.toHaveBeenCalled();
+  });
+
+  it("editing shows the stock on hand, and a changed number is saved with the product", async () => {
+    products.save.mockResolvedValue({ ...hammer, stock: 40 });
+    const onSaved = vi.fn();
+    render(<ProductForm product={hammer} units={["pc"]} onSaved={onSaved} onClose={() => {}} />);
+    await screen.findByRole("option", { name: "Lumber" });
+    const stock = screen.getByLabelText("Stock on hand now (pc)") as HTMLInputElement;
+    expect(stock.value).toBe("65");
+    fireEvent.change(stock, { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(products.save.mock.calls[0]?.[0]).toMatchObject({ id: 3, stockCount: 40, initialStock: 0 });
+  });
+
+  it("editing without touching the stock leaves it alone", async () => {
+    products.save.mockResolvedValue(hammer);
+    render(<ProductForm product={hammer} units={["pc"]} onSaved={vi.fn()} onClose={() => {}} />);
+    await screen.findByRole("option", { name: "Lumber" });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Claw hammer 16 oz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+    await waitFor(() => expect(products.save).toHaveBeenCalled());
+    expect(products.save.mock.calls[0]?.[0].stockCount).toBeNull();
+  });
+
+  it("a blank stock is caught before saving", async () => {
+    render(<ProductForm product={hammer} units={["pc"]} onSaved={vi.fn()} onClose={() => {}} />);
+    await screen.findByRole("option", { name: "Lumber" });
+    fireEvent.change(screen.getByLabelText("Stock on hand now (pc)"), { target: { value: " " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("stock on hand");
     expect(products.save).not.toHaveBeenCalled();
   });
 });

@@ -26,7 +26,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
     price: money(product?.priceCents ?? 0),
     cost: money(product?.costCents ?? 0),
     reorder: String(product?.reorderLevel ?? 0),
-    stock: "0",
+    stock: product ? String(Number(product.stock.toFixed(3))) : "0",
     isLumber: product?.lumber != null,
     thickness: String(product?.lumber?.thicknessIn ?? 2),
     width: String(product?.lumber?.widthIn ?? 4),
@@ -115,6 +115,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const stockNumber = Number(f.stock.replace(/,/g, ""));
     const input: ProductInput = {
       id: product?.id ?? null,
       sku: f.sku,
@@ -124,11 +125,17 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
       priceCents: toCents(f.price) ?? -1,
       costCents: toCents(f.cost) ?? 0,
       reorderLevel: Number(f.reorder) || 0,
-      initialStock: editing ? 0 : Number(f.stock) || 0,
+      initialStock: editing ? 0 : stockNumber || 0,
+      // Editing: only send the stock when it changed, so a plain edit never logs a count.
+      stockCount: editing && stockNumber !== product.stock ? stockNumber : null,
       lumber,
     };
     if (newCategory !== null) {
       setError({ kind: "invalid", message: "Add the new category first, or press Cancel next to it." });
+      return;
+    }
+    if (f.stock.trim() === "" || !Number.isFinite(stockNumber) || stockNumber < 0) {
+      setError({ kind: "invalid", message: "Enter the stock on hand (0 or more)." });
       return;
     }
     if (!f.category) {
@@ -275,14 +282,16 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
             <label htmlFor="p-reorder">Warn when stock is at or below</label>
             <input id="p-reorder" className="input" inputMode="decimal" value={f.reorder} onChange={set("reorder")} />
           </div>
-          {!editing && (
-            <div className="field">
-              <label htmlFor="p-stock">Stock on hand now</label>
-              <input id="p-stock" className="input" inputMode="decimal" value={f.stock} onChange={set("stock")} />
-            </div>
-          )}
+          <div className="field">
+            <label htmlFor="p-stock">Stock on hand now ({f.isLumber ? "pc" : f.unit})</label>
+            <input id="p-stock" className="input" inputMode="decimal" value={f.stock} onChange={set("stock")} />
+          </div>
         </div>
-        {editing && <p className="form__hint">To change the stock count, use Receive or Count in the product list.</p>}
+        {editing && (
+          <p className="form__hint">
+            Change the stock on hand to what you counted; it is recorded as a stock count. For a delivery, use Stock → Receive delivery in the list.
+          </p>
+        )}
 
         {error && <ErrorBanner error={error} />}
 

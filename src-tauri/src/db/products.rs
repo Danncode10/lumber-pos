@@ -169,6 +169,10 @@ pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
             if changed == 0 {
                 return Err(AppError::not_found("That product no longer exists."));
             }
+            if let Some(counted) = input.stock_count {
+                let current = get_with(&tx, id)?;
+                apply_count(&tx, &current, counted, "edited in product form")?;
+            }
             id
         }
         None => {
@@ -223,31 +227,39 @@ pub fn change_stock(
     let tx = conn.transaction()?;
     let product = get_with(&tx, id)?;
     let note: String = note.trim().chars().take(120).collect();
-    let delta = match reason {
-        StockReason::Receive => check_qty(qty, &product.unit)?,
-        StockReason::Count => {
-            let counted = if qty == 0.0 {
-                0.0
-            } else {
-                check_qty(qty, &product.unit)?
-            };
-            ((counted - product.stock) * 1000.0).round() / 1000.0
+    match reason {
+        StockReason::Receive => {
+            let delta = check_qty(qty, &product.unit)?;
+            add_stock(&tx, id, delta, "receive", &note)?;
         }
-    };
-    if delta != 0.0 {
-        tx.execute(
-            "UPDATE products SET stock = ROUND(stock + ?1, 3), updated_at = ?2 WHERE id = ?3",
-            params![delta, now_ms(), id],
-        )?;
-        let label = match reason {
-            StockReason::Receive => "receive",
-            StockReason::Count => "count",
-        };
-        record_move(&tx, id, delta, label, &note)?;
+        StockReason::Count => apply_count(&tx, &product, qty, &note)?,
     }
     let product = get_with(&tx, id)?;
     tx.commit()?;
     Ok(product)
+}
+
+/// Set the stock to what was counted (0 allowed; whole numbers for pieces, sacks…), logged as a count.
+fn apply_count(conn: &Connection, product: &Product, counted: f64, note: &str) -> AppResult<()> {
+    let counted = if counted == 0.0 {
+        0.0
+    } else {
+        check_qty(counted, &product.unit)
+            .map_err(|e| AppError::invalid(format!("Stock on hand: {e}")))?
+    };
+    let delta = ((counted - product.stock) * 1000.0).round() / 1000.0;
+    add_stock(conn, product.id, delta, "count", note)
+}
+
+fn add_stock(conn: &Connection, id: i64, delta: f64, reason: &str, note: &str) -> AppResult<()> {
+    if delta != 0.0 {
+        conn.execute(
+            "UPDATE products SET stock = ROUND(stock + ?1, 3), updated_at = ?2 WHERE id = ?3",
+            params![delta, now_ms(), id],
+        )?;
+        record_move(conn, id, delta, reason, note)?;
+    }
+    Ok(())
 }
 
 pub(crate) fn record_move(
@@ -279,6 +291,7 @@ pub(crate) mod tests {
             cost_cents: 24_000,
             reorder_level: 10.0,
             initial_stock: 50.0,
+            stock_count: None,
             lumber: None,
         }
     }
@@ -353,6 +366,47 @@ pub(crate) mod tests {
             .query_row("SELECT COUNT(*) FROM stock_moves", [], |r| r.get(0))
             .unwrap();
         assert_eq!(moves, 3); // initial + receive + count
+    }
+
+    #[test]
+    fn stock_typed_in_the_edit_window_is_saved_as_a_count() {
+        let db = Db::in_memory().unwrap();
+        let p = save(&db, &cement()).unwrap();
+        let mut edit = cement();
+        edit.id = Some(p.id);
+        edit.stock_count = Some(42.0);
+        assert_eq!(save(&db, &edit).unwrap().stock, 42.0);
+        let (delta, reason): (f64, String) = db
+            .conn()
+            .query_row(
+                "SELECT delta, reason FROM stock_moves ORDER BY id DESC LIMIT 1",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!((delta, reason.as_str()), (-8.0, "count"));
+
+        // Same number again: nothing logged.
+        save(&db, &edit).unwrap();
+        let moves: i64 = db
+            .conn()
+            .query_row("SELECT COUNT(*) FROM stock_moves", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(moves, 2); // initial + one count
+    }
+
+    #[test]
+    fn a_bad_stock_count_saves_nothing_from_the_edit() {
+        let db = Db::in_memory().unwrap();
+        let p = save(&db, &cement()).unwrap();
+        let mut edit = cement();
+        edit.id = Some(p.id);
+        edit.price_cents = 99_900;
+        edit.stock_count = Some(2.5); // sacks are whole
+        let err = save(&db, &edit).unwrap_err();
+        assert!(err.to_string().contains("Stock on hand"));
+        let after = get(&db, p.id).unwrap();
+        assert_eq!((after.price_cents, after.stock), (26_500, 50.0));
     }
 
     #[test]
