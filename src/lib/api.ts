@@ -157,6 +157,14 @@ export const reportsApi = {
   exportCsv: (range: ReportRange, kind: ExportKind, label: string) => call<string>("report_export", { range, kind, label }),
 };
 
+// ── Development build only ──────────────────────────────────────────────────
+export const devApi = {
+  /** Sample products + ~13 months of sales into an empty store: [products, sales] added. Refused in release builds. */
+  loadSampleData: () => call<[number, number]>("dev_load_sample_data", { tzOffsetMin: -new Date().getTimezoneOffset() }),
+  /** Back to an empty store (products, sales, stock history gone; store details kept). Refused in release builds. */
+  clearData: () => call<void>("dev_clear_data"),
+};
+
 // ── Store ───────────────────────────────────────────────────────────────────
 export type StoreSettings = {
   storeName: string;

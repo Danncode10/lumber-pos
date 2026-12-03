@@ -15,6 +15,8 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
 - Stock changes always write a `stock_moves` row. Products are hidden, never deleted (old slips point at them).
 - The slip must keep saying "THIS IS NOT AN OFFICIAL RECEIPT" (not BIR-accredited).
 - Schema v1 (template sample `tasks`) shipped in the first release and stays.
+- Sample data is for development only: Settings → Developer tools → **Load sample data** / **Clear all data** show only in
+  `pnpm dev`, and `db/sample.rs` is not compiled into release builds. Clients always start empty.
 - Brand: Big A Lumber and Hardware. Logo sources in `assets/` (`logo-badge.svg`, `logo-mark.svg`, `app-icon.svg` → `app-icon-1024.png` → `pnpm tauri icon`); in the UI use `src/components/Logo.tsx`. Brand colors are `--brand-*` in tokens.css.
 
 ## Commands

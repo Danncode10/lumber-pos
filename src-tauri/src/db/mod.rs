@@ -10,6 +10,9 @@ mod migrations;
 pub mod products;
 pub mod reports;
 pub mod sales;
+/// Development only: sample store data (not in release builds).
+#[cfg(debug_assertions)]
+pub mod sample;
 pub mod settings;
 
 use crate::error::AppResult;

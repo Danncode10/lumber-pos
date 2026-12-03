@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { storeApi, type StoreSettings } from "../../lib/api";
+import { devApi, storeApi, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { LogoBadge } from "../../components/Logo";
@@ -80,6 +80,73 @@ export function SettingsScreen({ store, onSaved }: Props) {
           )}
         </div>
       </form>
+      {import.meta.env.DEV && <DevTools />}
     </section>
+  );
+}
+
+/** Only in the development app (`pnpm dev`): never shown to clients. */
+function DevTools() {
+  const [busy, setBusy] = useState<"load" | "clear" | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
+
+  const run = async (what: "load" | "clear") => {
+    setBusy(what);
+    setDone(null);
+    setError(null);
+    try {
+      if (what === "load") {
+        const [products, sales] = await devApi.loadSampleData();
+        setDone(`Added ${products} products and ${sales.toLocaleString("en-PH")} sales. Open Reports or Products to see them.`);
+      } else {
+        await devApi.clearData();
+        setConfirming(false);
+        setDone("Cleared. This is an empty store again (store details kept).");
+      }
+    } catch (err) {
+      setError(err as AppError);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="panel-box">
+      <h2 className="panel-box__title">Developer tools (dev app only)</h2>
+      <p className="form__hint">
+        <strong>Load sample data</strong> fills this development store with sample products and about 13 months of sales (only while it has no sales).{" "}
+        <strong>Clear all data</strong> takes it back to an empty store: products, sales and stock history are deleted, categories go back to the default list, and the store details above are kept.
+      </p>
+      {error && <ErrorBanner error={error} />}
+      {confirming ? (
+        <div className="banner banner--error" role="alert">
+          <span>Delete every product, sale and stock record in this dev store?</span>
+          <span className="row">
+            <button type="button" className="btn" onClick={() => setConfirming(false)} disabled={busy !== null} autoFocus>
+              Cancel
+            </button>
+            <button type="button" className="btn btn--danger" onClick={() => void run("clear")} disabled={busy !== null}>
+              {busy === "clear" ? "Clearing…" : "Yes, clear everything"}
+            </button>
+          </span>
+        </div>
+      ) : (
+        <div className="row row--wrap">
+          <button type="button" className="btn" onClick={() => void run("load")} disabled={busy !== null}>
+            {busy === "load" ? "Loading sample data… (up to a minute)" : "Load sample data"}
+          </button>
+          <button type="button" className="btn" onClick={() => setConfirming(true)} disabled={busy !== null}>
+            Clear all data
+          </button>
+        </div>
+      )}
+      {done && (
+        <p className="muted" role="status">
+          {done}
+        </p>
+      )}
+    </div>
   );
 }

@@ -86,6 +86,8 @@ pub fn run() {
             commands::sales::sales_summary,
             commands::reports::report_get,
             commands::reports::report_export,
+            commands::dev::dev_load_sample_data,
+            commands::dev::dev_clear_data,
             commands::store::store_get,
             commands::store::store_set,
         ])
