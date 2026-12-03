@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.0.0
+
+- First full version: Lumber POS 1.0. Same features as 0.1.17.
+
+## 0.1.x
+
 - Project created from rust-template
 - Point of sale for lumber and hardware: sell, sales slip, products and stock, daily sales, store settings
 - Big A logo, app icon and colors; cleaner, modern look with item cards on the Sell screen
