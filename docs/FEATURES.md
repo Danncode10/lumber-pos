@@ -32,9 +32,14 @@ What Lumber POS can do, in user words. Update this with every feature.
 - Reorder warning level per product.
 - A new store starts with no products: the owner adds each item with its price and current stock.
 
-## Sales
-- Pick a day: total sales, number of transactions, VAT included, discounts given, totals per payment method.
-- List of that day's sales; click one to see and reprint its slip.
+## Reports
+- **Daily**, **Monthly** or **Yearly**. Pick the day (calendar), the month and year, or the year; **‹ ›** go to the previous/next one, **Today** comes back.
+- Totals: total sales, number of transactions, average sale, VAT included, discounts given.
+- Charts: sales by hour (daily), by day (monthly) or by month (yearly), with the best hour/day/month labeled. Point at a bar (or Tab to it) to see its exact amount and number of sales.
+- Payment methods, sales by category and the 10 best sellers, each with amount and share.
+- Every transaction of the period (newest first); click one to see its sales slip and print it again.
+- **Download sales CSV** (one row per sale) and **Download items CSV** (one row per item sold) save to the Downloads folder, named like `sales-2026-12.csv`; an earlier file is never overwritten. They open in Excel or Google Sheets and include every sale of the period.
+- **Print / Save as PDF** prints the report with its charts (always light, on as many pages as needed); choose "Save as PDF" in the print window to keep or send a file.
 - Low stock list.
 
 ## Settings

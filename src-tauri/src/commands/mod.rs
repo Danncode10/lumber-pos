@@ -8,5 +8,6 @@
 
 pub mod app;
 pub mod catalog;
+pub mod reports;
 pub mod sales;
 pub mod store;

@@ -96,6 +96,27 @@
   }
 }
 
+/* Printed reports are always light (ink on paper), whatever the screen mode. */
+@media print {
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #eef2f9;
+    --surface-3: #e3e9f4;
+    --border: #d5dce8;
+    --border-strong: #c7d1e2;
+    --text: #0f1a30;
+    --text-muted: #4a5672;
+    --accent: #1f4fb4;
+    --accent-hover: #1f4fb4;
+    --ok: #12825a;
+    --warn: #9a5b00;
+    --shadow-sm: none;
+    --shadow-lg: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur: 0ms;

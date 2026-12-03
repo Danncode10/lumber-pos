@@ -140,6 +140,23 @@ export const salesApi = {
   summary: (fromMs: number, toMs: number) => call<Summary>("sales_summary", { fromMs, toMs }),
 };
 
+// ── Reports ─────────────────────────────────────────────────────────────────
+export type Period = "day" | "month" | "year";
+/** Local start/end of the period (ms) and the computer's minutes ahead of UTC. */
+export type ReportRange = { period: Period; fromMs: number; toMs: number; tzOffsetMin: number };
+/** Hour 0–23 (day), day of month (month) or month 1–12 (year). */
+export type Bucket = { key: number; totalCents: number; count: number };
+export type ProductTotal = { sku: string; name: string; unit: string; qty: number; totalCents: number };
+export type CategoryTotal = { category: string; totalCents: number };
+export type Report = { summary: Summary; series: Bucket[]; topProducts: ProductTotal[]; byCategory: CategoryTotal[] };
+export type ExportKind = "sales" | "items";
+
+export const reportsApi = {
+  get: (range: ReportRange) => call<Report>("report_get", { range }),
+  /** Saves a CSV in Downloads; returns the full path of the file. */
+  exportCsv: (range: ReportRange, kind: ExportKind, label: string) => call<string>("report_export", { range, kind, label }),
+};
+
 // ── Store ───────────────────────────────────────────────────────────────────
 export type StoreSettings = {
   storeName: string;

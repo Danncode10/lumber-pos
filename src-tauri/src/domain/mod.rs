@@ -5,5 +5,6 @@ pub mod catalog;
 pub mod lumber;
 pub mod money;
 pub mod products;
+pub mod report;
 pub mod sale;
 pub mod store;

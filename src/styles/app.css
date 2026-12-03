@@ -415,6 +415,17 @@ select.input {
   color: var(--danger);
 }
 
+.banner--ok {
+  display: block;
+  background: var(--ok-bg);
+  color: var(--ok);
+  overflow-wrap: anywhere;
+}
+
+.selectable {
+  user-select: text;
+}
+
 /* ── Dialog ──────────────────────────────────────────── */
 .backdrop {
   position: fixed;
@@ -1035,6 +1046,146 @@ dd.totals__grand {
   gap: var(--s-3);
 }
 
+/* ── Reports and charts ──────────────────────────────── */
+.report__period {
+  margin-top: var(--s-1);
+}
+
+.print-only {
+  display: none;
+}
+
+.report__pickers {
+  gap: var(--s-2);
+}
+
+.report__date {
+  width: auto;
+}
+
+.report__select {
+  width: auto;
+  min-width: 120px;
+}
+
+.report__spacer {
+  flex: 1;
+}
+
+.report__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--s-4);
+}
+
+.chart {
+  position: relative;
+}
+
+.chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart__grid line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.chart__grid text,
+.chart__axis {
+  fill: var(--text-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__peak {
+  fill: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.chart__bar {
+  fill: var(--accent);
+  transition: fill var(--dur) var(--ease);
+}
+
+.chart__bar.is-on {
+  fill: var(--accent-hover);
+}
+
+.chart__hit {
+  fill: transparent;
+  cursor: default;
+  outline: none;
+}
+
+.chart__hit:focus-visible {
+  stroke: var(--focus);
+  stroke-width: 2;
+}
+
+.chart__tip {
+  position: absolute;
+  top: 0;
+  display: grid;
+  gap: 2px;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.chart__tip small {
+  color: var(--text-muted);
+}
+
+.bars {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.bars__row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.2fr) 2fr minmax(96px, auto);
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.bars__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bars__track {
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+  background: var(--surface-2);
+}
+
+.bars__fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
+
+.bars__value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Receipt (on screen and printed) ─────────────────── */
 .receipt-wrap {
   max-height: 55vh;
@@ -1129,6 +1280,41 @@ dd.totals__grand {
   .receipt {
     width: 72mm;
     padding: 0;
+  }
+
+  /* Printing a report (Reports → Print / Save as PDF): the whole report, over as many pages as it needs. */
+  body.print-report .shell,
+  body.print-report .content {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  body.print-report .report,
+  body.print-report .report * {
+    visibility: visible;
+  }
+
+  body.print-report .report {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    padding: 8mm;
+  }
+
+  body.print-report .no-print {
+    display: none;
+  }
+
+  body.print-report .print-only {
+    display: inline;
+  }
+
+  .report .tile,
+  .report .panel-box:not(.report__transactions),
+  .report tr {
+    break-inside: avoid;
   }
 
   @page {

@@ -276,7 +276,10 @@ pub struct Summary {
 }
 
 pub fn summary(db: &Db, from_ms: i64, to_ms: i64) -> AppResult<Summary> {
-    let conn = db.conn();
+    summary_with(&db.conn(), from_ms, to_ms)
+}
+
+pub(crate) fn summary_with(conn: &Connection, from_ms: i64, to_ms: i64) -> AppResult<Summary> {
     let (count, total_cents, vat_cents, discount_cents) = conn.query_row(
         "SELECT COUNT(*), COALESCE(SUM(total_cents),0), COALESCE(SUM(vat_cents),0), COALESCE(SUM(discount_cents),0)
          FROM sales WHERE created_at >= ?1 AND created_at < ?2",

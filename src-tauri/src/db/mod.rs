@@ -8,6 +8,7 @@
 pub mod categories;
 mod migrations;
 pub mod products;
+pub mod reports;
 pub mod sales;
 pub mod settings;
 
