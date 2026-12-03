@@ -12,4 +12,5 @@
 - Reports tab (replaces Sales): daily, monthly and yearly totals with charts, best sellers, categories, every transaction with its slip, CSV downloads and Print / Save as PDF
 - Sell: **VAT included** checkbox to ring up a sale without VAT; the next sale remembers the last choice
 - Products: change the stock on hand in the Edit window
+- Fixed: **Print** (sales slip and reports) now opens the print window instead of doing nothing
 - Fixed: **Try again** inside a form no longer also submits the form

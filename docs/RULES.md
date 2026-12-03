@@ -76,6 +76,9 @@ docs/             RULES.md (this), UPDATES.md, FEATURES.md
 
 - `capabilities/default.json` lists only permissions a feature uses. Adding one (e.g. `fs`,
   `shell`, `http`, `opener`) needs a line in this file saying which feature and why.
+  - This app adds `core:webview:allow-print`: the sales slip **Print** button and Reports →
+    **Print / Save as PDF** call `window.print()`, which Tauri blocks without it. It only opens
+    the system print dialog; it gives no file or network access.
 - Keep the strict CSP in `tauri.conf.json`. Never set `"csp": null`
   (Dann Printing Cost had this). No remote scripts, no inline scripts.
 - Never load a remote website into a window that has Tauri permissions.
