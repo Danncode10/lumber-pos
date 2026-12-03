@@ -121,7 +121,8 @@ See [UPDATES.md](UPDATES.md). In short:
   Work on a branch (`feat/<x>`, `fix/<x>`); merge with `git merge --ff-only` when it's done and verified.
 - Push main only with `pnpm release` (clean + up to date + `pnpm verify` + confirmation). Never push
   main with unfinished work, and never hand-make release tags (CI tags `v<version>`).
-- Versions are `major.minor.<commits on main>` (`scripts/version.mjs`); they only go up.
+- Versions are `major.minor.<commits on main since major.minor was set>` (`scripts/version.mjs`);
+  they only go up. Bumping `1.0` → `1.1` in `tauri.conf.json` makes that commit `1.1.0`.
 - An update must open old data: test migrations against a copy of real-shaped data.
 - Clients install from the README **Download** table (fixed links to the latest release). Keep it working.
 - The update dialog is in `src/features/updater/`. Keep "Later", and keep the data-safety text.

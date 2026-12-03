@@ -87,7 +87,8 @@ Updates installed from inside the app don't show those prompts again.
 ## Things to know
 
 - **No downgrades.** To undo a bad release, revert on main and release again (higher number).
-- **Versions** are `major.minor.<commits on main>`. Bump major/minor in `tauri.conf.json` by hand.
+- **Versions** are `major.minor.<commits on main since the last major/minor bump>`. Bump
+  major/minor in `tauri.conf.json` by hand: that commit is `x.y.0`, the next `x.y.1`, and so on.
   Local builds on a branch are `x.y.z-dev.N`, which counts as older than the release.
 - **GitHub Actions minutes:** public repos are free. On a private repo a release costs roughly
   200+ of the 2,000 free minutes/month (macOS minutes count 10x, Windows 2x). If you release
