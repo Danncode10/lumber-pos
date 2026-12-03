@@ -6,7 +6,7 @@ export function ErrorBanner({ error, onRetry }: { error: AppError; onRetry?: (()
     <div className="banner banner--error" role="alert">
       <span>{error.message}</span>
       {onRetry && (
-        <button className="btn btn--ghost" onClick={onRetry}>
+        <button type="button" className="btn btn--ghost" onClick={onRetry}>
           Try again
         </button>
       )}
