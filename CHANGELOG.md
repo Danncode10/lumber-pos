@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Settings: **Appearance** with Light, Dark or Same as computer
 ## 1.0.0
 
 - First full version: Lumber POS 1.0. Same features as 0.1.17.

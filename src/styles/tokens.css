@@ -1,10 +1,11 @@
 /*
  * Design tokens: the ONLY place raw colors, sizes and fonts live.
  * Components use var(--…) names, never hex values, so a rebrand is one file.
- * Brand: Big A Lumber and Hardware (royal blue + red). Follows the system light/dark setting.
+ * Brand: Big A Lumber and Hardware (royal blue + red).
+ * Light or dark comes from <html data-theme>, set by src/lib/theme.ts (Settings → Appearance).
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
   /* Brand (logo colors: the same in light and dark) */
   --brand-blue: #1f4fb4;
@@ -69,36 +70,37 @@
   --dur: 140ms;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f2f5fb;
-    --surface: #ffffff;
-    --surface-2: #eef2f9;
-    --surface-3: #e3e9f4;
-    --border: #dfe5ef;
-    --border-strong: #c7d1e2;
-    --text: #0f1a30;
-    --text-muted: #5a6782;
-    --accent: #1f4fb4;
-    --accent-hover: #2a5cc7;
-    --accent-text: #ffffff;
-    --accent-soft: rgba(31, 79, 180, 0.1);
-    --danger: #c8302a;
-    --danger-bg: rgba(200, 48, 42, 0.08);
-    --warn: #9a5b00;
-    --warn-bg: rgba(214, 140, 20, 0.12);
-    --ok: #12825a;
-    --ok-bg: rgba(18, 130, 90, 0.1);
-    --focus: #2e6cf0;
-    --backdrop: rgba(15, 26, 48, 0.4);
-    --shadow-sm: 0 1px 2px rgba(15, 26, 48, 0.06), 0 1px 3px rgba(15, 26, 48, 0.06);
-    --shadow-lg: 0 24px 64px rgba(15, 26, 48, 0.22);
-  }
+/* Light look (Settings → Appearance: Light, or Same as computer on a light computer). */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f2f5fb;
+  --surface: #ffffff;
+  --surface-2: #eef2f9;
+  --surface-3: #e3e9f4;
+  --border: #dfe5ef;
+  --border-strong: #c7d1e2;
+  --text: #0f1a30;
+  --text-muted: #5a6782;
+  --accent: #1f4fb4;
+  --accent-hover: #2a5cc7;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(31, 79, 180, 0.1);
+  --danger: #c8302a;
+  --danger-bg: rgba(200, 48, 42, 0.08);
+  --warn: #9a5b00;
+  --warn-bg: rgba(214, 140, 20, 0.12);
+  --ok: #12825a;
+  --ok-bg: rgba(18, 130, 90, 0.1);
+  --focus: #2e6cf0;
+  --backdrop: rgba(15, 26, 48, 0.4);
+  --shadow-sm: 0 1px 2px rgba(15, 26, 48, 0.06), 0 1px 3px rgba(15, 26, 48, 0.06);
+  --shadow-lg: 0 24px 64px rgba(15, 26, 48, 0.22);
 }
 
 /* Printed reports are always light (ink on paper), whatever the screen mode. */
 @media print {
-  :root {
+  :root,
+  :root[data-theme] {
     color-scheme: light;
     --bg: #ffffff;
     --surface: #ffffff;

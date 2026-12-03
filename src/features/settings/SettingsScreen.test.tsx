@@ -35,3 +35,18 @@ describe("SettingsScreen developer tools (dev app)", () => {
     expect((await screen.findByRole("status")).textContent).toContain("33 products and 4,012 sales");
   });
 });
+
+describe("SettingsScreen appearance", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("switches between light and dark at once and remembers it on this computer", () => {
+    render(<SettingsScreen store={store} onSaved={() => {}} />);
+    expect(screen.getByRole("radio", { name: "Same as computer" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("radio", { name: "Light" }));
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(screen.getByRole("radio", { name: "Light" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(localStorage.getItem("lumber-pos.theme")).toBe("dark");
+  });
+});

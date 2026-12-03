@@ -79,6 +79,8 @@ docs/             RULES.md (this), UPDATES.md, FEATURES.md
   - This app adds `core:webview:allow-print`: the sales slip **Print** button and Reports →
     **Print / Save as PDF** call `window.print()`, which Tauri blocks without it. It only opens
     the system print dialog; it gives no file or network access.
+  - This app adds `core:window:allow-set-theme`: Settings → Appearance (Light / Dark) also
+    colors the window's title bar to match. It only changes the window's light/dark look.
 - Keep the strict CSP in `tauri.conf.json`. Never set `"csp": null`
   (Dann Printing Cost had this). No remote scripts, no inline scripts.
 - Never load a remote website into a window that has Tauri permissions.

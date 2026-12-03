@@ -8,6 +8,7 @@
     "log:default",
     "updater:default",
     "process:allow-restart",
-    "core:webview:allow-print"
+    "core:webview:allow-print",
+    "core:window:allow-set-theme"
   ]
 }

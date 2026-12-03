@@ -3,6 +3,7 @@ import { devApi, storeApi, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { LogoBadge } from "../../components/Logo";
+import { THEME_CHOICES, applyTheme, savedTheme, type ThemeChoice } from "../../lib/theme";
 
 type Props = { store: StoreSettings | null; onSaved: (s: StoreSettings) => void };
 
@@ -80,8 +81,39 @@ export function SettingsScreen({ store, onSaved }: Props) {
           )}
         </div>
       </form>
+      <Appearance />
       {import.meta.env.DEV && <DevTools />}
     </section>
+  );
+}
+
+/** Light / dark / same as the computer. Changes at once and is kept on this computer. */
+function Appearance() {
+  const [theme, setTheme] = useState<ThemeChoice>(savedTheme);
+  return (
+    <div className="panel-box">
+      <h2 className="panel-box__title" id="appearance-title">
+        Appearance
+      </h2>
+      <div className="segmented" role="radiogroup" aria-labelledby="appearance-title">
+        {THEME_CHOICES.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="radio"
+            aria-checked={theme === t.id}
+            className={`segmented__item${theme === t.id ? " is-on" : ""}`}
+            onClick={() => {
+              setTheme(t.id);
+              applyTheme(t.id);
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <p className="form__hint">Saved on this computer only. “Same as computer” follows the light or dark setting of Windows or macOS.</p>
+    </div>
   );
 }
 

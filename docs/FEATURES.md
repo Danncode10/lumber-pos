@@ -4,7 +4,7 @@ What Lumber POS can do, in user words. Update this with every feature.
 
 ## Look
 - Big A Lumber and Hardware logo in the top bar, on the Settings page and as the app icon.
-- Big A blue and red colors; follows the computer's light or dark mode.
+- Big A blue and red colors, in a light or dark look: **Settings → Appearance** → Same as computer (default), Light or Dark. Saved on each computer.
 
 ## Sell (counter screen)
 - Items show as cards with price and stock left (green, amber when low, red when out). Search by name, item code or category; press **/** to jump to the search box.
@@ -46,6 +46,7 @@ What Lumber POS can do, in user words. Update this with every feature.
 
 ## Settings
 - Store name, address, TIN, phone, and the message at the bottom of the slip.
+- **Appearance**: Same as computer, Light or Dark. Changes at once (title bar too) and is kept on this computer.
 
 ## Updates
 - The app checks for a new version when it opens, every few hours, and when the internet comes back.
