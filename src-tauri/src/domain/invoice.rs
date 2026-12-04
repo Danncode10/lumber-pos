@@ -177,7 +177,8 @@ pub fn clean(input: &InvoiceInput, customer: &str, now_ms: i64) -> AppResult<Cle
 
 /// The money columns of one line in View Customer Sales Entry, worked out like the old screen:
 /// Cash or Credit = the line amount (by INV TYPE), Cm = S-Price − Unit Cost, Tcm = Cm × Qty,
-/// Net = Tcm − Freight. Total Cost adds up Unit Cost × Qty.
+/// Net = Tcm − Freight. The line's cost is its amount − Tcm, so Total Cost = Total Cash + Credit −
+/// Total Profit to the centavo, like their screen (Unit Cost × Qty can round a centavo differently).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EntryFigures {
@@ -202,7 +203,7 @@ pub fn entry_figures(
     EntryFigures {
         cash_cents: if charge { 0 } else { amount },
         credit_cents: if charge { amount } else { 0 },
-        cost_cents: super::money::line_total(unit_cost, qty),
+        cost_cents: amount - tcm,
         cm_cents: cm,
         tcm_cents: tcm,
         net_cents: tcm - freight,
@@ -260,11 +261,10 @@ mod tests {
             ),
             (82_500, 0, 73_500, 3_000, 9_000, 9_000)
         );
-        // Half a kilo, cost ₱49.13, price ₱80.00: Tcm rounds to 15.44 (like theirs).
-        assert_eq!(
-            entry_figures(false, 8_000, 4_913, 0.5, 4_000, 0).tcm_cents,
-            1_544
-        );
+        // Half a kilo, cost ₱49.13, price ₱80.00: Tcm rounds to 15.44 and the cost is the rest,
+        // 24.56 (not 24.57), so cost + profit = the amount, like their totals.
+        let half = entry_figures(false, 8_000, 4_913, 0.5, 4_000, 0);
+        assert_eq!((half.tcm_cents, half.cost_cents), (1_544, 2_456));
         // A CHARGE line goes to Credit.
         let c = entry_figures(true, 1_000, 0, 2.0, 2_000, 0);
         assert_eq!((c.cash_cents, c.credit_cents), (0, 2_000));
