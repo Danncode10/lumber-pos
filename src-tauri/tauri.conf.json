@@ -64,7 +64,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNDMzM1M0MwNjZGQ0JCMkEKUldRcXUveG13Rk16UE1TNjEvTG0xK0prY0NlWXMzMHRTK2dycDcycnFHZ0pBaEViNmpiZCt6Y3kK",
       "endpoints": [
-        "https://github.com/dann-new/lumber-pos/releases/latest/download/latest.json"
+        "https://github.com/Danncode10/lumber-pos/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"
