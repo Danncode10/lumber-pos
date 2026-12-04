@@ -23,9 +23,10 @@ function spentAt(day: string): number {
   return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1, 12).getTime();
 }
 
-export function ExpenseForm({ onSaved, onClose }: { onSaved: (e: Expense) => void; onClose: () => void }) {
+/** `initialCategory`: open with this category chosen (the Purchase Entry menu opens a Stock purchase). */
+export function ExpenseForm({ onSaved, onClose, initialCategory = "" }: { onSaved: (e: Expense) => void; onClose: () => void; initialCategory?: string }) {
   const [categories, setCategories] = useState<string[] | null>(null);
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(initialCategory);
   const [day, setDay] = useState(today());
   const [note, setNote] = useState("");
   const [amount, setAmount] = useState("");

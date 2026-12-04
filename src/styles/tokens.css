@@ -36,6 +36,12 @@
   --backdrop: rgba(3, 7, 18, 0.62);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.5);
+  /* App background: soft brand-colored light behind the screens, and the frosted top bar */
+  --bg-glow-1: rgba(46, 108, 240, 0.22);
+  --bg-glow-2: rgba(217, 52, 43, 0.12);
+  --bg-grid: rgba(255, 255, 255, 0.025);
+  --bar: rgba(17, 26, 46, 0.72);
+  --menu-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
   /* Category tones (icon + its soft tile); the category name is always written beside them */
   --tone-1: #f5b04c;  /* lumber: amber */
   --tone-2: #f08a5d;  /* plywood: orange */
@@ -107,6 +113,11 @@
   --backdrop: rgba(15, 26, 48, 0.4);
   --shadow-sm: 0 1px 2px rgba(15, 26, 48, 0.06), 0 1px 3px rgba(15, 26, 48, 0.06);
   --shadow-lg: 0 24px 64px rgba(15, 26, 48, 0.22);
+  --bg-glow-1: rgba(46, 108, 240, 0.14);
+  --bg-glow-2: rgba(217, 52, 43, 0.07);
+  --bg-grid: rgba(15, 26, 48, 0.035);
+  --bar: rgba(255, 255, 255, 0.78);
+  --menu-shadow: 0 18px 48px rgba(15, 26, 48, 0.18);
   --tone-1: #b26a00;
   --tone-2: #c2501f;
   --tone-3: #5b6b85;

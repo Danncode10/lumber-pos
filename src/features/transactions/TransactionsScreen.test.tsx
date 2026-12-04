@@ -32,6 +32,13 @@ describe("TransactionsScreen", () => {
     expenses.cashFlow.mockResolvedValue({ salesCount: 1, salesCents: 53_000, expenseCount: 1, expenseCents: 480_000, netCents: -427_000 });
   });
 
+  it("Purchase Entry opens on Expenses with a stock purchase form ready", async () => {
+    expenses.categories.mockResolvedValue(["Stock purchase", "Rent"]);
+    render(<TransactionsScreen store={null} start={{ view: "expenses", add: "purchase" }} />);
+    expect(await screen.findByLabelText("Find a product to add")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Expenses" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("shows money in and out, and a sale's slip on click", async () => {
     sales.get.mockResolvedValue({ ...sale, items: [{ sku: "CEM-40", name: "Portland cement 40kg", unit: "sack", qty: 2, priceCents: 26_500, lineTotalCents: 53_000 }] });
     render(<TransactionsScreen store={null} />);

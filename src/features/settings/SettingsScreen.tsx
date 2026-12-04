@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { devApi, storeApi, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -6,16 +6,23 @@ import { LogoBadge } from "../../components/Logo";
 import { LegacyImport } from "./LegacyImport";
 import { THEME_CHOICES, applyTheme, savedTheme, type ThemeChoice } from "../../lib/theme";
 
-type Props = { store: StoreSettings | null; onSaved: (s: StoreSettings) => void };
+/** `focusImport`: scroll to "Import from old system" (Utility → Import from Old System). */
+type Props = { store: StoreSettings | null; onSaved: (s: StoreSettings) => void; focusImport?: boolean };
 
 /** Store details printed on every receipt. */
-export function SettingsScreen({ store, onSaved }: Props) {
+export function SettingsScreen({ store, onSaved, focusImport = false }: Props) {
   const [f, setF] = useState<StoreSettings | null>(store);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
 
   useEffect(() => setF(store), [store]);
+
+  const importRef = useRef<HTMLDivElement>(null);
+  const ready = f !== null;
+  useEffect(() => {
+    if (focusImport && ready) importRef.current?.scrollIntoView?.({ block: "start" });
+  }, [focusImport, ready]);
 
   if (!f) return <p className="muted" role="status">Loading…</p>;
 
@@ -83,7 +90,9 @@ export function SettingsScreen({ store, onSaved }: Props) {
         </div>
       </form>
       <Appearance />
-      <LegacyImport />
+      <div ref={importRef}>
+        <LegacyImport />
+      </div>
       {import.meta.env.DEV && <DevTools />}
     </section>
   );

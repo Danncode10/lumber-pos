@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The old program's menus are back: **Setup, Transaction, Monitoring, Report, Utility**, with every item in its usual place (items not ready yet say **Soon**). Alt + the underlined letter opens a menu
+- New **Home** screen: today's sales, expenses and items to reorder, with buttons for the daily work
+- A softer background with the Big A colors and a frosted top bar
 - New **Import from old system** in Settings: bring in the products of the old back-office program (item codes, categories, units, Stock on Hand, cash price and cost), with a preview of everything that will be saved or changed first
 - Products: new units from the old system: can, bottle, bag, pack, yd, load
 - New **Transactions** tab: each sale with its slip, and expenses (bills, rent, wages, stock bought) with sales minus expenses for the day, month or year

@@ -12,7 +12,8 @@ import { StockDialog } from "./StockDialog";
 const PAGE = 50;
 
 /** Product list: search, add/edit (incl. the counted stock), add stock that arrived, hide/show. A new store starts empty: the owner adds their own products. */
-export function ProductsScreen() {
+/** `startNew`: open with the new product form (Utility → New Item). */
+export function ProductsScreen({ startNew = false }: { startNew?: boolean } = {}) {
   const [query, setQuery] = useState("");
   const [showHidden, setShowHidden] = useState(false);
   const [items, setItems] = useState<Product[] | null>(null);
@@ -20,7 +21,7 @@ export function ProductsScreen() {
   const [offset, setOffset] = useState(0);
   const [error, setError] = useState<AppError | null>(null);
   const [units, setUnits] = useState<string[]>(["pc"]);
-  const [editing, setEditing] = useState<Product | "new" | null>(null);
+  const [editing, setEditing] = useState<Product | "new" | null>(startNew ? "new" : null);
   const [stocking, setStocking] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
 

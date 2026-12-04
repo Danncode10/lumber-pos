@@ -9,20 +9,18 @@ import { ReportsScreen } from "./features/reports/ReportsScreen";
 import { TransactionsScreen } from "./features/transactions/TransactionsScreen";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
 import { LogoMark } from "./components/Logo";
+import { HomeScreen } from "./features/home/HomeScreen";
+import { MenuBar } from "./features/shell/MenuBar";
+import { menuOf, type Go, type MenuItem } from "./features/shell/menus";
 
-const TABS = [
-  { id: "sell", label: "Sell" },
-  { id: "products", label: "Products" },
-  { id: "transactions", label: "Transactions" },
-  { id: "reports", label: "Reports" },
-  { id: "settings", label: "Settings" },
-] as const;
-type Tab = (typeof TABS)[number]["id"];
+/** What is showing: the menu item that opened it (null = Home) and how. `nonce` reopens a screen fresh. */
+type View = { itemId: string | null; go: Exclude<Go, { screen: "about" }>; nonce: number };
+const HOME: View = { itemId: null, go: { screen: "home" }, nonce: 0 };
 
 export default function App() {
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [store, setStore] = useState<StoreSettings | null>(null);
-  const [tab, setTab] = useState<Tab>("sell");
+  const [view, setView] = useState<View>(HOME);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const { status, checkNow, install } = useUpdater();
@@ -37,28 +35,33 @@ export default function App() {
   const showUpdate = update !== null && (progress !== null || dismissed !== update.version);
   const appName = info?.name ?? document.title;
 
+  const pick = (item: MenuItem) => {
+    if (!item.go || item.soon) return;
+    if (item.go.screen === "about") {
+      setAboutOpen(true);
+      return;
+    }
+    const go = item.go;
+    setView((v) => ({ itemId: item.id, go, nonce: v.nonce + 1 }));
+  };
+  const goTo = (itemId: string) => {
+    const found = menuOf(itemId);
+    if (found) pick(found.item);
+  };
+  const crumb = view.itemId ? menuOf(view.itemId) : null;
+  const go = view.go;
+
   return (
     <div className="shell">
       <header className="topbar">
-        <div className="topbar__brand">
+        <button type="button" className="topbar__brand" onClick={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} title="Home">
           <LogoMark />
           <span className="topbar__name">
             <strong>{store?.storeName || appName}</strong>
             <small>{appName}</small>
           </span>
-        </div>
-        <nav className="tabs" aria-label="Main">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              className={`tabs__item${tab === t.id ? " is-on" : ""}`}
-              aria-current={tab === t.id ? "page" : undefined}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        </button>
+        <MenuBar current={view.itemId} onPick={pick} />
         <div className="topbar__actions">
           {update && !showUpdate && (
             <button className="pill" onClick={() => setDismissed(null)}>
@@ -71,12 +74,29 @@ export default function App() {
         </div>
       </header>
 
-      <main className={`content${tab === "sell" ? " content--full" : ""}`}>
-        {tab === "sell" && <SellScreen store={store} onGoToProducts={() => setTab("products")} />}
-        {tab === "products" && <ProductsScreen />}
-        {tab === "transactions" && <TransactionsScreen store={store} />}
-        {tab === "reports" && <ReportsScreen store={store} />}
-        {tab === "settings" && <SettingsScreen store={store} onSaved={setStore} />}
+      <nav className="crumbs" aria-label="You are here">
+        {crumb ? (
+          <>
+            <button type="button" className="crumbs__home" onClick={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))}>
+              Home
+            </button>
+            <span aria-hidden="true">›</span>
+            <span>{crumb.menu.label}</span>
+            <span aria-hidden="true">›</span>
+            <strong aria-current="page">{crumb.item.label}</strong>
+          </>
+        ) : (
+          <strong aria-current="page">Home</strong>
+        )}
+      </nav>
+
+      <main className={`content${go.screen === "sell" ? " content--full" : ""}`} key={view.nonce}>
+        {go.screen === "home" && <HomeScreen store={store} onPick={pick} />}
+        {go.screen === "sell" && <SellScreen store={store} onGoToProducts={() => goTo("product-entry")} />}
+        {go.screen === "products" && <ProductsScreen startNew={go.startNew ?? false} />}
+        {go.screen === "transactions" && <TransactionsScreen store={store} {...(go.start ? { start: go.start } : {})} />}
+        {go.screen === "reports" && <ReportsScreen store={store} />}
+        {go.screen === "settings" && <SettingsScreen store={store} onSaved={setStore} focusImport={view.itemId === "import"} />}
       </main>
 
       <footer className="statusbar">

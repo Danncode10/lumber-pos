@@ -1,0 +1,43 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { HomeScreen } from "./HomeScreen";
+import { expensesApi, productsApi, type Product } from "../../lib/api";
+
+vi.mock("../../lib/api", () => ({
+  expensesApi: { cashFlow: vi.fn() },
+  productsApi: { lowStock: vi.fn() },
+}));
+
+const expenses = vi.mocked(expensesApi);
+const products = vi.mocked(productsApi);
+
+const nails: Product = {
+  id: 3, sku: "NAI-2", name: "Common nails 2in", category: "Nails", unit: "kg", priceCents: 9_000, priceHasVat: true,
+  typedPriceCents: 9_000, costCents: 7_000, stock: 2, reorderLevel: 10, lumber: null, active: true, lowStock: true,
+};
+
+describe("HomeScreen", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    expenses.cashFlow.mockResolvedValue({ salesCount: 3, salesCents: 125_000, expenseCount: 1, expenseCents: 20_000, netCents: 105_000 });
+    products.lowStock.mockResolvedValue([nails]);
+  });
+
+  it("shows today's totals, the low stock list, and opens daily work", async () => {
+    const onPick = vi.fn();
+    render(<HomeScreen store={null} onPick={onPick} />);
+    expect(await screen.findByText("₱1,250.00")).toBeTruthy();
+    expect(screen.getByText("3 sales")).toBeTruthy();
+    expect(screen.getByText("Common nails 2in")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Customer Sales Entry/ }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: "sales-entry" }));
+  });
+
+  it("shows an error with Try again", async () => {
+    expenses.cashFlow.mockRejectedValueOnce({ kind: "db", message: "Could not read the sales." });
+    render(<HomeScreen store={null} onPick={() => {}} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not read the sales.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("₱1,250.00")).toBeTruthy();
+  });
+});

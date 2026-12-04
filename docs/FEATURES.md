@@ -5,6 +5,23 @@ What Lumber POS can do, in user words. Update this with every feature.
 ## Look
 - Big A Lumber and Hardware logo in the top bar, on the Settings page and as the app icon.
 - Big A blue and red colors, in a light or dark look: **Settings → Appearance** → Same as computer (default), Light or Dark. Saved on each computer.
+- A soft blue and red glow behind the screens, with a frosted top bar.
+
+## Main menu (the old program's menus)
+- The top bar has the old back-office program's menus, in its words and order: **Setup · Transaction · Monitoring · Report · Utility**.
+  Click one, or press **Alt** + its underlined letter; arrows move, Enter opens, Esc closes.
+- Every old menu item is there. Items not built yet show greyed with **Soon**, so staff find everything where it always was.
+- What opens what today:
+  - **Customer Sales Entry**: Sell. **Product Entry**, **Stock Transfer - Delivery Item In**, **Post Beg. Inventory**: Products. **New Item**: Products with Add product open.
+  - **Purchase Entry**: Transactions with a **Stock purchase** ready. **Expense Entry**: Transactions with Add expense open.
+  - **View Customer Sales Entry**: Transactions → Sales. **View Supplier Purchase Entry**, **View Expense by Description**, **Print Daily Expense**: Transactions → Expenses.
+  - **View Sales Per Item**, **Sales Summary and Charts**: Reports. **Maintenance**, **Import from Old System**: Settings. **About and Updates**: About.
+- A line under the top bar shows where you are (Home › Transaction › Purchase Entry); click **Home** or the logo to go back.
+
+## Home
+- The app opens on Home: today's date, sales, expenses, sales minus expenses, and how many items are low on stock.
+- **Daily work** buttons: Customer Sales Entry, Purchase Entry, Expense Entry, Product Entry, View Customer Sales Entry, Sales Summary and Charts.
+- The items to reorder, with their Stock on Hand.
 
 ## Sell (counter screen)
 - Items show as cards with their category icon and color, price and stock left (green, amber when low, red when out). Search by name, item code or category; press **/** to jump to the search box.
@@ -55,7 +72,7 @@ What Lumber POS can do, in user words. Update this with every feature.
 - Totals: total sales, number of transactions, average sale, VAT included, discounts given.
 - Charts: sales by hour (daily), by day (monthly) or by month (yearly), with the best hour/day/month labeled. Point at a bar (or Tab to it) to see its exact amount and number of sales.
 - Payment methods, sales by category and the 10 best sellers, each with amount and share.
-- Each sale and its slip, and the expenses, are in the **Transactions** tab.
+- Each sale and its slip, and the expenses, are in **Transactions** (Monitoring → View Customer Sales Entry).
 - **Download sales CSV** (one row per sale, with a "VAT applied" Yes/No column) and **Download items CSV** (one row per item sold) save to the Downloads folder, named like `sales-2026-12.csv`; an earlier file is never overwritten. They open in Excel or Google Sheets and include every sale of the period.
 - **Print / Save as PDF** prints the report with its charts (always light, on as many pages as needed); choose "Save as PDF" in the print window to keep or send a file.
 - Low stock list.

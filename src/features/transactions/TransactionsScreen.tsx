@@ -3,7 +3,7 @@
  * or year. Expenses are added here; a stock purchase also adds its products to stock.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { expensesApi, reportsApi, salesApi, type CashFlow, type Expense, type ExpensePage, type Sale, type SalePage, type StoreSettings } from "../../lib/api";
+import { expensesApi, reportsApi, salesApi, type CashFlow, type Expense, type ExpensePage, type Sale, type SalePage, type StoreSettings, STOCK_PURCHASE } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { PAYMENT_LABELS, dateTime, peso, qty } from "../../lib/format";
 import { periodLabel, periodTitle, toRange, todayPick, type PeriodPick } from "../../lib/period";
@@ -15,18 +15,21 @@ import { ReceiptDialog } from "../sales/ReceiptDialog";
 import { ExpenseForm } from "./ExpenseForm";
 
 const PAGE = 50;
-type View = "sales" | "expenses";
+export type TxView = "sales" | "expenses";
+type View = TxView;
+/** How a menu opens this screen: which list, and whether an expense / stock purchase form opens at once. */
+export type TxStart = { view?: View; add?: "expense" | "purchase" };
 
-export function TransactionsScreen({ store }: { store: StoreSettings | null }) {
+export function TransactionsScreen({ store, start }: { store: StoreSettings | null; start?: TxStart }) {
   const [pick, setPick] = useState<PeriodPick>(() => todayPick());
-  const [view, setView] = useState<View>("sales");
+  const [view, setView] = useState<View>(start?.view ?? "sales");
   const [offset, setOffset] = useState(0);
   const [flow, setFlow] = useState<CashFlow | null>(null);
   const [sales, setSales] = useState<SalePage | null>(null);
   const [expenses, setExpenses] = useState<ExpensePage | null>(null);
   const [error, setError] = useState<AppError | null>(null);
   const [open, setOpen] = useState<Sale | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<false | "expense" | "purchase">(start?.add ?? false);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
@@ -115,7 +118,7 @@ export function TransactionsScreen({ store }: { store: StoreSettings | null }) {
           <h1 id="tx-title">Transactions</h1>
           <p className="muted">{periodTitle(pick)}</p>
         </div>
-        <button className="btn btn--primary" onClick={() => setAdding(true)}>
+        <button className="btn btn--primary" onClick={() => setAdding("expense")}>
           Add expense
         </button>
       </header>
@@ -233,7 +236,7 @@ export function TransactionsScreen({ store }: { store: StoreSettings | null }) {
               </span>
               <p>No expenses in {periodTitle(pick)}.</p>
               <p className="muted">Record bills, rent, wages or stock you bought with Add expense.</p>
-              <button className="btn btn--primary" onClick={() => setAdding(true)}>
+              <button className="btn btn--primary" onClick={() => setAdding("expense")}>
                 Add expense
               </button>
             </div>
@@ -296,7 +299,7 @@ export function TransactionsScreen({ store }: { store: StoreSettings | null }) {
 
       {open && <ReceiptDialog sale={open} store={store} title={`Sales slip #${open.receiptNo}`} onClose={() => setOpen(null)} />}
       {adding && (
-        <ExpenseForm onClose={() => setAdding(false)} onSaved={expenseSaved} />
+        <ExpenseForm onClose={() => setAdding(false)} onSaved={expenseSaved} initialCategory={adding === "purchase" ? STOCK_PURCHASE : ""} />
       )}
     </section>
   );

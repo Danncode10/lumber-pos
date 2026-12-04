@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useState } from "react";
+import { expensesApi, productsApi, type CashFlow, type Product, type StoreSettings } from "../../lib/api";
+import type { AppError } from "../../lib/errors";
+import { dayRange, peso, qty, today } from "../../lib/format";
+import { ErrorBanner } from "../../components/ErrorBanner";
+import { LogoBadge } from "../../components/Logo";
+import { Icon, type IconName } from "../../components/Icon";
+import type { MenuItem } from "../shell/menus";
+import { menuOf } from "../shell/menus";
+
+/** Big buttons for the daily work, in the old program's words (each is also in the menu). */
+const QUICK: { itemId: string; icon: IconName }[] = [
+  { itemId: "sales-entry", icon: "cart" },
+  { itemId: "purchase-entry", icon: "box" },
+  { itemId: "expense-entry", icon: "receipt" },
+  { itemId: "product-entry", icon: "tag" },
+  { itemId: "view-sales", icon: "search" },
+  { itemId: "sales-reports", icon: "layers" },
+];
+
+type Data = { flow: CashFlow; low: Product[] };
+
+/** The main window: today at a glance and the daily work one click away. */
+export function HomeScreen({ store, onPick }: { store: StoreSettings | null; onPick: (item: MenuItem) => void }) {
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const [from, to] = dayRange(today());
+      const [flow, low] = await Promise.all([expensesApi.cashFlow(from, to), productsApi.lowStock()]);
+      setData({ flow, low });
+    } catch (err) {
+      setError(err as AppError);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const date = new Date().toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+
+  return (
+    <section className="home" aria-labelledby="home-title">
+      <div className="home__hero">
+        <LogoBadge size={84} />
+        <div>
+          <p className="home__date">{date}</p>
+          <h1 id="home-title">{store?.storeName || "Big A Lumber and Hardware"}</h1>
+          <p className="home__lead">Everything from the old menus is up top: Setup, Transaction, Monitoring, Report, Utility (Alt + the underlined letter).</p>
+        </div>
+      </div>
+
+      {error && <ErrorBanner error={error} onRetry={() => void load()} />}
+
+      <div className="tiles" aria-live="polite">
+        <div className="tile">
+          <span className="tile__label">Sales today</span>
+          <span className="tile__value">{data ? peso(data.flow.salesCents) : "…"}</span>
+          <span className="tile__note">{data ? `${data.flow.salesCount} ${data.flow.salesCount === 1 ? "sale" : "sales"}` : "Loading…"}</span>
+        </div>
+        <div className="tile">
+          <span className="tile__label">Expenses today</span>
+          <span className="tile__value">{data ? peso(data.flow.expenseCents) : "…"}</span>
+          <span className="tile__note">{data ? `${data.flow.expenseCount} entered` : "Loading…"}</span>
+        </div>
+        <div className="tile">
+          <span className="tile__label">Sales minus expenses</span>
+          <span className="tile__value">{data ? peso(data.flow.netCents) : "…"}</span>
+          <span className="tile__note">today</span>
+        </div>
+        <div className="tile">
+          <span className="tile__label">Low on stock</span>
+          <span className={`tile__value${data && data.low.length > 0 ? " is-low" : ""}`}>{data ? data.low.length : "…"}</span>
+          <span className="tile__note">{data ? (data.low.length === 0 ? "nothing to reorder" : "items to reorder") : "Loading…"}</span>
+        </div>
+      </div>
+
+      <h2 className="home__title">Daily work</h2>
+      <div className="quick">
+        {QUICK.map(({ itemId, icon }) => {
+          const found = menuOf(itemId);
+          if (!found) return null;
+          return (
+            <button key={itemId} type="button" className="quick__item" onClick={() => onPick(found.item)}>
+              <span className="quick__icon">
+                <Icon name={icon} size={22} />
+              </span>
+              <span className="quick__text">
+                <strong>{found.item.label}</strong>
+                <small>
+                  {found.menu.label} menu{found.item.hint ? ` · ${found.item.hint}` : ""}
+                </small>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {data && data.low.length > 0 && (
+        <>
+          <h2 className="home__title">Low on stock</h2>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Item code</th>
+                  <th>Description</th>
+                  <th className="num">Stock on Hand</th>
+                  <th className="num">Reorder at</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.low.slice(0, 8).map((p) => (
+                  <tr key={p.id}>
+                    <td>{p.sku}</td>
+                    <td>{p.name}</td>
+                    <td className="num is-low">
+                      {qty(p.stock)} {p.unit}
+                    </td>
+                    <td className="num">{qty(p.reorderLevel)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
