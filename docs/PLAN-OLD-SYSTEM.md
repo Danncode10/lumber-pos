@@ -1,0 +1,118 @@
+# Plan: replace the old back-office system
+
+Goal: Big A's back office does its daily work in Lumber POS, **in their own words and in the order
+they work today**, but with our look (tokens, components, loading / empty / error / busy states),
+fast keyboard entry, and **their real data already loaded**. How the old system works:
+`docs/OLD-SYSTEM.md`.
+
+Decisions so far (2026-12-04):
+- **Nothing is changed on the store PC.** We only read from it.
+- One PC first (the back office); several PCs sharing the data later.
+- Their terms win over ours in the UI (Stante, Stock on Hand, Customer Sales Entry, PDC, …).
+- The test laptop gets all their products before they try it.
+- We don't decompile `server9.exe` or work around its copy protection. The data, the print layouts,
+  the program's SQL commands and the screen photos are the blueprint.
+
+## Phase 0: get the real data (next visit, about 15 minutes, read-only)
+
+The copied folder has no products, customers or sales: they are in **SQL Server** on the store PC.
+We export every table to a USB stick with SQL Server's own read-only tools (`osql` to list the
+databases, tables and columns; `bcp … out` to write one text file per table), typed into a Command
+Prompt and guided step by step with photos. The BIG A program can stay open; reading does not block
+it. The exact commands (server, database, login) are in the private notes, `old-system/ANALYSIS.md`.
+
+1. Photo of the installed SQL Server tools (which version, whether `osql` / `bcp` are there).
+2. List servers and databases; save the table and column list to the stick.
+3. Export every table, one text file per table.
+4. Clean the stick on the Mac before opening anything, copy to `old-system/raw/sql/`.
+
+Fallback if the tools are missing: Excel on that PC (Data → From Other Sources → From SQL Server),
+one table at a time, products, customers and suppliers first.
+
+## Phase 1: "Import from old system" (loads the cleaned data)
+
+Built like every feature (`domain` → `db` → `commands` → `api.ts` → UI), so the client's own laptop
+can import too, not just my Mac.
+
+- `domain/legacy.rs`: pure cleaning and mapping rules, each with unit tests:
+  - trim and collapse spaces; keep their uppercase descriptions as they are;
+  - pesos with 2 decimals → **whole centavos (`i64`)**, rounding half away from zero;
+  - `unit_price` → cost, `list_price_g` → Cash Price, `price_b`… → the other price levels
+    (exact mapping confirmed against the Stock Maintenance photos and the owner);
+  - Um mapping (PCS / PC → pc, KGS → kg, GAL → gal, LTR → L, …); unknown units are kept as typed;
+  - `actv = 'N'` → hidden product; empty or duplicate codes → reported, not guessed;
+  - lines with remark `DELETED`, impossible dates (year 5202) → skipped and listed in the report;
+  - negative Stock on Hand → imported as it is and flagged (decide with the owner, see questions).
+- `db/legacy.rs`: one transaction. Products with their real stock codes; one `stock_moves` row per
+  product with reason `import` (every stock change is recorded); categories, Stante list, customers,
+  suppliers, opening balances. Refused if the store already has sales (no mixing of two histories).
+- Settings → **Import from old system**: choose the exported folder → preview ("2,914 products,
+  1,036 customers, 151 suppliers; 37 skipped: why") → **Import**. Busy state while it runs; the
+  report can be saved.
+- Dev: the same import loads their data into `pnpm dev` (dev app, its own data folder), so every
+  feature is built and tested on real data. Real data never goes into the repo or into tests:
+  tests use small made-up rows with the same shapes.
+- **Check it matches** (acceptance): for a sample of products the stock, cost and prices equal
+  their `stock_mstr`; for a sample of customers the balance equals their AR Ledger and Statement of
+  Account totals.
+
+## Phase 2: products the way they use them
+
+Schema (appended migrations only): `products.stante`, price levels (Credit, A, B, extra),
+`products.legacy_code` if their code differs from our item code rules, free units. UI: Products
+becomes **Stock Maintenance** in their layout (Category, Description, Um, Unit Price, Cash Price,
+Credit, Price A, Price B, Stante Location); Setup lists for **Stante**, **Category**, **Unit
+Measurement**. Reports: **Print Inv. Master List**, **Print Inventory by Location**.
+
+## Phase 3: Customer Sales Entry (back-office encoding)
+
+The screen staff use all day, keyboard first: INV REF NO (paper invoice no.) → INV TYPE (Cash /
+Charge) → TERMS → CUSTOMER → P.O. Number → lines (type code or description, Enter, quantity,
+price level chosen by the invoice type) → TOTAL DUE → Save. **Encode by** filled from the logged-in
+staff. Duplicate invoice numbers warned. Our counter screen (cards) stays for walk-in sales but is
+not the default here. Edit/Delete with a reason, never silently (their `DELETED` remark becomes an
+audit trail).
+
+## Phase 4: customers and money owed (AR)
+
+**Customer's Entry** (Cust. no., Company, Address, Contact no., Credit Limit, Avail. Balance, PDC),
+**AR Ledger - Customer**, **Payment Entry** (cash / check with bank, check no., check date = PDC when
+in the future, OR Number), **Collected Cheque**, **Statement of Account** print, unpaid / due sales.
+Credit limit warning on Charge sales.
+
+## Phase 5: suppliers and money we owe (AP)
+
+**Supplier's Entry**, **Purchase Entry** (adds stock, due date), **Payment Entry - Supplier**,
+**Check Issue** with **Bank Name** (starting check no. per account), **View Supplier's DueDate**.
+Our "Stock purchase" expense folds into Purchase Entry.
+
+## Phase 6: the rest of the daily menu
+
+Stock Transfer (Delivery Item In / Item Out), Sales Return, Purchase Return, Expense Entry with their
+own **Expense Description** list, Stock Movement view, daily summaries, Post Beg. Inventory /
+Forward Balance (only needed for the import), staff logins (Employee, Username Entry).
+
+## Phase 7: later
+
+Several PCs on one store's data (the owner wants other PCs to connect to the main one), sales agents
+and commission, printing on their printers (Brother DCP-J125, Epson L3110, normal paper).
+
+## How their menus map to our app
+
+| Their menu | Our screen |
+|---|---|
+| Transaction → Customer Sales Entry / Edit-Delete | **Sales Entry** tab (Phase 3) |
+| Setup → Product Entry, Utility → New Item / Update Pricelist | **Stock Maintenance** (today's Products, Phase 2) |
+| Setup → Customer, Monitoring → AR Ledger - Customer, Report → Statement of Account | **Customers** (Phase 4) |
+| Setup → Supplier, Transaction → Purchase Entry / Payment, Check Issue | **Suppliers** (Phase 5) |
+| Monitoring → views and Report menu | **Monitoring** and **Reports** (today's Transactions + Reports) |
+| Setup → Stante / Category / Unit / Bank / Expense Description / Employee | **Setup** (inside Settings) |
+
+## Questions for the owner (block the matching phase)
+
+1. Exact meaning of Credit, Price A, Price B (and who gets each). (Phase 2–3)
+2. Are stored prices VAT-inclusive? Do they issue VAT invoices? (Phase 1: centavos and VAT rules)
+3. Negative stock: allow it like today, or refuse the sale? (Phase 1, 3)
+4. Who made the program, and can they help with the data if needed? (Phase 0)
+5. Which printer prints which document; paper size of their invoice. (Phase 3–4)
+6. Do they want staff logins on day one? (Phase 3, 6)

@@ -20,3 +20,6 @@ target/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Old system copied from the store: real client data, never commit
+old-system/
