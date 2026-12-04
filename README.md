@@ -38,7 +38,7 @@ pnpm verify     # every check CI runs
 pnpm release    # on main: verify, then push = update every installed copy
 ```
 
-Rules: [docs/RULES.md](docs/RULES.md) · Updates and installing: [docs/UPDATES.md](docs/UPDATES.md) · Features: [docs/FEATURES.md](docs/FEATURES.md)
+Rules: [docs/RULES.md](docs/RULES.md) · Updates and installing: [docs/UPDATES.md](docs/UPDATES.md) · Features: [docs/FEATURES.md](docs/FEATURES.md) · Finding your way around: [docs/NAVIGATION.md](docs/NAVIGATION.md)
 
 ## Privacy
 

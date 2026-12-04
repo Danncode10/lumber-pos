@@ -5,6 +5,7 @@ Desktop app made from `~/dev/rust-lab/rust-template`: Tauri 2 (Rust) + React + V
 
 **Read `docs/RULES.md` before changing code.** It holds the structure, error, data, test,
 security and UI rules. `docs/UPDATES.md` explains auto-updates and the client maintenance loop.
+`docs/NAVIGATION.md` is the guide to every menu and screen, for staff and developers.
 
 ## This app
 
@@ -73,13 +74,22 @@ First Rust build takes a few minutes. Build files go to the shared `~/dev/rust-l
 - Schema change: append to `MIGRATIONS` in `src-tauri/src/db/migrations.rs`. Never edit a shipped one.
 - New permission/plugin: add to `capabilities/default.json` only with a reason in `docs/RULES.md` §5.
 - Colors/sizes: `src/styles/tokens.css` only.
+- Menus and what each item opens: `src/features/shell/menus.ts` only (the old program's menus, words and order).
+
+## Navigation guide (`docs/NAVIGATION.md`)
+
+Keep it true in the same commit as the change. Update it when you add, build or change a menu item
+(its row in **Every menu item**, and **Common tasks** if staff do it often), add a screen, change what a
+screen is called or where it opens, or change a shortcut. Part 1 is for store staff (plain words, the old
+system's terms, no code); part 2 is for developers. `MenuBar.test.tsx` fails if a menu item is missing from
+the guide or its **Soon** doesn't match `menus.ts`.
 
 ## Definition of done (every feature/fix)
 
 1. `pnpm verify` passes.
 2. Tests at the right layer; a bug fix starts with a failing test.
 3. UI handles loading / empty / error+retry / busy.
-4. `docs/FEATURES.md` + `CHANGELOG.md` (Unreleased) updated.
+4. `docs/FEATURES.md` + `CHANGELOG.md` (Unreleased) updated, and `docs/NAVIGATION.md` when a menu or screen changed.
 5. Commit with a Conventional Commit, and write the subject for the client: it becomes the release notes.
 
 ## Git: branches, auto-commit, clean history

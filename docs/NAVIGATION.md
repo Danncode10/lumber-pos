@@ -1,0 +1,169 @@
+# Finding your way around Lumber POS
+
+How to get to every screen. Part 1 is for the people using the app at the store, part 2 for developers.
+The menus use the old back-office program's words and order, so staff find things where they always were.
+
+---
+
+## Part 1: For the store
+
+### The top bar
+
+| What | What it does |
+|---|---|
+| **Big A logo** (top left) | Back to **Home** |
+| **Setup · Transaction · Monitoring · Report · Utility** | The same five menus as the old program |
+| **About** (top right) | App version and **Check for updates** |
+
+The line under the top bar shows where you are, for example **Home › Transaction › Purchase Entry**.
+Click **Home** in that line (or the logo) to go back.
+
+### Opening a menu
+
+- Click the menu name, or press **Alt** and the underlined letter: **Alt+S** Setup, **Alt+T** Transaction,
+  **Alt+M** Monitoring, **Alt+R** Report, **Alt+U** Utility.
+- With a menu open: **↑ ↓** move, **Enter** opens, **← →** go to the next menu, **Esc** closes.
+- Moving the mouse over another menu name while one is open switches to it.
+- Items that are greyed out with **Soon** are in the old program but not built here yet. They stay in their usual place.
+
+### Home
+
+The app opens on **Home**: today's sales, expenses, sales minus expenses, how many items are low on stock,
+**Daily work** buttons (Customer Sales Entry, Purchase Entry, Expense Entry, Product Entry,
+View Customer Sales Entry, Sales Summary and Charts) and the list of items to reorder.
+
+### Common tasks
+
+| I want to… | Go to |
+|---|---|
+| Sell and print a sales slip | **Transaction → Customer Sales Entry** |
+| Add a new item | **Utility → New Item** (or Product Entry → **New Item**) |
+| Change a price, the Stante or the description | **Setup → Product Entry** → find the item → **Edit** |
+| Find what is on a shelf | **Setup → Product Entry** → type the Stante (e.g. FRONT003) in the search box |
+| Record a delivery from a supplier, with what we paid | **Transaction → Purchase Entry** (adds the stock too) |
+| Just add stock that arrived | **Transaction → Stock Transfer - Delivery Item In** → **Add stock** on the item |
+| Correct the stock after counting | **Utility → Post Beg. Inventory** → **Edit** the item → type the Stock on Hand you counted |
+| Record a bill, rent, wages… | **Transaction → Expense Entry** |
+| See today's (or a month's) sales and their slips | **Monitoring → View Customer Sales Entry** |
+| See expenses | **Monitoring → View Expense by Description** |
+| Sales totals, charts, best sellers | **Report → Sales Summary and Charts** |
+| Store name and address on the slip, light or dark look | **Utility → Maintenance** |
+| Bring in the products from the old program | **Utility → Import from Old System** |
+| Update the app | **Utility → About and Updates** (or **About**, top right) |
+
+### Every menu item
+
+**Opens** names our screen. **Soon** = not built yet.
+
+#### Setup
+
+| Item | Opens |
+|---|---|
+| Employee | Soon |
+| Supplier | Soon |
+| Customer | Soon |
+| Product Entry | **Product Entry**: the item list (Code, Description, Um, Stock on Hand, Unit Price, Cash Price, Credit, Price A, Price B, Stante) |
+| Bank Name - Supplier | Soon |
+| Bank Name - Customer | Soon |
+| Setup Location | Soon (for now, type the Stante in the item form; it suggests the ones in use) |
+| Invoice Control | Soon |
+| Update Description | Soon |
+| Expense Description | Soon |
+
+#### Transaction
+
+| Item | Opens |
+|---|---|
+| Customer Sales Entry | **Sell**: item cards, cart, payment, sales slip |
+| Edit/Delete Cust. Sales Entry | Soon |
+| Purchase Entry | **Transactions → Expenses**, with a **Stock purchase** form open |
+| Edit/Delete Purchase | Soon (a wrong purchase can be deleted from the Expenses list) |
+| Payment | Soon |
+| Edit/Delete Payment | Soon |
+| Payment Adjustment | Soon |
+| Stock Transfer - Delivery Item In | **Product Entry**: use **Add stock** on the item |
+| Stock Transfer - Item Out | Soon |
+| Edit /Delete Stock Transfer | Soon |
+| Sales Return | Soon |
+| Edit Delete Sales Return | Soon |
+| Purchase Return | Soon |
+| Edit Delete Purchase Return | Soon |
+| Expense Entry | **Transactions → Expenses**, with **Add expense** open |
+
+#### Monitoring
+
+| Item | Opens |
+|---|---|
+| Stock Movement | Soon |
+| AR Ledger - Customer | Soon |
+| AR Ledger - Supplier | Soon |
+| View Customer Sales Entry | **Transactions → Sales** (click a sale to see its slip) |
+| View Sales Per Item | **Reports** (best sellers) |
+| View Supplier Purchase Entry | **Transactions → Expenses** |
+| View Stock Delivery / Stock Transfer | Soon |
+| View Paid and Unpaid | Soon |
+| View History Customer Purchases | Soon |
+| View Paid and Unpaid - Supplier | Soon |
+| View History Supplier Purchases | Soon |
+| View Sales Return | Soon |
+| View Purchase Return | Soon |
+| View Customer Sales-Agent | Soon |
+| View Expense by Description | **Transactions → Expenses** |
+| View Supplier's DueDate | Soon |
+
+#### Report
+
+| Item | Opens |
+|---|---|
+| Collected Cheque | Soon |
+| Statement of Account | Soon |
+| Print Inventory by Location | Soon |
+| Print Inv. Master List | Soon |
+| Print Daily Expense | **Transactions → Expenses** (Download expenses CSV) |
+| Sales Summary and Charts | **Reports**: daily, monthly, yearly totals, charts, Print / Save as PDF |
+
+#### Utility
+
+| Item | Opens |
+|---|---|
+| New Item | **Product Entry**, with the **New Item** form open |
+| Post Customer Balance | Soon |
+| Post Supplier Balance | Soon |
+| Forward Balance - Customer | Soon |
+| Forward Balance - Supplier | Soon |
+| Post Beg. Inventory | **Product Entry**: **Edit** an item and type its counted Stock on Hand |
+| Update Pricelist | Soon |
+| Maintenance | **Settings**: store details, appearance, import |
+| View Deleted Items | Soon (for now, Product Entry → **Show hidden**) |
+| View Deleted Item-individual | Soon |
+| Import from Old System | **Settings**, scrolled to **Import from old system** |
+| About and Updates | The **About** window |
+
+---
+
+## Part 2: For developers
+
+### Where navigation lives
+
+| File | What it holds |
+|---|---|
+| `src/features/shell/menus.ts` | **The only list of menus and items** (old program's order and words). Each item has `go` (what it opens) or `soon: true` |
+| `src/features/shell/MenuBar.tsx` | The menu bar: click, hover, Alt+letter, arrow keys, Esc |
+| `src/App.tsx` | Turns an item's `go` into a screen (`View`), the breadcrumb, and Home |
+| `src/features/home/HomeScreen.tsx` | Home; its **Daily work** buttons (`QUICK`) point at menu item ids |
+| `src/features/<screen>/` | The screens: `sell`, `products` (Product Entry), `transactions`, `reports`, `settings` |
+
+A menu item can open a screen in a set state through `go`:
+`{ screen: "products", startNew: true }` opens the New Item form;
+`{ screen: "transactions", start: { view: "expenses", add: "purchase" } }` opens a stock purchase.
+Choosing the same item again reopens its screen fresh.
+
+### Adding or changing a screen
+
+1. Build the feature as usual (`domain` → `db` → `commands` → `api.ts` → `src/features/<x>/`, see `CLAUDE.md`).
+2. In `menus.ts`, replace the item's `soon("id", "Label")` with `{ id, label, go: … }`. Keep the old program's
+   label and position; add a short `hint` only when our screen differs from the old one.
+3. A new kind of screen: add it to `Go` in `menus.ts` and render it in `App.tsx`.
+4. Update this file in the same commit: the item's row in **Every menu item**, and **Common tasks** if it is
+   something staff do often. `MenuBar.test.tsx` fails when a menu item is missing here.
+5. Use the old system's words (`docs/OLD-SYSTEM.md`), not new ones.

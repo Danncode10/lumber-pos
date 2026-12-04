@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MenuBar } from "./MenuBar";
 import { MENUS, menuOf } from "./menus";
+import guide from "../../../docs/NAVIGATION.md?raw";
 
 describe("menus", () => {
   it("keeps the old program's five menus in order, every item id unique", () => {
@@ -12,6 +13,19 @@ describe("menus", () => {
     for (const id of ids) {
       const item = menuOf(id)?.item;
       expect(Boolean(item?.go) !== Boolean(item?.soon)).toBe(true);
+    }
+  });
+});
+
+describe("docs/NAVIGATION.md", () => {
+  it("lists every menu and menu item, and says Soon only for items not built", () => {
+    for (const menu of MENUS) {
+      expect(guide, `menu ${menu.label}`).toContain(`#### ${menu.label}`);
+      for (const item of menu.groups.flat()) {
+        const row = guide.split("\n").find((l) => l.startsWith(`| ${item.label} |`));
+        expect(row, `"${item.label}" has no row in docs/NAVIGATION.md`).toBeTruthy();
+        expect(row!.includes("| Soon"), `"${item.label}" Soon in the guide must match menus.ts`).toBe(Boolean(item.soon));
+      }
     }
   });
 });
