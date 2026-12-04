@@ -1,0 +1,371 @@
+# Plan: finish the replacement of Big A's old back-office program
+
+Goal: Big A does all its back-office work in Lumber POS, **in their own words, screens and order**, with
+their real data loaded, plus the features the owner asked for. How the old program works:
+`docs/OLD-SYSTEM.md`. The checklist below is the open work (there is no separate TODO file).
+
+## How to work on this plan (read first)
+
+1. **Look at the old screen before building one.** Every screen staff use was filmed on 2026-12-04 and
+   sorted by menu in `old-system/inspirations/` (private, git-ignored):
+   - `README.md` → `INDEX.md` (menu path, `.scx` file, folder) → `screens/<menu>/<screen>/screen.md`
+     and its frames. `NAVIGATION.md` has the menus, the look (colors, grids, button rows) and the flows.
+   - Exact labels, control positions and the SQL behind each button: `old-system/extracted/text/<screen>.scx.txt`
+     and the `.scx` itself (`old-system/tools/scx.py`).
+2. **Use REA** (skill `reverse-engineer-anything`, `morluto/rea`) for every reverse-engineering step it
+   supports, as `CLAUDE.md` says (the FoxPro part is read with the `old-system/tools/` scripts).
+3. **It should look like their screen, but it does not have to be identical.** Keep their screen name,
+   field labels, column order, layout and keys as the base, so staff feel at home. Where an owner's
+   feature (Phase 1, Phase 8) or a correctness fix needs more, add it **without moving what is already
+   there**: an extra column at the end, an extra button in the same button row, a new tab. Write each
+   difference in **Parity** below.
+4. Each feature: `domain/<x>.rs` (rules + unit tests) → `db/<x>.rs` (queries + tests) → `commands/<x>.rs` →
+   `lib.rs` → `src/lib/api.ts` → `src/features/<x>/` with a `.test.tsx`; menus in `src/features/shell/menus.ts`;
+   `docs/NAVIGATION.md`, `docs/FEATURES.md`, `CHANGELOG.md` in the same commit; schema changes appended to
+   `MIGRATIONS` (never edit a shipped one). Every screen handles loading / empty / error+retry / busy.
+5. **No client data in the repo**: frames, names, amounts and the store PC stay in `old-system/`. Tests use
+   made-up rows. Describe a layout in words, never paste a frame into `docs/`.
+
+## Where we are (2026-12-04, release v1.0.23)
+
+Built: the old menus (Setup · Transaction · Monitoring · Report · Utility, "Soon" for what is missing),
+Home, **Product Entry** (their columns, Stante, Credit / Price A / Price B), **Customer Sales Entry**
+(copy of the Customer Query & Billing Window: Qty box with Select Price, INV REF NO, INV TYPE, their TERMS
+list, customers typed or picked and saved, a warning when the Date is not today), **View Customer Sales
+Entry** (their columns and totals, Daily / Monthly / Yearly, CSV), Purchase / Expense Entry (our own
+layout, to be replaced), **Import from old system** (products, categories, customers from the real
+export), Settings, About. The real export of their database is in `old-system/raw/sql/`.
+
+Already right in ours, and wrong in theirs (keep it that way): every sale line stores its own price and
+cost when it is saved, so changing a price later never changes old sales; every stock change writes a
+`stock_moves` row; checkout re-prices from the database in one transaction.
+
+## Overall checklist
+
+Tick a phase when every box in its own checklist is ticked. Each phase below has its own checklist.
+
+- [x] Phase 0: copied and read the old program, exported their whole database, filmed every screen; built
+      the old menus, Product Entry, Customer Sales Entry, View Customer Sales Entry, Import (products,
+      categories, customers); released v1.0.23
+- [ ] Phase 1: the owner's first features (Stock Movement, price history, override and discount, export all data)
+- [ ] Phase 2: their real data, complete and checked
+- [ ] Phase 3: Setup menu
+- [ ] Phase 4: Transaction menu
+- [ ] Phase 5: Monitoring menu
+- [ ] Phase 6: Report menu
+- [ ] Phase 7: Utility menu and the main window
+- [ ] Phase 8: the owner's later features (log on and activity log, cashier tablet, payroll, agents)
+- [ ] Go-live at the store
+- [ ] Housekeeping: `feat/product-sort` (merge or drop), untracked `GEMINI.md` (keep, ignore or delete),
+      push `main` with the next release
+
+---
+
+## Phase 1: the owner's first features (do these first)
+
+**Checklist**
+- [ ] 1.1 Stock Movement
+  - [ ] `domain/stock.rs`: running balance and movement types, unit tests
+  - [ ] `db/stock.rs`: ledger query (+ index on `stock_moves(product_id, created_at)`), db tests
+  - [ ] command + `api.ts` wrapper
+  - [ ] Monitoring → Stock Movement screen (item list, Display Ledger, dates, PRINT, CSV, Exit) + test
+  - [ ] Blue **Stock Movement** link in Customer Sales Entry opens the picked item
+  - [ ] Difference shown when the balance and Stock on Hand disagree
+  - [ ] NAVIGATION, FEATURES, CHANGELOG, Parity row
+- [ ] 1.2 Price history with a graph
+  - [ ] Migration: `price_changes` table
+  - [ ] Every price/cost change writes a row (Product Entry, import; later Purchase Entry, Update Pricelist)
+  - [ ] **Price history** button in Product Entry: graph (Daily / Monthly / Yearly), list of changes, prices sold at
+  - [ ] Hint when a new item's description is almost the same as an existing one
+  - [ ] Tests: two changes show in order; old sales keep their price
+  - [ ] NAVIGATION, FEATURES, CHANGELOG, Parity row
+- [ ] 1.3 Override price and discount in Customer Query Details
+  - [ ] Migration: `sale_items.list_price_cents`, `discount_cents`, `override_reason`; invoice discount on `sales`
+  - [ ] `domain/sale.rs`: override and discount rules, VAT on the charged amount, below-cost check, unit tests
+  - [ ] `db::sales::checkout` checks every override against the database; tampered prices refused (test)
+  - [ ] Editable Uprc and a Disc column in Customer Query Details; invoice discount under TOTAL DUE
+  - [ ] Slip and View Customer Sales Entry show list price, discount and net; Cm / Tcm use the charged price
+  - [ ] NAVIGATION, FEATURES, CHANGELOG, Parity row
+- [ ] 1.4 Export all data
+  - [ ] Settings → **Export all data**: `.zip` with every table as CSV, the database file and the app version
+  - [ ] Test: the zip holds every table; busy and error states
+  - [ ] FEATURES, CHANGELOG
+- [ ] Release Phase 1 (ask before pushing `main`)
+
+### 1.1 Stock Movement (Monitoring → Stock Movement, and the blue link in Customer Sales Entry)
+
+Their screen: `inspirations/screens/03-monitoring/stock-movement/`, `ledger1.scx`. Item list on the left
+(Description | Code, with a search), **Display Ledger** shows the chosen item's movement on the right,
+**PRINT STOCK MOVEMENT**, Exit.
+
+- Ledger for one item: date, reference (INV REF NO / receipt no., expense or transfer no.), type
+  (sale, delivery, transfer in / out, return, adjustment, import), customer or supplier, qty in, qty out,
+  **running balance**, encoded by. Newest last, like theirs. From and To dates (default: from the first
+  movement).
+- Source: `stock_moves` (already written for every change) joined to sales, expenses and, later,
+  transfers and returns. The balance must equal the product's Stock on Hand; if not, show the difference
+  (never overwrite stock silently, which theirs does when the screen opens).
+- Opening it from Customer Sales Entry (the **Stock Movement** blue link) shows the highlighted item.
+- PRINT STOCK MOVEMENT: our print layout in their order; CSV download like the other views.
+- Data: no new table. `domain/stock.rs` (running balance, type labels), `db/stock.rs` (ledger query with
+  an index on `stock_moves(product_id, created_at)`).
+- Done when: for a product with sales, a stock purchase, an expense undo and an edit, every row and the
+  final balance are right (db test); the screen handles an item with no movement.
+
+### 1.2 Price history, with a graph (owner: old prices must not change when a price is edited)
+
+Their problem: editing an item's price also changes the computation for old records, so staff create the
+same item again under a slightly different description to keep the old price (that is why many
+descriptions repeat). Ours already keeps each sale's own price; what is missing is the **history**.
+
+- New table (append to `MIGRATIONS`): `price_changes (id, product_id, field, old_cents, new_cents,
+  changed_at, changed_by, note)`, `field` one of cash price, cost (Unit Price), credit, price A, price B.
+  Written in the same transaction as every change: Product Entry save, Purchase Entry (cost and price
+  from a delivery), Update Pricelist, import (one starting row per product).
+- Product Entry: a **Price history** button (same button row) opens the item's history: a line graph of
+  Cash Price and cost over time (Daily / Monthly / Yearly like the other views), the list of changes
+  below (date, field, old → new, who), and the prices it was actually sold at (from `sale_items`).
+- Duplicates: Product Entry shows a hint when a new item's description is almost the same as an
+  existing one ("Same item? Change its price instead: the old sales keep their price").
+- Done when: changing a price twice shows both changes and the graph; old sales still show their old
+  price (test); the import writes one starting row per product.
+
+### 1.3 Override price and discount in Customer Sales Entry (Customer Query Details)
+
+Owner: the price must be editable **in Customer Query Details** (the lines grid), not only through the
+Qty box, and they want a **discount** option. Their screen: `inspirations/screens/02-transaction/customer-sales-entry/`
+(the Qty box has Override, and **Adjust Retail Price** needs a supervisor).
+
+- Each line in Customer Query Details gets an editable **Uprc** (override) and a **Disc** column at the
+  end (peso amount or %). Changed lines are marked; Tamount and TOTAL DUE follow.
+- A discount for the whole invoice under TOTAL DUE (amount or %), shown on the slip and in View Customer
+  Sales Entry (Net already exists there).
+- Rules (in `domain/sale.rs`, never trusted from the screen): checkout still re-prices from the database;
+  an override is sent as "this line, this price, this reason", the backend checks it and stores both the
+  list price and the charged price on `sale_items` (new columns `list_price_cents`, `discount_cents`,
+  `override_reason`). A price below cost asks for confirmation. VAT is computed on the amount actually
+  charged. Until log on exists (8.1), Override and discount record "encoded by"; with 8.1 they need the
+  supervisor level, as in theirs.
+- Done when: an overridden line and a discounted invoice save the right totals, VAT and profit (Cm / Tcm in
+  View Customer Sales Entry use the charged price); a tampered price from the UI is refused (test).
+
+### 1.4 Export all data (for the developer, while they use it)
+
+Settings → **Export all data**: one `.zip` with every table as CSV plus the database file and the app
+version, saved where the user picks. For support: the store sends it, the developer opens it to see what
+went wrong. Use the existing backup code; no network.
+
+---
+
+## Phase 2: their real data, complete and checked
+
+**Checklist**
+- [x] Products, categories, customers import
+- [ ] Suppliers import (table `s1`)
+- [ ] Opening balances: customers, suppliers, PDC
+- [ ] Stock on Hand check screen (stored vs recalculated, owner picks)
+- [ ] Sales history import (`sale01`, remark `SALES`), if the owner wants it
+- [ ] Acceptance: sample items (stock, cost, prices) and sample customer balances match theirs
+- [ ] Real data loaded on the test laptop
+
+- Import the real export into the dev app and the test laptop: products, categories, customers (done),
+  then **suppliers** (table `s1`, read by Supplier's Entry) and **opening balances** (customer and supplier balances, PDC).
+- **Stock on Hand check:** their stored stock drifts (editing or deleting a sale never gives stock back).
+  Compute Post Beg. Inventory + lines in − lines out (skipping `DELETED`) per item, show the differences,
+  the owner chooses which to keep.
+- **Sales history** (optional, owner decides): import `sale01` lines with remark `SALES` so View Customer
+  Sales Entry, Stock Movement and price history show the past. Checked against their screen totals
+  (Cash, Credit, Cost, Profit per day matched for a sample day).
+- Acceptance: for a sample of items stock, cost and prices equal theirs; for a sample of customers the
+  balance equals their AR Ledger and Statement of Account.
+
+## Phase 3: Setup menu
+
+**Checklist**
+- [ ] Supplier's Entry (Setup → Supplier)
+- [ ] Customer's Entry (Setup → Customer), with credit limit, balance and PDC
+- [ ] Stock Maintenance layout for Product Entry
+- [ ] Bank Name - Supplier
+- [ ] Bank Name - Customer
+- [ ] Setup Location (Stante list)
+- [ ] Invoice Control (booklets; INV REF NO checked against them)
+- [ ] Expense Description (Expense Header)
+- [ ] Employee (with 8.1)
+- [ ] Menus, NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
+
+Inspirations: `screens/01-setup/`. Master entry screens share one layout: boxes on top, **black grid with
+green text** below, buttons **Add New, Cancel, Save, Edit, Update, Delete, Exit**.
+
+| Item | Their screen | Build |
+|---|---|---|
+| Supplier | Supplier's Entry (`asntry.scx`): Cust. no, Company, Address, Contact no; grid Supplier / Code / Address / Contact No | new `suppliers` table (code, company, address, contact) |
+| Customer | Customer's Entry (`acntry.scx`): + Credit Limit; grid Customer / Code / Address / Avail. Balance / PDC / Credit Limit | extend `customers` (code, contact, credit limit); balance and PDC from Phase 4 payments |
+| Product Entry | Stock Maintenance (`aprod.scx`) | switch ours to their layout (boxes on top, grid below) + 1.2's Price history button |
+| Bank Name - Supplier / - Customer | `bntry.scx`, `cbntry.scx` | bank list; supplier banks keep the next check no. |
+| Setup Location | `stloc1/2.scx` | the Stante list (today free text) |
+| Invoice Control | `invctrl.scx` | invoice booklets (from / to numbers); INV REF NO checked against them |
+| Update Description | greyed in theirs | stays greyed |
+| Expense Description | Expense Header (`pref4.scx`): Description box, list "Expense", Start / Save / Edit / Update / Remove / Cancel / Exit | expense description list, used by Expense Entry |
+| Employee | not filmed (`pass1.scx` Username Entry) | comes with 8.1 log on |
+
+## Phase 4: Transaction menu
+
+**Checklist**
+- [ ] Edit/Delete Cust. Sales Entry (stock and AR follow)
+- [ ] Purchase Entry (Product Delivery Entry), replacing our purchase expense
+- [ ] Edit/Delete Purchase
+- [ ] Payment ▸ Customer
+- [ ] Payment ▸ Supplier (next check no. per bank)
+- [ ] Edit/Delete Payment ▸ Customer / Supplier
+- [ ] Payment Adjustment ▸ Customer / Supplier (Adjustment + / - / Edit/Delete)
+- [ ] Stock Transfer - Delivery Item In
+- [ ] Stock Transfer - Item Out
+- [ ] Edit /Delete Stock Transfer
+- [ ] Sales Return + Edit Delete Sales Return
+- [ ] Purchase Return + Edit Delete Purchase Return
+- [ ] Expense Entry (Voucher), replacing our expense form
+- [ ] Payment submenus (▸) in `menus.ts`
+- [ ] NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
+
+Inspirations: `screens/02-transaction/`. Entry screens with lines share: item grid on top, entry fields,
+**REFRESH, REMOVE DETAIL, SAVE, CLOSE**. Edit/delete screens share: Ref. Invoice Number box, white grid,
+entry row, **Edit, Update, Delete Item, Delete All, Cancel, Exit**. Ours must **give stock back** when a
+line is edited or deleted (theirs does not).
+
+| Item | Their screen | Build |
+|---|---|---|
+| Edit/Delete Cust. Sales Entry | Edit Delete Sales Entry (`edcntry1.scx`) | find by INV REF NO; edit qty / price / line, delete line or invoice, stock and AR follow, writes price/stock history |
+| Purchase Entry | Product Delivery Entry (`dlvntry.scx`): like the billing window with red Cost Price / Retail Price; Date, INV TYPE, INV REF NO, P.O. Number, Due Date, TERMS (Days), SUPPLIER, ADDRESS, TOTAL DUE / TOTAL FR | replaces our purchase expense: adds stock, sets cost (and price if changed, into 1.2 history), opens a payable with due date |
+| Edit/Delete Purchase | `edcntry3.scx` | like Edit Delete Sales Entry |
+| Payment ▸ Customer / Supplier | `cpymnt01.scx`, `spaymnt2.scx`: list left, unpaid invoices right (Select all), **red band** title, Date of Payment, Mode of Payment, Bank, Check Number, Check Date, OR Number, Payment ID, TOTAL AMOUNT | payments table; check date in the future = PDC; O.R. no. unique; supplier checks take the bank's next check no. |
+| Edit/Delete Payment ▸ Customer / Supplier | `edpymnt1.scx`, `edpymnts.scx` | edit / delete a payment, balances follow |
+| Payment Adjustment ▸ Customer / Supplier ▸ Adjustment + / - / Edit/Delete | `adjpyc1/2`, `adjpys1/2`, `edaplc1`, `edapls1` | adjustments as their own ledger entries |
+| Stock Transfer - Delivery Item In | Display / Deliveries Entry - For Retail (`stktrns1.scx`), INV TYPE DELIVER | transfer in: stock plus |
+| Stock Transfer - Item Out | Stock Transfer Qty-out (`stktrns0.scx`), INV TYPE STK TRA | transfer out: stock minus |
+| Edit /Delete Stock Transfer | `edstrns1.scx` | |
+| Sales Return / Edit Delete | `sreturn.scx`, `edsrtrn1.scx` | stock plus, credit on the customer's ledger |
+| Purchase Return / Edit Delete | `prreturn.scx`, `edprtrn1.scx` | stock minus, credit on the payable |
+| Expense Entry | **Voucher** (`cshvoucher1.scx`): Transaction Date, Ref. no, Expense for, Received by, Amount, M O P, Check no, Check Date, Particulars; New / Cancel / Save / Exit | replaces our expense form (keep our data); daily summary feeds Print Daily Expense |
+
+Menus: Payment, Edit/Delete Payment and Payment Adjustment become real submenus (▸) as in theirs.
+
+## Phase 5: Monitoring menu
+
+Inspirations: `screens/03-monitoring/`. Views: dates on top, Display / Display by Description, a grid,
+blue total boxes, PRINT and Exit; ours adds CSV and a click on a row for its slip.
+
+**Checklist**
+- [ ] Stock Movement (done in 1.1)
+- [ ] AR Ledger - Customer (`s1.scx`: customer list left, Display Ledger, CREDIT LIMIT, Total PDC)
+- [ ] AR Ledger - Supplier (`slgr1.scx`)
+- [x] View Customer Sales Entry
+- [ ] View Sales Per Item (`vhsale7.scx`; today our Reports)
+- [ ] View Supplier Purchase Entry (`vhsale1.scx`)
+- [ ] View Stock Delivery / Stock Transfer (`vstktrns.scx`)
+- [ ] View Paid and Unpaid (`vspdunpd.scx`: PAID / UNPAID tabs, Credit total)
+- [ ] View Paid and Unpaid - Supplier (`vppdunpd.scx`)
+- [ ] View History Customer Purchases (`hcpntry`)
+- [ ] View History Supplier Purchases (`hspntry`: FROM / TO in red, Display Purchase Entry, Display Purchase Item Entry)
+- [ ] View Sales Return (`vsreturn`)
+- [ ] View Purchase Return (`vpreturn`)
+- [ ] View Customer Sales-Agent (`vhsale002`: SALES AGENT, ENCODER)
+- [ ] View Expense by Description (`expdsc`)
+- [ ] View Supplier's DueDate (`vsdue1`)
+- [ ] NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
+
+## Phase 6: Report menu
+
+Inspirations: `screens/04-report/`. Print layouts are their `.frx` files (read with the tools).
+
+**Checklist**
+- [ ] Collected Cheque (yellow grid: Date Issue / Check Date / Due Date filters, customer, check, bank, O.R. no., remarks)
+- [ ] Statement of Account - Customer (`cstoac01`)
+- [ ] Print Inventory by Location (`pdfinv1`: location, Display, Reset, Print Short / Print Long)
+- [ ] Print Inv. Master List (`pmlist1`)
+- [ ] Print Daily Expense (`sumxpns1`: Date From / To, Total Expense)
+- [ ] Print layouts from their `.frx` files, plain paper on their printers
+- [ ] NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
+
+## Phase 7: Utility menu and the main window
+
+Inspirations: `screens/05-utility/`, `screens/00-main/`.
+
+**Checklist**
+- [x] New Item
+- [ ] Post Customer Balance (`pcbal`)
+- [ ] Post Supplier Balance (`psbal`)
+- [ ] Forward Balance - Customer (`fbal1`)
+- [ ] Forward Balance - Supplier (`fsbal1`)
+- [ ] Post Beg. Inventory (`pdinv1`: by location, Post)
+- [ ] Update Pricelist (Setup Price List `splist4`: Stante, Freight, Base / Retail Price, 30 / 60 Days, Post; writes 1.2 history)
+- [x] Maintenance (opens Settings; theirs is developer buttons)
+- [ ] View Deleted Items (`vditem`)
+- [ ] View Deleted Item-individual (`vdldgr1`)
+- [ ] Exit (F12)
+- [ ] Check Issue list on Home (after Phase 4 checks), or their panel if the owner wants it
+- [ ] NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
+
+Main window: theirs keeps a **Check Issue** panel behind every screen (Check Issue / Display all Check
+Issue, grid Date Issue / Customer / Inv no. / Check Amt / Check no. / Check Date / Bank Name / O.R. no.,
+blue total). Ours keeps Home; add the Check Issue list to Home once checks exist (Phase 4), and ask the
+owner if they want their panel instead.
+
+## Phase 8: the owner's later features
+
+**Checklist**
+- [ ] 8.1 Log on and levels
+  - [ ] Users and levels (admin, cashier, encoder); Employee / Username Entry screens
+  - [ ] Log on window; each level's menu; every command checks the level
+  - [ ] Encoded by = the logged-on user; Override and discount need the supervisor level
+  - [ ] Activity log table + admin view (who, when, what)
+- [ ] 8.2 Cashier tablet
+  - [ ] Design: one main PC serving the other devices on the shop network (decide with the owner)
+  - [ ] Tablet sell screen (from our parked Sell screen), stock deducted at once
+- [ ] 8.3 Payroll (after asking what they compute today; admin only)
+- [ ] 8.4 Sales agents and commission; several PCs; printers
+
+- **8.1 Log on, levels and activity log.** Users with a level: **admin**, **cashier**, **encoder**
+  (tagalista); each level sees only its menu items and actions (like their level 3 / 5 menus), enforced in
+  the backend commands, not only hidden in the menu. Log on window like theirs (`00-main/log-on`).
+  **Encoded by** becomes the logged-on user. An **activity log** (who, when, what: sale saved, line deleted,
+  price changed, override, stock adjusted) with its own view for the admin.
+- **8.2 Cashier tablet with automatic stock deduction.** A tablet at the counter rings up sales (our
+  parked Sell screen is the start) and stock goes down at once. Needs several devices on one store's data
+  (one main PC serving the others on the shop network): design and decide before building.
+- **8.3 Payroll.** Employees, rates, days, deductions, payslips. Personal data: admin level only, never in
+  logs or exports sent outside. Plan it with the owner first (what they compute today).
+- **8.4** Sales agents and commission; several PCs; printers.
+
+## Go-live checklist (per store PC)
+
+- [ ] Windows 10 / 11 PC (or the test laptop), install from the README link, it updates itself.
+- [ ] Settings: store name, address, TIN; Import from old system (products, categories, customers,
+   suppliers, balances), Stock on Hand check done.
+- [ ] One week side by side with the old program; compare daily totals in View Customer Sales Entry.
+- [ ] Owner says go; the old program stays read-only for looking things up.
+
+## Parity: where ours differs from theirs (keep up to date)
+
+| Their screen | Ours | Difference |
+|---|---|---|
+| Main window (Check Issue panel) | Home + the same menus | Home is ours; Check Issue list after Phase 4 |
+| Customer Query & Billing Window | Customer Sales Entry (copy) | Modern look; one transaction; confirm before CLOSE loses lines; customers added on SAVE (owner); warning when Date is not today. Coming: 1.3 override + discount, Stock Movement link (1.1), Invoice Control, Freight, log on |
+| Stock Maintenance | Product Entry | TO DO: their layout (Phase 3); plus Price history (1.2) |
+| View Customer Sales Entry | copy | Modern look; Download CSV; click a row for its slip; Daily / Monthly / Yearly; first 5,000 lines on screen; Total Cost = Cash + Credit − Profit (matches theirs) |
+| Stock Movement | not yet (1.1) | Ours never overwrites stock when viewed; shows differences instead |
+| Expense Entry (Voucher) | our expense form | TO DO: their Voucher (Phase 4) |
+| Product Delivery Entry | our stock purchase expense | TO DO: their screen (Phase 4) |
+| Edit / delete screens | not yet | Ours gives stock back on edit and delete |
+
+## Questions for the owner
+
+1. Who may use Terms 30 Days (Credit), Terms 60 Days (Price A) and Whole Sale (Price B)? (1.3)
+2. Discount: per line, per invoice or both? Limit before a supervisor is needed? (1.3)
+3. Are stored prices VAT-inclusive; do they issue VAT invoices? (1.3, Phase 6)
+4. Negative stock: allow it like today, or refuse the sale? (Phase 4)
+5. Stock on Hand: stored number or the recalculated balance where they differ? (Phase 2)
+6. Import the sales history, and from which year? (Phase 2)
+7. Which printer prints what; paper size of their invoice. (Phase 6)
+8. Log on from day one; which staff get which level? (8.1)
+9. Their main window panel or our Home? (Phase 7)
+10. What payroll do they compute today (daily rate, overtime, deductions)? (8.3)

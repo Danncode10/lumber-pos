@@ -39,17 +39,20 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
   for menus, look and flows). Check it before building or changing any screen, and in every REA task.
 - Allowed differences: the modern look (colors, fonts, spacing from `tokens.css`), correctness fixes
   (one transaction, no lost stock on edit, exact centavos) and safety (confirm before losing work).
-  Write every intended difference in the screen's row of `docs/PLAN-OLD-SYSTEM.md` → **Parity**.
+  Write every intended difference in the screen's row of `PLAN.md` → **Parity**.
 - Not allowed until the owner asks: new features, extra fields, merged or renamed screens, our own
   layouts (cards, wizards) in place of theirs. Something we can't build yet stays in its place, disabled,
   with "Soon".
+- **The owner has asked for features (2026-12-04):** `PLAN.md` → Phase 1 (do first) and
+  Phase 8. Their old screen stays the base look; a feature adds to it (extra column at the end, button in
+  the same row, a tab) without moving what is there. List each difference under Parity.
 - Our earlier screens that aren't in the old program (the Sell cards screen) are parked: kept in the
   code, not in the menus, until the owner wants them back.
 
 ## The store's old system (reverse engineering)
 
 We are replacing Big A's old back-office program. What it does: `docs/OLD-SYSTEM.md`; the plan:
-`docs/PLAN-OLD-SYSTEM.md`; open work: `TODO.md`.
+`PLAN.md` (its checklist is the open work).
 - **This repo is public.** The copied program, its data, photos and private notes live in `old-system/`
   (ignored by git) and never leave it: no client data, no details of their computers (names, logins,
   versions, security problems), no employee or payroll data in commits, tests or docs.

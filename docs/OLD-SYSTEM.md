@@ -3,7 +3,7 @@
 What Big A uses today, worked out from the copied program folder, its print layouts, the program's own
 SQL commands and photos of its screens (2026-12-04). This repo is public: this file holds **no client
 data and no details of their computers**. The copy, photos and private notes (setup, security) live in
-`old-system/` (ignored by git). The plan to replace it is in `docs/PLAN-OLD-SYSTEM.md`.
+`old-system/` (ignored by git). The plan to replace it is in `PLAN.md`.
 
 ## What it is
 
