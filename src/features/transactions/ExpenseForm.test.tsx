@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ExpenseForm } from "./ExpenseForm";
 import { expensesApi, productsApi, type Product } from "../../lib/api";
 
+const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
+
 vi.mock("../../lib/api", () => ({
   STOCK_PURCHASE: "Stock purchase",
   expensesApi: { categories: vi.fn(), itemsTotal: vi.fn(), add: vi.fn() },
@@ -14,7 +16,7 @@ const products = vi.mocked(productsApi);
 
 const cement: Product = {
   id: 1, sku: "CEM-40", name: "Portland cement", category: "Cement & Aggregates", unit: "sack", priceCents: 26_500, priceHasVat: true,
-  typedPriceCents: 26_500, costCents: 24_000, stock: 50, reorderLevel: 10, lumber: null, active: true, lowStock: false,
+  typedPriceCents: 26_500, costCents: 24_000, stock: 50, reorderLevel: 10, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: ""
 };
 
 describe("ExpenseForm", () => {

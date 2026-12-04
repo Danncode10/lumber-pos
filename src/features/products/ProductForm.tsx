@@ -14,6 +14,8 @@ const isLumberCategory = (category: string) => category.trim().toLowerCase() ===
 type Props = { product: Product | null; units: string[]; onSaved: (p: Product) => void; onClose: () => void };
 
 const money = (cents: number) => (cents ? (cents / 100).toFixed(2) : "");
+/** An optional price box: empty = not set (0); something that isn't an amount = -1 (refused before saving). */
+const level = (text: string) => (text.trim() === "" ? 0 : (toCents(text) ?? -1));
 
 /** New products start the way the last product was saved: with or without VAT in the price. */
 const VAT_KEY = "lumber-pos.priceHasVat";
@@ -44,7 +46,12 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
     width: product?.lumber ? String(product.lumber.widthIn) : "",
     length: product?.lumber ? String(product.lumber.lengthFt) : "",
     rate: product?.lumber ? money(product.typedPriceCents) : "",
+    credit: money(product?.typedLevels.creditCents ?? 0),
+    priceA: money(product?.typedLevels.priceACents ?? 0),
+    priceB: money(product?.typedLevels.priceBCents ?? 0),
+    location: product?.location ?? "",
   });
+  const [locations, setLocations] = useState<string[]>([]);
   const [split, setSplit] = useState<PriceSplit | null>(null);
   const [lumberQuote, setLumberQuote] = useState<LumberQuote | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,6 +75,8 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
 
   useEffect(() => {
     void loadCategories();
+    // Suggestions only: a failure just means no list.
+    productsApi.locations().then(setLocations).catch(() => {});
   }, []);
 
   // A product's category is always in the list (saving adds it), but keep it visible even if the list is stale.
@@ -78,6 +87,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
     setError(null);
     try {
       const sku = await productsApi.suggestSku(category);
+      if (!sku) return;
       setGenerated(sku);
       setF((prev) => ({ ...prev, sku }));
     } catch (err) {
@@ -87,10 +97,11 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
     }
   };
 
-  /** Pick a category. Lumber turns on board-foot pricing (new products); other categories turn it off. */
+  /** Pick a category. Lumber turns on board-foot pricing (new products); other categories turn it off.
+   *  A new product gets a free code for the category, as the old system did (a typed code is kept). */
   const chooseCategory = (category: string) => {
     setF((prev) => ({ ...prev, category, isLumber: isLumberCategory(category) ? prev.isLumber || !editing : false }));
-    if (generated !== null && f.sku === generated) void generateSku(category);
+    if ((generated !== null && f.sku === generated) || (!editing && f.sku.trim() === "")) void generateSku(category);
   };
 
   const addCategory = async () => {
@@ -159,7 +170,10 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
       // Editing: only send the stock when it changed, so a plain edit never logs a count.
       stockCount: editing && stockNumber !== product.stock ? stockNumber : null,
       lumber,
+      levels: { creditCents: level(f.credit), priceACents: level(f.priceA), priceBCents: level(f.priceB) },
+      location: f.location,
     };
+    const badLevel = (["Credit", "Price A", "Price B"] as const).find((_, i) => [input.levels.creditCents, input.levels.priceACents, input.levels.priceBCents][i]! < 0);
     if (newCategory !== null) {
       setError({ kind: "invalid", message: "Add the new category first, or press Cancel next to it." });
       return;
@@ -173,7 +187,11 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
       return;
     }
     if (!f.isLumber && input.priceCents < 0) {
-      setError({ kind: "invalid", message: "Enter the selling price." });
+      setError({ kind: "invalid", message: "Enter the Cash Price." });
+      return;
+    }
+    if (badLevel) {
+      setError({ kind: "invalid", message: `${badLevel} must be a peso amount, or left empty.` });
       return;
     }
     setBusy(true);
@@ -193,27 +211,15 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
   };
 
   return (
-    <Modal title={editing ? `Edit ${product.name}` : "Add product"} onClose={onClose} locked={busy} wide>
+    <Modal title={editing ? `Edit ${product.name}` : "New Item"} onClose={onClose} locked={busy} wide>
       <form className="form" onSubmit={submit}>
-        <div className="form__grid">
+        <div className="form__grid form__grid--2">
           <div className="field">
-            <label htmlFor="p-sku">Item code</label>
-            <div className="row">
-              <input id="p-sku" className="input" value={f.sku} onChange={set("sku")} maxLength={32} placeholder="e.g. LUM-0001" autoFocus required />
-              <button type="button" className="btn" onClick={() => void generateSku()} disabled={busy || helperBusy} title="Make a free code from the category">
-                Generate
-              </button>
-            </div>
-          </div>
-          <div className="field field--wide">
-            <label htmlFor="p-name">Name</label>
-            <input id="p-name" className="input" value={f.name} onChange={set("name")} maxLength={120} required />
-          </div>
-          <div className="field field--wide">
             <label htmlFor={newCategory === null ? "p-cat" : "p-newcat"}>{newCategory === null ? "Category" : "New category name"}</label>
             {newCategory === null ? (
               <select
                 id="p-cat"
+                autoFocus={!editing}
                 className="input"
                 value={f.category}
                 disabled={categories === null}
@@ -257,6 +263,19 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
             )}
             {categoriesError && <ErrorBanner error={categoriesError} onRetry={loadCategories} />}
           </div>
+          <div className="field">
+            <label htmlFor="p-sku">Item code</label>
+            <div className="row">
+              <input id="p-sku" className="input" value={f.sku} onChange={set("sku")} maxLength={32} placeholder="From the category" required />
+              <button type="button" className="btn" onClick={() => void generateSku()} disabled={busy || helperBusy} title="Make a free code from the category">
+                Generate
+              </button>
+            </div>
+          </div>
+          <div className="field field--wide">
+            <label htmlFor="p-name">Description</label>
+            <input id="p-name" className="input" value={f.name} onChange={set("name")} maxLength={120} required />
+          </div>
         </div>
 
         {(isLumberCategory(f.category) || f.isLumber) && (
@@ -281,7 +300,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
               <input id="p-l" className="input" inputMode="decimal" value={f.length} onChange={set("length")} placeholder="e.g. 10" />
             </div>
             <div className="field">
-              <label htmlFor="p-rate">Selling price per board foot (₱)</label>
+              <label htmlFor="p-rate">Cash Price per board foot (₱)</label>
               <input id="p-rate" className="input" inputMode="decimal" value={f.rate} onChange={set("rate")} placeholder="e.g. 55.00" />
             </div>
             <VatCheck checked={f.priceHasVat} onChange={(v) => setF({ ...f, priceHasVat: v })} />
@@ -294,7 +313,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
         ) : (
           <div className="form__grid">
             <div className="field">
-              <label htmlFor="p-unit">Sold per</label>
+              <label htmlFor="p-unit">Um (sold per)</label>
               <select id="p-unit" className="input" value={f.unit} onChange={set("unit")}>
                 {units.map((u) => (
                   <option key={u} value={u}>
@@ -304,7 +323,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
               </select>
             </div>
             <div className="field">
-              <label htmlFor="p-price">Selling price (₱)</label>
+              <label htmlFor="p-price">Cash Price (₱)</label>
               <input id="p-price" className="input" inputMode="decimal" value={f.price} onChange={set("price")} placeholder="e.g. 265.00" required />
             </div>
             <VatCheck checked={f.priceHasVat} onChange={(v) => setF({ ...f, priceHasVat: v })} />
@@ -320,18 +339,48 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
           </div>
         )}
 
-        <div className="form__grid">
+        <fieldset className="form__group">
+          <legend>Other prices (optional{f.isLumber ? ", per piece" : ""})</legend>
+          <div className="form__grid form__grid--3">
+            <div className="field">
+              <label htmlFor="p-credit">Credit (₱)</label>
+              <input id="p-credit" className="input" inputMode="decimal" value={f.credit} onChange={set("credit")} />
+            </div>
+            <div className="field">
+              <label htmlFor="p-pa">Price A (₱)</label>
+              <input id="p-pa" className="input" inputMode="decimal" value={f.priceA} onChange={set("priceA")} />
+            </div>
+            <div className="field">
+              <label htmlFor="p-pb">Price B (₱)</label>
+              <input id="p-pb" className="input" inputMode="decimal" value={f.priceB} onChange={set("priceB")} />
+            </div>
+          </div>
+          <p className="form__hint">
+            Typed {f.priceHasVat ? "with" : "before"} VAT, like the Cash Price. Sell charges the Cash Price; these are kept for reference.
+          </p>
+        </fieldset>
+
+        <div className="form__grid form__grid--2">
           <div className="field">
-            <label htmlFor="p-cost">{f.isLumber ? "Your cost per piece (₱, optional)" : `Your cost per ${f.unit} (₱, optional)`}</label>
+            <label htmlFor="p-cost">{`Unit Price (cost per ${f.isLumber ? "pc" : f.unit}, ₱)`}</label>
             <input id="p-cost" className="input" inputMode="decimal" value={f.cost} onChange={set("cost")} />
+          </div>
+          <div className="field">
+            <label htmlFor="p-loc">Stante Location</label>
+            <input id="p-loc" className="input" list="p-loc-list" value={f.location} onChange={set("location")} maxLength={40} placeholder="e.g. FRONT001" />
+            <datalist id="p-loc-list">
+              {locations.map((l) => (
+                <option key={l} value={l} />
+              ))}
+            </datalist>
+          </div>
+          <div className="field">
+            <label htmlFor="p-stock">Stock on Hand ({f.isLumber ? "pc" : f.unit})</label>
+            <input id="p-stock" className="input" inputMode="decimal" value={f.stock} onChange={set("stock")} placeholder="0" />
           </div>
           <div className="field">
             <label htmlFor="p-reorder">Warn when stock is at or below</label>
             <input id="p-reorder" className="input" inputMode="decimal" value={f.reorder} onChange={set("reorder")} placeholder="0" />
-          </div>
-          <div className="field">
-            <label htmlFor="p-stock">Stock on hand now ({f.isLumber ? "pc" : f.unit})</label>
-            <input id="p-stock" className="input" inputMode="decimal" value={f.stock} onChange={set("stock")} placeholder="0" />
           </div>
         </div>
         {editing && (
@@ -349,7 +398,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
               Cancel
             </button>
             <button type="submit" className="btn btn--primary" disabled={busy}>
-              {busy ? "Saving…" : "Save product"}
+              {busy ? "Saving…" : "Save"}
             </button>
           </div>
         </div>

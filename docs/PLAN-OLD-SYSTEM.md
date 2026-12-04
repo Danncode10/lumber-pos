@@ -41,8 +41,9 @@ Settings → Import from old system, with preview). The dev app is loaded with a
 the copied report tables (`old-system/tools/make_provisional_export.py`, same file format): 2,364 products sold
 since 2025 with their latest Cash Price and cost; only about 490 have their real code and Um (the rest get
 `OLD-` codes and pc), no Stock on Hand. The real export replaces it: Developer tools → Clear all data, then import.
-Still to do: customers, suppliers and opening balances (need the Phase 4/5 tables), Stante and the other price
-levels (Phase 2), and the stock check below.
+The import also brings Stante, Credit, Price A and Price B (Phase 2); the stand-in has Stante for its ~490
+real-code items, from the copied price-list tables. Still to do: customers, suppliers and opening balances (need
+the Phase 4/5 tables), and the stock check below.
 
 Built like every feature (`domain` → `db` → `commands` → `api.ts` → UI), so the client's own laptop
 can import too, not just my Mac.
@@ -74,11 +75,14 @@ can import too, not just my Mac.
 
 ## Phase 2: products the way they use them
 
-Schema (appended migrations only): `products.stante`, price levels (Credit, A, B, extra),
-`products.legacy_code` if their code differs from our item code rules, free units. UI: Products
-becomes **Stock Maintenance** in their layout (Category, Description, Um, Unit Price, Cash Price,
-Credit, Price A, Price B, Stante Location); Setup lists for **Stante**, **Category**, **Unit
-Measurement**. Reports: **Print Inv. Master List**, **Print Inventory by Location**.
+**Done (first part):** schema v7 adds `products.location` (Stante) and `credit_cents`, `price_a_cents`,
+`price_b_cents`; Products is now **Product Entry** with their columns (Code, Description, Um, Stock on Hand,
+Unit Price, Cash Price, Credit, Price A, Price B, Stante) and a form in their order (Category first, code
+filled from it). Sell still charges the Cash Price until the owner says when the other prices apply.
+
+Still to do: Setup lists for **Stante**, **Category**, **Unit Measurement** (today Stante is free text with
+suggestions); **View Deleted Items**; reports **Print Inv. Master List**, **Print Inventory by Location**;
+`products.legacy_code` only if their codes break our item code rules (none so far).
 
 ## Phase 3: Customer Sales Entry (back-office encoding)
 

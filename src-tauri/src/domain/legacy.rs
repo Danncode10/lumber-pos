@@ -10,6 +10,7 @@
 
 use super::catalog::{MAX_CATEGORY_LEN, next_sku};
 use super::money::{Cents, MAX_CENTS};
+use super::products::{PriceLevels, clean_location};
 use crate::error::{AppError, AppResult};
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
@@ -62,6 +63,11 @@ pub struct ImportProduct {
     pub stock: f64,
     /// `actv = 'N'` in the old system: kept, but hidden from selling.
     pub active: bool,
+    /// Credit (`price_b`), Price A (`price_c`), Price B (`price_d`), as stored: the columns their
+    /// Stock Maintenance screen saves those boxes into.
+    pub levels: PriceLevels,
+    /// Their Stante Location (`stante`), tidied; empty when missing or too long.
+    pub location: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
@@ -417,6 +423,22 @@ pub fn plan(stock_text: &str, categories_text: Option<&str>) -> AppResult<Import
         };
         let cost_cents = money(&f[5], "Unit Price (cost)");
         let price_cents = money(&f[6], "Cash Price");
+        let levels = PriceLevels {
+            credit_cents: money(&f[7], "Credit"),
+            price_a_cents: money(&f[8], "Price A"),
+            price_b_cents: money(&f[9], "Price B"),
+        };
+        let location = match clean_location(&f[11]) {
+            Ok(l) => l,
+            Err(_) => {
+                issue(
+                    IssueKind::Shortened,
+                    &item,
+                    format!("Stante \"{}\" is too long: left empty.", f[11].trim()),
+                );
+                String::new()
+            }
+        };
         let active = !f[12].trim().eq_ignore_ascii_case("N");
         if price_cents == 0 && active {
             issue(IssueKind::NoPrice, &item, "No Cash Price yet.".into());
@@ -435,6 +457,8 @@ pub fn plan(stock_text: &str, categories_text: Option<&str>) -> AppResult<Import
             cost_cents,
             stock,
             active,
+            levels,
+            location,
         });
     }
     Ok(plan)
@@ -593,9 +617,35 @@ mod tests {
                 cost_cents: 18_000,
                 stock: 12.0,
                 active: true,
+                levels: PriceLevels::default(),
+                location: "FRONT001".into(),
             }]
         );
         assert_eq!(p.categories, vec!["TOOLS".to_string()]);
+    }
+
+    #[test]
+    fn credit_price_a_price_b_and_stante_come_from_their_columns() {
+        // price_b = Credit, price_c = Price A, price_d = Price B (price_e is not on their screen).
+        let text = "T1|TEST COUPLING|PVC|PCS|3|7|25|27.5|26|0|99| front 003 |Y\n\
+                    T2|TEST ELBOW|PVC|PCS|1|5|9|0|0|0|0|SHELF NUMBER ONE BY THE BACK DOOR NEAR CHB|Y";
+        let p = plan(text, None).unwrap();
+        let first = &p.products[0];
+        assert_eq!(
+            (
+                first.levels.credit_cents,
+                first.levels.price_a_cents,
+                first.levels.price_b_cents
+            ),
+            (2_750, 2_600, 0)
+        );
+        assert_eq!(first.location, "FRONT 003");
+        assert_eq!(p.products[1].location, "");
+        assert!(
+            p.issues
+                .iter()
+                .any(|i| i.kind == IssueKind::Shortened && i.message.contains("Stante"))
+        );
     }
 
     #[test]

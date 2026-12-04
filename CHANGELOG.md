@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Products is now **Product Entry**, laid out like the old Stock Maintenance screen: Code, Description, Um, Stock on Hand, Unit Price, Cash Price, Credit, Price A, Price B and Stante
+- Products: new **Stante Location** (the shelf) and the old system's other prices **Credit, Price A, Price B**; search finds items by Stante too
+- New Item: pick the category first and the item code is filled in for you
+- Import from old system: also brings in each item's Stante, Credit, Price A and Price B
+- Fixed: the top bar no longer covers the top of a dialog
 - The old program's menus are back: **Setup, Transaction, Monitoring, Report, Utility**, with every item in its usual place (items not ready yet say **Soon**). Alt + the underlined letter opens a menu
 - New **Home** screen: today's sales, expenses and items to reorder, with buttons for the daily work
 - A softer background with the Big A colors and a frosted top bar

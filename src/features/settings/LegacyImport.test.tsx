@@ -16,7 +16,7 @@ const preview = (over: Partial<LegacyPreview> = {}): LegacyPreview => ({
   withStock: 1203,
   categories: ["TOOLS", "PAINTS"],
   sample: [
-    { line: 1, sku: "TOO25661", name: "CLAW HAMMER", category: "TOOLS", unit: "pc", priceCents: 25050, costCents: 18000, stock: 12, active: true },
+    { line: 1, sku: "TOO25661", name: "CLAW HAMMER", category: "TOOLS", unit: "pc", priceCents: 25050, costCents: 18000, stock: 12, active: true, levels: { creditCents: 0, priceACents: 0, priceBCents: 0 }, location: "FRONT001" },
   ],
   issueCounts: [
     { kind: "codeGiven", count: 1 },
@@ -57,6 +57,7 @@ describe("LegacyImport", () => {
     expect(screen.getByText("Given a new item code")).toBeTruthy();
     expect(screen.getByText("No item code: given OLD-0001.")).toBeTruthy();
     expect(screen.getByText("TOO25661")).toBeTruthy();
+    expect(screen.getByText("FRONT001")).toBeTruthy();
     expect(screen.getByText("Showing the first 1 of 41.")).toBeTruthy();
     expect(api.preview).toHaveBeenCalledWith({ stock: "A1|ITEM|TOO|PCS|1|1|2|0|0|0|0||Y\n", categories: "TOO|TOOLS\n" });
     expect(api.import).not.toHaveBeenCalled();

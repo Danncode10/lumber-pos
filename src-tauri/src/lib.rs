@@ -71,6 +71,7 @@ pub fn run() {
             commands::app::app_info,
             commands::catalog::products_list,
             commands::catalog::products_low_stock,
+            commands::catalog::product_locations,
             commands::catalog::product_save,
             commands::catalog::product_set_active,
             commands::catalog::stock_change,

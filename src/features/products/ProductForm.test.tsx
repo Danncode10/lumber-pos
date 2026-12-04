@@ -3,8 +3,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ProductForm } from "./ProductForm";
 import { categoriesApi, productsApi, type Product } from "../../lib/api";
 
+const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
+
 vi.mock("../../lib/api", () => ({
-  productsApi: { save: vi.fn(), suggestSku: vi.fn(), lumberQuote: vi.fn(), pricePreview: vi.fn() },
+  productsApi: { save: vi.fn(), suggestSku: vi.fn(), lumberQuote: vi.fn(), pricePreview: vi.fn(), locations: vi.fn() },
   categoriesApi: { list: vi.fn(), add: vi.fn() },
 }));
 
@@ -13,12 +15,12 @@ const categories = vi.mocked(categoriesApi);
 
 const saved: Product = {
   id: 1, sku: "GA-0001", name: "Clear glass 1/4", category: "Glass & Aluminum", unit: "pc",
-  priceCents: 50_000, priceHasVat: true, typedPriceCents: 50_000, costCents: 0, stock: 0, reorderLevel: 0, lumber: null, active: true, lowStock: true,
+  priceCents: 50_000, priceHasVat: true, typedPriceCents: 50_000, costCents: 0, stock: 0, reorderLevel: 0, lumber: null, active: true, lowStock: true, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: ""
 };
 
 const hammer: Product = {
   id: 3, sku: "TOO-0001", name: "Claw hammer 16oz", category: "Tools", unit: "pc", priceCents: 35_000, priceHasVat: true, typedPriceCents: 35_000,
-  costCents: 27_300, stock: 65, reorderLevel: 20, lumber: null, active: true, lowStock: false,
+  costCents: 27_300, stock: 65, reorderLevel: 20, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: ""
 };
 
 function renderForm(onSaved = vi.fn()) {
@@ -37,6 +39,7 @@ describe("ProductForm", () => {
     });
     categories.list.mockResolvedValue(["Cement & Aggregates", "Electrical", "Lumber"]);
     products.lumberQuote.mockResolvedValue({ boardFeet: 6.67, piecePriceCents: 36_685 });
+    products.locations.mockResolvedValue(["DISPLAY", "FRONT001"]);
   });
 
   async function pickCategory(name: string) {
@@ -49,7 +52,7 @@ describe("ProductForm", () => {
     renderForm();
     await pickCategory("Electrical");
     expect(screen.queryByLabelText(/Price by board foot/)).toBeNull();
-    expect(screen.getByLabelText("Selling price (₱)")).toBeTruthy();
+    expect(screen.getByLabelText("Cash Price (₱)")).toBeTruthy();
 
     await pickCategory("Lumber");
     const box = screen.getByLabelText(/Price by board foot/) as HTMLInputElement;
@@ -104,9 +107,9 @@ describe("ProductForm", () => {
     expect(products.save).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText("Item code"), { target: { value: "GA-0001" } });
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Clear glass 1/4" } });
-    fireEvent.change(screen.getByLabelText("Selling price (₱)"), { target: { value: "500" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Clear glass 1/4" } });
+    fireEvent.change(screen.getByLabelText("Cash Price (₱)"), { target: { value: "500" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
     expect(products.save.mock.calls[0]?.[0]).toMatchObject({ category: "Glass & Aluminum", priceCents: 50_000 });
   });
@@ -136,9 +139,9 @@ describe("ProductForm", () => {
     renderForm();
     await screen.findByRole("option", { name: "Lumber" });
     fireEvent.change(screen.getByLabelText("Item code"), { target: { value: "X-1" } });
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Thing" } });
-    fireEvent.change(screen.getByLabelText("Selling price (₱)"), { target: { value: "5" } });
-    fireEvent.submit(screen.getByRole("button", { name: "Save product" }).closest("form")!);
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Thing" } });
+    fireEvent.change(screen.getByLabelText("Cash Price (₱)"), { target: { value: "5" } });
+    fireEvent.submit(screen.getByRole("button", { name: "Save" }).closest("form")!);
     expect((await screen.findByRole("alert")).textContent).toContain("Choose a category");
     expect(products.save).not.toHaveBeenCalled();
   });
@@ -148,10 +151,10 @@ describe("ProductForm", () => {
     const onSaved = vi.fn();
     render(<ProductForm product={hammer} units={["pc"]} onSaved={onSaved} onClose={() => {}} />);
     await screen.findByRole("option", { name: "Lumber" });
-    const stock = screen.getByLabelText("Stock on hand now (pc)") as HTMLInputElement;
+    const stock = screen.getByLabelText("Stock on Hand (pc)") as HTMLInputElement;
     expect(stock.value).toBe("65");
     fireEvent.change(stock, { target: { value: "40" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(products.save.mock.calls[0]?.[0]).toMatchObject({ id: 3, stockCount: 40, initialStock: 0 });
   });
@@ -160,8 +163,8 @@ describe("ProductForm", () => {
     products.save.mockResolvedValue(hammer);
     render(<ProductForm product={hammer} units={["pc"]} onSaved={vi.fn()} onClose={() => {}} />);
     await screen.findByRole("option", { name: "Lumber" });
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Claw hammer 16 oz" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Claw hammer 16 oz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(products.save).toHaveBeenCalled());
     expect(products.save.mock.calls[0]?.[0].stockCount).toBeNull();
   });
@@ -169,8 +172,8 @@ describe("ProductForm", () => {
   it("a blank stock is caught before saving", async () => {
     render(<ProductForm product={hammer} units={["pc"]} onSaved={vi.fn()} onClose={() => {}} />);
     await screen.findByRole("option", { name: "Lumber" });
-    fireEvent.change(screen.getByLabelText("Stock on hand now (pc)"), { target: { value: " " } });
-    fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+    fireEvent.change(screen.getByLabelText("Stock on Hand (pc)"), { target: { value: " " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect((await screen.findByRole("alert")).textContent).toContain("stock on hand");
     expect(products.save).not.toHaveBeenCalled();
   });
@@ -179,13 +182,13 @@ describe("ProductForm", () => {
     products.save.mockResolvedValue(saved);
     renderForm();
     await pickCategory("Electrical");
-    for (const label of ["Selling price (₱)", "Warn when stock is at or below", "Stock on hand now (pc)"]) {
+    for (const label of ["Cash Price (₱)", "Warn when stock is at or below", "Stock on Hand (pc)"]) {
       expect((screen.getByLabelText(label) as HTMLInputElement).value).toBe("");
     }
     fireEvent.change(screen.getByLabelText("Item code"), { target: { value: "ELE-0001" } });
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Wire" } });
-    fireEvent.change(screen.getByLabelText("Selling price (₱)"), { target: { value: "50" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Wire" } });
+    fireEvent.change(screen.getByLabelText("Cash Price (₱)"), { target: { value: "50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(products.save).toHaveBeenCalled());
     expect(products.save.mock.calls[0]?.[0]).toMatchObject({ initialStock: 0, reorderLevel: 0, priceCents: 5_000, priceIncludesVat: true });
   });
@@ -194,21 +197,65 @@ describe("ProductForm", () => {
     products.save.mockResolvedValue(saved);
     renderForm();
     await pickCategory("Electrical");
-    fireEvent.change(screen.getByLabelText("Selling price (₱)"), { target: { value: "100" } });
+    fireEvent.change(screen.getByLabelText("Cash Price (₱)"), { target: { value: "100" } });
     fireEvent.click(screen.getByLabelText("Price includes VAT (12%)"));
     expect((await screen.findByText(/12% VAT is added: customers pay ₱112\.00/)).textContent).toContain("₱12.00 VAT");
     fireEvent.change(screen.getByLabelText("Item code"), { target: { value: "ELE-0002" } });
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Switch" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save product" }));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Switch" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(products.save).toHaveBeenCalled());
     expect(products.save.mock.calls[0]?.[0]).toMatchObject({ priceCents: 10_000, priceIncludesVat: false });
     expect(localStorage.getItem("lumber-pos.priceHasVat")).toBe("no");
   });
 
+  it("picking a category fills a free item code for a new product", async () => {
+    products.suggestSku.mockResolvedValue("ELE-0007");
+    renderForm();
+    await pickCategory("Electrical");
+    await waitFor(() => expect((screen.getByLabelText("Item code") as HTMLInputElement).value).toBe("ELE-0007"));
+  });
+
+  it("saves Credit, Price A, Price B and the Stante, and shows them back when editing", async () => {
+    products.save.mockResolvedValue(saved);
+    renderForm();
+    await pickCategory("Electrical");
+    fireEvent.change(screen.getByLabelText("Item code"), { target: { value: "ELE-0003" } });
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Outlet" } });
+    fireEvent.change(screen.getByLabelText("Cash Price (₱)"), { target: { value: "100" } });
+    fireEvent.change(screen.getByLabelText("Credit (₱)"), { target: { value: "110" } });
+    fireEvent.change(screen.getByLabelText("Price B (₱)"), { target: { value: "95.50" } });
+    fireEvent.change(screen.getByLabelText("Stante Location"), { target: { value: "front001" } });
+    expect(document.querySelectorAll("#p-loc-list option")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(products.save).toHaveBeenCalled());
+    expect(products.save.mock.calls[0]?.[0]).toMatchObject({
+      levels: { creditCents: 11_000, priceACents: 0, priceBCents: 9_550 },
+      location: "front001",
+    });
+  });
+
+  it("a Credit price that isn't a number is caught before saving", async () => {
+    render(<ProductForm product={hammer} units={["pc"]} onSaved={vi.fn()} onClose={() => {}} />);
+    await screen.findByRole("option", { name: "Lumber" });
+    fireEvent.change(screen.getByLabelText("Credit (₱)"), { target: { value: "abc" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Credit must be a peso amount");
+    expect(products.save).not.toHaveBeenCalled();
+  });
+
+  it("editing shows the other prices as typed and the Stante", async () => {
+    const levels = { creditCents: 39_200, priceACents: 0, priceBCents: 0 };
+    render(<ProductForm product={{ ...hammer, levels, typedLevels: levels, location: "DISPLAY" }} units={["pc"]} onSaved={vi.fn()} onClose={() => {}} />);
+    await screen.findByRole("option", { name: "Lumber" });
+    expect((screen.getByLabelText("Credit (₱)") as HTMLInputElement).value).toBe("392.00");
+    expect((screen.getByLabelText("Price A (₱)") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Stante Location") as HTMLInputElement).value).toBe("DISPLAY");
+  });
+
   it("editing a product typed without vat shows the price the way it was typed", async () => {
     render(<ProductForm product={{ ...hammer, priceCents: 11_200, priceHasVat: false, typedPriceCents: 10_000 }} units={["pc"]} onSaved={vi.fn()} onClose={() => {}} />);
     await screen.findByRole("option", { name: "Lumber" });
-    expect((screen.getByLabelText("Selling price (₱)") as HTMLInputElement).value).toBe("100.00");
+    expect((screen.getByLabelText("Cash Price (₱)") as HTMLInputElement).value).toBe("100.00");
     expect((screen.getByLabelText("Price includes VAT (12%)") as HTMLInputElement).checked).toBe(false);
   });
 });

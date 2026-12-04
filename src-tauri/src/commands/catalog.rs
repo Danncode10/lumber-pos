@@ -20,6 +20,12 @@ pub async fn products_low_stock(db: State<'_, Db>) -> AppResult<Vec<Product>> {
     products::low_stock(&db)
 }
 
+/// Stante Locations in use, for the product form's suggestions.
+#[tauri::command]
+pub async fn product_locations(db: State<'_, Db>) -> AppResult<Vec<String>> {
+    products::locations(&db)
+}
+
 #[tauri::command]
 pub async fn product_save(db: State<'_, Db>, input: ProductInput) -> AppResult<Product> {
     products::save(&db, &input)

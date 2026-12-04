@@ -234,6 +234,8 @@ export function LegacyImport() {
                   <th className="num">Stock on Hand</th>
                   <th className="num">Cash Price</th>
                   <th className="num">Unit Price</th>
+                  <th className="num">Credit</th>
+                  <th>Stante</th>
                 </tr>
               </thead>
               <tbody>
@@ -246,6 +248,8 @@ export function LegacyImport() {
                     <td className="num">{qty(p.stock)}</td>
                     <td className="num">{peso(p.priceCents)}</td>
                     <td className="num">{peso(p.costCents)}</td>
+                    <td className="num">{p.levels.creditCents > 0 ? peso(p.levels.creditCents) : "—"}</td>
+                    <td>{p.location || "—"}</td>
                   </tr>
                 ))}
               </tbody>

@@ -52,8 +52,8 @@ pub fn import(db: &Db, plan: &ImportPlan) -> AppResult<ImportSummary> {
     {
         let mut insert = tx.prepare(
             "INSERT INTO products (sku, name, category, unit, price_cents, cost_cents, stock, active,
-               created_at, updated_at, price_has_vat)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, 1)",
+               created_at, updated_at, price_has_vat, location, credit_cents, price_a_cents, price_b_cents)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, 1, ?10, ?11, ?12, ?13)",
         )?;
         for p in &plan.products {
             let category = categories::ensure(&tx, &p.category)?;
@@ -66,7 +66,11 @@ pub fn import(db: &Db, plan: &ImportPlan) -> AppResult<ImportSummary> {
                 p.cost_cents,
                 p.stock,
                 p.active,
-                now
+                now,
+                p.location,
+                p.levels.credit_cents,
+                p.levels.price_a_cents,
+                p.levels.price_b_cents
             ])?;
             let id = tx.last_insert_rowid();
             if p.stock != 0.0 {

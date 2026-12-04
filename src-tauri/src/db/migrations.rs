@@ -115,6 +115,12 @@ const MIGRATIONS: &[&str] = &[
         line_total_cents  INTEGER NOT NULL
     );
     CREATE INDEX expense_items_expense ON expense_items(expense_id);",
+    // v7: the old system's Stock Maintenance fields: Stante Location (shelf / rack) and the other
+    // selling prices Credit, Price A, Price B (with VAT like price_cents; 0 = not set).
+    "ALTER TABLE products ADD COLUMN location TEXT NOT NULL DEFAULT '';
+    ALTER TABLE products ADD COLUMN credit_cents INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE products ADD COLUMN price_a_cents INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE products ADD COLUMN price_b_cents INTEGER NOT NULL DEFAULT 0;",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

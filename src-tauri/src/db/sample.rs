@@ -144,6 +144,9 @@ impl Rng {
     }
 }
 
+/// Shelves the sample products sit on (Stante Location).
+const SAMPLE_LOCATIONS: &[&str] = &["FRONT001", "FRONT002", "DISPLAY", "CHB STOCK", "BODEGA"];
+
 fn cents(pesos: f64) -> Cents {
     (pesos * 100.0).round() as Cents
 }
@@ -225,6 +228,12 @@ fn load_inner(db: &Db, tz_offset_min: i32) -> AppResult<SampleSummary> {
                 stock_count: None,
                 price_includes_vat: true,
                 lumber,
+                levels: crate::domain::products::PriceLevels {
+                    credit_cents: price * 105 / 100,
+                    price_a_cents: price * 110 / 100,
+                    price_b_cents: 0,
+                },
+                location: SAMPLE_LOCATIONS[catalog.len() % SAMPLE_LOCATIONS.len()].into(),
             },
         )?;
         catalog.push((p.id, unit.to_string(), pop, reorder));

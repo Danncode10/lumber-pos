@@ -34,6 +34,33 @@ pub const UNITS: &[(&str, bool)] = &[
 
 pub const MAX_QTY: f64 = 100_000.0;
 
+/// Longest Stante Location (the shelf or rack where an item sits, e.g. FRONT003).
+pub const MAX_LOCATION_LEN: usize = 40;
+
+/// The old system's other selling prices, next to the Cash Price: Credit, Price A and Price B.
+/// Stored with VAT like the Cash Price; 0 = not set. Sell still charges the Cash Price.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PriceLevels {
+    #[serde(default)]
+    pub credit_cents: Cents,
+    #[serde(default)]
+    pub price_a_cents: Cents,
+    #[serde(default)]
+    pub price_b_cents: Cents,
+}
+
+impl PriceLevels {
+    /// Each price changed the same way (VAT added, or taken out to show it as typed).
+    pub fn map(self, f: impl Fn(Cents) -> Cents) -> Self {
+        Self {
+            credit_cents: f(self.credit_cents),
+            price_a_cents: f(self.price_a_cents),
+            price_b_cents: f(self.price_b_cents),
+        }
+    }
+}
+
 /// Most products one page can show (the screens use 50 or 60).
 pub const MAX_PAGE: i64 = 200;
 
@@ -114,6 +141,12 @@ pub struct ProductInput {
     pub stock_count: Option<f64>,
     #[serde(default)]
     pub lumber: Option<LumberSpec>,
+    /// Credit, Price A, Price B, typed the same way as the Cash Price (with or without VAT).
+    #[serde(default)]
+    pub levels: PriceLevels,
+    /// Stante Location: the shelf or rack. Empty = not set.
+    #[serde(default)]
+    pub location: String,
 }
 
 fn yes() -> bool {
@@ -169,6 +202,24 @@ pub struct CleanProduct {
     pub initial_stock: f64,
     /// Price per board foot VAT included.
     pub lumber: Option<LumberSpec>,
+    /// VAT included, whatever way they were typed.
+    pub levels: PriceLevels,
+    pub location: String,
+}
+
+/// A Stante Location as stored: spaces tidied, upper case like the old system's (FRONT003). May be empty.
+pub fn clean_location(raw: &str) -> AppResult<String> {
+    let text = raw
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_uppercase();
+    if text.chars().count() > MAX_LOCATION_LEN {
+        return Err(AppError::invalid(format!(
+            "Stante Location must be at most {MAX_LOCATION_LEN} characters."
+        )));
+    }
+    Ok(text)
 }
 
 fn clean_text(raw: &str, max: usize, what: &str) -> AppResult<String> {
@@ -219,6 +270,10 @@ pub fn validate(input: &ProductInput) -> AppResult<CleanProduct> {
     unit_allows_fraction(&unit)?;
     check_money(price_cents, "Price")?;
     check_money(input.cost_cents, "Cost")?;
+    let levels = input.levels.map(|c| shelf_price(c, vat));
+    check_money(levels.credit_cents, "Credit")?;
+    check_money(levels.price_a_cents, "Price A")?;
+    check_money(levels.price_b_cents, "Price B")?;
 
     let check_level = |v: f64, what: &str| -> AppResult<f64> {
         if !v.is_finite() || !(0.0..=MAX_QTY).contains(&v) {
@@ -238,6 +293,8 @@ pub fn validate(input: &ProductInput) -> AppResult<CleanProduct> {
         reorder_level: check_level(input.reorder_level, "Reorder level")?,
         initial_stock: check_level(input.initial_stock, "Starting stock")?,
         lumber,
+        levels,
+        location: clean_location(&input.location)?,
     })
 }
 
@@ -259,7 +316,40 @@ mod tests {
             stock_count: None,
             lumber: None,
             price_includes_vat: true,
+            levels: PriceLevels {
+                credit_cents: 28_000,
+                price_a_cents: 27_500,
+                price_b_cents: 0,
+            },
+            location: " front  003 ".into(),
         }
+    }
+
+    #[test]
+    fn keeps_the_other_prices_and_the_stante() {
+        let p = validate(&input()).unwrap();
+        assert_eq!(p.location, "FRONT 003");
+        assert_eq!(
+            (
+                p.levels.credit_cents,
+                p.levels.price_a_cents,
+                p.levels.price_b_cents
+            ),
+            (28_000, 27_500, 0)
+        );
+        // Typed without VAT: every price gets the same 12%, and "not set" stays 0.
+        let mut i = input();
+        i.price_includes_vat = false;
+        i.levels.credit_cents = 10_000;
+        let p = validate(&i).unwrap();
+        assert_eq!((p.levels.credit_cents, p.levels.price_b_cents), (11_200, 0));
+        let mut i = input();
+        i.levels.price_a_cents = -1;
+        assert!(validate(&i).is_err());
+        let mut i = input();
+        i.location = "X".repeat(MAX_LOCATION_LEN + 1);
+        assert!(validate(&i).is_err());
+        assert_eq!(clean_location("   ").unwrap(), "");
     }
 
     #[test]

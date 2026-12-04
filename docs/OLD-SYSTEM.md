@@ -122,11 +122,11 @@ level 5 is the supervisor who can override prices.
 
 | Old term | Meaning | Ours today |
 |---|---|---|
-| **Stante** (Stante Location) | Shelf / rack where the item sits (FRONT001…, CHB STOCK, DISPLAY…) | none |
+| **Stante** (Stante Location) | Shelf / rack where the item sits (FRONT001…, CHB STOCK, DISPLAY…) | Stante Location (`products.location`) |
 | **Stock on Hand** | Quantity in stock | Stock |
 | **Unit Price** | What the store paid (cost) | Cost |
 | **Cash Price** / Retail Price (`list_price_g`) | Selling price for cash | Price |
-| **Credit Price**, **Price A**, **Price B** (`price_b`…`price_e`) | Other selling price levels | none |
+| **Credit Price**, **Price A**, **Price B** | Other selling price levels. Their Stock Maintenance saves Credit → `price_b`, Price A → `price_c`, Price B → `price_d` (its grid shows `price_c`…`price_e` under those titles; `price_e` is never saved) | Credit, Price A, Price B (`products.credit_cents`…), kept for reference; Sell charges the Cash Price |
 | **Um** | Unit: PCS, PC, KGS, GAL, LTR, … | Unit |
 | **Category** (3-letter code: TOO, HAR, PAI, CHB, CMT…) | Product group; the code starts the stock code (TOO25661) | Category |
 | **Stock Code** | Item code | Item code |

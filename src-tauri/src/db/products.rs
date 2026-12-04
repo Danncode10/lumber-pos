@@ -4,7 +4,7 @@ use super::{Db, now_ms};
 use crate::domain::catalog::{next_sku, sku_prefix};
 use crate::domain::lumber::LumberSpec;
 use crate::domain::money::{Cents, vat_breakdown};
-use crate::domain::products::{ProductInput, ProductQuery, check_qty, validate};
+use crate::domain::products::{PriceLevels, ProductInput, ProductQuery, check_qty, validate};
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
@@ -30,10 +30,17 @@ pub struct Product {
     pub lumber: Option<LumberSpec>,
     pub active: bool,
     pub low_stock: bool,
+    /// Credit, Price A, Price B with VAT (0 = not set).
+    pub levels: PriceLevels,
+    /// The same, the way the owner typed them (see `typed_price_cents`).
+    pub typed_levels: PriceLevels,
+    /// Stante Location (shelf / rack); empty = not set.
+    pub location: String,
 }
 
 pub(crate) const COLS: &str = "id, sku, name, category, unit, price_cents, cost_cents, stock, reorder_level, \
-     lumber_thickness_in, lumber_width_in, lumber_length_ft, lumber_rate_cents, active, price_has_vat";
+     lumber_thickness_in, lumber_width_in, lumber_length_ft, lumber_rate_cents, active, price_has_vat, \
+     location, credit_cents, price_a_cents, price_b_cents";
 
 pub(crate) fn row_to_product(row: &Row) -> rusqlite::Result<Product> {
     let stock: f64 = row.get(7)?;
@@ -64,6 +71,11 @@ pub(crate) fn row_to_product(row: &Row) -> rusqlite::Result<Product> {
         }
     };
     let typed_price_cents = typed(lumber.map_or(price_cents, |s| s.rate_cents));
+    let levels = PriceLevels {
+        credit_cents: row.get(16)?,
+        price_a_cents: row.get(17)?,
+        price_b_cents: row.get(18)?,
+    };
     Ok(Product {
         id: row.get(0)?,
         sku: row.get(1)?,
@@ -79,6 +91,9 @@ pub(crate) fn row_to_product(row: &Row) -> rusqlite::Result<Product> {
         lumber,
         active: row.get::<_, i64>(13)? != 0,
         low_stock: stock <= reorder_level,
+        levels,
+        typed_levels: levels.map(typed),
+        location: row.get(15)?,
     })
 }
 
@@ -105,10 +120,11 @@ pub struct ProductPage {
 }
 
 const MATCHES: &str = "(?2 OR active = 1)
-    AND (sku LIKE ?1 ESCAPE '\\' OR name LIKE ?1 ESCAPE '\\' OR category LIKE ?1 ESCAPE '\\')
+    AND (sku LIKE ?1 ESCAPE '\\' OR name LIKE ?1 ESCAPE '\\' OR category LIKE ?1 ESCAPE '\\'
+         OR location LIKE ?1 ESCAPE '\\')
     AND (?3 IS NULL OR category = ?3 COLLATE NOCASE)";
 
-/// Products whose code, name or category contains the search text (any case), by name,
+/// Products whose code, name, category or Stante contains the search text (any case), by name,
 /// optionally in one category, one page at a time.
 pub fn page(db: &Db, q: &ProductQuery) -> AppResult<ProductPage> {
     let conn = db.conn();
@@ -219,8 +235,10 @@ pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
             let changed = tx.execute(
                 "UPDATE products SET sku=?1, name=?2, category=?3, unit=?4, price_cents=?5, cost_cents=?6,
                    reorder_level=?7, lumber_thickness_in=?8, lumber_width_in=?9, lumber_length_ft=?10,
-                   lumber_rate_cents=?11, updated_at=?12, price_has_vat=?14 WHERE id=?13",
-                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.reorder_level, t, w, l, r, now, id, p.price_has_vat],
+                   lumber_rate_cents=?11, updated_at=?12, price_has_vat=?14, location=?15, credit_cents=?16,
+                   price_a_cents=?17, price_b_cents=?18 WHERE id=?13",
+                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.reorder_level, t, w, l, r, now, id, p.price_has_vat,
+                    p.location, p.levels.credit_cents, p.levels.price_a_cents, p.levels.price_b_cents],
             )?;
             if changed == 0 {
                 return Err(AppError::not_found("That product no longer exists."));
@@ -234,9 +252,11 @@ pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
         None => {
             tx.execute(
                 "INSERT INTO products (sku, name, category, unit, price_cents, cost_cents, stock, reorder_level,
-                   lumber_thickness_in, lumber_width_in, lumber_length_ft, lumber_rate_cents, created_at, updated_at, price_has_vat)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13, ?14)",
-                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.initial_stock, p.reorder_level, t, w, l, r, now, p.price_has_vat],
+                   lumber_thickness_in, lumber_width_in, lumber_length_ft, lumber_rate_cents, created_at, updated_at, price_has_vat,
+                   location, credit_cents, price_a_cents, price_b_cents)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13, ?14, ?15, ?16, ?17, ?18)",
+                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.initial_stock, p.reorder_level, t, w, l, r, now, p.price_has_vat,
+                    p.location, p.levels.credit_cents, p.levels.price_a_cents, p.levels.price_b_cents],
             )?;
             let id = tx.last_insert_rowid();
             if p.initial_stock > 0.0 {
@@ -248,6 +268,16 @@ pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
     let product = get_with(&tx, id)?;
     tx.commit()?;
     Ok(product)
+}
+
+/// Every Stante Location in use, A–Z (the product form suggests them).
+pub fn locations(db: &Db) -> AppResult<Vec<String>> {
+    let conn = db.conn();
+    let mut stmt = conn.prepare(
+        "SELECT DISTINCT location FROM products WHERE location <> '' ORDER BY location COLLATE NOCASE",
+    )?;
+    let rows = stmt.query_map([], |r| r.get(0))?;
+    Ok(rows.collect::<Result<_, _>>()?)
 }
 
 /// Hide a product from selling (kept for old receipts) or bring it back.
@@ -356,7 +386,54 @@ pub(crate) mod tests {
             stock_count: None,
             price_includes_vat: true,
             lumber: None,
+            levels: PriceLevels::default(),
+            location: String::new(),
         }
+    }
+
+    #[test]
+    fn saves_the_stante_and_other_prices_and_finds_by_stante() {
+        let db = Db::in_memory().unwrap();
+        let mut input = cement();
+        input.location = "front003".into();
+        input.price_includes_vat = false;
+        input.price_cents = 23_661;
+        input.levels = PriceLevels {
+            credit_cents: 25_000,
+            price_a_cents: 0,
+            price_b_cents: 24_000,
+        };
+        let p = save(&db, &input).unwrap();
+        assert_eq!(p.location, "FRONT003");
+        assert_eq!(
+            (p.levels.credit_cents, p.levels.price_b_cents),
+            (28_000, 26_880)
+        );
+        assert_eq!(p.typed_levels, input.levels);
+        assert_eq!(list(&db, "front0", false).unwrap().len(), 1);
+        save(
+            &db,
+            &ProductInput {
+                sku: "CEM-41".into(),
+                location: "CHB STOCK".into(),
+                ..cement()
+            },
+        )
+        .unwrap();
+        save(
+            &db,
+            &ProductInput {
+                sku: "CEM-42".into(),
+                ..cement()
+            },
+        )
+        .unwrap();
+        assert_eq!(locations(&db).unwrap(), ["CHB STOCK", "FRONT003"]);
+        // Editing keeps them unless changed.
+        let mut edit = input.clone();
+        edit.id = Some(p.id);
+        edit.location = "display".into();
+        assert_eq!(save(&db, &edit).unwrap().location, "DISPLAY");
     }
 
     #[test]

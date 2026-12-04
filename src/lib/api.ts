@@ -43,7 +43,16 @@ export type Product = {
   lumber: LumberSpec | null;
   active: boolean;
   lowStock: boolean;
+  /** Credit, Price A, Price B with VAT (0 = not set). Sell charges the Cash Price (priceCents). */
+  levels: PriceLevels;
+  /** The same, as typed (before VAT when priceHasVat is false). */
+  typedLevels: PriceLevels;
+  /** Stante Location: the shelf or rack (FRONT003…). "" = not set. */
+  location: string;
 };
+
+/** The old system's other selling prices next to the Cash Price. 0 = not set. */
+export type PriceLevels = { creditCents: number; priceACents: number; priceBCents: number };
 
 export type ProductInput = {
   id: number | null;
@@ -60,6 +69,9 @@ export type ProductInput = {
   /** Editing only: the stock on hand typed in the edit window (saved as a count). null = unchanged. */
   stockCount: number | null;
   lumber: LumberSpec | null;
+  /** Credit, Price A, Price B typed the same way as priceCents. */
+  levels: PriceLevels;
+  location: string;
 };
 
 export type StockReason = "receive" | "count";
@@ -73,6 +85,8 @@ export const productsApi = {
   /** Products matching the search (and category), one page at a time, with the total for the pager. */
   list: (filter: ProductQuery) => call<ProductPage>("products_list", { filter }),
   lowStock: () => call<Product[]>("products_low_stock"),
+  /** Stante Locations in use, A–Z. */
+  locations: () => call<string[]>("product_locations"),
   save: (input: ProductInput) => call<Product>("product_save", { input }),
   setActive: (id: number, active: boolean) => call<Product>("product_set_active", { id, active }),
   changeStock: (id: number, reason: StockReason, qty: number, note: string) =>
@@ -236,6 +250,10 @@ export type ImportProduct = {
   /** Their Stock on Hand; can be below zero. */
   stock: number;
   active: boolean;
+  /** Their Credit, Price A, Price B (0 = not set). */
+  levels: PriceLevels;
+  /** Their Stante Location ("" = none). */
+  location: string;
 };
 export type IssueKind = "skipped" | "codeGiven" | "unitChanged" | "negativeStock" | "noPrice" | "badNumber" | "shortened";
 export type ImportIssue = { line: number; kind: IssueKind; item: string; message: string };

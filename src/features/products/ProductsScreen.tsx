@@ -11,6 +11,9 @@ import { StockDialog } from "./StockDialog";
 
 const PAGE = 50;
 
+/** Credit / Price A / Price B / cost: a dash when not set. */
+const optionalPeso = (cents: number) => (cents > 0 ? peso(cents) : "—");
+
 /** Product list: search, add/edit (incl. the counted stock), add stock that arrived, hide/show. A new store starts empty: the owner adds their own products. */
 /** `startNew`: open with the new product form (Utility → New Item). */
 export function ProductsScreen({ startNew = false }: { startNew?: boolean } = {}) {
@@ -63,19 +66,29 @@ export function ProductsScreen({ startNew = false }: { startNew?: boolean } = {}
   const emptyCatalog = items?.length === 0 && total === 0 && !query && !showHidden;
 
   return (
-    <section className="page" aria-labelledby="products-title">
+    <section className="page page--wide" aria-labelledby="products-title">
       <header className="page__head">
-        <h1 id="products-title">Products</h1>
+        <div>
+          <h1 id="products-title">Product Entry</h1>
+          <p className="muted">{total > 0 ? `${total.toLocaleString("en-PH")} ${total === 1 ? "item" : "items"}${query ? " found" : ""}` : "Stock Maintenance"}</p>
+        </div>
         <button className="btn btn--primary" onClick={() => setEditing("new")}>
-          Add product
+          New Item
         </button>
       </header>
 
       <div className="row">
         <label htmlFor="p-search" className="sr-only">
-          Search products
+          Search Stock Description
         </label>
-        <input id="p-search" className="input" placeholder="Search name, code or category…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input
+          id="p-search"
+          className="input"
+          placeholder="Search Stock Description, code, category or Stante…"
+          value={query}
+          autoFocus
+          onChange={(e) => setQuery(e.target.value)}
+        />
         <label className="check">
           <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} />
           <span>Show hidden</span>
@@ -101,13 +114,19 @@ export function ProductsScreen({ startNew = false }: { startNew?: boolean } = {}
 
       {items && items.length > 0 && (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table table--dense">
             <thead>
               <tr>
-                <th>Item</th>
-                <th>Category</th>
-                <th className="num">Price</th>
-                <th className="num">Stock</th>
+                <th>Code</th>
+                <th>Description</th>
+                <th>Um</th>
+                <th className="num">Stock on Hand</th>
+                <th className="num">Unit Price</th>
+                <th className="num">Cash Price</th>
+                <th className="num">Credit</th>
+                <th className="num">Price A</th>
+                <th className="num">Price B</th>
+                <th>Stante</th>
                 <th>
                   <span className="sr-only">Actions</span>
                 </th>
@@ -116,35 +135,42 @@ export function ProductsScreen({ startNew = false }: { startNew?: boolean } = {}
             <tbody>
               {items.map((p) => (
                 <tr key={p.id} className={p.active ? "" : "is-hidden"}>
-                  <td>
+                  <td className="mono">{p.sku}</td>
+                  <td className="desc">
                     {p.name}
                     <small className="block muted">
-                      {p.sku}
+                      <span className="cat-cell">
+                        <CategoryIcon category={p.category} />
+                        {p.category}
+                      </span>
                       {p.lumber && ` · ${p.lumber.thicknessIn}"×${p.lumber.widthIn}"×${p.lumber.lengthFt}' @ ${peso(p.lumber.rateCents)}/bd ft`}
+                      {!p.active && " · hidden"}
                     </small>
                   </td>
-                  <td>
-                    <span className="cat-cell">
-                      <CategoryIcon category={p.category} />
-                      {p.category}
-                    </span>
-                  </td>
-                  <td className="num">
-                    {peso(p.priceCents)}
-                    <small className="muted">/{p.unit}</small>
-                  </td>
+                  <td>{p.unit}</td>
                   <td className={`num${p.lowStock && p.active ? " is-low" : ""}`}>
-                    {qty(p.stock)} {p.unit}
+                    {qty(p.stock)}
                     {p.lowStock && p.active && <small className="block">Reorder</small>}
                   </td>
+                  <td className="num muted">{optionalPeso(p.costCents)}</td>
+                  <td className="num strong">{peso(p.priceCents)}</td>
+                  <td className="num">{optionalPeso(p.levels.creditCents)}</td>
+                  <td className="num">{optionalPeso(p.levels.priceACents)}</td>
+                  <td className="num">{optionalPeso(p.levels.priceBCents)}</td>
+                  <td className="nowrap">{p.location || <span className="muted">—</span>}</td>
                   <td className="actions">
-                    <button className="btn btn--ghost" onClick={() => setStocking(p)} disabled={!p.active}>
+                    <button className="btn btn--ghost" onClick={() => setStocking(p)} disabled={!p.active} aria-label={`Add stock to ${p.name}`}>
                       Add stock
                     </button>
-                    <button className="btn btn--ghost" onClick={() => setEditing(p)}>
+                    <button className="btn btn--ghost" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}>
                       Edit
                     </button>
-                    <button className="btn btn--ghost" disabled={busy} onClick={() => void run(() => productsApi.setActive(p.id, !p.active))}>
+                    <button
+                      className="btn btn--ghost"
+                      disabled={busy}
+                      aria-label={`${p.active ? "Hide" : "Show"} ${p.name}`}
+                      onClick={() => void run(() => productsApi.setActive(p.id, !p.active))}
+                    >
                       {p.active ? "Hide" : "Show"}
                     </button>
                   </td>

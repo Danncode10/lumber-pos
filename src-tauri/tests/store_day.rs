@@ -27,6 +27,8 @@ fn item(
         stock_count: None,
         price_includes_vat: true,
         lumber,
+        levels: Default::default(),
+        location: String::new(),
     }
 }
 

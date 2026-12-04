@@ -39,7 +39,8 @@ is described in `docs/OLD-SYSTEM.md`. No client data in this file: the copy and 
 
 - [ ] Phase 1: import the real export into the dev app (Developer tools → Clear all data → Import); then customers, suppliers, opening balances; Stock on Hand check against their Stock Movement balance
 - [ ] Check our numbers match theirs (stock, prices, customer balances, statements)
-- [ ] Phase 2: Stock Maintenance (Stante, price levels, their units), Setup lists
+- [x] Phase 2a: Product Entry in their layout, with Stante Location and Credit / Price A / Price B (import included)
+- [ ] Phase 2b: Setup lists (Stante, Category, Unit), View Deleted Items, Print Inv. Master List, Print Inventory by Location
 - [ ] Phase 3: Customer Sales Entry (keyboard first, INV REF NO, INV TYPE, TERMS, Encode by)
 - [ ] Phase 4: Customers, AR Ledger, Payment Entry, PDC, Statement of Account
 - [ ] Phase 5: Suppliers, Purchase Entry, Payment Entry - Supplier, Check Issue, Bank Name
