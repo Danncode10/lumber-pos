@@ -95,6 +95,8 @@ pub fn run() {
             commands::sales::sales_summary,
             commands::reports::report_get,
             commands::reports::report_export,
+            commands::legacy::legacy_preview,
+            commands::legacy::legacy_import,
             commands::dev::dev_load_sample_data,
             commands::dev::dev_clear_data,
             commands::store::store_get,

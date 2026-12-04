@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New **Import from old system** in Settings: bring in the products of the old back-office program (item codes, categories, units, Stock on Hand, cash price and cost), with a preview of everything that will be saved or changed first
+- Products: new units from the old system: can, bottle, bag, pack, yd, load
 - New **Transactions** tab: each sale with its slip, and expenses (bills, rent, wages, stock bought) with sales minus expenses for the day, month or year
 - Expenses: a **Stock purchase** lets you search for the products bought, type the cost of one or the total cost of each line, and adds them to stock
 - Reports: the list of sales moved to Transactions

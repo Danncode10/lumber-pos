@@ -1189,6 +1189,22 @@ dd.totals__grand {
   font-variant-numeric: tabular-nums;
 }
 
+/* Settings → Import from old system */
+.import {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.import__title {
+  margin-top: var(--s-2);
+  font-size: var(--text-sm);
+}
+
+.table-wrap--scroll {
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
 .panel-box {
   padding: var(--s-4) var(--s-5);
   border: 1px solid var(--border);

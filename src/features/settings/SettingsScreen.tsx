@@ -3,6 +3,7 @@ import { devApi, storeApi, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { LogoBadge } from "../../components/Logo";
+import { LegacyImport } from "./LegacyImport";
 import { THEME_CHOICES, applyTheme, savedTheme, type ThemeChoice } from "../../lib/theme";
 
 type Props = { store: StoreSettings | null; onSaved: (s: StoreSettings) => void };
@@ -82,6 +83,7 @@ export function SettingsScreen({ store, onSaved }: Props) {
         </div>
       </form>
       <Appearance />
+      <LegacyImport />
       {import.meta.env.DEV && <DevTools />}
     </section>
   );

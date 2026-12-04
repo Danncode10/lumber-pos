@@ -17,12 +17,19 @@ pub const UNITS: &[(&str, bool)] = &[
     ("set", false),
     ("pair", false),
     ("gal", false),
+    // Units the store's old system uses (kept so imported products keep their own unit).
+    ("can", false),
+    ("bottle", false),
+    ("bag", false),
+    ("pack", false),
     ("kg", true),
     ("m", true),
     ("ft", true),
     ("bd ft", true),
     ("cu m", true),
     ("L", true),
+    ("yd", true),
+    ("load", true),
 ];
 
 pub const MAX_QTY: f64 = 100_000.0;

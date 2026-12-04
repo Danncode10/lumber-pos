@@ -32,7 +32,7 @@ What Lumber POS can do, in user words. Update this with every feature.
 - Lumber priced by board foot (offered only for the Lumber category, and on by default there): enter thickness (in), width (in), length (ft) and the selling price per board foot; the app shows the board feet and the price per piece (e.g. 2"×4"×10' = 6.67 bd ft × ₱55 = ₱366.85 per piece). The cost field is what the store paid for one piece (or one unit).
 - **Price includes VAT (12%)** under the selling price (and the lumber price per board foot): untick it to type the price before VAT. The app adds 12% and saves the price customers pay (₱100.00 → ₱112.00); the form shows "customers pay ₱112.00 (₱100.00 + ₱12.00 VAT)". Editing shows the price the way it was typed. A new product starts the way the last one was saved.
 - A new product starts with empty boxes (no 0 to erase): a blank stock or reorder level counts as 0.
-- Units: pc, length, sheet, sack, box, roll, set, pair, gal, kg, m, ft, bd ft, cu m, L.
+- Units: pc, length, sheet, sack, box, roll, set, pair, gal, can, bottle, bag, pack, kg, m, ft, bd ft, cu m, L, yd, load (the last few are units the store's old system uses).
 - **Edit** shows **Stock on hand now**: change it to what you counted and save. It is recorded as a physical count, together with the other changes (if the number is refused, nothing is saved).
 - **Add stock** (in the list) adds what arrived: "Now 65 → after 115". To also record what you paid, use Transactions → Add expense → Stock purchase instead (it adds the stock too). To correct the number after counting, use **Edit** and type the stock you counted. Every change is recorded.
 - Reorder warning level per product.
@@ -73,3 +73,10 @@ What Lumber POS can do, in user words. Update this with every feature.
 
 ## Always one window
 - Opening the app again brings the open window to the front instead of starting a second copy.
+
+## Import from old system (Settings)
+- **Settings → Import from old system → Choose export files…**: pick `stock_mstr.txt` (the products exported from the old back-office program) and `category.txt` (its category list, for the category names).
+- Nothing is saved yet: the preview shows how many products, how many are hidden (not active in the old system), how many have stock, the categories, the first products (Item code, Description, Category, Um, Stock on Hand, Cash Price, Unit Price) and **Check these first**: every line left out or changed, grouped (new item code given, unknown Um set to pc, Stock on Hand below zero kept as it is, numbers that couldn't be read, no Cash Price yet) with the line and item.
+- **Import N products** saves them all in one go, or nothing if something fails. Their item codes are kept; a missing, unusable or repeated code gets `OLD-0001`, `OLD-0002`… Their "Unit Price" becomes the cost and their Cash Price the selling price; Stock on Hand is recorded in the stock history.
+- Only into an empty store (no products, no sales): the preview says so and keeps Import off otherwise.
+

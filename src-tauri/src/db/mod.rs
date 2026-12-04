@@ -7,6 +7,7 @@
 
 pub mod categories;
 pub mod expenses;
+pub mod legacy;
 mod migrations;
 pub mod products;
 pub mod reports;

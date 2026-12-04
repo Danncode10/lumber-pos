@@ -3,6 +3,7 @@
 
 pub mod catalog;
 pub mod expenses;
+pub mod legacy;
 pub mod lumber;
 pub mod money;
 pub mod products;

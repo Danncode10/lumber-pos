@@ -220,6 +220,47 @@ export const reportsApi = {
   exportCsv: (range: ReportRange, kind: ExportKind, label: string) => call<string>("report_export", { range, kind, label }),
 };
 
+// ── Import from the old system ──────────────────────────────────────────────
+/** Text of the files exported from the old system: products (stock_mstr) and the category list. */
+export type LegacyFiles = { stock: string; categories: string | null };
+export type ImportProduct = {
+  line: number;
+  sku: string;
+  name: string;
+  category: string;
+  unit: string;
+  /** Their Cash Price. */
+  priceCents: number;
+  /** Their "Unit Price" (what the store paid). */
+  costCents: number;
+  /** Their Stock on Hand; can be below zero. */
+  stock: number;
+  active: boolean;
+};
+export type IssueKind = "skipped" | "codeGiven" | "unitChanged" | "negativeStock" | "noPrice" | "badNumber" | "shortened";
+export type ImportIssue = { line: number; kind: IssueKind; item: string; message: string };
+export type LegacyPreview = {
+  products: number;
+  hidden: number;
+  withStock: number;
+  categories: string[];
+  sample: ImportProduct[];
+  issueCounts: { kind: IssueKind; count: number }[];
+  /** The first 500 issues; issuesTotal counts all of them. */
+  issues: ImportIssue[];
+  issuesTotal: number;
+  /** What the store has now: the import only goes into an empty store. */
+  storeProducts: number;
+  storeSales: number;
+};
+export type ImportSummary = { products: number; hidden: number; categories: number };
+
+export const legacyApi = {
+  preview: (files: LegacyFiles) => call<LegacyPreview>("legacy_preview", { files }),
+  /** All products in one go, or nothing. Refused unless the store is empty. */
+  import: (files: LegacyFiles) => call<ImportSummary>("legacy_import", { files }),
+};
+
 // ── Development build only ──────────────────────────────────────────────────
 export const devApi = {
   /** Sample products + ~13 months of sales into an empty store: [products, sales] added. Refused in release builds. */

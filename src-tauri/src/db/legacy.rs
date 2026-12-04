@@ -1,0 +1,201 @@
+//! Saving an import from the old system (`domain::legacy` decides what to save).
+
+use super::{Db, categories, now_ms, products::record_move};
+use crate::domain::legacy::ImportPlan;
+use crate::error::{AppError, AppResult};
+use rusqlite::params;
+use serde::Serialize;
+
+/// What was saved.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportSummary {
+    pub products: i64,
+    pub hidden: i64,
+    pub categories: i64,
+}
+
+/// Note on the `stock_moves` row of every imported quantity.
+pub const STOCK_NOTE: &str = "Stock on Hand from the old system";
+
+/// (products, sales) the store has now.
+pub fn store_counts(db: &Db) -> AppResult<(i64, i64)> {
+    Ok(db.conn().query_row(
+        "SELECT (SELECT COUNT(*) FROM products), (SELECT COUNT(*) FROM sales)",
+        [],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?)
+}
+
+/// Save every product of the plan in one transaction: all of it or nothing.
+/// Only into an empty store (no products, no sales), so two histories never mix.
+pub fn import(db: &Db, plan: &ImportPlan) -> AppResult<ImportSummary> {
+    if plan.products.is_empty() {
+        return Err(AppError::invalid("There is nothing to import."));
+    }
+    let mut conn = db.conn();
+    let tx = conn.transaction()?;
+    let (products, sales): (i64, i64) = tx.query_row(
+        "SELECT (SELECT COUNT(*) FROM products), (SELECT COUNT(*) FROM sales)",
+        [],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    if products > 0 || sales > 0 {
+        return Err(AppError::invalid(format!(
+            "The import only goes into an empty store, and this one already has {products} products and {sales} sales."
+        )));
+    }
+
+    let before: i64 = tx.query_row("SELECT COUNT(*) FROM categories", [], |r| r.get(0))?;
+    let mut hidden = 0;
+    let now = now_ms();
+    {
+        let mut insert = tx.prepare(
+            "INSERT INTO products (sku, name, category, unit, price_cents, cost_cents, stock, active,
+               created_at, updated_at, price_has_vat)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, 1)",
+        )?;
+        for p in &plan.products {
+            let category = categories::ensure(&tx, &p.category)?;
+            insert.execute(params![
+                p.sku,
+                p.name,
+                category,
+                p.unit,
+                p.price_cents,
+                p.cost_cents,
+                p.stock,
+                p.active,
+                now
+            ])?;
+            let id = tx.last_insert_rowid();
+            if p.stock != 0.0 {
+                record_move(&tx, id, p.stock, "import", STOCK_NOTE)?;
+            }
+            if !p.active {
+                hidden += 1;
+            }
+        }
+    }
+    let after: i64 = tx.query_row("SELECT COUNT(*) FROM categories", [], |r| r.get(0))?;
+    tx.commit()?;
+    log::info!(
+        "imported {} products from the old system",
+        plan.products.len()
+    );
+    Ok(ImportSummary {
+        products: i64::try_from(plan.products.len()).unwrap_or(i64::MAX),
+        hidden,
+        categories: after - before,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::legacy::plan;
+
+    const EXPORT: &str = "TOO1|CLAW HAMMER|TOO|PCS|12|180|250.50|0|0|0|0|FRONT001|Y\n\
+                          PAI1|PAINT 1LTR|PAI|LTR|-2|90|120|0|0|0|0|FRONT002|Y\n\
+                          OLD9|OLD THING|TOO|PCS|0|10|0|0|0|0|0||N\n";
+    const CATS: &str = "TOO|TOOLS\nPAI|PAINTS\n";
+
+    #[test]
+    fn imports_products_stock_and_categories_in_one_go() {
+        let db = Db::in_memory().unwrap();
+        let s = import(&db, &plan(EXPORT, Some(CATS)).unwrap()).unwrap();
+        assert_eq!(
+            s,
+            ImportSummary {
+                products: 3,
+                hidden: 1,
+                categories: 1
+            }
+        );
+
+        let conn = db.conn();
+        let (sku, category, unit, price, cost, stock, active): (String, String, String, i64, i64, f64, bool) = conn
+            .query_row(
+                "SELECT sku, category, unit, price_cents, cost_cents, stock, active FROM products WHERE sku = 'PAI1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            (sku.as_str(), category.as_str(), unit.as_str()),
+            ("PAI1", "PAINTS", "L")
+        );
+        assert_eq!((price, cost, stock, active), (12_000, 9_000, -2.0, true));
+
+        // Every quantity is explained by a stock move; zero stock needs none.
+        let moves: Vec<(String, f64, String)> = conn
+            .prepare("SELECT p.sku, m.delta, m.reason FROM stock_moves m JOIN products p ON p.id = m.product_id ORDER BY m.id")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(
+            moves,
+            vec![
+                ("TOO1".into(), 12.0, "import".into()),
+                ("PAI1".into(), -2.0, "import".into())
+            ]
+        );
+        let hidden: bool = conn
+            .query_row("SELECT active FROM products WHERE sku = 'OLD9'", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(!hidden);
+    }
+
+    #[test]
+    fn categories_matching_an_existing_one_reuse_it() {
+        let db = Db::in_memory().unwrap();
+        let text = "T1|SAW|x|PCS|1|1|1|0|0|0|0||Y\n";
+        let s = import(&db, &plan(text, Some("X|tools\n")).unwrap()).unwrap();
+        assert_eq!(s.categories, 0, "\"tools\" is the default Tools category");
+        let category: String = db
+            .conn()
+            .query_row("SELECT category FROM products", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(category, "Tools");
+    }
+
+    #[test]
+    fn refused_when_the_store_is_not_empty_and_nothing_is_saved() {
+        let db = Db::in_memory().unwrap();
+        let p = plan(EXPORT, Some(CATS)).unwrap();
+        import(&db, &p).unwrap();
+        let err = import(&db, &p).unwrap_err();
+        assert!(
+            err.user_message().contains("already has 3 products"),
+            "{}",
+            err.user_message()
+        );
+        let count: i64 = db
+            .conn()
+            .query_row("SELECT COUNT(*) FROM products", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(count, 3);
+    }
+
+    #[test]
+    fn a_failure_halfway_leaves_the_store_untouched() {
+        let db = Db::in_memory().unwrap();
+        let mut p = plan(EXPORT, Some(CATS)).unwrap();
+        p.products[2].sku = p.products[0].sku.clone(); // duplicate code: the insert fails
+        assert!(import(&db, &p).is_err());
+        let (products, moves, cats): (i64, i64, i64) = db
+            .conn()
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM products), (SELECT COUNT(*) FROM stock_moves),
+                        (SELECT COUNT(*) FROM categories WHERE name = 'PAINTS')",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!((products, moves, cats), (0, 0, 0));
+    }
+}
