@@ -328,6 +328,35 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("25.00"));
   });
 
+  it("tells the window when it has unsaved items, so leaving through a menu asks first", async () => {
+    const onDirty = vi.fn();
+    const { unmount } = render(<BillingScreen store={null} onClose={() => {}} onDirty={onDirty} />);
+    await screen.findByText("TEST COUPLING 1");
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+    await addLine("1");
+    await waitFor(() => expect(onDirty).toHaveBeenLastCalledWith(true));
+    unmount();
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it("clicking Disc puts the cursor in Disc, clicking Uprc in Uprc; a message goes away once something changes", async () => {
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    await addLine("1");
+    fireEvent.click(await screen.findByRole("button", { name: "Discount on TEST COUPLING 1" }));
+    let box = await screen.findByRole("dialog", { name: "Change price" });
+    expect(document.activeElement).toBe(within(box).getByLabelText("Disc"));
+    fireEvent.click(within(box).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Change the price of TEST COUPLING 1" }));
+    box = await screen.findByRole("dialog", { name: "Change price" });
+    expect(document.activeElement).toBe(within(box).getByLabelText("Uprc (price to charge)"));
+    fireEvent.change(within(box).getByLabelText("Uprc (price to charge)"), { target: { value: "22.00" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    expect(within(box).getByRole("alert").textContent).toMatch(/Say why/);
+    fireEvent.change(within(box).getByLabelText("Uprc (price to charge)"), { target: { value: "25.00" } });
+    expect(within(box).queryByRole("alert")).toBeNull();
+  });
+
   it("the blue Stock Movement link opens the picked item's ledger on top, and Exit keeps the invoice", async () => {
     const { stockApi } = await import("../../lib/api");
     vi.mocked(stockApi.ledger).mockResolvedValue({

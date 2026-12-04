@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { Discount, LineAdjust, Product } from "../../lib/api";
 import { toCents } from "../../lib/format";
 import { Modal } from "../../components/Modal";
@@ -10,6 +10,8 @@ type Props = {
   /** The line's price from the database (the chosen price level). */
   listCents: number;
   start: LineAdjust | undefined;
+  /** Which box gets the cursor: the line's Uprc or its Disc was clicked. */
+  focus?: "price" | "disc";
   onAccept: (adjust: LineAdjust | undefined) => void;
   onCancel: () => void;
 };
@@ -21,7 +23,7 @@ const money = (cents: number) => (cents / 100).toFixed(2);
  * (Override, with a reason) and / or take a discount off the line (pesos or %). Below the Unit Price
  * (cost) asks for a tick first. The backend checks it all again on SAVE.
  */
-export function PriceEditBox({ product, qty, listCents, start, onAccept, onCancel }: Props) {
+export function PriceEditBox({ product, qty, listCents, start, focus = "price", onAccept, onCancel }: Props) {
   const [priceText, setPriceText] = useState(money(start?.overrideCents ?? listCents));
   const [discKind, setDiscKind] = useState<"amount" | "percent">(start?.discount?.kind === "percent" ? "percent" : "amount");
   const [discText, setDiscText] = useState(() => {
@@ -32,6 +34,8 @@ export function PriceEditBox({ product, qty, listCents, start, onAccept, onCance
   const [reason, setReason] = useState(start?.reason ?? "");
   const [belowOk, setBelowOk] = useState(start?.belowCostOk ?? false);
   const [error, setError] = useState<string | null>(null);
+  // A message is about what was typed: it goes away as soon as anything changes.
+  useEffect(() => setError(null), [priceText, discText, discKind, reason, belowOk]);
 
   const unit = toCents(priceText);
   const overridden = unit !== null && unit !== listCents;
@@ -78,7 +82,7 @@ export function PriceEditBox({ product, qty, listCents, start, onAccept, onCance
         </p>
         <label className="dialog__field">
           Uprc (price to charge)
-          <input className="input num" inputMode="decimal" value={priceText} onChange={(e) => setPriceText(e.target.value)} autoFocus onFocus={(e) => e.target.select()} />
+          <input className="input num" inputMode="decimal" value={priceText} onChange={(e) => setPriceText(e.target.value)} autoFocus={focus === "price"} onFocus={(e) => e.target.select()} />
         </label>
         {overridden && (
           <label className="dialog__field">
@@ -88,7 +92,7 @@ export function PriceEditBox({ product, qty, listCents, start, onAccept, onCance
         )}
         <fieldset className="pricebox__disc">
           <legend>Disc (discount on this line)</legend>
-          <input className="input num" aria-label="Disc" inputMode="decimal" value={discText} placeholder="none" onChange={(e) => setDiscText(e.target.value)} />
+          <input className="input num" aria-label="Disc" inputMode="decimal" value={discText} placeholder="none" onChange={(e) => setDiscText(e.target.value)} autoFocus={focus === "disc"} onFocus={(e) => e.target.select()} />
           <label className="check">
             <input type="radio" name="pb-kind" checked={discKind === "amount"} onChange={() => setDiscKind("amount")} />
             <span>₱ pesos</span>

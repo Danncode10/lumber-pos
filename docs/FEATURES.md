@@ -37,7 +37,7 @@ in CUSTOMER, known customers are suggested and picking one fills ADDRESS if it i
 old program, an encoded invoice may take stock below zero.
 Date starts on today; for invoices encoded late, pick the earlier Date: a warning shows under it, the
 SAVE question says "This is for Date: …", and the Date stays for the next invoices until changed.
-CLOSE asks before losing lines.
+CLOSE asks before losing lines, and so does leaving through a menu, Home or Settings.
 **Change price** (owner's request): click a line's **Uprc** or **Disc** in Customer Query Details. Type
 another Uprc (an Override; it needs a reason, e.g. suki, damaged) and / or a **Disc** for the line in pesos
 or percent; Tamount shows the result. Selling below the Unit Price (cost) needs a tick. Changed prices show

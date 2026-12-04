@@ -92,6 +92,15 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
     setShown({ productId: id, from, to });
   };
 
+  // Opened on an item (the blue link in Customer Sales Entry): highlight it in the list too.
+  useEffect(() => {
+    if (pick || productId === null || !items) return;
+    const opened = items.find((p) => p.id === productId);
+    if (!opened) return;
+    setPick(opened);
+    requestAnimationFrame(() => listBox.current?.querySelector(`[data-id="${opened.id}"]`)?.scrollIntoView?.({ block: "nearest" }));
+  }, [items, pick, productId]);
+
   const choose = (p: Product) => {
     setPick(p);
     display(p);
@@ -143,6 +152,7 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
         Stock Movement
       </h1>
 
+      <div className="stockmove__head">
       <div className="stockmove__top">
         <input
           ref={search}
@@ -172,6 +182,7 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
         </fieldset>
       </div>
       {badRange && <p className="salesview__warn">Check the dates: "To" must be on or after "From". Leave From empty to start at the first movement.</p>}
+      </div>
 
       <div className="stockmove__body">
         <div className="stockmove__items" ref={listBox}>

@@ -10,8 +10,9 @@ use super::report::{csv_money, csv_qty, csv_text, local_date_time};
 use serde::Serialize;
 
 /// Quantities are kept to 3 decimals (kilos, metres), like `products.stock`.
+/// Never -0 (an empty sum or a tiny minus rounds to it), which would show as "-0.00".
 pub fn round_qty(q: f64) -> f64 {
-    (q * 1000.0).round() / 1000.0
+    (q * 1000.0).round() / 1000.0 + 0.0
 }
 
 /// A balance that is off by less than this is the same balance (floating point noise).
@@ -174,6 +175,14 @@ pub fn csv_file_name(sku: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nothing_before_the_period_is_zero_not_minus_zero() {
+        let empty: f64 = Vec::<f64>::new().into_iter().sum();
+        let rows = ledger(empty, 0, &[]);
+        assert!(rows[0].balance.is_sign_positive(), "Beg. Bal showed -0.00");
+        assert!(round_qty(-0.0004).is_sign_positive());
+    }
 
     fn mv(at_ms: i64, reason: &str, delta: f64) -> Move {
         Move {

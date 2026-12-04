@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { appApi, storeApi, type AppInfo, type StoreSettings } from "./lib/api";
 import { useUpdater } from "./features/updater/useUpdater";
 import { UpdateDialog } from "./features/updater/UpdateDialog";
@@ -12,6 +12,7 @@ import { ReportsScreen } from "./features/reports/ReportsScreen";
 import { TransactionsScreen } from "./features/transactions/TransactionsScreen";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
 import { LogoMark } from "./components/Logo";
+import { Modal } from "./components/Modal";
 import { HomeScreen } from "./features/home/HomeScreen";
 import { MenuBar } from "./features/shell/MenuBar";
 import { menuOf, type Go, type MenuItem } from "./features/shell/menus";
@@ -27,6 +28,14 @@ export default function App() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const { status, checkNow, install } = useUpdater();
+  // Customer Sales Entry with items not saved yet: leaving through a menu, Home or Settings asks first.
+  const [unsaved, setUnsaved] = useState(false);
+  const [leaving, setLeaving] = useState<View | null>(null);
+  const onDirty = useCallback((dirty: boolean) => setUnsaved(dirty), []);
+  const show = (next: (v: View) => View) => {
+    if (unsaved) setLeaving(next(view));
+    else setView(next);
+  };
 
   useEffect(() => {
     appApi.info().then(setInfo).catch(() => {});
@@ -45,7 +54,7 @@ export default function App() {
       return;
     }
     const go = item.go;
-    setView((v) => ({ itemId: item.id, go, nonce: v.nonce + 1 }));
+    show((v) => ({ itemId: item.id, go, nonce: v.nonce + 1 }));
   };
   const goTo = (itemId: string) => {
     const found = menuOf(itemId);
@@ -57,7 +66,7 @@ export default function App() {
   return (
     <div className="shell">
       <header className="topbar">
-        <button type="button" className="topbar__brand" onClick={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} title="Home">
+        <button type="button" className="topbar__brand" onClick={() => show((v) => ({ ...HOME, nonce: v.nonce + 1 }))} title="Home">
           <LogoMark />
           <span className="topbar__name">
             <strong>{store?.storeName || appName}</strong>
@@ -74,7 +83,7 @@ export default function App() {
           <button
             className={`btn btn--ghost${go.screen === "settings" && !crumb ? " is-on" : ""}`}
             aria-current={go.screen === "settings" && !crumb ? "page" : undefined}
-            onClick={() => setView((v) => ({ itemId: null, go: { screen: "settings" }, nonce: v.nonce + 1 }))}
+            onClick={() => show((v) => ({ itemId: null, go: { screen: "settings" }, nonce: v.nonce + 1 }))}
           >
             Settings
           </button>
@@ -87,7 +96,7 @@ export default function App() {
       <nav className="crumbs" aria-label="You are here">
         {crumb ? (
           <>
-            <button type="button" className="crumbs__home" onClick={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))}>
+            <button type="button" className="crumbs__home" onClick={() => show((v) => ({ ...HOME, nonce: v.nonce + 1 }))}>
               Home
             </button>
             <span aria-hidden="true">›</span>
@@ -97,7 +106,7 @@ export default function App() {
           </>
         ) : go.screen === "settings" ? (
           <>
-            <button type="button" className="crumbs__home" onClick={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))}>
+            <button type="button" className="crumbs__home" onClick={() => show((v) => ({ ...HOME, nonce: v.nonce + 1 }))}>
               Home
             </button>
             <span aria-hidden="true">›</span>
@@ -111,7 +120,7 @@ export default function App() {
       <main className={`content${go.screen === "sell" || go.screen === "billing" || go.screen === "salesView" || go.screen === "stockMovement" ? " content--full" : ""}`} key={view.nonce}>
         {go.screen === "home" && <HomeScreen store={store} onPick={pick} />}
         {go.screen === "sell" && <SellScreen store={store} onGoToProducts={() => goTo("product-entry")} />}
-        {go.screen === "billing" && <BillingScreen store={store} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
+        {go.screen === "billing" && <BillingScreen store={store} onDirty={onDirty} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "salesView" && <ViewSalesEntryScreen store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "stockMovement" && <StockMovementScreen store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "products" && <ProductsScreen startNew={go.startNew ?? false} />}
@@ -127,6 +136,26 @@ export default function App() {
         </span>
       </footer>
 
+      {leaving && (
+        <Modal title="Leave without saving?" onClose={() => setLeaving(null)}>
+          <p>The items in Customer Query Details will be lost. SAVE them first to keep them.</p>
+          <div className="dialog__actions">
+            <button className="btn" onClick={() => setLeaving(null)} autoFocus>
+              Keep working
+            </button>
+            <button
+              className="btn btn--danger"
+              onClick={() => {
+                setUnsaved(false);
+                setView(leaving);
+                setLeaving(null);
+              }}
+            >
+              Leave
+            </button>
+          </div>
+        </Modal>
+      )}
       {showUpdate && update && (
         <UpdateDialog
           appName={appName}

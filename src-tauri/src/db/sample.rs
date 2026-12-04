@@ -243,6 +243,18 @@ fn load_inner(db: &Db, tz_offset_min: i32) -> AppResult<SampleSummary> {
     let offset = i64::from(tz_offset_min) * 60_000;
     let now = now_ms();
     let today_start = (now + offset).div_euclid(DAY_MS) * DAY_MS - offset;
+    // The products were just saved "now", but their sales go back DAYS_BACK days: date the
+    // opening stock and starting prices the day before the first sale, so Stock Movement and
+    // Price history start with them, like a store that imported its items first.
+    let opened = today_start - (DAYS_BACK + 1) * DAY_MS;
+    {
+        let conn = db.conn();
+        conn.execute(
+            "UPDATE stock_moves SET created_at = ?1 WHERE reason = 'initial'",
+            params![opened],
+        )?;
+        conn.execute("UPDATE price_changes SET changed_at = ?1", params![opened])?;
+    }
     let mut count = 0;
     for days_ago in (0..=DAYS_BACK).rev() {
         let day_start = today_start - days_ago * DAY_MS;
@@ -282,13 +294,50 @@ fn load_inner(db: &Db, tz_offset_min: i32) -> AppResult<SampleSummary> {
         if unit == "cu m" {
             on_hand = on_hand.max(1.0);
         }
-        products::change_stock(db, *id, StockReason::Count, on_hand, "sample count")?;
+        settle_opening_stock(db, *id, on_hand)?;
     }
     log::info!("sample data loaded");
     Ok(SampleSummary {
         products: catalog.len() as i64,
         sales: count,
     })
+}
+
+/// The items start with a huge stock so the sales never run out. Once the sales are in, size the
+/// opening stock so the item ends at `on_hand`: Stock Movement then reads like a real store (a
+/// sensible opening, no giant correction at the end). If a late delivery means that would dip below
+/// zero, open higher and finish with a shelf count instead.
+fn settle_opening_stock(db: &Db, id: i64, on_hand: f64) -> AppResult<()> {
+    let moves: Vec<f64> = {
+        let conn = db.conn();
+        let mut stmt = conn.prepare(
+            "SELECT delta FROM stock_moves WHERE product_id = ?1 AND reason != 'initial' ORDER BY created_at, id",
+        )?;
+        let rows = stmt.query_map(params![id], |r| r.get(0))?;
+        rows.collect::<Result<_, _>>()?
+    };
+    let (mut sum, mut lowest) = (0.0_f64, 0.0_f64);
+    for d in &moves {
+        sum += d;
+        lowest = lowest.min(sum);
+    }
+    let opening = crate::domain::stock::round_qty((on_hand - sum).max(-lowest));
+    let ends_at = crate::domain::stock::round_qty(opening + sum);
+    {
+        let conn = db.conn();
+        conn.execute(
+            "UPDATE stock_moves SET delta = ?2 WHERE product_id = ?1 AND reason = 'initial'",
+            params![id, opening],
+        )?;
+        conn.execute(
+            "UPDATE products SET stock = ?2 WHERE id = ?1",
+            params![id, ends_at],
+        )?;
+    }
+    if (ends_at - on_hand).abs() > 1e-9 {
+        products::change_stock(db, id, StockReason::Count, on_hand, "sample count")?;
+    }
+    Ok(())
 }
 
 fn sell_one(
@@ -485,6 +534,57 @@ mod tests {
         assert!(now_ms() - oldest > 390 * DAY_MS);
         assert!(!products::low_stock(&db).unwrap().is_empty());
         assert!(load(&db, 480).is_err());
+    }
+
+    #[test]
+    fn opening_stock_is_sensible_and_comes_before_the_first_sale() {
+        let db = Db::in_memory().unwrap();
+        load(&db, 480).unwrap();
+        let ids: Vec<i64> = db
+            .conn()
+            .prepare("SELECT id FROM products")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        for id in ids {
+            let l = crate::db::stock::item_ledger(&db, id, 0, i64::MAX).unwrap();
+            assert!(
+                l.rows.iter().all(|r| r.balance >= 0.0),
+                "item {id}: Stock Movement balance went below zero"
+            );
+            let (opening, stock): (f64, f64) = db
+                .conn()
+                .query_row(
+                    "SELECT (SELECT delta FROM stock_moves WHERE product_id = ?1 AND reason = 'initial'),
+                            (SELECT stock FROM products WHERE id = ?1)",
+                    params![id],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .unwrap();
+            assert!(
+                opening < 10_000.0,
+                "item {id}: opening stock {opening} looks made up"
+            );
+            let last = l.rows.last().map_or(0.0, |r| r.balance);
+            assert!(
+                (last - stock).abs() < 1e-6,
+                "item {id}: ledger ends at {last}, Stock on Hand is {stock}"
+            );
+        }
+        let (first_price, first_sale): (i64, i64) = db
+            .conn()
+            .query_row(
+                "SELECT (SELECT MIN(changed_at) FROM price_changes), (SELECT MIN(created_at) FROM sales)",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert!(
+            first_price < first_sale,
+            "price history starts after the sales"
+        );
     }
 
     #[test]

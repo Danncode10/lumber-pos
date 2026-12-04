@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Customer Sales Entry: leaving through a menu, Home or Settings with items not saved now asks
+  first, like CLOSE. Clicking Disc puts the cursor in Disc; a message goes away once you fix it
+
+- Stock Movement: buttons no longer overlap the list, "-0.00" shows as 0.00, and an item opened
+  from Customer Sales Entry is highlighted in the list. Product Entry: row buttons fit on two lines
+
 - Settings: Export all data saves everything in one .zip in Downloads, to send to the developer when
   something looks wrong
 

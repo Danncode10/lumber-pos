@@ -74,6 +74,7 @@ describe("StockMovementScreen (Monitoring → Stock Movement)", () => {
     render(<StockMovementScreen store={null} productId={1} onExit={() => {}} />);
     await screen.findAllByText("TEST SUPPLY");
     expect(stock.ledger).toHaveBeenCalledWith(1, 0, expect.any(Number));
+    await waitFor(() => expect(within(screen.getByRole("table", { name: "Items" })).getByRole("row", { selected: true })).toBeTruthy());
     expect(screen.getByRole("note").textContent).toMatch(/Stock on Hand is 13.00 pc, but the movements add up to 15.00\. Difference: -2.00/);
   });
 

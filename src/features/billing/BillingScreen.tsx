@@ -25,7 +25,12 @@ export const CHARGE_TERMS = ["DATED_CHK", "7_DAYS", "15_DAYS", "30_DAYS", "45_DA
 type Line = { product: Product; qty: number; level: PriceLevel; adjust?: LineAdjust };
 const toCart = (l: Line) => ({ productId: l.product.id, qty: l.qty, level: l.level, ...(l.adjust ? { adjust: l.adjust } : {}) });
 
-type Props = { store: StoreSettings | null; onClose: () => void };
+type Props = {
+  store: StoreSettings | null;
+  onClose: () => void;
+  /** Told whenever Customer Query Details gets or loses its items, so leaving through a menu can ask first. */
+  onDirty?: (dirty: boolean) => void;
+};
 
 /**
  * Transaction → Customer Sales Entry: a copy of the old program's Customer Query & Billing Window
@@ -33,7 +38,7 @@ type Props = { store: StoreSettings | null; onClose: () => void };
  * Stock Description → ↑↓ → Enter → Qty box → Enter → back to the search. SAVE re-prices on the
  * database side and prints the slip.
  */
-export function BillingScreen({ store, onClose }: Props) {
+export function BillingScreen({ store, onClose, onDirty }: Props) {
   /** What was typed: filters the grid. */
   const [search, setSearch] = useState("");
   /** What the box shows: the typed text, or the picked item's description (like the old screen; it doesn't re-filter). */
@@ -68,6 +73,10 @@ export function BillingScreen({ store, onClose }: Props) {
   const [ledgerOf, setLedgerOf] = useState<number | null>(null);
   /** Change price box open for this line of Customer Query Details. */
   const [priceFor, setPriceFor] = useState<number | null>(null);
+  const [priceFocus, setPriceFocus] = useState<"price" | "disc">("price");
+  const hasLines = lines.length > 0;
+  useEffect(() => onDirty?.(hasLines), [hasLines, onDirty]);
+  useEffect(() => () => onDirty?.(false), [onDirty]);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const invRefRef = useRef<HTMLInputElement>(null);
@@ -411,6 +420,7 @@ export function BillingScreen({ store, onClose }: Props) {
                         onClick={(e) => {
                           e.stopPropagation();
                           setLineSel(i);
+                          setPriceFocus("price");
                           setPriceFor(i);
                         }}
                       >
@@ -427,6 +437,7 @@ export function BillingScreen({ store, onClose }: Props) {
                         onClick={(e) => {
                           e.stopPropagation();
                           setLineSel(i);
+                          setPriceFocus("disc");
                           setPriceFor(i);
                         }}
                       >
@@ -615,6 +626,7 @@ export function BillingScreen({ store, onClose }: Props) {
           qty={lines[priceFor]!.qty}
           listCents={quote?.lines[priceFor]?.listPriceCents ?? priceOf(lines[priceFor]!.product, lines[priceFor]!.level)}
           start={lines[priceFor]!.adjust}
+          focus={priceFocus}
           onAccept={(adjust) => {
             const at = priceFor;
             setLines((ls) => ls.map((l, i) => (i === at ? { product: l.product, qty: l.qty, level: l.level, ...(adjust ? { adjust } : {}) } : l)));

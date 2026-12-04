@@ -1369,6 +1369,13 @@ dd.totals__grand {
   padding: 0 var(--s-2);
 }
 
+/* Four buttons (Add stock, Edit, Price history, Hide) on two lines, so a 1280-wide window
+   shows them all without scrolling sideways. */
+.table--dense td.actions {
+  min-width: 12.5rem;
+  white-space: normal;
+}
+
 .mono {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -2190,10 +2197,14 @@ dd.totals__grand {
   height: 100%;
   min-height: 0;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  /* head (search, dates and the date warning) | lists | buttons: always 3 rows, so the
+     lists keep the free height whether or not the warning shows. */
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: var(--s-2);
   padding: var(--s-3);
 }
+
+.stockmove__head { display: grid; gap: var(--s-2); }
 
 .stockmove__top {
   display: grid;
@@ -2289,6 +2300,8 @@ dd.totals__grand {
 /* Customer Query Details: Uprc and Disc open the Change price box */
 .billing__cellbtn { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: right; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .billing__cellbtn.is-changed { color: var(--brand-red); font-weight: 700; }
+/* On the highlighted (blue) line, red text can't be read: white on a red tag instead. */
+.billgrid tr.is-pick .billing__cellbtn.is-changed { width: auto; padding: 0 var(--s-1); border-radius: var(--radius-sm); background: var(--brand-red); color: var(--brand-white); }
 .pricebox { display: grid; gap: var(--s-3); }
 .pricebox__desc { margin: 0; }
 .pricebox__disc { display: flex; align-items: center; gap: var(--s-3); margin: 0; padding: 0; border: 0; }
