@@ -199,7 +199,9 @@ pub fn entry_figures(
     freight: Cents,
 ) -> EntryFigures {
     let cm = price - unit_cost;
-    let tcm = super::money::line_total(cm, qty);
+    // A line discount (Customer Query Details) comes off the profit: amount < price × qty.
+    let line_discount = (super::money::line_total(price, qty) - amount).max(0);
+    let tcm = super::money::line_total(cm, qty) - line_discount;
     EntryFigures {
         cash_cents: if charge { 0 } else { amount },
         credit_cents: if charge { amount } else { 0 },
@@ -266,6 +268,12 @@ mod tests {
         let half = entry_figures(false, 8_000, 4_913, 0.5, 4_000, 0);
         assert_eq!((half.tcm_cents, half.cost_cents), (1_544, 2_456));
         // A CHARGE line goes to Credit.
+        // A ₱15.00 discount on the line: less cash, less profit, the same cost.
+        let d = entry_figures(false, 27_500, 24_500, 3.0, 81_000, 0);
+        assert_eq!(
+            (d.cash_cents, d.tcm_cents, d.cost_cents),
+            (81_000, 7_500, 73_500)
+        );
         let c = entry_figures(true, 1_000, 0, 2.0, 2_000, 0);
         assert_eq!((c.cash_cents, c.credit_cents), (0, 2_000));
     }

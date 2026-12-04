@@ -9,7 +9,8 @@ use crate::domain::invoice::{
 use crate::domain::money::Cents;
 use crate::domain::products::check_qty;
 use crate::domain::sale::{
-    Discount, PaymentInput, PaymentMethod, Totals, settle, totals, unit_price,
+    Discount, LineAdjust, PaymentInput, PaymentMethod, Totals, line_price, settle, totals_of,
+    unit_price,
 };
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -26,6 +27,9 @@ pub struct CartLine {
     /// Which price (Customer Sales Entry's "Select Price"). The counter screen always uses Retail.
     #[serde(default)]
     pub level: PriceLevel,
+    /// Override and discount typed in Customer Query Details (checked against the database).
+    #[serde(default)]
+    pub adjust: LineAdjust,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -36,10 +40,16 @@ pub struct QuoteLine {
     pub name: String,
     pub unit: String,
     pub qty: f64,
+    /// Unit price charged (the override, else the list price).
     pub price_cents: Cents,
+    /// Price from the database for the chosen level.
+    pub list_price_cents: Cents,
+    pub discount_cents: Cents,
+    /// Amount of the line: price × qty − discount.
     pub line_total_cents: Cents,
     pub stock: f64,
     pub level: PriceLevel,
+    pub override_reason: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -82,6 +92,10 @@ pub struct SaleItem {
     pub line_total_cents: Cents,
     /// retail, terms30, terms60 or wholesale.
     pub price_level: String,
+    /// Price from the database when sold (differs from `price_cents` after an override).
+    pub list_price_cents: Cents,
+    pub discount_cents: Cents,
+    pub override_reason: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -131,22 +145,36 @@ fn quote_with(
         }
         let qty = check_qty(line.qty, &p.unit)?;
         let shelf = line.level.price(p.price_cents, p.levels, &p.name)?;
-        let price = unit_price(shelf, with_vat);
+        let list = unit_price(shelf, with_vat);
+        let charged = line_price(
+            list,
+            unit_price(p.cost_cents, with_vat),
+            qty,
+            &line.adjust,
+            &p.name,
+        )?;
         out.push(QuoteLine {
             product_id: p.id,
             sku: p.sku.clone(),
             name: p.name.clone(),
             unit: p.unit.clone(),
             qty,
-            price_cents: price,
-            line_total_cents: crate::domain::money::line_total(price, qty),
+            price_cents: charged.unit_cents,
+            list_price_cents: list,
+            discount_cents: charged.discount_cents,
+            line_total_cents: charged.amount_cents,
             stock: p.stock,
             level: line.level,
+            override_reason: if charged.unit_cents == list {
+                String::new()
+            } else {
+                line.adjust.reason.trim().to_string()
+            },
         });
         products.push(p);
     }
-    let priced: Vec<(Cents, f64)> = out.iter().map(|l| (l.price_cents, l.qty)).collect();
-    let totals = totals(&priced, discount, with_vat)?;
+    let amounts: Vec<Cents> = out.iter().map(|l| l.line_total_cents).collect();
+    let totals = totals_of(&amounts, discount, with_vat)?;
     Ok((Quote { lines: out, totals }, products))
 }
 
@@ -266,9 +294,11 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
     let sale_id = tx.last_insert_rowid();
     for (l, p) in quote.lines.iter().zip(&products) {
         tx.execute(
-            "INSERT INTO sale_items (sale_id, product_id, sku, name, unit, qty, price_cents, line_total_cents, price_level, cost_cents)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-            params![sale_id, l.product_id, l.sku, l.name, l.unit, l.qty, l.price_cents, l.line_total_cents, l.level.as_str(), p.cost_cents],
+            "INSERT INTO sale_items (sale_id, product_id, sku, name, unit, qty, price_cents, line_total_cents, price_level, cost_cents,
+               list_price_cents, discount_cents, override_reason)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+            params![sale_id, l.product_id, l.sku, l.name, l.unit, l.qty, l.price_cents, l.line_total_cents, l.level.as_str(), p.cost_cents,
+                l.list_price_cents, l.discount_cents, l.override_reason],
         )?;
         tx.execute(
             "UPDATE products SET stock = ROUND(stock - ?1, 3), updated_at = ?2 WHERE id = ?3",
@@ -326,7 +356,8 @@ fn get_with(conn: &Connection, id: i64) -> AppResult<Sale> {
         .optional()?
         .ok_or_else(|| AppError::not_found("That sale doesn't exist."))?;
     let mut stmt = conn.prepare(
-        "SELECT sku, name, unit, qty, price_cents, line_total_cents, price_level FROM sale_items WHERE sale_id = ?1 ORDER BY id",
+        "SELECT sku, name, unit, qty, price_cents, line_total_cents, price_level, list_price_cents, discount_cents, override_reason
+           FROM sale_items WHERE sale_id = ?1 ORDER BY id",
     )?;
     let items = stmt.query_map([id], |r| {
         Ok(SaleItem {
@@ -337,6 +368,9 @@ fn get_with(conn: &Connection, id: i64) -> AppResult<Sale> {
             price_cents: r.get(4)?,
             line_total_cents: r.get(5)?,
             price_level: r.get(6)?,
+            list_price_cents: r.get(7)?,
+            discount_cents: r.get(8)?,
+            override_reason: r.get(9)?,
         })
     })?;
     sale.items = items.collect::<Result<_, _>>()?;
@@ -589,6 +623,7 @@ mod tests {
             &CheckoutInput {
                 invoice: None,
                 lines: vec![CartLine {
+                    adjust: Default::default(),
                     level: Default::default(),
                     product_id: id,
                     qty,
@@ -618,6 +653,7 @@ mod tests {
 
     fn line(product_id: i64, qty: f64, level: PriceLevel) -> CartLine {
         CartLine {
+            adjust: Default::default(),
             product_id,
             qty,
             level,
@@ -844,11 +880,13 @@ mod tests {
             invoice: None,
             lines: vec![
                 CartLine {
+                    adjust: Default::default(),
                     level: Default::default(),
                     product_id: p.id,
                     qty: 30.0,
                 },
                 CartLine {
+                    adjust: Default::default(),
                     level: Default::default(),
                     product_id: p.id,
                     qty: 30.0,
@@ -878,6 +916,7 @@ mod tests {
         let q = quote(
             &db,
             &[CartLine {
+                adjust: Default::default(),
                 level: Default::default(),
                 product_id: p.id,
                 qty: 1.0,
@@ -903,6 +942,7 @@ mod tests {
             &CheckoutInput {
                 invoice: None,
                 lines: vec![CartLine {
+                    adjust: Default::default(),
                     level: Default::default(),
                     product_id: p.id,
                     qty: 2.0,
@@ -944,6 +984,7 @@ mod tests {
             &CheckoutInput {
                 invoice: None,
                 lines: vec![CartLine {
+                    adjust: Default::default(),
                     level: Default::default(),
                     product_id: p.id,
                     qty: 2.0,
@@ -964,5 +1005,84 @@ mod tests {
         assert_eq!(s.by_method[0].method, "GCash");
         let full = get(&db, list(&db, 0, i64::MAX).unwrap()[0].id).unwrap();
         assert_eq!(full.customer, "Juan Dela Cruz");
+    }
+
+    #[test]
+    fn an_override_and_a_line_discount_save_the_right_totals_vat_and_profit() {
+        use crate::domain::sale::{DiscountKind, LineAdjust};
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap(); // list 265.00, cost 240.00
+        let mut over = line(p.id, 2.0, PriceLevel::Retail);
+        over.adjust = LineAdjust {
+            override_cents: Some(25_000),
+            reason: "suki".into(),
+            ..LineAdjust::default()
+        };
+        let mut disc = line(p.id, 1.0, PriceLevel::Retail);
+        disc.adjust = LineAdjust {
+            discount: Discount {
+                kind: DiscountKind::Amount,
+                value: 1_500,
+            },
+            ..LineAdjust::default()
+        };
+        let s = encode(&db, vec![over, disc], inv("T0100"), "").unwrap();
+        // 2 × 250.00 + (265.00 − 15.00) = 750.00, VAT on what was charged.
+        assert_eq!(s.totals.total_cents, 75_000);
+        assert_eq!(s.totals.vatable_cents + s.totals.vat_cents, 75_000);
+        let (a, b) = (&s.items[0], &s.items[1]);
+        assert_eq!(
+            (
+                a.price_cents,
+                a.list_price_cents,
+                a.discount_cents,
+                a.override_reason.as_str()
+            ),
+            (25_000, 26_500, 0, "suki")
+        );
+        assert_eq!(
+            (
+                b.price_cents,
+                b.list_price_cents,
+                b.discount_cents,
+                b.line_total_cents
+            ),
+            (26_500, 26_500, 1_500, 25_000)
+        );
+        // View Customer Sales Entry: profit uses what was charged.
+        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false).unwrap();
+        assert_eq!(e.totals.cash_cents, 75_000);
+        assert_eq!(e.totals.profit_cents, 75_000 - 3 * 24_000);
+    }
+
+    #[test]
+    fn a_changed_price_without_a_reason_or_below_cost_unconfirmed_is_refused() {
+        use crate::domain::sale::LineAdjust;
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap();
+        let mut l = line(p.id, 1.0, PriceLevel::Retail);
+        l.adjust.override_cents = Some(1);
+        assert!(
+            encode(&db, vec![l.clone()], inv("T0200"), "").is_err(),
+            "no reason"
+        );
+        l.adjust.reason = "typo".into();
+        assert!(
+            encode(&db, vec![l.clone()], inv("T0200"), "").is_err(),
+            "below cost, not confirmed"
+        );
+        l.adjust = LineAdjust {
+            override_cents: Some(20_000),
+            reason: "damaged sack".into(),
+            below_cost_ok: true,
+            ..LineAdjust::default()
+        };
+        let s = encode(&db, vec![l], inv("T0200"), "").unwrap();
+        assert_eq!(s.totals.total_cents, 20_000);
+        assert_eq!(
+            products::get(&db, p.id).unwrap().stock,
+            49.0,
+            "nothing saved by the refused tries"
+        );
     }
 }

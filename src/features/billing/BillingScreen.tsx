@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { customersApi, productsApi, salesApi, type Customer, type InvType, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
+import { customersApi, productsApi, salesApi, type Customer, type InvType, type LineAdjust, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
-import { QtyBox } from "./QtyBox";
+import { QtyBox, priceOf } from "./QtyBox";
+import { PriceEditBox } from "./PriceEditBox";
 import { StockMovementScreen } from "../stock/StockMovementScreen";
 import { amount, qty2 } from "./format";
 
@@ -20,7 +21,9 @@ const WALK_IN = "Cash / Walk-in";
 /** TERMS for a CHARGE invoice: the old TERMS table, in its order (CASH is the CASH invoice's own). */
 export const CHARGE_TERMS = ["DATED_CHK", "7_DAYS", "15_DAYS", "30_DAYS", "45_DAYS", "60_DAYS", "65_DAYS", "75_DAYS", "90_DAYS", "100_DAYS", "120_DAYS", "150_DAYS"];
 
-type Line = { product: Product; qty: number; level: PriceLevel };
+/** A line of Customer Query Details; `adjust` = override / discount typed by clicking its Uprc or Disc. */
+type Line = { product: Product; qty: number; level: PriceLevel; adjust?: LineAdjust };
+const toCart = (l: Line) => ({ productId: l.product.id, qty: l.qty, level: l.level, ...(l.adjust ? { adjust: l.adjust } : {}) });
 
 type Props = { store: StoreSettings | null; onClose: () => void };
 
@@ -63,6 +66,8 @@ export function BillingScreen({ store, onClose }: Props) {
   const [sale, setSale] = useState<Sale | null>(null);
   /** Stock Movement open on top of the invoice (nothing typed is lost): the item it shows. */
   const [ledgerOf, setLedgerOf] = useState<number | null>(null);
+  /** Change price box open for this line of Customer Query Details. */
+  const [priceFor, setPriceFor] = useState<number | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const invRefRef = useRef<HTMLInputElement>(null);
@@ -111,7 +116,7 @@ export function BillingScreen({ store, onClose }: Props) {
     }
     let live = true;
     salesApi
-      .quote(lines.map((l) => ({ productId: l.product.id, qty: l.qty, level: l.level })), { kind: "none", value: 0 }, true)
+      .quote(lines.map(toCart), { kind: "none", value: 0 }, true)
       .then((q) => live && (setQuote(q), setQuoteError(null)))
       .catch((e) => live && setQuoteError(e as AppError));
     return () => {
@@ -214,7 +219,7 @@ export function BillingScreen({ store, onClose }: Props) {
     setSaveError(null);
     try {
       const done = await salesApi.checkout({
-        lines: lines.map((l) => ({ productId: l.product.id, qty: l.qty, level: l.level })),
+        lines: lines.map(toCart),
         discount: { kind: "none", value: 0 },
         payment: { method: "Cash", tenderedCents: 0, reference: "" },
         customer: invType === "CASH" ? (customer.trim() || WALK_IN) : customer,
@@ -386,6 +391,7 @@ export function BillingScreen({ store, onClose }: Props) {
                   <th>Sdesc</th>
                   <th className="num">Uprc</th>
                   <th className="num">Tamount</th>
+                  <th className="num">Disc</th>
                 </tr>
               </thead>
               <tbody>
@@ -396,8 +402,37 @@ export function BillingScreen({ store, onClose }: Props) {
                       {l.product.name}
                       {l.level !== "retail" && <small className="muted"> · {l.level === "terms30" ? "Terms 30 Days" : l.level === "terms60" ? "Terms 60 Days" : "Whole Sale"}</small>}
                     </td>
-                    <td className="num">{priceOfLine(i) === undefined ? "…" : amount(priceOfLine(i)!)}</td>
+                    <td className="num">
+                      <button
+                        type="button"
+                        className={`billing__cellbtn${l.adjust?.overrideCents != null ? " is-changed" : ""}`}
+                        title={l.adjust?.reason ? `Changed: ${l.adjust.reason}. Click to change the price` : "Click to change the price"}
+                        aria-label={`Change the price of ${l.product.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setLineSel(i);
+                          setPriceFor(i);
+                        }}
+                      >
+                        {priceOfLine(i) === undefined ? "…" : amount(priceOfLine(i)!)}
+                      </button>
+                    </td>
                     <td className="num">{amountOf(i) === undefined ? "…" : amount(amountOf(i)!)}</td>
+                    <td className="num">
+                      <button
+                        type="button"
+                        className={`billing__cellbtn${(quote?.lines[i]?.discountCents ?? 0) > 0 ? " is-changed" : ""}`}
+                        title="Click to give a discount on this line"
+                        aria-label={`Discount on ${l.product.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setLineSel(i);
+                          setPriceFor(i);
+                        }}
+                      >
+                        {quote?.lines[i] ? amount(quote.lines[i]!.discountCents) : "…"}
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -573,6 +608,21 @@ export function BillingScreen({ store, onClose }: Props) {
             </button>
           </div>
         </Modal>
+      )}
+      {priceFor !== null && lines[priceFor] && (
+        <PriceEditBox
+          product={lines[priceFor]!.product}
+          qty={lines[priceFor]!.qty}
+          listCents={quote?.lines[priceFor]?.listPriceCents ?? priceOf(lines[priceFor]!.product, lines[priceFor]!.level)}
+          start={lines[priceFor]!.adjust}
+          onAccept={(adjust) => {
+            const at = priceFor;
+            setLines((ls) => ls.map((l, i) => (i === at ? { product: l.product, qty: l.qty, level: l.level, ...(adjust ? { adjust } : {}) } : l)));
+            setPriceFor(null);
+            setSaveError(null);
+          }}
+          onCancel={() => setPriceFor(null)}
+        />
       )}
       {ledgerOf !== null && (
         <div className="overlay-screen" role="dialog" aria-modal="true" aria-label="Stock Movement">

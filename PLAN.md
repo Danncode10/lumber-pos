@@ -80,12 +80,13 @@ Tick a phase when every box in its own checklist is ticked. Each phase below has
   - [x] Tests: two changes show in order; old sales keep their price
   - [x] NAVIGATION, FEATURES, CHANGELOG, Parity row
 - [ ] 1.3 Override price and discount in Customer Query Details
-  - [ ] Migration: `sale_items.list_price_cents`, `discount_cents`, `override_reason`; invoice discount on `sales`
-  - [ ] `domain/sale.rs`: override and discount rules, VAT on the charged amount, below-cost check, unit tests
-  - [ ] `db::sales::checkout` checks every override against the database; tampered prices refused (test)
-  - [ ] Editable Uprc and a Disc column in Customer Query Details; invoice discount under TOTAL DUE
-  - [ ] Slip and View Customer Sales Entry show list price, discount and net; Cm / Tcm use the charged price
-  - [ ] NAVIGATION, FEATURES, CHANGELOG, Parity row
+  - [x] Migration: `sale_items.list_price_cents`, `discount_cents`, `override_reason`
+  - [ ] Invoice discount under TOTAL DUE: waits for the owner (question 2); the discount is per line for now
+  - [x] `domain/sale.rs`: override and discount rules, VAT on the charged amount, below-cost check, unit tests
+  - [x] `db::sales::checkout` checks every override against the database; no reason or unconfirmed below cost refused (test)
+  - [x] Clickable Uprc and a Disc column in Customer Query Details (Change price box)
+  - [x] Slip shows the line discount; View Customer Sales Entry: S-Price is the charged price, Tcm and profit less the discount
+  - [x] NAVIGATION, FEATURES, CHANGELOG, Parity row
 - [ ] 1.4 Export all data
   - [ ] Settings → **Export all data**: `.zip` with every table as CSV, the database file and the app version
   - [ ] Test: the zip holds every table; busy and error states
@@ -349,7 +350,7 @@ owner if they want their panel instead.
 | Their screen | Ours | Difference |
 |---|---|---|
 | Main window (Check Issue panel) | Home + the same menus | Home is ours; Check Issue list after Phase 4 |
-| Customer Query & Billing Window | Customer Sales Entry (copy) | Modern look; one transaction; confirm before CLOSE loses lines; customers added on SAVE (owner); warning when Date is not today. Stock Movement link opens it on top. Coming: 1.3 override + discount, Invoice Control, Freight, log on |
+| Customer Query & Billing Window | Customer Sales Entry (copy) | Modern look; one transaction; confirm before CLOSE loses lines; customers added on SAVE (owner); warning when Date is not today. Stock Movement link opens it on top. Added (owner): Disc column at the end of Customer Query Details; clicking Uprc or Disc opens Change price (override with a reason, discount in ₱ or %, a tick to sell below cost); no supervisor needed until log on (8.1). Coming: 1.3 override + discount, Invoice Control, Freight, log on |
 | Stock Maintenance | Product Entry | TO DO: their layout (Phase 3). Added (owner): Price history button per item (graph over the whole history, changes, sold at) and the "Same item?" hint; "who" stays empty until log on (8.1) |
 | View Customer Sales Entry | copy | Modern look; Download CSV; click a row for its slip; Daily / Monthly / Yearly; first 5,000 lines on screen; Total Cost = Cash + Credit − Profit (matches theirs) |
 | Stock Movement | copy (1.1) | Modern look; never overwrites stock when viewed, shows the difference instead; From / To dates; Type column; Download CSV; opens on top of Customer Sales Entry from its link; Agent stays empty until sales agents (8.4) |
@@ -360,7 +361,7 @@ owner if they want their panel instead.
 ## Questions for the owner
 
 1. Who may use Terms 30 Days (Credit), Terms 60 Days (Price A) and Whole Sale (Price B)? (1.3)
-2. Discount: per line, per invoice or both? Limit before a supervisor is needed? (1.3)
+2. Discount: built per line (Disc column). Also one for the whole invoice? Limit before a supervisor is needed? (1.3)
 3. Are stored prices VAT-inclusive; do they issue VAT invoices? (1.3, Phase 6)
 4. Negative stock: allow it like today, or refuse the sale? (Phase 4)
 5. Stock on Hand: stored number or the recalculated balance where they differ? (Phase 2)

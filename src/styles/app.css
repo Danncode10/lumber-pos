@@ -2285,3 +2285,14 @@ dd.totals__grand {
 /* "Same item?" hint in the product form */
 .samehint { display: grid; gap: var(--s-1); margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--radius); background: var(--warn-bg); color: var(--warn); font-size: var(--text-sm); }
 .samehint ul { margin: 0; padding-left: var(--s-4); }
+
+/* Customer Query Details: Uprc and Disc open the Change price box */
+.billing__cellbtn { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: right; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.billing__cellbtn.is-changed { color: var(--brand-red); font-weight: 700; }
+.pricebox { display: grid; gap: var(--s-3); }
+.pricebox__desc { margin: 0; }
+.pricebox__disc { display: flex; align-items: center; gap: var(--s-3); margin: 0; padding: 0; border: 0; }
+.pricebox__disc legend { padding-bottom: var(--s-1); font-size: var(--text-sm); }
+.pricebox__disc .input { width: 120px; }
+.pricebox__total { margin: 0; font-size: var(--text-md); }
+.pricebox__below { color: var(--danger); }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Customer Sales Entry: click a line's Uprc or the new Disc column to charge another price (with a
+  reason) or give a discount in pesos or percent; selling below cost asks first
+
 - Product Entry: Price history on each item shows every price change with a graph and the prices it
   was sold at; old sales always keep their price. Typing a description that looks like an existing
   item now asks "Same item?"

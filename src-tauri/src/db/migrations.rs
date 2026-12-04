@@ -168,6 +168,13 @@ const MIGRATIONS: &[&str] = &[
         SELECT id, 'price_a', NULL, price_a_cents, created_at, 'Price when history started' FROM products WHERE price_a_cents <> 0;
     INSERT INTO price_changes (product_id, field, old_cents, new_cents, changed_at, note)
         SELECT id, 'price_b', NULL, price_b_cents, created_at, 'Price when history started' FROM products WHERE price_b_cents <> 0;",
+    // v12: override and discount in Customer Query Details (owner's request). list_price_cents = the price
+    // from the database, price_cents = the unit price charged, discount_cents = centavos off the line,
+    // override_reason = why the price was changed. Older lines were charged their list price.
+    "ALTER TABLE sale_items ADD COLUMN list_price_cents INTEGER NOT NULL DEFAULT 0;
+    UPDATE sale_items SET list_price_cents = price_cents;
+    ALTER TABLE sale_items ADD COLUMN discount_cents INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE sale_items ADD COLUMN override_reason TEXT NOT NULL DEFAULT '';",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

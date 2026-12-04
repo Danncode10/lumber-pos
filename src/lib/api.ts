@@ -119,8 +119,18 @@ export const customersApi = {
 /** "Select Price" in Customer Sales Entry: Retail Price, Terms 30 Days (Credit), Terms 60 Days (Price A), Whole Sale (Price B). */
 export type PriceLevel = "retail" | "terms30" | "terms60" | "wholesale";
 /** `level` defaults to retail (the counter screen). */
-export type CartLine = { productId: number; qty: number; level?: PriceLevel };
 export type Discount = { kind: "none" | "percent" | "amount"; value: number };
+/** Override and discount typed in Customer Query Details (the backend checks them against the database). */
+export type LineAdjust = {
+  /** Unit price to charge instead of the list price. */
+  overrideCents?: number | null;
+  discount?: Discount;
+  /** Why the price was changed (required with an override). */
+  reason?: string;
+  /** The encoder confirmed selling below the Unit Price (cost). */
+  belowCostOk?: boolean;
+};
+export type CartLine = { productId: number; qty: number; level?: PriceLevel; adjust?: LineAdjust };
 export type PaymentMethod = "Cash" | "GCash" | "Maya" | "Card" | "BankTransfer" | "Charge";
 export type Payment = { method: PaymentMethod; tenderedCents: number; reference: string };
 
@@ -140,10 +150,16 @@ export type QuoteLine = {
   name: string;
   unit: string;
   qty: number;
+  /** Unit price charged (the override, else the list price). */
   priceCents: number;
+  /** Price from the database for the chosen level. */
+  listPriceCents: number;
+  discountCents: number;
+  /** price × qty − discount. */
   lineTotalCents: number;
   stock: number;
   level: PriceLevel;
+  overrideReason: string;
 };
 
 export type Quote = { lines: QuoteLine[]; totals: Totals };
@@ -156,6 +172,10 @@ export type SaleItem = {
   priceCents: number;
   lineTotalCents: number;
   priceLevel: PriceLevel;
+  /** Price from the database when sold (differs from priceCents after an override). */
+  listPriceCents: number;
+  discountCents: number;
+  overrideReason: string;
 };
 
 export type Sale = {

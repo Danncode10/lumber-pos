@@ -311,6 +311,7 @@ fn sell_one(
             .unwrap_or(&catalog[0]);
         if lines.iter().all(|l| l.product_id != item.0) {
             lines.push(CartLine {
+                adjust: Default::default(),
                 level: Default::default(),
                 product_id: item.0,
                 qty: qty_for(&item.1, rng),

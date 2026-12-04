@@ -40,7 +40,7 @@ describe("TransactionsScreen", () => {
   });
 
   it("shows money in and out, and a sale's slip on click", async () => {
-    sales.get.mockResolvedValue({ ...sale, items: [{ sku: "CEM-40", name: "Portland cement 40kg", unit: "sack", qty: 2, priceCents: 26_500, lineTotalCents: 53_000, priceLevel: "retail" }] });
+    sales.get.mockResolvedValue({ ...sale, items: [{ sku: "CEM-40", name: "Portland cement 40kg", unit: "sack", qty: 2, priceCents: 26_500, lineTotalCents: 53_000, priceLevel: "retail", listPriceCents: 26_500, discountCents: 0, overrideReason: "" }] });
     render(<TransactionsScreen store={null} />);
     expect(await screen.findByText("Sales minus expenses")).toBeTruthy();
     expect(screen.getByText("−₱4,270.00")).toBeTruthy();

@@ -92,29 +92,23 @@ pub fn unit_price(shelf_price: Cents, with_vat: bool) -> Cents {
 /// Totals for charged lines `(unit price, qty)` after the discount. With VAT the total is
 /// split into VATable + VAT; without, both are 0.
 pub fn totals(lines: &[(Cents, f64)], discount: Discount, with_vat: bool) -> AppResult<Totals> {
-    let subtotal: Cents = lines.iter().map(|&(p, q)| line_total(p, q)).sum();
+    let amounts: Vec<Cents> = lines.iter().map(|&(p, q)| line_total(p, q)).collect();
+    totals_of(&amounts, discount, with_vat)
+}
+
+/// Totals for line amounts already charged (after any line discount), then the sale's discount.
+pub fn totals_of(amounts: &[Cents], discount: Discount, with_vat: bool) -> AppResult<Totals> {
+    let subtotal: Cents = amounts.iter().sum();
     if subtotal > MAX_CENTS {
         return Err(AppError::invalid(
             "This sale is too large. Split it into smaller sales.",
         ));
     }
-    let discount_cents = match discount.kind {
-        DiscountKind::None => 0,
-        DiscountKind::Percent => {
-            if !(1..=100).contains(&discount.value) {
-                return Err(AppError::invalid("Discount percent must be 1 to 100."));
-            }
-            (subtotal * discount.value + 50) / 100
-        }
-        DiscountKind::Amount => {
-            if discount.value < 0 || discount.value > subtotal {
-                return Err(AppError::invalid(
-                    "Discount can't be more than the subtotal.",
-                ));
-            }
-            discount.value
-        }
-    };
+    let discount_cents = discount_of(
+        subtotal,
+        discount,
+        "Discount can't be more than the subtotal.",
+    )?;
     let total = subtotal - discount_cents;
     let (vatable_cents, vat_cents) = if with_vat {
         vat_breakdown(total)
@@ -128,6 +122,117 @@ pub fn totals(lines: &[(Cents, f64)], discount: Discount, with_vat: bool) -> App
         vatable_cents,
         vat_cents,
         with_vat,
+    })
+}
+
+/// Centavos taken off `amount` by a discount (percent rounded to the centavo).
+fn discount_of(amount: Cents, discount: Discount, too_big: &str) -> AppResult<Cents> {
+    match discount.kind {
+        DiscountKind::None => Ok(0),
+        DiscountKind::Percent => {
+            if !(1..=100).contains(&discount.value) {
+                return Err(AppError::invalid("Discount percent must be 1 to 100."));
+            }
+            Ok((amount * discount.value + 50) / 100)
+        }
+        DiscountKind::Amount => {
+            if discount.value < 0 || discount.value > amount {
+                return Err(AppError::invalid(too_big));
+            }
+            Ok(discount.value)
+        }
+    }
+}
+
+// ── Override and line discount (Customer Query Details; owner's request) ────
+
+/// Longest reason kept for an override.
+pub const MAX_REASON_LEN: usize = 80;
+
+/// How a line is charged when the encoder overrides its price or gives a discount.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LinePrice {
+    /// The price from the database (the chosen price level, with or without VAT).
+    pub list_cents: Cents,
+    /// The unit price charged: the override, else the list price.
+    pub unit_cents: Cents,
+    /// Centavos off the line.
+    pub discount_cents: Cents,
+    /// unit × qty − discount.
+    pub amount_cents: Cents,
+}
+
+/// What the encoder changed on a line (Customer Query Details). Default: nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LineAdjust {
+    /// Unit price to charge instead of the list price.
+    #[serde(default)]
+    pub override_cents: Option<Cents>,
+    #[serde(default)]
+    pub discount: Discount,
+    /// Why the price was changed (required with an override).
+    #[serde(default)]
+    pub reason: String,
+    /// The encoder confirmed selling below the Unit Price (cost).
+    #[serde(default)]
+    pub below_cost_ok: bool,
+}
+
+/// Check an override and a line discount against the item's list price and cost.
+/// - An override needs a reason; a price of 0 is refused.
+/// - A price (after discount) below the Unit Price (cost) needs `below_cost_ok`, given only after the
+///   encoder confirmed it.
+pub fn line_price(
+    list_cents: Cents,
+    cost_cents: Cents,
+    qty: f64,
+    adj: &LineAdjust,
+    name: &str,
+) -> AppResult<LinePrice> {
+    let (discount, reason, below_cost_ok) = (adj.discount, adj.reason.as_str(), adj.below_cost_ok);
+    let unit = match adj.override_cents {
+        Some(c) if c != list_cents => {
+            if c <= 0 || c > MAX_CENTS {
+                return Err(AppError::invalid(format!(
+                    "Type a price above 0 for {name}."
+                )));
+            }
+            if reason.trim().is_empty() {
+                return Err(AppError::invalid(format!(
+                    "Say why the price of {name} was changed."
+                )));
+            }
+            if reason.chars().count() > MAX_REASON_LEN {
+                return Err(AppError::invalid(
+                    "The reason is too long (80 characters at most).",
+                ));
+            }
+            c
+        }
+        _ => list_cents,
+    };
+    let gross = line_total(unit, qty);
+    let discount_cents = discount_of(
+        gross,
+        discount,
+        &format!("The discount on {name} is more than the line."),
+    )?;
+    let amount = gross - discount_cents;
+    if cost_cents > 0
+        && amount < line_total(cost_cents, qty)
+        && !below_cost_ok
+        && (unit != list_cents || discount_cents > 0)
+    {
+        return Err(AppError::invalid(format!(
+            "{name} would be sold below its Unit Price (cost)."
+        )));
+    }
+    Ok(LinePrice {
+        list_cents,
+        unit_cents: unit,
+        discount_cents,
+        amount_cents: amount,
     })
 }
 
@@ -292,5 +397,139 @@ mod tests {
         p.reference = "1234 567 890".into();
         let s = settle(74_250, &p).unwrap();
         assert_eq!((s.tendered_cents, s.change_cents), (74_250, 0));
+    }
+
+    fn adj(
+        override_cents: Option<Cents>,
+        discount: Discount,
+        reason: &str,
+        below_cost_ok: bool,
+    ) -> LineAdjust {
+        LineAdjust {
+            override_cents,
+            discount,
+            reason: reason.into(),
+            below_cost_ok,
+        }
+    }
+
+    #[test]
+    fn an_override_needs_a_reason_and_a_real_price() {
+        let none = Discount::default();
+        let lp = line_price(
+            30_000,
+            25_000,
+            2.0,
+            &adj(Some(28_000), none, "suki", false),
+            "X",
+        )
+        .unwrap();
+        assert_eq!(
+            (
+                lp.list_cents,
+                lp.unit_cents,
+                lp.discount_cents,
+                lp.amount_cents
+            ),
+            (30_000, 28_000, 0, 56_000)
+        );
+        assert!(
+            line_price(
+                30_000,
+                25_000,
+                2.0,
+                &adj(Some(28_000), none, "  ", false),
+                "X"
+            )
+            .is_err()
+        );
+        assert!(line_price(30_000, 25_000, 2.0, &adj(Some(0), none, "x", false), "X").is_err());
+        // The same price as the list is not an override.
+        assert_eq!(
+            line_price(
+                30_000,
+                25_000,
+                1.0,
+                &adj(Some(30_000), none, "", false),
+                "X"
+            )
+            .unwrap()
+            .unit_cents,
+            30_000
+        );
+        assert!(
+            line_price(
+                30_000,
+                0,
+                1.0,
+                &adj(Some(1), none, &"r".repeat(81), false),
+                "X"
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn a_line_discount_is_an_amount_or_a_percent_of_the_line() {
+        let pct = Discount {
+            kind: DiscountKind::Percent,
+            value: 5,
+        };
+        let lp = line_price(30_000, 0, 3.0, &adj(None, pct, "", false), "X").unwrap();
+        assert_eq!((lp.discount_cents, lp.amount_cents), (4_500, 85_500));
+        let amt = Discount {
+            kind: DiscountKind::Amount,
+            value: 1_000,
+        };
+        assert_eq!(
+            line_price(30_000, 0, 1.0, &adj(None, amt, "", false), "X")
+                .unwrap()
+                .amount_cents,
+            29_000
+        );
+        let big = Discount {
+            kind: DiscountKind::Amount,
+            value: 30_001,
+        };
+        assert!(line_price(30_000, 0, 1.0, &adj(None, big, "", false), "X").is_err());
+    }
+
+    #[test]
+    fn below_cost_needs_the_encoders_ok() {
+        let none = Discount::default();
+        assert!(
+            line_price(
+                30_000,
+                25_000,
+                1.0,
+                &adj(Some(24_000), none, "damaged", false),
+                "X"
+            )
+            .is_err()
+        );
+        assert!(
+            line_price(
+                30_000,
+                25_000,
+                1.0,
+                &adj(Some(24_000), none, "damaged", true),
+                "X"
+            )
+            .is_ok()
+        );
+        let pct = Discount {
+            kind: DiscountKind::Percent,
+            value: 20,
+        };
+        assert!(line_price(30_000, 25_000, 1.0, &adj(None, pct, "", false), "X").is_err());
+        // A list price already below cost (old data) is not the encoder's doing.
+        assert!(line_price(20_000, 25_000, 1.0, &adj(None, none, "", false), "X").is_ok());
+    }
+
+    #[test]
+    fn totals_of_charged_lines_split_vat_on_what_is_charged() {
+        let t = totals_of(&[56_000, 85_500], Discount::default(), true).unwrap();
+        assert_eq!(t.total_cents, 141_500);
+        assert_eq!(t.vatable_cents + t.vat_cents, 141_500);
     }
 }

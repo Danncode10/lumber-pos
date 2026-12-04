@@ -244,6 +244,7 @@ mod tests {
             db,
             &CheckoutInput {
                 lines: vec![CartLine {
+                    adjust: Default::default(),
                     level: Default::default(),
                     product_id,
                     qty,

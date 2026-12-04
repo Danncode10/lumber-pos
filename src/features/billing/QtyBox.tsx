@@ -79,10 +79,10 @@ export function QtyBox({ product, start, onAccept, onCancel }: Props) {
               <span className="num">{amount(c.cents(product))}</span>
             </label>
           ))}
-          <label className="qtybox__choice is-soon" title="Needs a supervisor log on: Soon">
+          <label className="qtybox__choice is-soon" title="Accept first, then click the line's Uprc in Customer Query Details">
             <input type="radio" name="qb-level" disabled />
             <span>Override</span>
-            <span className="muted">Soon</span>
+            <span className="muted">click Uprc below</span>
           </label>
         </fieldset>
         {error && (

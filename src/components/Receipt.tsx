@@ -38,6 +38,7 @@ export function Receipt({ sale, store }: { sale: Sale; store: StoreSettings | nu
                 <br />
                 <small>
                   {qty(it.qty)} {it.unit} × {peso(it.priceCents)}
+                  {it.discountCents > 0 && <> · less {peso(it.discountCents)}</>}
                 </small>
               </td>
               <td className="num">{peso(it.lineTotalCents)}</td>

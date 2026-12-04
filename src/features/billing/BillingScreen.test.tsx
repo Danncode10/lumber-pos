@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { BillingScreen } from "./BillingScreen";
-import { customersApi, productsApi, salesApi, type Product, type Quote, type Sale } from "../../lib/api";
+import { customersApi, productsApi, salesApi, type LineAdjust, type Product, type Quote, type Sale } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
   customersApi: { search: vi.fn() },
   productsApi: { list: vi.fn() },
   salesApi: { quote: vi.fn(), checkout: vi.fn() },
+  stockApi: { ledger: vi.fn(), exportCsv: vi.fn() },
 }));
 const customers = vi.mocked(customersApi);
 const products = vi.mocked(productsApi);
@@ -23,11 +24,18 @@ const elbow: Product = { ...coupling, id: 2, sku: "TST002", name: "TEST ELBOW 1"
 
 const PRICE = { retail: (p: Product) => p.priceCents, terms30: (p: Product) => p.levels.creditCents, terms60: (p: Product) => p.levels.priceACents, wholesale: () => 0 };
 
-function quoteOf(lines: { productId: number; qty: number; level?: keyof typeof PRICE }[]): Quote {
+function quoteOf(lines: { productId: number; qty: number; level?: keyof typeof PRICE; adjust?: LineAdjust }[]): Quote {
   const out = lines.map((l) => {
     const p = l.productId === 1 ? coupling : elbow;
-    const price = PRICE[l.level ?? "retail"](p);
-    return { productId: p.id, sku: p.sku, name: p.name, unit: p.unit, qty: l.qty, priceCents: price, lineTotalCents: Math.round(price * l.qty), stock: p.stock, level: l.level ?? "retail" };
+    const list = PRICE[l.level ?? "retail"](p);
+    const price = l.adjust?.overrideCents ?? list;
+    const gross = Math.round(price * l.qty);
+    const d = l.adjust?.discount;
+    const disc = !d || d.kind === "none" ? 0 : d.kind === "percent" ? Math.round((gross * d.value) / 100) : d.value;
+    return {
+      productId: p.id, sku: p.sku, name: p.name, unit: p.unit, qty: l.qty, priceCents: price, listPriceCents: list, discountCents: disc,
+      lineTotalCents: gross - disc, stock: p.stock, level: l.level ?? "retail", overrideReason: l.adjust?.reason ?? "",
+    };
   });
   const total = out.reduce((s, l) => s + l.lineTotalCents, 0);
   return { lines: out, totals: { subtotalCents: total, discountCents: 0, totalCents: total, vatableCents: 0, vatCents: 0, withVat: true } };
@@ -36,7 +44,7 @@ function quoteOf(lines: { productId: number; qty: number; level?: keyof typeof P
 const saved = (over: Partial<Sale> = {}): Sale => ({
   id: 1, receiptNo: "00000001", createdAt: Date.now(), customer: "Cash / Walk-in", totals: quoteOf([{ productId: 1, qty: 3, level: "terms30" }]).totals,
   paymentMethod: "Cash", tenderedCents: 8_250, changeCents: 0, reference: "", itemCount: 1,
-  items: [{ sku: "TST001", name: "TEST COUPLING 1", unit: "pc", qty: 3, priceCents: 2_750, lineTotalCents: 8_250, priceLevel: "terms30" }],
+  items: [{ sku: "TST001", name: "TEST COUPLING 1", unit: "pc", qty: 3, priceCents: 2_750, lineTotalCents: 8_250, priceLevel: "terms30", listPriceCents: 2_750, discountCents: 0, overrideReason: "" }],
   invRef: "T-100", invType: "CASH", terms: "CASH", poNumber: "", address: "", encodedBy: "", ...over,
 });
 
@@ -65,7 +73,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     await screen.findByText("TEST COUPLING 1");
     const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
     expect(headers.slice(0, 9)).toEqual(["Decription", "Um", "Code", "Stock on Hand", "Unit Price", "Retail Price", "Credit Price", "Freight", "Stante"]);
-    expect(headers.slice(9)).toEqual(["Qty", "Sdesc", "Uprc", "Tamount"]);
+    expect(headers.slice(9)).toEqual(["Qty", "Sdesc", "Uprc", "Tamount", "Disc"]);
     const row = screen.getByText("TEST COUPLING 1").closest("tr")!;
     expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["TEST COUPLING 1", "PC", "TST001", "12.00", "7.00", "25.00", "27.50", "0.00", "FRONT001"]);
     for (const name of ["REFRESH", "REMOVE DETAIL", "SAVE", "CLOSE", "Adjust Retail Price"]) expect(screen.getByRole("button", { name })).toBeTruthy();
@@ -91,7 +99,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     fireEvent.keyDown(search, { key: "Enter" });
     const box = await screen.findByRole("dialog", { name: "TEST ELBOW 1" });
     const choices = within(box).getAllByRole("radio").map((r) => r.closest("label")!.textContent);
-    expect(choices).toEqual(["Retail Price18.00", "Terms 30 Days0.00", "Terms 60 Days0.00", "OverrideSoon"]);
+    expect(choices).toEqual(["Retail Price18.00", "Terms 30 Days0.00", "Terms 60 Days0.00", "Overrideclick Uprc below"]);
     fireEvent.click(within(box).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -103,7 +111,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("82.50"));
     expect(sales.quote).toHaveBeenLastCalledWith([{ productId: 1, qty: 3, level: "terms30" }], { kind: "none", value: 0 }, true);
     const line = within(screen.getByRole("table", { name: "Customer Query Details" })).getAllByRole("row")[1]!;
-    expect(within(line).getAllByRole("cell").map((c) => c.textContent)).toEqual(["3.00", "TEST COUPLING 1 · Terms 30 Days", "27.50", "82.50"]);
+    expect(within(line).getAllByRole("cell").map((c) => c.textContent)).toEqual(["3.00", "TEST COUPLING 1 · Terms 30 Days", "27.50", "82.50", "0.00"]);
     expect(document.activeElement).toBe(screen.getByLabelText("Search Stock Description"));
   });
 
@@ -271,5 +279,68 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
         invoice: expect.objectContaining({ invType: "CASH", address: "Custom Site" }),
       }),
     );
+  });
+
+  it("Uprc in Customer Query Details changes the price (with a reason) and Disc takes off a discount; SAVE sends both", async () => {
+    sales.checkout.mockResolvedValue(saved());
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    await addLine("2");
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("50.00"));
+    fireEvent.click(screen.getByRole("button", { name: "Change the price of TEST COUPLING 1" }));
+    const box = await screen.findByRole("dialog", { name: "Change price" });
+    fireEvent.change(within(box).getByLabelText("Uprc (price to charge)"), { target: { value: "22.00" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    expect(within(box).getByRole("alert").textContent).toMatch(/Say why/);
+    fireEvent.change(within(box).getByLabelText("Reason for the new price"), { target: { value: "suki" } });
+    fireEvent.change(within(box).getByLabelText("Disc"), { target: { value: "10" } });
+    fireEvent.click(within(box).getByRole("radio", { name: "% percent" }));
+    expect(within(box).getByLabelText("Tamount").textContent).toBe("39.60");
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("39.60"));
+    const line = within(screen.getByRole("table", { name: "Customer Query Details" })).getAllByRole("row")[1]!;
+    expect(within(line).getAllByRole("cell").map((c) => c.textContent)).toEqual(["2.00", "TEST COUPLING 1", "22.00", "39.60", "4.40"]);
+
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-300" } });
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Yes" }));
+    await waitFor(() => expect(sales.checkout).toHaveBeenCalled());
+    expect(sales.checkout.mock.calls[0]![0].lines).toEqual([
+      { productId: 1, qty: 2, level: "retail", adjust: { overrideCents: 2_200, discount: { kind: "percent", value: 10 }, reason: "suki", belowCostOk: false } },
+    ]);
+  });
+
+  it("a price below the Unit Price (cost) needs a tick; Back to list price undoes the change", async () => {
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    await addLine("1");
+    fireEvent.click(await screen.findByRole("button", { name: "Discount on TEST COUPLING 1" }));
+    let box = await screen.findByRole("dialog", { name: "Change price" });
+    fireEvent.change(within(box).getByLabelText("Disc"), { target: { value: "20.00" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    expect(within(box).getByRole("alert").textContent).toMatch(/below the Unit Price/);
+    fireEvent.click(within(box).getByRole("checkbox"));
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("5.00"));
+    fireEvent.click(screen.getByRole("button", { name: "Discount on TEST COUPLING 1" }));
+    box = await screen.findByRole("dialog", { name: "Change price" });
+    fireEvent.click(within(box).getByRole("button", { name: "Back to list price" }));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("25.00"));
+  });
+
+  it("the blue Stock Movement link opens the picked item's ledger on top, and Exit keeps the invoice", async () => {
+    const { stockApi } = await import("../../lib/api");
+    vi.mocked(stockApi.ledger).mockResolvedValue({
+      item: { id: 1, sku: "TST001", name: "TEST COUPLING 1", unit: "pc", stock: 12 }, rows: [], totalRows: 0, closing: 12, difference: null,
+    });
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    await addLine("2");
+    fireEvent.click(screen.getByRole("button", { name: "Stock Movement" }));
+    const over = await screen.findByRole("dialog", { name: "Stock Movement" });
+    await waitFor(() => expect(stockApi.ledger).toHaveBeenCalledWith(1, 0, expect.any(Number)));
+    fireEvent.click(within(over).getByRole("button", { name: "Exit" }));
+    expect(screen.queryByRole("dialog", { name: "Stock Movement" })).toBeNull();
+    expect(within(screen.getByRole("table", { name: "Customer Query Details" })).getAllByRole("row")).toHaveLength(2);
   });
 });

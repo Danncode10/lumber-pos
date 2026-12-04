@@ -70,11 +70,13 @@ fn first_day_of_selling_survives_a_restart() {
                 invoice: None,
                 lines: vec![
                     CartLine {
+                        adjust: Default::default(),
                         level: Default::default(),
                         product_id: cement.id,
                         qty: 10.0,
                     },
                     CartLine {
+                        adjust: Default::default(),
                         level: Default::default(),
                         product_id: lumber.id,
                         qty: 4.0,

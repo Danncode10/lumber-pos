@@ -310,6 +310,7 @@ mod tests {
             &CheckoutInput {
                 invoice: None,
                 lines: vec![CartLine {
+                    adjust: Default::default(),
                     level: Default::default(),
                     product_id: id,
                     qty,
