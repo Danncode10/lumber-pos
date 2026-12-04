@@ -23,3 +23,6 @@ target/
 
 # Old system copied from the store: real client data, never commit
 old-system/
+
+# Staff guide: raw screenshots (only the annotated pictures are kept)
+docs/guide/img/raw/

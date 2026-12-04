@@ -98,6 +98,8 @@ First Rust build takes a few minutes. Build files go to the shared `~/dev/rust-l
 - New permission/plugin: add to `capabilities/default.json` only with a reason in `docs/RULES.md` §5.
 - Colors/sizes: `src/styles/tokens.css` only.
 - Menus and what each item opens: `src/features/shell/menus.ts` only (the old program's menus, words and order).
+- Staff guide (plain words + annotated screenshots of the dev app with sample data): `docs/guide/phase-N.md`,
+  written when a phase is finished. `/do-phase-x-and-guide N` does the phase and the guide; tools in `scripts/guide/`.
 
 ## Navigation guide (`docs/NAVIGATION.md`)
 
