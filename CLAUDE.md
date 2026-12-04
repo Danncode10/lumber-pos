@@ -34,7 +34,9 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
   and the same rules (e.g. INV REF NO required and unique, the price choices in the Qty box).
   Read the old screen first: `old-system/extracted/text/<screen>.scx.txt` (controls, captions, SQL) and the
   control positions in its `.scx` (Top / Left / Width / Height; see `old-system/tools/`), plus any photo
-  in `old-system/photos/`.
+  in `old-system/photos/`. **How each screen looks and opens on their PC:** `old-system/inspirations/`
+  (start with its `README.md` → `INDEX.md` → `screens/<menu>/<screen>/screen.md` + frames; `NAVIGATION.md`
+  for menus, look and flows). Check it before building or changing any screen, and in every REA task.
 - Allowed differences: the modern look (colors, fonts, spacing from `tokens.css`), correctness fixes
   (one transaction, no lost stock on edit, exact centavos) and safety (confirm before losing work).
   Write every intended difference in the screen's row of `docs/PLAN-OLD-SYSTEM.md` → **Parity**.
