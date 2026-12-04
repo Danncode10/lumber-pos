@@ -107,6 +107,14 @@ export const categoriesApi = {
   add: (name: string) => call<string>("category_add", { name }),
 };
 
+// ── Customers ───────────────────────────────────────────────────────────────
+export type Customer = { name: string; address: string };
+
+export const customersApi = {
+  /** Known customers matching the typed name (A–Z), for suggestions in Customer Sales Entry. */
+  search: (query: string, limit = 20) => call<Customer[]>("customers_search", { query, limit }),
+};
+
 // ── Selling ─────────────────────────────────────────────────────────────────
 /** "Select Price" in Customer Sales Entry: Retail Price, Terms 30 Days (Credit), Terms 60 Days (Price A), Whole Sale (Price B). */
 export type PriceLevel = "retail" | "terms30" | "terms60" | "wholesale";

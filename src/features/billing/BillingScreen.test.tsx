@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { BillingScreen } from "./BillingScreen";
-import { productsApi, salesApi, type Product, type Quote, type Sale } from "../../lib/api";
+import { customersApi, productsApi, salesApi, type Product, type Quote, type Sale } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
+  customersApi: { search: vi.fn() },
   productsApi: { list: vi.fn() },
   salesApi: { quote: vi.fn(), checkout: vi.fn() },
 }));
+const customers = vi.mocked(customersApi);
 const products = vi.mocked(productsApi);
 const sales = vi.mocked(salesApi);
 
@@ -53,6 +55,7 @@ async function addLine(qty: string, choice?: RegExp) {
 describe("BillingScreen (Customer Query & Billing Window)", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    customers.search.mockResolvedValue([]);
     products.list.mockResolvedValue({ items: [coupling, elbow], total: 2 });
     sales.quote.mockImplementation(async (lines) => quoteOf(lines as never));
   });
@@ -213,5 +216,60 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     expect(within(details).getAllByRole("row")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "CLOSE" }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("allows typing CUSTOMER on CASH, shows suggestions, and fills ADDRESS when empty", async () => {
+    customers.search.mockImplementation(async (q) =>
+      q.toLowerCase().includes("juan")
+        ? [{ name: "Juan Dela Cruz", address: "123 Rizal St" }]
+        : [{ name: "Sample Builders", address: "99 Main Ave" }],
+    );
+    sales.checkout.mockResolvedValue(saved({ invRef: "T-200", customer: "Juan Dela Cruz", address: "123 Rizal St" }));
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+
+    const customerBox = screen.getByLabelText("CUSTOMER") as HTMLInputElement;
+    const addressBox = screen.getByLabelText("ADDRESS") as HTMLInputElement;
+    expect(customerBox.disabled).toBe(false);
+    expect(customerBox.value).toBe("Cash / Walk-in");
+
+    // Typing filters customer suggestions.
+    fireEvent.change(customerBox, { target: { value: "juan" } });
+    await waitFor(() => expect(customers.search).toHaveBeenCalledWith("juan", 20));
+    const listId = customerBox.getAttribute("list");
+    expect(listId).toBeTruthy();
+    await waitFor(() => {
+      const option = document.querySelector(`#${listId} option[value="Juan Dela Cruz"]`);
+      expect(option).toBeTruthy();
+    });
+
+    // Picking a known customer fills ADDRESS when ADDRESS is empty.
+    fireEvent.change(customerBox, { target: { value: "Juan Dela Cruz" } });
+    expect(addressBox.value).toBe("123 Rizal St");
+
+    // Picking another known customer does NOT overwrite an ADDRESS the staff already typed.
+    fireEvent.change(addressBox, { target: { value: "Custom Site" } });
+    fireEvent.change(customerBox, { target: { value: "" } });
+    await waitFor(() => {
+      const option = document.querySelector(`#${listId} option[value="Sample Builders"]`);
+      expect(option).toBeTruthy();
+    });
+    fireEvent.change(customerBox, { target: { value: "Sample Builders" } });
+    expect(addressBox.value).toBe("Custom Site");
+
+    // Typed CASH customer is sent on SAVE.
+    fireEvent.change(customerBox, { target: { value: "Juan Dela Cruz" } });
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-200" } });
+    await addLine("1");
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("25.00"));
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Billing" })).getByRole("button", { name: "Yes" }));
+    await screen.findByRole("dialog", { name: "Saved: INV REF NO T-200" });
+    expect(sales.checkout).toHaveBeenCalledWith(
+      expect.objectContaining({
+        customer: "Juan Dela Cruz",
+        invoice: expect.objectContaining({ invType: "CASH", address: "Custom Site" }),
+      }),
+    );
   });
 });

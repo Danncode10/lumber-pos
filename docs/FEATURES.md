@@ -30,8 +30,11 @@ Search Stock Description → ↑↓ (the picked item's description shows in the 
 Credit, Terms 60 Days = Price A; Override: Soon) → Enter → back to the search. Lines in **Customer Query
 Details** (Qty, Sdesc, Uprc, Tamount); select one for **REMOVE DETAIL** or **Adjust Retail Price**.
 **SAVE** asks "Are you sure all detail are correct and final", re-prices from the database in one
-transaction, refuses a blank or used INV REF NO, and prints the slip. CASH is paid in full; CHARGE needs
-TERMS and CUSTOMER and is owed. Like the old program, an encoded invoice may take stock below zero.
+transaction, refuses a blank or used INV REF NO, and prints the slip. CASH is paid in full and starts on
+"Cash / Walk-in", or type any customer name; CHARGE needs TERMS and a CUSTOMER and is owed. As you type
+in CUSTOMER, known customers are suggested and picking one fills ADDRESS if it is empty; any new customer
+(other than "Cash / Walk-in") is added to the list with its ADDRESS when the invoice is saved. Like the
+old program, an encoded invoice may take stock below zero.
 Date starts on today; for invoices encoded late, pick the earlier Date: a warning shows under it, the
 SAVE question says "This is for Date: …", and the Date stays for the next invoices until changed.
 CLOSE asks before losing lines.

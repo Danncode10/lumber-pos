@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { productsApi, salesApi, type InvType, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
+import { customersApi, productsApi, salesApi, type Customer, type InvType, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -49,6 +49,8 @@ export function BillingScreen({ store, onClose }: Props) {
   const [terms, setTerms] = useState("CASH");
   const [poNumber, setPoNumber] = useState("");
   const [customer, setCustomer] = useState(WALK_IN);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [customerEpoch, setCustomerEpoch] = useState(0);
   const [address, setAddress] = useState("");
   const [encodedBy, setEncodedBy] = useState("");
   const [date, setDate] = useState(today());
@@ -61,6 +63,7 @@ export function BillingScreen({ store, onClose }: Props) {
 
   const searchRef = useRef<HTMLInputElement>(null);
   const invRefRef = useRef<HTMLInputElement>(null);
+  const customerRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLTableSectionElement>(null);
 
   const load = useCallback(async () => {
@@ -79,6 +82,22 @@ export function BillingScreen({ store, onClose }: Props) {
     const t = window.setTimeout(() => void load(), 120);
     return () => window.clearTimeout(t);
   }, [load]);
+
+  // Suggestions for CUSTOMER as staff type (and fresh after saving an invoice).
+  useEffect(() => {
+    const q = customer === WALK_IN ? "" : customer;
+    let live = true;
+    const t = window.setTimeout(() => {
+      customersApi
+        .search(q, 20)
+        .then((list) => live && setCustomers(list))
+        .catch(() => {});
+    }, 120);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [customer, customerEpoch]);
 
   // TOTAL DUE and the line amounts come from the database prices (the same rule SAVE uses).
   useEffect(() => {
@@ -111,7 +130,17 @@ export function BillingScreen({ store, onClose }: Props) {
       setTerms("");
       setCustomer("");
     }
+    setSaveError(null);
     invRefRef.current?.focus();
+  };
+
+  const onCustomerChange = (value: string) => {
+    setCustomer(value);
+    setSaveError(null);
+    const norm = value.trim().replace(/\s+/g, " ").toLowerCase();
+    if (!norm) return;
+    const hit = customers.find((c) => c.name.trim().replace(/\s+/g, " ").toLowerCase() === norm);
+    if (hit?.address && !address.trim()) setAddress(hit.address);
   };
 
   /** Highlight an item and show its description in Search Stock Description. */
@@ -164,6 +193,7 @@ export function BillingScreen({ store, onClose }: Props) {
     setTerms("CASH");
     setPoNumber("");
     setCustomer(WALK_IN);
+    setCustomerEpoch((n) => n + 1);
     setAddress("");
     setSaveError(null);
     setSearch("");
@@ -211,6 +241,11 @@ export function BillingScreen({ store, onClose }: Props) {
     if (!invRef.trim()) {
       setSaveError({ kind: "invalid", message: "Type the INV REF NO (the number on the paper invoice)." });
       invRefRef.current?.focus();
+      return;
+    }
+    if (invType === "CHARGE" && (!customer.trim() || customer.trim().replace(/\s+/g, " ").toLowerCase() === WALK_IN.toLowerCase())) {
+      setSaveError({ kind: "invalid", message: "A CHARGE invoice needs the CUSTOMER." });
+      customerRef.current?.focus();
       return;
     }
     setAsking("save");
@@ -449,12 +484,17 @@ export function BillingScreen({ store, onClose }: Props) {
             </label>
             <input
               id="bill-customer"
+              ref={customerRef}
               className="input billing__wide"
+              list="bill-customers"
+              autoComplete="off"
               value={customer}
-              disabled={invType === "CASH"}
               maxLength={80}
-              placeholder={invType === "CHARGE" ? "Customer name (customer list: Soon)" : undefined}
-              onChange={(e) => setCustomer(e.target.value)}
+              placeholder={invType === "CHARGE" ? "Customer name" : undefined}
+              onFocus={(e) => {
+                if (e.currentTarget.value === WALK_IN) e.currentTarget.select();
+              }}
+              onChange={(e) => onCustomerChange(e.target.value)}
             />
 
             <label htmlFor="bill-address" className="strong">
@@ -467,6 +507,13 @@ export function BillingScreen({ store, onClose }: Props) {
             </label>
             <input id="bill-encode" className="input billing__encode" value={encodedBy} maxLength={40} onChange={(e) => setEncodedBy(e.target.value)} />
           </div>
+          <datalist id="bill-customers">
+            {customers.map((c) => (
+              <option key={c.name} value={c.name}>
+                {c.address || undefined}
+              </option>
+            ))}
+          </datalist>
         </div>
       </div>
 

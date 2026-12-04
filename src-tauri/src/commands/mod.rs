@@ -8,6 +8,7 @@
 
 pub mod app;
 pub mod catalog;
+pub mod customers;
 pub mod dev;
 pub mod expenses;
 pub mod legacy;

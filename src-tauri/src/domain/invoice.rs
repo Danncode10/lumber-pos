@@ -145,7 +145,7 @@ pub fn clean(input: &InvoiceInput, customer: &str, now_ms: i64) -> AppResult<Cle
     }
     let terms = tidy(&input.terms, 20, "TERMS")?.to_uppercase();
     if input.inv_type == InvType::Charge {
-        if customer.is_empty() {
+        if super::customers::is_walk_in(customer) {
             return Err(AppError::invalid("A CHARGE invoice needs the CUSTOMER."));
         }
         if terms.is_empty() || terms == "CASH" {
@@ -290,6 +290,12 @@ mod tests {
         i.terms = "30 days".into();
         assert!(
             clean(&i, "", NOW)
+                .unwrap_err()
+                .to_string()
+                .contains("CUSTOMER")
+        );
+        assert!(
+            clean(&i, "Cash / Walk-in", NOW)
                 .unwrap_err()
                 .to_string()
                 .contains("CUSTOMER")

@@ -174,14 +174,7 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
     if input.lines.is_empty() {
         return Err(AppError::invalid("Add at least one item first."));
     }
-    let customer: String = input
-        .customer
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
-        .chars()
-        .take(80)
-        .collect();
+    let customer = crate::domain::customers::clean_name(&input.customer)?;
 
     let now = now_ms();
     let inv = input
@@ -242,6 +235,12 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
     }
 
     let s = settle(quote.totals.total_cents, &payment)?;
+    let customer = super::customers::ensure(
+        &tx,
+        &customer,
+        inv.as_ref().map_or("", |i| i.address.as_str()),
+        now,
+    )?;
     let next: i64 = tx.query_row("SELECT COALESCE(MAX(id), 0) + 1 FROM sales", [], |r| {
         r.get(0)
     })?;

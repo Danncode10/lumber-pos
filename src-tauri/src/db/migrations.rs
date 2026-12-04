@@ -136,6 +136,14 @@ const MIGRATIONS: &[&str] = &[
     "ALTER TABLE sale_items ADD COLUMN cost_cents INTEGER NOT NULL DEFAULT 0;
     UPDATE sale_items SET cost_cents =
         COALESCE((SELECT p.cost_cents FROM products p WHERE p.id = sale_items.product_id), 0);",
+    // v10: customers list, filled automatically when a sale names a customer other than Walk-in.
+    "CREATE TABLE customers (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        name        TEXT    NOT NULL,
+        address     TEXT    NOT NULL DEFAULT '',
+        created_at  INTEGER NOT NULL
+    );
+    CREATE UNIQUE INDEX customers_name ON customers(name COLLATE NOCASE);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

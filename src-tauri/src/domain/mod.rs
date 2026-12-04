@@ -2,6 +2,7 @@
 //! Everything here is plain functions on plain data, so it is fast and easy to unit test.
 
 pub mod catalog;
+pub mod customers;
 pub mod expenses;
 pub mod invoice;
 pub mod legacy;
