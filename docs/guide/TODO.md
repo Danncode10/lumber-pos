@@ -1,0 +1,17 @@
+# Guide: not written up yet
+
+Changes staff will see or do that the guide (in the app: **Guide**, top bar) doesn't explain yet.
+Every feature, change or bug fix that changes a screen, a step or a message adds a line here in the
+same commit. `/update-guide` writes them into the guide (with pictures) and then deletes them here.
+
+How to add one (newest at the bottom):
+
+```
+- [ ] <date> · <screen, menu path> · <what changed, in plain words> · guide: <new section | update "<chapter> → <section>"> · <commit or branch>
+```
+
+Changes that staff never see (refactors, tests, build) don't go here.
+
+## Pending
+
+- [ ] 2026-12-05 · Guide (top bar) · new Guide button opens this help with pictures; click a picture to see it bigger · guide: new section "Getting help" (where the Guide is, how to use it) · a9ae5fc

@@ -98,8 +98,10 @@ First Rust build takes a few minutes. Build files go to the shared `~/dev/rust-l
 - New permission/plugin: add to `capabilities/default.json` only with a reason in `docs/RULES.md` §5.
 - Colors/sizes: `src/styles/tokens.css` only.
 - Menus and what each item opens: `src/features/shell/menus.ts` only (the old program's menus, words and order).
-- Staff guide (plain words + annotated screenshots of the dev app with sample data): `docs/guide/phase-N.md`,
-  written when a phase is finished. `/do-phase-x-and-guide N` does the phase and the guide; tools in `scripts/guide/`.
+- Staff guide: `docs/guide/*.md` + `docs/guide/img/` (plain words, annotated screenshots of the dev app with
+  sample data), shown in the app under **Guide** (top bar, `src/features/guide/`). Not written per change:
+  every change staff will see adds a line to `docs/guide/TODO.md`, and `/update-guide` writes them up when
+  the user asks (then clears them). `/do-phase-x N` does a phase's code and fills that list.
 
 ## Navigation guide (`docs/NAVIGATION.md`)
 
@@ -115,6 +117,8 @@ the guide or its **Soon** doesn't match `menus.ts`.
 2. Tests at the right layer; a bug fix starts with a failing test.
 3. UI handles loading / empty / error+retry / busy.
 4. `docs/FEATURES.md` + `CHANGELOG.md` (Unreleased) updated, and `docs/NAVIGATION.md` when a menu or screen changed.
+   If staff will see or do something differently (new or changed screen, step, button, message; bug fixes
+   too), add a line under **Pending** in `docs/guide/TODO.md`, naming the guide section it makes out of date.
 5. Commit with a Conventional Commit, and write the subject for the client: it becomes the release notes.
 
 ## Git: branches, auto-commit, clean history
