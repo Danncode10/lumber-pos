@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings button back in the top bar (store details, theme, import), next to About
+
 - About shows the software developer: Lester Dann Lopez
 
 - Import from old system: also brings in the old program's customers (dbo.c1.txt), ready in the CUSTOMER box

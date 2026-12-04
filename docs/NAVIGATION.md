@@ -13,7 +13,8 @@ The menus use the old back-office program's words and order, so staff find thing
 |---|---|
 | **Big A logo** (top left) | Back to **Home** |
 | **Setup · Transaction · Monitoring · Report · Utility** | The same five menus as the old program |
-| **About** (top right) | App version and **Check for updates** |
+| **Settings** (top right) | Store details on the slip (name, address, TIN), light or dark look, import from the old system. Same screen as **Utility → Maintenance** |
+| **About** (top right) | App version, the software developer, and **Check for updates** |
 
 The line under the top bar shows where you are, for example **Home › Transaction › Purchase Entry**.
 Click **Home** in that line (or the logo) to go back.
@@ -48,7 +49,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Encode yesterday's invoices | **Transaction → Customer Sales Entry** → change the **Date** first; it stays on that date for every invoice until you change it back |
 | See expenses | **Monitoring → View Expense by Description** |
 | Sales totals, charts, best sellers | **Report → Sales Summary and Charts** |
-| Store name and address on the slip, light or dark look | **Utility → Maintenance** |
+| Store name, address and TIN on the slip, light or dark look | **Settings** (top right), or **Utility → Maintenance** |
 | Bring in the products and customers from the old program | **Utility → Import from Old System** (choose `stock_mstr.txt`, `category.txt` and `dbo.c1.txt` together) |
 | Update the app | **Utility → About and Updates** (or **About**, top right) |
 

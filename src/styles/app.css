@@ -400,6 +400,11 @@ p {
   background: transparent;
 }
 
+.btn--ghost.is-on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 .btn--link {
   height: auto;
   border: none;

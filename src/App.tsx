@@ -70,6 +70,13 @@ export default function App() {
               Update available
             </button>
           )}
+          <button
+            className={`btn btn--ghost${go.screen === "settings" && !crumb ? " is-on" : ""}`}
+            aria-current={go.screen === "settings" && !crumb ? "page" : undefined}
+            onClick={() => setView((v) => ({ itemId: null, go: { screen: "settings" }, nonce: v.nonce + 1 }))}
+          >
+            Settings
+          </button>
           <button className="btn btn--ghost" onClick={() => setAboutOpen(true)}>
             About
           </button>
@@ -86,6 +93,14 @@ export default function App() {
             <span>{crumb.menu.label}</span>
             <span aria-hidden="true">›</span>
             <strong aria-current="page">{crumb.item.label}</strong>
+          </>
+        ) : go.screen === "settings" ? (
+          <>
+            <button type="button" className="crumbs__home" onClick={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))}>
+              Home
+            </button>
+            <span aria-hidden="true">›</span>
+            <strong aria-current="page">Settings</strong>
           </>
         ) : (
           <strong aria-current="page">Home</strong>
