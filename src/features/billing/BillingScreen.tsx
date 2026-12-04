@@ -16,8 +16,8 @@ export function longDate(date: string): string {
 /** Rows shown in the item grid at once (the old grid listed every match; type more to narrow it). */
 const ROWS = 200;
 const WALK_IN = "Cash / Walk-in";
-/** TERMS for a CHARGE invoice (their TERMS table comes with the data export; these match the price choices). */
-export const CHARGE_TERMS = ["7 DAYS", "15 DAYS", "30 DAYS", "60 DAYS"];
+/** TERMS for a CHARGE invoice: the old TERMS table, in its order (CASH is the CASH invoice's own). */
+export const CHARGE_TERMS = ["DATED_CHK", "7_DAYS", "15_DAYS", "30_DAYS", "45_DAYS", "60_DAYS", "65_DAYS", "75_DAYS", "90_DAYS", "100_DAYS", "120_DAYS", "150_DAYS"];
 
 type Line = { product: Product; qty: number; level: PriceLevel };
 

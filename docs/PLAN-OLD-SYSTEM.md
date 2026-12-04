@@ -101,7 +101,7 @@ in theirs too; Override needs a supervisor log on (Soon). Like theirs, stock may
 
 Still to do: Edit/Delete Cust. Sales Entry, Stock Movement (the two blue links), Invoice Control
 (booklet check of INV REF NO), customers list for CHARGE (Phase 4), staff log on for Encode by and
-Override (Phase 6), their TERMS list from the export.
+Override (Phase 6). TERMS now uses their TERMS table (DATED_CHK, 7_DAYS … 150_DAYS).
 
 ## Phase 4: customers and money owed (AR)
 
@@ -143,7 +143,7 @@ and commission, printing on their printers (Brother DCP-J125, Epson L3110, norma
 | Their screen | Ours today | Difference (intended unless marked TO DO) |
 |---|---|---|
 | Main window (Check Issue list + menus) | Home + the same menus | TO DO: Check Issue list (Phase 5). Home is ours |
-| Customer Query & Billing Window | Customer Sales Entry (copy) | Modern look; one transaction; confirm before CLOSE loses lines; customers are added automatically on SAVE (owner's request). TO DO: full Customer's Entry screen still TO DO, log on, Override, Invoice Control check, Freight column (no freight data yet), the unknown drop-down beside the search, their TERMS list (ours: 7 / 15 / 30 / 60 DAYS until the export), Encode by list (typed for now), item double-click (theirs opens Stock Maintenance) |
+| Customer Query & Billing Window | Customer Sales Entry (copy) | Modern look; one transaction; confirm before CLOSE loses lines; customers are added automatically on SAVE (owner's request). TO DO: full Customer's Entry screen still TO DO, log on, Override, Invoice Control check, Freight column (no freight data yet), the unknown drop-down beside the search, Encode by list (typed for now), item double-click (theirs opens Stock Maintenance) |
 | Stock Maintenance | Product Entry | TO DO: their layout (boxes on top, grid below, Add New / Save / Edit / Update / Delete / Exit / Cancel). Ours is a list with an edit window |
 | View Customer Sales Entry | View Customer Sales Entry (copy) | Modern look; plus Download sales CSV and click a row for its slip; first 5,000 lines on screen. TO DO: Freight (no freight data yet), their PRINT-Summary layout (`.frx`) |
 | View Supplier Purchase Entry, View Expense by Description | Transactions | TO DO: their own view screens |

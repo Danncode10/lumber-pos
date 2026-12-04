@@ -182,7 +182,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     const terms = screen.getByLabelText("TERMS") as HTMLSelectElement;
     expect(terms.disabled).toBe(false);
     expect((screen.getByLabelText("CUSTOMER") as HTMLInputElement).value).toBe("");
-    fireEvent.change(terms, { target: { value: "30 DAYS" } });
+    fireEvent.change(terms, { target: { value: "30_DAYS" } });
     fireEvent.change(screen.getByLabelText("CUSTOMER"), { target: { value: "Sample Builders" } });
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-1" } });
     await addLine("1");
@@ -190,7 +190,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
     fireEvent.click(within(await screen.findByRole("dialog", { name: "Billing" })).getByRole("button", { name: "Yes" }));
     expect((await screen.findByRole("alert")).textContent).toContain("already exists");
-    expect(sales.checkout).toHaveBeenCalledWith(expect.objectContaining({ customer: "Sample Builders", invoice: expect.objectContaining({ invType: "CHARGE", terms: "30 DAYS" }) }));
+    expect(sales.checkout).toHaveBeenCalledWith(expect.objectContaining({ customer: "Sample Builders", invoice: expect.objectContaining({ invType: "CHARGE", terms: "30_DAYS" }) }));
   });
 
   it("REMOVE DETAIL and Adjust Retail Price work on the selected line; CLOSE asks before losing lines", async () => {
