@@ -215,6 +215,52 @@ pub fn csv(db: &Db, r: &ReportRange, kind: ExportKind) -> AppResult<String> {
                 ]);
             }
         }
+        ExportKind::SalesEntry => {
+            line(
+                &[
+                    "Trandate",
+                    "Inv. no",
+                    "Customer",
+                    "Description",
+                    "Qty",
+                    "Unit Cost",
+                    "S-Price",
+                    "Cash",
+                    "Credit",
+                    "Net",
+                    "Freight",
+                    "Cm",
+                    "Tcm",
+                ]
+                .map(String::from),
+            );
+            let totals = super::sales::entries_with(&conn, r.from_ms, r.to_ms, tz, false, |e| {
+                line(&[
+                    local_date_time(e.sold_at, tz).0,
+                    csv_text(&e.inv_no),
+                    csv_text(&e.customer),
+                    csv_text(&e.description),
+                    csv_qty(e.qty),
+                    csv_money(e.unit_cost_cents),
+                    csv_money(e.price_cents),
+                    csv_money(e.figures.cash_cents),
+                    csv_money(e.figures.credit_cents),
+                    csv_money(e.figures.net_cents),
+                    csv_money(e.freight_cents),
+                    csv_money(e.figures.cm_cents),
+                    csv_money(e.figures.tcm_cents),
+                ]);
+            })?;
+            line(&[String::new()]);
+            for (label, cents) in [
+                ("Total Cash", totals.cash_cents),
+                ("Total Cost", totals.cost_cents),
+                ("Total Credit", totals.credit_cents),
+                ("Total Profit", totals.profit_cents),
+            ] {
+                line(&[label.to_string(), csv_money(cents)]);
+            }
+        }
         ExportKind::Expenses => {
             line(&["Date", "Category", "Note", "Products bought", "Amount"].map(String::from));
             let mut stmt = conn.prepare(
@@ -330,6 +376,38 @@ mod tests {
         assert_eq!(rep.summary.count, 0);
         assert_eq!(rep.series.len(), 24);
         assert!(rep.top_products.is_empty());
+    }
+
+    #[test]
+    fn sales_entry_csv_has_the_old_columns_and_the_totals() {
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap();
+        sell(&db, p.id, 2.0, "Dela Cruz, Juan");
+        let text = csv(&db, &today_utc(), ExportKind::SalesEntry).unwrap();
+        let lines: Vec<&str> = text.trim_start_matches('\u{feff}').split("\r\n").collect();
+        assert_eq!(
+            lines[0],
+            "Trandate,Inv. no,Customer,Description,Qty,Unit Cost,S-Price,Cash,Credit,Net,Freight,Cm,Tcm"
+        );
+        assert!(
+            lines[1].contains(",00000001,\"Dela Cruz, Juan\","),
+            "{}",
+            lines[1]
+        );
+        assert!(
+            lines[1].ends_with(",2,240.00,265.00,530.00,0.00,50.00,0.00,25.00,50.00"),
+            "{}",
+            lines[1]
+        );
+        assert_eq!(
+            &lines[3..7],
+            [
+                "Total Cash,530.00",
+                "Total Cost,480.00",
+                "Total Credit,0.00",
+                "Total Profit,50.00"
+            ]
+        );
     }
 
     #[test]

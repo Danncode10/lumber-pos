@@ -44,7 +44,8 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Just add stock that arrived | **Transaction → Stock Transfer - Delivery Item In** → **Add stock** on the item |
 | Correct the stock after counting | **Utility → Post Beg. Inventory** → **Edit** the item → type the Stock on Hand you counted |
 | Record a bill, rent, wages… | **Transaction → Expense Entry** |
-| See today's (or a month's) sales and their slips | **Monitoring → View Customer Sales Entry** |
+| See the day's sales, cost and profit (or any dates) | **Monitoring → View Customer Sales Entry** → Trandate from / to → **Display** (click a row to see its slip; **Download sales CSV** for Excel) |
+| Encode yesterday's invoices | **Transaction → Customer Sales Entry** → change the **Date** first; it stays on that date for every invoice until you change it back |
 | See expenses | **Monitoring → View Expense by Description** |
 | Sales totals, charts, best sellers | **Report → Sales Summary and Charts** |
 | Store name and address on the slip, light or dark look | **Utility → Maintenance** |
@@ -97,7 +98,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Stock Movement | Soon |
 | AR Ledger - Customer | Soon |
 | AR Ledger - Supplier | Soon |
-| View Customer Sales Entry | **Transactions → Sales** (click a sale to see its slip) |
+| View Customer Sales Entry | **View Customer Sales Entry**, like the old one: Trandate from / to, Display, Display by Description; one row per item (Trandate, Inv. no, Customer, Description, Qty, Unit Cost, S-Price, Cash, Credit, Net, Freight, Cm, Tcm); Total Cash, Total Credit, Total Cost, Total Profit; PRINT-Summary, Exit; plus Download sales CSV |
 | View Sales Per Item | **Reports** (best sellers) |
 | View Supplier Purchase Entry | **Transactions → Expenses** |
 | View Stock Delivery / Stock Transfer | Soon |
@@ -151,7 +152,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | `src/features/shell/MenuBar.tsx` | The menu bar: click, hover, Alt+letter, arrow keys, Esc |
 | `src/App.tsx` | Turns an item's `go` into a screen (`View`), the breadcrumb, and Home |
 | `src/features/home/HomeScreen.tsx` | Home; its **Daily work** buttons (`QUICK`) point at menu item ids |
-| `src/features/<screen>/` | The screens: `billing` (Customer Sales Entry), `products` (Product Entry), `transactions`, `reports`, `settings`; `sell` (the card screen) is parked, no menu opens it |
+| `src/features/<screen>/` | The screens: `billing` (Customer Sales Entry), `salesview` (View Customer Sales Entry), `products` (Product Entry), `transactions`, `reports`, `settings`; `sell` (the card screen) is parked, no menu opens it |
 
 A menu item can open a screen in a set state through `go`:
 `{ screen: "products", startNew: true }` opens the New Item form;

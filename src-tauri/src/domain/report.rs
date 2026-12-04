@@ -164,13 +164,15 @@ pub enum ExportKind {
     Items,
     /// One row per expense.
     Expenses,
+    /// View Customer Sales Entry: one row per item line, in the old screen's columns and order.
+    SalesEntry,
 }
 
 /// File name for an export, e.g. `sales-2026-12.csv`. `label` comes from the screen, so it is
 /// checked: digits and dashes only (safe on every OS, no folder tricks).
 pub fn export_file_name(kind: ExportKind, label: &str) -> AppResult<String> {
     if label.is_empty()
-        || label.len() > 10
+        || label.len() > 17
         || !label.bytes().all(|b| b.is_ascii_digit() || b == b'-')
     {
         return Err(AppError::invalid("Pick a day, month or year to export."));
@@ -179,6 +181,7 @@ pub fn export_file_name(kind: ExportKind, label: &str) -> AppResult<String> {
         ExportKind::Sales => "sales",
         ExportKind::Items => "items-sold",
         ExportKind::Expenses => "expenses",
+        ExportKind::SalesEntry => "sales-entry",
     };
     Ok(format!("{base}-{label}.csv"))
 }
@@ -285,5 +288,9 @@ mod tests {
         assert!(export_file_name(ExportKind::Sales, "../x").is_err());
         assert!(export_file_name(ExportKind::Sales, "").is_err());
         assert!(export_file_name(ExportKind::Sales, "2026/12").is_err());
+        assert_eq!(
+            export_file_name(ExportKind::SalesEntry, "20261201-20261204").unwrap(),
+            "sales-entry-20261201-20261204.csv"
+        );
     }
 }

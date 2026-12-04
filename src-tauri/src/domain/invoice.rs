@@ -175,6 +175,40 @@ pub fn clean(input: &InvoiceInput, customer: &str, now_ms: i64) -> AppResult<Cle
     })
 }
 
+/// The money columns of one line in View Customer Sales Entry, worked out like the old screen:
+/// Cash or Credit = the line amount (by INV TYPE), Cm = S-Price − Unit Cost, Tcm = Cm × Qty,
+/// Net = Tcm − Freight. Total Cost adds up Unit Cost × Qty.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryFigures {
+    pub cash_cents: Cents,
+    pub credit_cents: Cents,
+    pub cost_cents: Cents,
+    pub cm_cents: Cents,
+    pub tcm_cents: Cents,
+    pub net_cents: Cents,
+}
+
+pub fn entry_figures(
+    charge: bool,
+    price: Cents,
+    unit_cost: Cents,
+    qty: f64,
+    amount: Cents,
+    freight: Cents,
+) -> EntryFigures {
+    let cm = price - unit_cost;
+    let tcm = super::money::line_total(cm, qty);
+    EntryFigures {
+        cash_cents: if charge { 0 } else { amount },
+        credit_cents: if charge { amount } else { 0 },
+        cost_cents: super::money::line_total(unit_cost, qty),
+        cm_cents: cm,
+        tcm_cents: tcm,
+        net_cents: tcm - freight,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -209,6 +243,31 @@ mod tests {
             .unwrap_err()
             .to_string();
         assert!(err.contains("COUPLING has no Whole Sale price"), "{err}");
+    }
+
+    #[test]
+    fn entry_figures_match_the_old_view_screen() {
+        // 3 at ₱275.00, cost ₱245.00: Cm 30.00, Tcm and Net 90.00, cost 735.00.
+        let f = entry_figures(false, 27_500, 24_500, 3.0, 82_500, 0);
+        assert_eq!(
+            (
+                f.cash_cents,
+                f.credit_cents,
+                f.cost_cents,
+                f.cm_cents,
+                f.tcm_cents,
+                f.net_cents
+            ),
+            (82_500, 0, 73_500, 3_000, 9_000, 9_000)
+        );
+        // Half a kilo, cost ₱49.13, price ₱80.00: Tcm rounds to 15.44 (like theirs).
+        assert_eq!(
+            entry_figures(false, 8_000, 4_913, 0.5, 4_000, 0).tcm_cents,
+            1_544
+        );
+        // A CHARGE line goes to Credit.
+        let c = entry_figures(true, 1_000, 0, 2.0, 2_000, 0);
+        assert_eq!((c.cash_cents, c.credit_cents), (0, 2_000));
     }
 
     #[test]

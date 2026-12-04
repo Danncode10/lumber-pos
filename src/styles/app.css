@@ -1840,8 +1840,8 @@ dd.totals__grand {
 /* ── Customer Query & Billing Window (Customer Sales Entry), laid out like the old rtl04 form ── */
 .billing {
   height: 100%;
-  display: grid;
-  grid-template-rows: auto minmax(0, 58fr) minmax(0, 42fr);
+  display: flex;
+  flex-direction: column;
   gap: var(--s-2);
   padding: var(--s-3);
   min-height: 0;
@@ -1870,6 +1870,9 @@ dd.totals__grand {
 .billing__date {
   width: 150px;
 }
+
+.billing__items { flex: 58 1 0; }
+.billing__bottom { flex: 42 1 0; }
 
 .billing__items,
 .billing__lines {
@@ -2058,3 +2061,106 @@ dd.totals__grand {
 .qtybox__choice.is-soon { opacity: 0.55; }
 .qtybox__error { grid-column: 1 / -1; color: var(--danger); margin: 0; }
 .qtybox__actions { grid-column: 1 / -1; }
+
+/* ── View Customer Sales Entry (old vhsale screen) ── */
+.salesview {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  gap: var(--s-2);
+  padding: var(--s-3);
+}
+
+.salesview__top {
+  display: flex;
+  align-items: end;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+}
+
+.salesview__dates {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.salesview__dates legend {
+  padding: 0 0 var(--s-1);
+  font-weight: 700;
+  font-size: var(--text-md);
+}
+
+.salesview__dates .input { width: 160px; }
+.salesview__spacer { flex: 1; }
+.salesview__warn { margin: 0; color: var(--warn); font-size: var(--text-sm); }
+
+.salesview__grid {
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.billgrid--view td { color: var(--text); font-weight: 400; cursor: pointer; }
+.billgrid--view th { background: var(--surface-2); color: var(--text-muted); }
+.billgrid--view .salesview__desc,
+.billgrid--view .salesview__cust { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+
+.salesview__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+
+.salesview__totals {
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  margin: 0;
+}
+
+.salesview__totals dt { font-weight: 600; }
+
+.salesview__totals dd {
+  min-width: 160px;
+  margin: 0;
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--radius-sm);
+  background: var(--brand-blue);
+  color: var(--brand-white);
+  font-size: var(--text-lg);
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.salesview__buttons { display: flex; gap: var(--s-3); }
+
+.print-only { display: none; }
+
+@media print {
+  .print-only { display: block; }
+  .salesview__print { padding: var(--s-5); color: var(--ink); }
+  .salesview__print table { border-collapse: collapse; min-width: 320px; }
+  .salesview__print td { padding: var(--s-1) var(--s-3); border-bottom: 1px solid var(--ink-muted); }
+}
+
+.billing__datewarn {
+  margin: 0;
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: var(--text-sm);
+}
+
+.billing__askdate { margin: 0; }
+.billing__askdate.is-past { padding: var(--s-2) var(--s-3); border-radius: var(--radius-sm); background: var(--warn-bg); color: var(--warn); }

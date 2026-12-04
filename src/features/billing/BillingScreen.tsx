@@ -8,6 +8,11 @@ import { ReceiptDialog } from "../sales/ReceiptDialog";
 import { QtyBox } from "./QtyBox";
 import { amount, qty2 } from "./format";
 
+/** "Thu, Dec 3, 2026" for a "YYYY-MM-DD" date. */
+export function longDate(date: string): string {
+  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+}
+
 /** Rows shown in the item grid at once (the old grid listed every match; type more to narrow it). */
 const ROWS = 200;
 const WALK_IN = "Cash / Walk-in";
@@ -246,6 +251,11 @@ export function BillingScreen({ store, onClose }: Props) {
         </label>
         <input id="bill-date" type="date" className="input billing__date" value={date} max={today()} onChange={(e) => setDate(e.target.value || today())} />
       </div>
+      {date !== today() && (
+        <p className="billing__datewarn" role="note">
+          Recording for <strong>{longDate(date)}</strong>, not today. Every invoice you SAVE keeps this Date until you change it.
+        </p>
+      )}
 
       {loadError && <ErrorBanner error={loadError} onRetry={load} />}
 
@@ -475,6 +485,10 @@ export function BillingScreen({ store, onClose }: Props) {
       {asking === "save" && (
         <Modal title="Billing" onClose={() => setAsking(null)}>
           <p>Are you sure all detail are correct and final?</p>
+          <p className={date === today() ? "billing__askdate" : "billing__askdate is-past"}>
+            This is for Date: <strong>{longDate(date)}</strong>
+            {date === today() ? " (today)" : " (not today)"}. If wrong, press No and adjust the Date.
+          </p>
           <p className="muted">
             INV REF NO {invRef.trim()} · {invType} · TOTAL DUE {amount(total)}
           </p>

@@ -3,7 +3,9 @@
 
 use super::products::{Product, get_with as get_product, record_move};
 use super::{Db, now_ms};
-use crate::domain::invoice::{self, InvType, InvoiceInput, PriceLevel};
+use crate::domain::invoice::{
+    self, EntryFigures, InvType, InvoiceInput, PriceLevel, entry_figures,
+};
 use crate::domain::money::Cents;
 use crate::domain::products::check_qty;
 use crate::domain::sale::{
@@ -263,11 +265,11 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
         ],
     )?;
     let sale_id = tx.last_insert_rowid();
-    for l in &quote.lines {
+    for (l, p) in quote.lines.iter().zip(&products) {
         tx.execute(
-            "INSERT INTO sale_items (sale_id, product_id, sku, name, unit, qty, price_cents, line_total_cents, price_level)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-            params![sale_id, l.product_id, l.sku, l.name, l.unit, l.qty, l.price_cents, l.line_total_cents, l.level.as_str()],
+            "INSERT INTO sale_items (sale_id, product_id, sku, name, unit, qty, price_cents, line_total_cents, price_level, cost_cents)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            params![sale_id, l.product_id, l.sku, l.name, l.unit, l.qty, l.price_cents, l.line_total_cents, l.level.as_str(), p.cost_cents],
         )?;
         tx.execute(
             "UPDATE products SET stock = ROUND(stock - ?1, 3), updated_at = ?2 WHERE id = ?3",
@@ -340,6 +342,135 @@ fn get_with(conn: &Connection, id: i64) -> AppResult<Sale> {
     })?;
     sale.items = items.collect::<Result<_, _>>()?;
     Ok(sale)
+}
+
+/// One row of View Customer Sales Entry: one item line of a sale, in the old screen's columns.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryRow {
+    pub sale_id: i64,
+    /// Trandate.
+    pub sold_at: i64,
+    /// Inv. no: the INV REF NO, or the slip number for a counter sale.
+    pub inv_no: String,
+    pub customer: String,
+    pub description: String,
+    pub qty: f64,
+    pub unit_cost_cents: Cents,
+    /// S-Price.
+    pub price_cents: Cents,
+    pub freight_cents: Cents,
+    #[serde(flatten)]
+    pub figures: EntryFigures,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryTotals {
+    pub cash_cents: Cents,
+    pub cost_cents: Cents,
+    pub credit_cents: Cents,
+    pub profit_cents: Cents,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryPage {
+    /// At most [`MAX_ENTRY_ROWS`]; the totals always cover every line.
+    pub rows: Vec<EntryRow>,
+    pub total_rows: i64,
+    pub totals: EntryTotals,
+}
+
+pub const MAX_ENTRY_ROWS: usize = 5_000;
+const DAY_MS: i64 = 86_400_000;
+
+/// Every sale line from `from_ms` up to `to_ms`, ordered like the old screen: by day, then Inv. no
+/// and Description (Display), or by day, Description and Inv. no (Display by Description).
+/// `each` gets every row; the totals are returned.
+pub(crate) fn entries_with(
+    conn: &Connection,
+    from_ms: i64,
+    to_ms: i64,
+    tz_offset_min: i32,
+    by_description: bool,
+    mut each: impl FnMut(EntryRow),
+) -> AppResult<EntryTotals> {
+    if !(-14 * 60..=14 * 60).contains(&tz_offset_min) {
+        return Err(AppError::invalid("The computer's time zone looks wrong."));
+    }
+    if from_ms < 0 || to_ms <= from_ms || to_ms - from_ms > 367 * DAY_MS {
+        return Err(AppError::invalid(
+            "Pick the Trandate range again (at most one year).",
+        ));
+    }
+    let order = if by_description {
+        "day, i.name COLLATE NOCASE, inv COLLATE NOCASE, s.id, i.id"
+    } else {
+        "day, inv COLLATE NOCASE, i.name COLLATE NOCASE, s.id, i.id"
+    };
+    let mut stmt = conn.prepare(&format!(
+        "SELECT s.id, s.created_at, CASE WHEN s.inv_ref <> '' THEN s.inv_ref ELSE s.receipt_no END AS inv,
+                s.customer, i.name, i.qty, i.cost_cents, i.price_cents, i.line_total_cents,
+                s.payment_method = 'Charge', (s.created_at + ?3) / {DAY_MS} AS day
+         FROM sale_items i JOIN sales s ON s.id = i.sale_id
+         WHERE s.created_at >= ?1 AND s.created_at < ?2
+         ORDER BY {order}"
+    ))?;
+    let mut rows = stmt.query(params![from_ms, to_ms, i64::from(tz_offset_min) * 60_000])?;
+    let mut totals = EntryTotals::default();
+    while let Some(r) = rows.next()? {
+        let (qty, cost, price, amount): (f64, Cents, Cents, Cents) =
+            (r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?);
+        let figures = entry_figures(r.get(9)?, price, cost, qty, amount, 0);
+        totals.cash_cents += figures.cash_cents;
+        totals.credit_cents += figures.credit_cents;
+        totals.cost_cents += figures.cost_cents;
+        totals.profit_cents += figures.net_cents;
+        each(EntryRow {
+            sale_id: r.get(0)?,
+            sold_at: r.get(1)?,
+            inv_no: r.get(2)?,
+            customer: r.get(3)?,
+            description: r.get(4)?,
+            qty,
+            unit_cost_cents: cost,
+            price_cents: price,
+            freight_cents: 0,
+            figures,
+        });
+    }
+    Ok(totals)
+}
+
+/// View Customer Sales Entry for a Trandate range.
+pub fn entries(
+    db: &Db,
+    from_ms: i64,
+    to_ms: i64,
+    tz_offset_min: i32,
+    by_description: bool,
+) -> AppResult<EntryPage> {
+    let mut rows = Vec::new();
+    let mut total_rows = 0;
+    let totals = entries_with(
+        &db.conn(),
+        from_ms,
+        to_ms,
+        tz_offset_min,
+        by_description,
+        |row| {
+            total_rows += 1;
+            if rows.len() < MAX_ENTRY_ROWS {
+                rows.push(row);
+            }
+        },
+    )?;
+    Ok(EntryPage {
+        rows,
+        total_rows,
+        totals,
+    })
 }
 
 pub fn get(db: &Db, id: i64) -> AppResult<Sale> {
@@ -628,6 +759,60 @@ mod tests {
         assert_eq!(products::get(&db, p.id).unwrap().stock, -10.0);
         // The counter screen still refuses to sell more than there is.
         assert!(sell(&db, p.id, 1.0, 100_000).is_err());
+    }
+
+    #[test]
+    fn view_customer_sales_entry_lists_lines_with_cost_and_profit() {
+        let db = Db::in_memory().unwrap();
+        let mut input = cement(); // ₱265.00
+        input.cost_cents = 20_000;
+        let p = products::save(&db, &input).unwrap();
+        encode(
+            &db,
+            vec![line(p.id, 2.0, PriceLevel::Retail)],
+            inv("B-2"),
+            "",
+        )
+        .unwrap();
+        let mut charge = inv("A-1");
+        charge.inv_type = InvType::Charge;
+        charge.terms = "30 DAYS".into();
+        encode(
+            &db,
+            vec![line(p.id, 1.0, PriceLevel::Retail)],
+            charge,
+            "Sample Builders",
+        )
+        .unwrap();
+        // The cost is kept as it was when sold.
+        input.cost_cents = 99_999;
+        input.id = Some(p.id);
+        products::save(&db, &input).unwrap();
+
+        let page = entries(&db, now_ms() - DAY_MS, now_ms() + DAY_MS, 480, false).unwrap();
+        let inv: Vec<&str> = page.rows.iter().map(|r| r.inv_no.as_str()).collect();
+        assert_eq!(inv, ["A-1", "B-2"]);
+        let b = &page.rows[1];
+        assert_eq!(
+            (
+                b.unit_cost_cents,
+                b.price_cents,
+                b.figures.cash_cents,
+                b.figures.tcm_cents
+            ),
+            (20_000, 26_500, 53_000, 13_000)
+        );
+        assert_eq!(page.rows[0].figures.credit_cents, 26_500);
+        assert_eq!(
+            page.totals,
+            EntryTotals {
+                cash_cents: 53_000,
+                cost_cents: 60_000,
+                credit_cents: 26_500,
+                profit_cents: 19_500,
+            }
+        );
+        assert!(entries(&db, 10, 5, 480, false).is_err());
     }
 
     #[test]

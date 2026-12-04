@@ -148,6 +148,29 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     expect((screen.getByLabelText("INV REF NO") as HTMLInputElement).value).toBe("");
   });
 
+  it("an earlier Date is warned about, asked in the confirm, and kept for the next invoice", async () => {
+    sales.checkout.mockResolvedValue(saved());
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    const dateBox = screen.getByLabelText("Date") as HTMLInputElement;
+    const earlier = new Date(Date.now() - 86_400_000);
+    const ymd = `${earlier.getFullYear()}-${String(earlier.getMonth() + 1).padStart(2, "0")}-${String(earlier.getDate()).padStart(2, "0")}`;
+    fireEvent.change(dateBox, { target: { value: ymd } });
+    expect(screen.getByRole("note").textContent).toContain("not today");
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-100" } });
+    await addLine("1");
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("25.00"));
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    const ask = await screen.findByRole("dialog", { name: "Billing" });
+    expect(ask.textContent).toContain("This is for Date:");
+    expect(ask.textContent).toContain("(not today)");
+    fireEvent.click(within(ask).getByRole("button", { name: "Yes" }));
+    await screen.findByRole("dialog", { name: /Saved/ });
+    expect(sales.checkout).toHaveBeenCalledWith(expect.objectContaining({ invoice: expect.objectContaining({ soldAt: new Date(`${ymd}T12:00:00`).getTime() }) }));
+    fireEvent.click(screen.getByRole("button", { name: "Next invoice" }));
+    expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe(ymd);
+  });
+
   it("CHARGE opens TERMS and CUSTOMER; a save error from the database is shown", async () => {
     sales.checkout.mockRejectedValue({ kind: "invalid", message: "INV REF NO T-1 already exists." });
     render(<BillingScreen store={null} onClose={() => {}} />);

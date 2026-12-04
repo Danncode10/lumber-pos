@@ -187,6 +187,28 @@ export type CheckoutInput = { lines: CartLine[]; discount: Discount; payment: Pa
 
 export type SalePage = { items: Sale[]; total: number };
 
+/** One row of View Customer Sales Entry (one item line), in the old screen's columns. */
+export type EntryRow = {
+  saleId: number;
+  soldAt: number;
+  invNo: string;
+  customer: string;
+  description: string;
+  qty: number;
+  unitCostCents: number;
+  priceCents: number;
+  cashCents: number;
+  creditCents: number;
+  netCents: number;
+  freightCents: number;
+  cmCents: number;
+  tcmCents: number;
+  costCents: number;
+};
+export type EntryTotals = { cashCents: number; costCents: number; creditCents: number; profitCents: number };
+/** rows: at most 5,000; totals cover every line (totalRows). */
+export type EntryPage = { rows: EntryRow[]; totalRows: number; totals: EntryTotals };
+
 export const salesApi = {
   quote: (lines: CartLine[], discount: Discount, withVat: boolean) => call<Quote>("cart_quote", { lines, discount, withVat }),
   /** Whether a new sale starts with VAT: the same as the last completed sale. */
@@ -196,6 +218,9 @@ export const salesApi = {
   /** Sales of a period, newest first, one page at a time, with the total for the pager. */
   list: (fromMs: number, toMs: number, offset = 0, limit = 50) => call<SalePage>("sales_list", { fromMs, toMs, offset, limit }),
   summary: (fromMs: number, toMs: number) => call<Summary>("sales_summary", { fromMs, toMs }),
+  /** View Customer Sales Entry: lines from fromMs up to toMs, by Inv. no or by Description. */
+  entries: (fromMs: number, toMs: number, byDescription: boolean) =>
+    call<EntryPage>("sales_entries", { fromMs, toMs, tzOffsetMin: -new Date(fromMs).getTimezoneOffset(), byDescription }),
 };
 
 // ── Reports ─────────────────────────────────────────────────────────────────
@@ -207,7 +232,7 @@ export type Bucket = { key: number; totalCents: number; count: number };
 export type ProductTotal = { sku: string; name: string; unit: string; qty: number; totalCents: number };
 export type CategoryTotal = { category: string; totalCents: number };
 export type Report = { summary: Summary; series: Bucket[]; topProducts: ProductTotal[]; byCategory: CategoryTotal[] };
-export type ExportKind = "sales" | "items" | "expenses";
+export type ExportKind = "sales" | "items" | "expenses" | "salesEntry";
 
 // ── Expenses ────────────────────────────────────────────────────────────────
 /** The expense kind whose products bought are added to stock. */

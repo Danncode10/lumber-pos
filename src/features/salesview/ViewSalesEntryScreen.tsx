@@ -1,0 +1,225 @@
+import { useCallback, useEffect, useState } from "react";
+import { reportsApi, salesApi, type EntryPage, type Period, type Sale, type StoreSettings } from "../../lib/api";
+import type { AppError } from "../../lib/errors";
+import { dayRange, today } from "../../lib/format";
+import { ErrorBanner } from "../../components/ErrorBanner";
+import { ReceiptDialog } from "../sales/ReceiptDialog";
+import { amount, qty2 } from "../billing/format";
+
+/** Trandate like the old grid: MM/DD/YYYY. */
+export function trandate(ms: number): string {
+  const d = new Date(ms);
+  return `${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}/${d.getFullYear()}`;
+}
+
+const DAY_MS = 86_400_000;
+
+type Props = { store: StoreSettings | null; onExit: () => void };
+
+/**
+ * Monitoring → View Customer Sales Entry: a copy of the old screen (vhsale). Trandate from / to,
+ * Display (by Inv. no) or Display by Description, one row per item sold, Total Cash / Cost / Credit /
+ * Profit, PRINT-Summary and Exit. Ours adds Download sales CSV and a click on a row shows its slip.
+ */
+export function ViewSalesEntryScreen({ store, onExit }: Props) {
+  const [from, setFrom] = useState(today());
+  const [to, setTo] = useState(today());
+  const [byDescription, setByDescription] = useState(false);
+  const [shown, setShown] = useState<{ from: string; to: string; byDescription: boolean }>({ from: today(), to: today(), byDescription: false });
+  const [page, setPage] = useState<EntryPage | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [pick, setPick] = useState<number | null>(null);
+  const [slip, setSlip] = useState<Sale | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const range = (f: string, t: string): [number, number] => [dayRange(f)[0], dayRange(t)[1]];
+  const badRange = !from || !to || to < from || range(from, to)[1] - range(from, to)[0] > 367 * DAY_MS;
+
+  const load = useCallback(async () => {
+    const [start, end] = [dayRange(shown.from)[0], dayRange(shown.to)[1]];
+    setLoading(true);
+    try {
+      setPage(await salesApi.entries(start, end, shown.byDescription));
+      setPick(null);
+      setError(null);
+    } catch (e) {
+      setError(e as AppError);
+    } finally {
+      setLoading(false);
+    }
+  }, [shown]);
+
+  useEffect(() => void load(), [load]);
+
+  const display = (desc: boolean) => {
+    if (badRange) return;
+    setByDescription(desc);
+    setShown({ from, to, byDescription: desc });
+  };
+
+  const exportCsv = async () => {
+    const [start, end] = range(shown.from, shown.to);
+    const days = Math.round((end - start) / DAY_MS);
+    const period: Period = days <= 1 ? "day" : days <= 31 ? "month" : "year";
+    const label = shown.from === shown.to ? shown.from : `${shown.from.replaceAll("-", "")}-${shown.to.replaceAll("-", "")}`;
+    setBusy(true);
+    try {
+      setSaved(await reportsApi.exportCsv({ period, fromMs: start, toMs: end, tzOffsetMin: -new Date(start).getTimezoneOffset() }, "salesEntry", label));
+      setError(null);
+    } catch (e) {
+      setError(e as AppError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openSlip = async (i: number) => {
+    setPick(i);
+    const row = page?.rows[i];
+    if (!row) return;
+    try {
+      setSlip(await salesApi.get(row.saleId));
+    } catch (e) {
+      setError(e as AppError);
+    }
+  };
+
+  const t = page?.totals;
+  const rangeText = shown.from === shown.to ? trandate(dayRange(shown.from)[0]) : `${trandate(dayRange(shown.from)[0])} to ${trandate(dayRange(shown.to)[0])}`;
+
+  return (
+    <section className="salesview" aria-labelledby="salesview-title">
+      <h1 id="salesview-title" className="sr-only">
+        View Customer Sales Entry
+      </h1>
+
+      <div className="salesview__top">
+        <fieldset className="salesview__dates">
+          <legend>Trandate</legend>
+          <input type="date" className="input" aria-label="Trandate from" value={from} max={today()} onChange={(e) => setFrom(e.target.value)} />
+          <span>to</span>
+          <input type="date" className="input" aria-label="Trandate to" value={to} max={today()} onChange={(e) => setTo(e.target.value)} />
+          <button type="button" className={`btn${!byDescription ? " btn--primary" : ""}`} onClick={() => display(false)} disabled={badRange || loading}>
+            Display
+          </button>
+        </fieldset>
+        <button type="button" className={`btn${byDescription ? " btn--primary" : ""}`} onClick={() => display(true)} disabled={badRange || loading}>
+          Display by Description
+        </button>
+        <span className="salesview__spacer" />
+        <button type="button" className="btn" onClick={() => void exportCsv()} disabled={busy || !page || page.totalRows === 0}>
+          {busy ? "Saving…" : "Download sales CSV"}
+        </button>
+      </div>
+      {badRange && <p className="salesview__warn">Check the Trandate: "to" must be on or after "from", at most one year.</p>}
+      {saved && (
+        <p className="muted" role="status">
+          Saved to {saved}
+        </p>
+      )}
+      {error && <ErrorBanner error={error} onRetry={load} />}
+
+      <div className="salesview__grid">
+        <table className="billgrid billgrid--view" aria-label="Customer sales entries">
+          <thead>
+            <tr>
+              <th>Trandate</th>
+              <th>Inv. no</th>
+              <th>Customer</th>
+              <th>Description</th>
+              <th className="num">Qty</th>
+              <th className="num">Unit Cost</th>
+              <th className="num">S-Price</th>
+              <th className="num">Cash</th>
+              <th className="num">Credit</th>
+              <th className="num">Net</th>
+              <th className="num">Freight</th>
+              <th className="num">Cm</th>
+              <th className="num">Tcm</th>
+            </tr>
+          </thead>
+          <tbody>
+            {page === null && !error && (
+              <tr>
+                <td colSpan={13} className="muted" role="status">
+                  Loading…
+                </td>
+              </tr>
+            )}
+            {page?.rows.length === 0 && (
+              <tr>
+                <td colSpan={13} className="muted">
+                  No sales on {rangeText}. Encode them in Transaction → Customer Sales Entry.
+                </td>
+              </tr>
+            )}
+            {page?.rows.map((r, i) => (
+              <tr key={`${r.saleId}-${i}`} className={i === pick ? "is-pick" : ""} aria-selected={i === pick} onClick={() => void openSlip(i)} title="Show the slip">
+                <td>{trandate(r.soldAt)}</td>
+                <td>{r.invNo}</td>
+                <td className="salesview__cust">{r.customer}</td>
+                <td className="salesview__desc">{r.description}</td>
+                <td className="num">{qty2(r.qty)}</td>
+                <td className="num">{amount(r.unitCostCents)}</td>
+                <td className="num">{amount(r.priceCents)}</td>
+                <td className="num">{amount(r.cashCents)}</td>
+                <td className="num">{amount(r.creditCents)}</td>
+                <td className="num">{amount(r.netCents)}</td>
+                <td className="num">{amount(r.freightCents)}</td>
+                <td className="num">{amount(r.cmCents)}</td>
+                <td className="num">{amount(r.tcmCents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {page && page.totalRows > page.rows.length && (
+          <p className="billing__more muted">
+            Showing the first {page.rows.length.toLocaleString("en-PH")} of {page.totalRows.toLocaleString("en-PH")} lines (the totals count them all). Download sales CSV for every line.
+          </p>
+        )}
+      </div>
+
+      <div className="salesview__bottom">
+        <dl className="salesview__totals">
+          <dt>Total Cash ===&gt;</dt>
+          <dd aria-label="Total Cash">{amount(t?.cashCents ?? 0)}</dd>
+          <dt>Total Credit ===&gt;</dt>
+          <dd aria-label="Total Credit">{amount(t?.creditCents ?? 0)}</dd>
+          <dt>Total Cost ===&gt;</dt>
+          <dd aria-label="Total Cost">{amount(t?.costCents ?? 0)}</dd>
+          <dt>Total Profit===&gt;</dt>
+          <dd aria-label="Total Profit">{amount(t?.profitCents ?? 0)}</dd>
+        </dl>
+        <div className="salesview__buttons">
+          <button type="button" className="btn" onClick={() => window.print()} disabled={!page}>
+            PRINT-Summary
+          </button>
+          <button type="button" className="btn" onClick={onExit}>
+            Exit
+          </button>
+        </div>
+      </div>
+
+      {/* What PRINT-Summary prints (hidden on screen). */}
+      {!slip && (
+      <div className="print-area print-only salesview__print">
+        <h2>{store?.storeName ?? "Store"}</h2>
+        <p>Customer Sales Entry summary · {rangeText}</p>
+        <p>{(page?.totalRows ?? 0).toLocaleString("en-PH")} lines</p>
+        <table>
+          <tbody>
+            <tr><td>Total Cash</td><td className="num">{amount(t?.cashCents ?? 0)}</td></tr>
+            <tr><td>Total Credit</td><td className="num">{amount(t?.creditCents ?? 0)}</td></tr>
+            <tr><td>Total Cost</td><td className="num">{amount(t?.costCents ?? 0)}</td></tr>
+            <tr><td>Total Profit</td><td className="num">{amount(t?.profitCents ?? 0)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      )}
+
+      {slip && <ReceiptDialog sale={slip} store={store} title={`Inv. no ${slip.invRef || slip.receiptNo}`} onClose={() => setSlip(null)} />}
+    </section>
+  );
+}

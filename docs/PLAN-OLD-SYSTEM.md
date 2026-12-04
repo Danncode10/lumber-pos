@@ -145,7 +145,8 @@ and commission, printing on their printers (Brother DCP-J125, Epson L3110, norma
 | Main window (Check Issue list + menus) | Home + the same menus | TO DO: Check Issue list (Phase 5). Home is ours |
 | Customer Query & Billing Window | Customer Sales Entry (copy) | Modern look; one transaction; confirm before CLOSE loses lines. TO DO: log on, Override, Invoice Control check, customer list, Freight column (no freight data yet), the unknown drop-down beside the search, their TERMS list (ours: 7 / 15 / 30 / 60 DAYS until the export), Encode by list (typed for now), item double-click (theirs opens Stock Maintenance) |
 | Stock Maintenance | Product Entry | TO DO: their layout (boxes on top, grid below, Add New / Save / Edit / Update / Delete / Exit / Cancel). Ours is a list with an edit window |
-| View Customer Sales Entry, View Supplier Purchase Entry, View Expense by Description | Transactions | TO DO: their own view screens |
+| View Customer Sales Entry | View Customer Sales Entry (copy) | Modern look; plus Download sales CSV and click a row for its slip; first 5,000 lines on screen. TO DO: Freight (no freight data yet), their PRINT-Summary layout (`.frx`) |
+| View Supplier Purchase Entry, View Expense by Description | Transactions | TO DO: their own view screens |
 | Report menu | Reports | TO DO: their printed layouts (`*.frx`) |
 
 ## Questions for the owner (block the matching phase)

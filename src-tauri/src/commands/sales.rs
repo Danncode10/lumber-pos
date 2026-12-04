@@ -47,3 +47,15 @@ pub async fn sales_list(
 pub async fn sales_summary(db: State<'_, Db>, from_ms: i64, to_ms: i64) -> AppResult<Summary> {
     sales::summary(&db, from_ms, to_ms)
 }
+
+/// Monitoring → View Customer Sales Entry: sale lines of a Trandate range, with the totals.
+#[tauri::command]
+pub async fn sales_entries(
+    db: State<'_, Db>,
+    from_ms: i64,
+    to_ms: i64,
+    tz_offset_min: i32,
+    by_description: bool,
+) -> AppResult<sales::EntryPage> {
+    sales::entries(&db, from_ms, to_ms, tz_offset_min, by_description)
+}

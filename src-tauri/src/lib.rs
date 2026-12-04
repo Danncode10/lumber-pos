@@ -94,6 +94,7 @@ pub fn run() {
             commands::expenses::expense_delete,
             commands::expenses::cash_flow,
             commands::sales::sales_summary,
+            commands::sales::sales_entries,
             commands::reports::report_get,
             commands::reports::report_export,
             commands::legacy::legacy_preview,

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- View Customer Sales Entry now looks like the old screen: Trandate from / to, Display or Display by
+  Description, one row per item with Unit Cost, S-Price, Cash, Credit, Net, Cm and Tcm, and Total Cash,
+  Total Credit, Total Cost and Total Profit. Download sales CSV gives the same columns.
+- Customer Sales Entry: encoding for an earlier day shows a warning, the SAVE question names the Date,
+  and the Date stays for the next invoices
+
 - Customer Sales Entry now looks and works like the old Customer Query & Billing Window: search, item
   grid, Qty box with Retail / Terms 30 Days / Terms 60 Days, Customer Query Details, TOTAL DUE, INV TYPE
   (CASH / CHARGE), INV REF NO (required, never used twice), TERMS, P. O. Number, CUSTOMER, ADDRESS,

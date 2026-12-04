@@ -32,7 +32,19 @@ Details** (Qty, Sdesc, Uprc, Tamount); select one for **REMOVE DETAIL** or **Adj
 **SAVE** asks "Are you sure all detail are correct and final", re-prices from the database in one
 transaction, refuses a blank or used INV REF NO, and prints the slip. CASH is paid in full; CHARGE needs
 TERMS and CUSTOMER and is owed. Like the old program, an encoded invoice may take stock below zero.
-An earlier Date can be chosen for invoices encoded late. CLOSE asks before losing lines.
+Date starts on today; for invoices encoded late, pick the earlier Date: a warning shows under it, the
+SAVE question says "This is for Date: …", and the Date stays for the next invoices until changed.
+CLOSE asks before losing lines.
+
+## View Customer Sales Entry (Monitoring menu)
+
+A copy of the old screen: **Trandate** from / to and **Display** (sorted by day, Inv. no, Description) or
+**Display by Description**. One row per item sold: Trandate, Inv. no, Customer, Description, Qty, Unit
+Cost, S-Price, Cash, Credit, Net, Freight, Cm, Tcm. Cash or Credit by INV TYPE; Cm = S-Price − Unit Cost;
+Tcm = Cm × Qty; Net = Tcm − Freight. **Total Cash, Total Credit, Total Cost, Total Profit** count every
+line. The Unit Cost is the item's cost when it was sold. **PRINT-Summary** prints the totals; **Exit**
+goes Home. Ours also has **Download sales CSV** (the same columns and totals) and a click on a row shows
+its slip. Shows the first 5,000 lines of a long range; the CSV has them all.
 
 ## Sell (counter screen, parked: no menu opens it)
 - Items show as cards with their category icon and color, price and stock left (green, amber when low, red when out). Search by name, item code or category; press **/** to jump to the search box.

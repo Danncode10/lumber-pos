@@ -131,6 +131,11 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE sales ADD COLUMN encoded_by TEXT NOT NULL DEFAULT '';
     CREATE UNIQUE INDEX sales_inv_ref ON sales(inv_ref COLLATE NOCASE) WHERE inv_ref <> '';
     ALTER TABLE sale_items ADD COLUMN price_level TEXT NOT NULL DEFAULT 'retail';",
+    // v9: the item's Unit Cost when it was sold (View Customer Sales Entry: Unit Cost, Cm, Net,
+    // Total Cost, Total Profit). Older lines take the item's cost as it is now.
+    "ALTER TABLE sale_items ADD COLUMN cost_cents INTEGER NOT NULL DEFAULT 0;
+    UPDATE sale_items SET cost_cents =
+        COALESCE((SELECT p.cost_cents FROM products p WHERE p.id = sale_items.product_id), 0);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
