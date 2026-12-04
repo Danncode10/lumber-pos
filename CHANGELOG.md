@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Customer Sales Entry now looks and works like the old Customer Query & Billing Window: search, item
+  grid, Qty box with Retail / Terms 30 Days / Terms 60 Days, Customer Query Details, TOTAL DUE, INV TYPE
+  (CASH / CHARGE), INV REF NO (required, never used twice), TERMS, P. O. Number, CUSTOMER, ADDRESS,
+  Encode by and the invoice date. The slip shows the invoice details.
+
 - Products is now **Product Entry**, laid out like the old Stock Maintenance screen: Code, Description, Um, Stock on Hand, Unit Price, Cash Price, Credit, Price A, Price B and Stante
 - Products: new **Stante Location** (the shelf) and the old system's other prices **Credit, Price A, Price B**; search finds items by Stante too
 - New Item: pick the category first and the item code is filled in for you

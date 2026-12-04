@@ -9,7 +9,8 @@ import type { TxStart } from "../transactions/TransactionsScreen";
 
 /** Where an item goes, and how the screen opens. */
 export type Go =
-  | { screen: "home" | "sell" | "reports" | "settings" }
+  /** "sell" = our counter screen with item cards: parked (no menu opens it) until the owner wants it back. */
+  | { screen: "home" | "sell" | "billing" | "reports" | "settings" }
   | { screen: "products"; startNew?: boolean }
   | { screen: "transactions"; start?: TxStart }
   | { screen: "about" };
@@ -60,7 +61,7 @@ export const MENUS: Menu[] = [
     key: "t",
     groups: [
       [
-        { id: "sales-entry", label: "Customer Sales Entry", go: { screen: "sell" }, hint: "Sell and print the sales slip" },
+        { id: "sales-entry", label: "Customer Sales Entry", go: { screen: "billing" } },
         soon("edit-sales", "Edit/Delete Cust. Sales Entry"),
       ],
       [

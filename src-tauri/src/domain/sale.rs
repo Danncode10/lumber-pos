@@ -30,6 +30,8 @@ pub enum PaymentMethod {
     Maya,
     Card,
     BankTransfer,
+    /// CHARGE invoice: nothing paid now; the customer owes the total.
+    Charge,
 }
 
 impl PaymentMethod {
@@ -40,6 +42,7 @@ impl PaymentMethod {
             Self::Maya => "Maya",
             Self::Card => "Card",
             Self::BankTransfer => "BankTransfer",
+            Self::Charge => "Charge",
         }
     }
 }
@@ -145,6 +148,11 @@ pub fn settle(total: Cents, payment: &PaymentInput) -> AppResult<Settlement> {
                 reference,
             })
         }
+        PaymentMethod::Charge => Ok(Settlement {
+            tendered_cents: 0,
+            change_cents: 0,
+            reference,
+        }),
         PaymentMethod::GCash | PaymentMethod::Maya | PaymentMethod::BankTransfer
             if reference.is_empty() =>
         {

@@ -23,7 +23,18 @@ What Lumber POS can do, in user words. Update this with every feature.
 - **Daily work** buttons: Customer Sales Entry, Purchase Entry, Expense Entry, Product Entry, View Customer Sales Entry, Sales Summary and Charts.
 - The items to reorder, with their Stock on Hand.
 
-## Sell (counter screen)
+## Customer Sales Entry (Transaction menu)
+
+A copy of the old **Customer Query & Billing Window**. Keyboard: INV TYPE → INV REF NO → Enter →
+Search Stock Description → ↑↓ (the picked item's description shows in the search box, as in the old screen) → Enter, or click the item → Qty box (Qty, **Select Price**: Retail Price, Terms 30 Days =
+Credit, Terms 60 Days = Price A; Override: Soon) → Enter → back to the search. Lines in **Customer Query
+Details** (Qty, Sdesc, Uprc, Tamount); select one for **REMOVE DETAIL** or **Adjust Retail Price**.
+**SAVE** asks "Are you sure all detail are correct and final", re-prices from the database in one
+transaction, refuses a blank or used INV REF NO, and prints the slip. CASH is paid in full; CHARGE needs
+TERMS and CUSTOMER and is owed. Like the old program, an encoded invoice may take stock below zero.
+An earlier Date can be chosen for invoices encoded late. CLOSE asks before losing lines.
+
+## Sell (counter screen, parked: no menu opens it)
 - Items show as cards with their category icon and color, price and stock left (green, amber when low, red when out). Search by name, item code or category; press **/** to jump to the search box.
 - **Category buttons** above the cards (All, Lumber, Plywood & Boards…, each with its icon and how many items): click one to show only that category, click it again (or All) to show everything. The search works inside the chosen category; if nothing matches there, **Search all categories** looks everywhere. Each default category has its own icon and color; categories you add get a tag icon and a color of their own. The name is always written next to the color.
 - The first 60 cards load at once; **Show more** loads the next 60.

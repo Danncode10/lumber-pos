@@ -1,0 +1,518 @@
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { productsApi, salesApi, type InvType, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
+import type { AppError } from "../../lib/errors";
+import { today } from "../../lib/format";
+import { ErrorBanner } from "../../components/ErrorBanner";
+import { Modal } from "../../components/Modal";
+import { ReceiptDialog } from "../sales/ReceiptDialog";
+import { QtyBox } from "./QtyBox";
+import { amount, qty2 } from "./format";
+
+/** Rows shown in the item grid at once (the old grid listed every match; type more to narrow it). */
+const ROWS = 200;
+const WALK_IN = "Cash / Walk-in";
+/** TERMS for a CHARGE invoice (their TERMS table comes with the data export; these match the price choices). */
+export const CHARGE_TERMS = ["7 DAYS", "15 DAYS", "30 DAYS", "60 DAYS"];
+
+type Line = { product: Product; qty: number; level: PriceLevel };
+
+type Props = { store: StoreSettings | null; onClose: () => void };
+
+/**
+ * Transaction → Customer Sales Entry: a copy of the old program's Customer Query & Billing Window
+ * (rtl04). Same fields, columns, buttons and keyboard flow: INV TYPE → INV REF NO → Enter → Search
+ * Stock Description → ↑↓ → Enter → Qty box → Enter → back to the search. SAVE re-prices on the
+ * database side and prints the slip.
+ */
+export function BillingScreen({ store, onClose }: Props) {
+  /** What was typed: filters the grid. */
+  const [search, setSearch] = useState("");
+  /** What the box shows: the typed text, or the picked item's description (like the old screen; it doesn't re-filter). */
+  const [searchText, setSearchText] = useState("");
+  const [items, setItems] = useState<Product[] | null>(null);
+  const [matches, setMatches] = useState(0);
+  const [pick, setPick] = useState(0);
+  const [loadError, setLoadError] = useState<AppError | null>(null);
+
+  const [lines, setLines] = useState<Line[]>([]);
+  const [lineSel, setLineSel] = useState<number | null>(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quoteError, setQuoteError] = useState<AppError | null>(null);
+
+  const [invType, setInvType] = useState<InvType>("CASH");
+  const [invRef, setInvRef] = useState("");
+  const [terms, setTerms] = useState("CASH");
+  const [poNumber, setPoNumber] = useState("");
+  const [customer, setCustomer] = useState(WALK_IN);
+  const [address, setAddress] = useState("");
+  const [encodedBy, setEncodedBy] = useState("");
+  const [date, setDate] = useState(today());
+
+  const [qtyFor, setQtyFor] = useState<{ product: Product; edit?: number } | null>(null);
+  const [asking, setAsking] = useState<"save" | "close" | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<AppError | null>(null);
+  const [sale, setSale] = useState<Sale | null>(null);
+
+  const searchRef = useRef<HTMLInputElement>(null);
+  const invRefRef = useRef<HTMLInputElement>(null);
+  const gridRef = useRef<HTMLTableSectionElement>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const page = await productsApi.list({ query: search, includeInactive: false, offset: 0, limit: ROWS });
+      setItems(page.items);
+      setMatches(page.total);
+      setPick(0);
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(e as AppError);
+    }
+  }, [search]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => void load(), 120);
+    return () => window.clearTimeout(t);
+  }, [load]);
+
+  // TOTAL DUE and the line amounts come from the database prices (the same rule SAVE uses).
+  useEffect(() => {
+    if (lines.length === 0) {
+      setQuote(null);
+      setQuoteError(null);
+      return;
+    }
+    let live = true;
+    salesApi
+      .quote(lines.map((l) => ({ productId: l.product.id, qty: l.qty, level: l.level })), { kind: "none", value: 0 }, true)
+      .then((q) => live && (setQuote(q), setQuoteError(null)))
+      .catch((e) => live && setQuoteError(e as AppError));
+    return () => {
+      live = false;
+    };
+  }, [lines]);
+
+  // Keep the highlighted item in view while moving with the arrow keys.
+  useEffect(() => {
+    gridRef.current?.querySelector<HTMLElement>(`[data-row="${pick}"]`)?.scrollIntoView?.({ block: "nearest" });
+  }, [pick]);
+
+  const changeInvType = (t: InvType) => {
+    setInvType(t);
+    if (t === "CASH") {
+      setTerms("CASH");
+      setCustomer(WALK_IN);
+    } else {
+      setTerms("");
+      setCustomer("");
+    }
+    invRefRef.current?.focus();
+  };
+
+  /** Highlight an item and show its description in Search Stock Description. */
+  const choose = (i: number) => {
+    const p = items?.[i];
+    if (!p) return;
+    setPick(i);
+    setSearchText(p.name);
+  };
+
+  const onSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (!items || items.length === 0) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      choose(Math.min(pick + 1, items.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      choose(Math.max(pick - 1, 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const p = items[pick];
+      if (p) {
+        setSearchText(p.name);
+        setQtyFor({ product: p });
+      }
+    }
+  };
+
+  const accept = (q: number, level: PriceLevel) => {
+    if (!qtyFor) return;
+    const { product, edit } = qtyFor;
+    setLines((ls) => (edit === undefined ? [...ls, { product, qty: q, level }] : ls.map((l, i) => (i === edit ? { ...l, qty: q, level } : l))));
+    setQtyFor(null);
+    setSaveError(null);
+    searchRef.current?.focus();
+    searchRef.current?.select();
+  };
+
+  const removeDetail = () => {
+    if (lineSel === null) return;
+    setLines((ls) => ls.filter((_, i) => i !== lineSel));
+    setLineSel(null);
+  };
+
+  const reset = () => {
+    setLines([]);
+    setLineSel(null);
+    setInvType("CASH");
+    setInvRef("");
+    setTerms("CASH");
+    setPoNumber("");
+    setCustomer(WALK_IN);
+    setAddress("");
+    setSaveError(null);
+    setSearch("");
+    setSearchText("");
+    void load();
+    invRefRef.current?.focus();
+  };
+
+  const save = async () => {
+    setAsking(null);
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const done = await salesApi.checkout({
+        lines: lines.map((l) => ({ productId: l.product.id, qty: l.qty, level: l.level })),
+        discount: { kind: "none", value: 0 },
+        payment: { method: "Cash", tenderedCents: 0, reference: "" },
+        customer: invType === "CASH" ? (customer.trim() || WALK_IN) : customer,
+        withVat: true,
+        invoice: {
+          invRef,
+          invType,
+          terms,
+          poNumber,
+          address,
+          encodedBy,
+          soldAt: date === today() ? null : new Date(`${date}T12:00:00`).getTime(),
+        },
+      });
+      setSale(done);
+    } catch (e) {
+      setSaveError(e as AppError);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** The old SAVE refused a blank INV REF NO ("Empty Field Blank") before asking to confirm. */
+  const trySave = () => {
+    if (lines.length === 0) {
+      setSaveError({ kind: "invalid", message: "Add an item first: click it in the list (or press Enter on it), type the Qty, Accept." });
+      searchRef.current?.focus();
+      return;
+    }
+    if (!invRef.trim()) {
+      setSaveError({ kind: "invalid", message: "Type the INV REF NO (the number on the paper invoice)." });
+      invRefRef.current?.focus();
+      return;
+    }
+    setAsking("save");
+  };
+
+  const total = quote?.totals.totalCents ?? 0;
+  const amountOf = (i: number) => quote?.lines[i]?.lineTotalCents;
+  const priceOfLine = (i: number) => quote?.lines[i]?.priceCents;
+
+  return (
+    <section className="billing" aria-labelledby="billing-title">
+      <h1 id="billing-title" className="sr-only">
+        Customer Query &amp; Billing Window
+      </h1>
+
+      <div className="billing__top">
+        <label htmlFor="bill-search" className="billing__search-label">
+          Search Stock Description
+        </label>
+        <input
+          id="bill-search"
+          ref={searchRef}
+          className="input billing__search"
+          value={searchText}
+          autoComplete="off"
+          onChange={(e) => {
+            const text = e.target.value.toUpperCase();
+            setSearchText(text);
+            setSearch(text);
+          }}
+          onKeyDown={onSearchKey}
+        />
+        <select className="input billing__combo5" aria-label="List (Soon)" disabled title="Soon">
+          <option />
+        </select>
+        <label htmlFor="bill-date" className="billing__date-label">
+          Date
+        </label>
+        <input id="bill-date" type="date" className="input billing__date" value={date} max={today()} onChange={(e) => setDate(e.target.value || today())} />
+      </div>
+
+      {loadError && <ErrorBanner error={loadError} onRetry={load} />}
+
+      <div className="billing__items" aria-label="Stock list">
+        <table className="billgrid">
+          <thead>
+            <tr>
+              <th className="billgrid__desc">Decription</th>
+              <th>Um</th>
+              <th>Code</th>
+              <th className="num billgrid__hd-stock">Stock on Hand</th>
+              <th className="num">Unit Price</th>
+              <th className="num billgrid__hd-retail">Retail Price</th>
+              <th className="num billgrid__hd-credit">Credit Price</th>
+              <th className="num billgrid__hd-plain">Freight</th>
+              <th className="billgrid__hd-plain">Stante</th>
+            </tr>
+          </thead>
+          <tbody ref={gridRef}>
+            {items === null && !loadError && (
+              <tr>
+                <td colSpan={9} className="muted" role="status">
+                  Loading…
+                </td>
+              </tr>
+            )}
+            {items?.length === 0 && (
+              <tr>
+                <td colSpan={9} className="muted">
+                  {search ? "No stock matches." : "No items yet. Add them in Setup → Product Entry."}
+                </td>
+              </tr>
+            )}
+            {items?.map((p, i) => (
+              <tr
+                key={p.id}
+                data-row={i}
+                className={i === pick ? "is-pick" : ""}
+                aria-selected={i === pick}
+                onClick={() => {
+                  choose(i);
+                  setQtyFor({ product: p });
+                }}
+              >
+                <td className="billgrid__desc">{p.name}</td>
+                <td>{p.unit.toUpperCase()}</td>
+                <td>{p.sku}</td>
+                <td className="num">{qty2(p.stock)}</td>
+                <td className="num">{amount(p.costCents)}</td>
+                <td className="num">{amount(p.priceCents)}</td>
+                <td className="num">{amount(p.levels.creditCents)}</td>
+                <td className="num billgrid__plain">{amount(0)}</td>
+                <td className="billgrid__plain">{p.location}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {matches > ROWS && (
+          <p className="billing__more muted">
+            Showing the first {ROWS} of {matches.toLocaleString("en-PH")}. Type more of the description.
+          </p>
+        )}
+      </div>
+
+      <div className="billing__bottom">
+        <div className="billing__details">
+          <div className="billing__details-head">
+            <span className="billing__details-title">Customer Query Details</span>
+            <button type="button" className="billing__link" disabled title="Soon">
+              Stock Movement
+            </button>
+            <button type="button" className="billing__link" disabled title="Soon">
+              Edit/Delete Sales
+            </button>
+          </div>
+          <div className="billing__lines">
+            <table className="billgrid billgrid--lines" aria-label="Customer Query Details">
+              <thead>
+                <tr>
+                  <th className="num">Qty</th>
+                  <th>Sdesc</th>
+                  <th className="num">Uprc</th>
+                  <th className="num">Tamount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((l, i) => (
+                  <tr key={i} className={i === lineSel ? "is-pick" : ""} aria-selected={i === lineSel} onClick={() => setLineSel(i)}>
+                    <td className="num">{qty2(l.qty)}</td>
+                    <td>
+                      {l.product.name}
+                      {l.level !== "retail" && <small className="muted"> · {l.level === "terms30" ? "Terms 30 Days" : l.level === "terms60" ? "Terms 60 Days" : "Whole Sale"}</small>}
+                    </td>
+                    <td className="num">{priceOfLine(i) === undefined ? "…" : amount(priceOfLine(i)!)}</td>
+                    <td className="num">{amountOf(i) === undefined ? "…" : amount(amountOf(i)!)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="billing__buttons">
+            <button type="button" className="btn" onClick={() => void load()}>
+              REFRESH
+            </button>
+            <button type="button" className="btn" onClick={removeDetail} disabled={lineSel === null || saving}>
+              REMOVE DETAIL
+            </button>
+            <button type="button" className="btn btn--primary" onClick={trySave} disabled={saving || !!quoteError}>
+              {saving ? "Saving…" : "SAVE"}
+            </button>
+            <button type="button" className="btn" onClick={() => (lines.length > 0 ? setAsking("close") : onClose())} disabled={saving}>
+              CLOSE
+            </button>
+          </div>
+        </div>
+
+        <div className="billing__panel">
+          <div className="billing__panel-top">
+            <button
+              type="button"
+              className="btn billing__adjust"
+              disabled={lineSel === null}
+              onClick={() => {
+                const l = lineSel === null ? undefined : lines[lineSel];
+                if (l && lineSel !== null) setQtyFor({ product: l.product, edit: lineSel });
+              }}
+            >
+              Adjust Retail Price
+            </button>
+            <span className="billing__mode">Query</span>
+            <div className="billing__totalbox">
+              <span className="billing__total-label">TOTAL DUE</span>
+              <output className="billing__total" aria-label="TOTAL DUE">
+                {amount(total)}
+              </output>
+            </div>
+          </div>
+
+          {(quoteError || saveError) && <ErrorBanner error={(saveError ?? quoteError)!} />}
+
+          <div className="billing__form">
+            <label htmlFor="bill-invtype" className="strong">
+              INV TYPE
+            </label>
+            <select id="bill-invtype" className="input" value={invType} onChange={(e) => changeInvType(e.target.value as InvType)}>
+              <option value="CASH">CASH</option>
+              <option value="CHARGE">CHARGE</option>
+            </select>
+            <label htmlFor="bill-invref" className="strong">
+              INV REF NO
+            </label>
+            <input
+              id="bill-invref"
+              ref={invRefRef}
+              className="input"
+              value={invRef}
+              autoFocus
+              maxLength={20}
+              onChange={(e) => {
+                setInvRef(e.target.value);
+                setSaveError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  searchRef.current?.focus();
+                }
+              }}
+            />
+
+            <label htmlFor="bill-terms">TERMS</label>
+            <select id="bill-terms" className="input" value={terms} disabled={invType === "CASH"} onChange={(e) => setTerms(e.target.value)}>
+              {invType === "CASH" ? (
+                <option value="CASH">CASH</option>
+              ) : (
+                <>
+                  <option value="">—</option>
+                  {CHARGE_TERMS.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </>
+              )}
+            </select>
+            <label htmlFor="bill-po">P. O. Number</label>
+            <input id="bill-po" className="input" value={poNumber} maxLength={30} onChange={(e) => setPoNumber(e.target.value)} />
+
+            <label htmlFor="bill-customer" className="strong">
+              CUSTOMER
+            </label>
+            <input
+              id="bill-customer"
+              className="input billing__wide"
+              value={customer}
+              disabled={invType === "CASH"}
+              maxLength={80}
+              placeholder={invType === "CHARGE" ? "Customer name (customer list: Soon)" : undefined}
+              onChange={(e) => setCustomer(e.target.value)}
+            />
+
+            <label htmlFor="bill-address" className="strong">
+              ADDRESS
+            </label>
+            <input id="bill-address" className="input billing__wide" value={address} maxLength={120} onChange={(e) => setAddress(e.target.value)} />
+
+            <label htmlFor="bill-encode" className="strong">
+              Encode by:
+            </label>
+            <input id="bill-encode" className="input billing__encode" value={encodedBy} maxLength={40} onChange={(e) => setEncodedBy(e.target.value)} />
+          </div>
+        </div>
+      </div>
+
+      {qtyFor && (
+        <QtyBox
+          product={qtyFor.product}
+          {...(qtyFor.edit !== undefined && lines[qtyFor.edit] ? { start: { qty: lines[qtyFor.edit]!.qty, level: lines[qtyFor.edit]!.level } } : {})}
+          onAccept={accept}
+          onCancel={() => {
+            setQtyFor(null);
+            searchRef.current?.focus();
+          }}
+        />
+      )}
+
+      {asking === "save" && (
+        <Modal title="Billing" onClose={() => setAsking(null)}>
+          <p>Are you sure all detail are correct and final?</p>
+          <p className="muted">
+            INV REF NO {invRef.trim()} · {invType} · TOTAL DUE {amount(total)}
+          </p>
+          <div className="dialog__actions">
+            <button className="btn" onClick={() => setAsking(null)}>
+              No
+            </button>
+            <button className="btn btn--primary" onClick={() => void save()} autoFocus>
+              Yes
+            </button>
+          </div>
+        </Modal>
+      )}
+      {asking === "close" && (
+        <Modal title="Close without saving?" onClose={() => setAsking(null)}>
+          <p>The {lines.length === 1 ? "item" : `${lines.length} items`} in Customer Query Details will be lost.</p>
+          <div className="dialog__actions">
+            <button className="btn" onClick={() => setAsking(null)} autoFocus>
+              Keep working
+            </button>
+            <button className="btn btn--danger" onClick={onClose}>
+              Close
+            </button>
+          </div>
+        </Modal>
+      )}
+      {sale && (
+        <ReceiptDialog
+          sale={sale}
+          store={store}
+          title={`Saved: INV REF NO ${sale.invRef}`}
+          closeLabel="Next invoice"
+          onClose={() => {
+            setSale(null);
+            reset();
+          }}
+        />
+      )}
+    </section>
+  );
+}

@@ -121,6 +121,16 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE products ADD COLUMN credit_cents INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE products ADD COLUMN price_a_cents INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE products ADD COLUMN price_b_cents INTEGER NOT NULL DEFAULT 0;",
+    // v8: the old billing window's invoice details (empty for sales rung up on the counter screen)
+    // and which price each line used (retail, terms30, terms60, wholesale).
+    "ALTER TABLE sales ADD COLUMN inv_ref TEXT NOT NULL DEFAULT '';
+    ALTER TABLE sales ADD COLUMN inv_type TEXT NOT NULL DEFAULT '';
+    ALTER TABLE sales ADD COLUMN terms TEXT NOT NULL DEFAULT '';
+    ALTER TABLE sales ADD COLUMN po_number TEXT NOT NULL DEFAULT '';
+    ALTER TABLE sales ADD COLUMN address TEXT NOT NULL DEFAULT '';
+    ALTER TABLE sales ADD COLUMN encoded_by TEXT NOT NULL DEFAULT '';
+    CREATE UNIQUE INDEX sales_inv_ref ON sales(inv_ref COLLATE NOCASE) WHERE inv_ref <> '';
+    ALTER TABLE sale_items ADD COLUMN price_level TEXT NOT NULL DEFAULT 'retail';",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

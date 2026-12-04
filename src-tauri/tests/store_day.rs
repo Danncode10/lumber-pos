@@ -67,12 +67,15 @@ fn first_day_of_selling_survives_a_restart() {
         let sale = sales::checkout(
             &db,
             &CheckoutInput {
+                invoice: None,
                 lines: vec![
                     CartLine {
+                        level: Default::default(),
                         product_id: cement.id,
                         qty: 10.0,
                     },
                     CartLine {
+                        level: Default::default(),
                         product_id: lumber.id,
                         qty: 4.0,
                     },

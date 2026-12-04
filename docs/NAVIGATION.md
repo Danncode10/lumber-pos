@@ -36,7 +36,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 
 | I want to… | Go to |
 |---|---|
-| Sell and print a sales slip | **Transaction → Customer Sales Entry** |
+| Encode an invoice and print the sales slip | **Transaction → Customer Sales Entry**: type the INV REF NO, Enter, type part of the description, click the item (or ↑↓ and Enter), Qty, choose the price, Accept; SAVE |
 | Add a new item | **Utility → New Item** (or Product Entry → **New Item**) |
 | Change a price, the Stante or the description | **Setup → Product Entry** → find the item → **Edit** |
 | Find what is on a shelf | **Setup → Product Entry** → type the Stante (e.g. FRONT003) in the search box |
@@ -74,7 +74,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 
 | Item | Opens |
 |---|---|
-| Customer Sales Entry | **Sell**: item cards, cart, payment, sales slip |
+| Customer Sales Entry | **Customer Query & Billing Window**, like the old one: Search Stock Description, the item grid, the Qty box with Select Price (Retail, Terms 30 Days, Terms 60 Days), Customer Query Details, TOTAL DUE, INV TYPE, INV REF NO, TERMS, P. O. Number, CUSTOMER, ADDRESS, Encode by; REFRESH, REMOVE DETAIL, SAVE, CLOSE |
 | Edit/Delete Cust. Sales Entry | Soon |
 | Purchase Entry | **Transactions → Expenses**, with a **Stock purchase** form open |
 | Edit/Delete Purchase | Soon (a wrong purchase can be deleted from the Expenses list) |
@@ -151,7 +151,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | `src/features/shell/MenuBar.tsx` | The menu bar: click, hover, Alt+letter, arrow keys, Esc |
 | `src/App.tsx` | Turns an item's `go` into a screen (`View`), the breadcrumb, and Home |
 | `src/features/home/HomeScreen.tsx` | Home; its **Daily work** buttons (`QUICK`) point at menu item ids |
-| `src/features/<screen>/` | The screens: `sell`, `products` (Product Entry), `transactions`, `reports`, `settings` |
+| `src/features/<screen>/` | The screens: `billing` (Customer Sales Entry), `products` (Product Entry), `transactions`, `reports`, `settings`; `sell` (the card screen) is parked, no menu opens it |
 
 A menu item can open a screen in a set state through `go`:
 `{ screen: "products", startNew: true }` opens the New Item form;

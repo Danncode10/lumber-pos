@@ -1,0 +1,194 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { BillingScreen } from "./BillingScreen";
+import { productsApi, salesApi, type Product, type Quote, type Sale } from "../../lib/api";
+
+vi.mock("../../lib/api", () => ({
+  productsApi: { list: vi.fn() },
+  salesApi: { quote: vi.fn(), checkout: vi.fn() },
+}));
+const products = vi.mocked(productsApi);
+const sales = vi.mocked(salesApi);
+
+// Made-up items (never real store data).
+const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
+const coupling: Product = {
+  id: 1, sku: "TST001", name: "TEST COUPLING 1", category: "Plumbing", unit: "pc", priceCents: 2_500, priceHasVat: true,
+  typedPriceCents: 2_500, costCents: 700, stock: 12, reorderLevel: 0, lumber: null, active: true, lowStock: false,
+  levels: { creditCents: 2_750, priceACents: 2_600, priceBCents: 0 }, typedLevels: NO_LEVELS, location: "FRONT001",
+};
+const elbow: Product = { ...coupling, id: 2, sku: "TST002", name: "TEST ELBOW 1", priceCents: 1_800, levels: NO_LEVELS, location: "" };
+
+const PRICE = { retail: (p: Product) => p.priceCents, terms30: (p: Product) => p.levels.creditCents, terms60: (p: Product) => p.levels.priceACents, wholesale: () => 0 };
+
+function quoteOf(lines: { productId: number; qty: number; level?: keyof typeof PRICE }[]): Quote {
+  const out = lines.map((l) => {
+    const p = l.productId === 1 ? coupling : elbow;
+    const price = PRICE[l.level ?? "retail"](p);
+    return { productId: p.id, sku: p.sku, name: p.name, unit: p.unit, qty: l.qty, priceCents: price, lineTotalCents: Math.round(price * l.qty), stock: p.stock, level: l.level ?? "retail" };
+  });
+  const total = out.reduce((s, l) => s + l.lineTotalCents, 0);
+  return { lines: out, totals: { subtotalCents: total, discountCents: 0, totalCents: total, vatableCents: 0, vatCents: 0, withVat: true } };
+}
+
+const saved = (over: Partial<Sale> = {}): Sale => ({
+  id: 1, receiptNo: "00000001", createdAt: Date.now(), customer: "Cash / Walk-in", totals: quoteOf([{ productId: 1, qty: 3, level: "terms30" }]).totals,
+  paymentMethod: "Cash", tenderedCents: 8_250, changeCents: 0, reference: "", itemCount: 1,
+  items: [{ sku: "TST001", name: "TEST COUPLING 1", unit: "pc", qty: 3, priceCents: 2_750, lineTotalCents: 8_250, priceLevel: "terms30" }],
+  invRef: "T-100", invType: "CASH", terms: "CASH", poNumber: "", address: "", encodedBy: "", ...over,
+});
+
+/** Type the INV REF NO, Enter to the search, pick the item and enter its Qty and price like the old keyboard flow. */
+async function addLine(qty: string, choice?: RegExp) {
+  const search = screen.getByLabelText("Search Stock Description");
+  fireEvent.change(search, { target: { value: "test" } });
+  await waitFor(() => expect(products.list).toHaveBeenLastCalledWith(expect.objectContaining({ query: "TEST" })));
+  fireEvent.keyDown(search, { key: "Enter" });
+  const box = await screen.findByRole("dialog", { name: "TEST COUPLING 1" });
+  fireEvent.change(within(box).getByLabelText("Qty"), { target: { value: qty } });
+  if (choice) fireEvent.click(within(box).getByRole("radio", { name: choice }));
+  fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+}
+
+describe("BillingScreen (Customer Query & Billing Window)", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    products.list.mockResolvedValue({ items: [coupling, elbow], total: 2 });
+    sales.quote.mockImplementation(async (lines) => quoteOf(lines as never));
+  });
+
+  it("has the old window's columns, fields and buttons", async () => {
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
+    expect(headers.slice(0, 9)).toEqual(["Decription", "Um", "Code", "Stock on Hand", "Unit Price", "Retail Price", "Credit Price", "Freight", "Stante"]);
+    expect(headers.slice(9)).toEqual(["Qty", "Sdesc", "Uprc", "Tamount"]);
+    const row = screen.getByText("TEST COUPLING 1").closest("tr")!;
+    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["TEST COUPLING 1", "PC", "TST001", "12.00", "7.00", "25.00", "27.50", "0.00", "FRONT001"]);
+    for (const name of ["REFRESH", "REMOVE DETAIL", "SAVE", "CLOSE", "Adjust Retail Price"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    for (const label of ["INV TYPE", "INV REF NO", "TERMS", "P. O. Number", "CUSTOMER", "ADDRESS", "Encode by:", "Date"]) expect(screen.getByLabelText(label)).toBeTruthy();
+    expect((screen.getByLabelText("CUSTOMER") as HTMLInputElement).value).toBe("Cash / Walk-in");
+    expect((screen.getByLabelText("TERMS") as HTMLSelectElement).disabled).toBe(true);
+    // Starts on INV REF NO; Enter moves to the search like the old screen.
+    expect(document.activeElement).toBe(screen.getByLabelText("INV REF NO"));
+    fireEvent.keyDown(screen.getByLabelText("INV REF NO"), { key: "Enter" });
+    expect(document.activeElement).toBe(screen.getByLabelText("Search Stock Description"));
+  });
+
+  it("picks an item with the arrow keys and Enter, and the Qty box offers their price choices", async () => {
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    const search = screen.getByLabelText("Search Stock Description");
+    await screen.findByText("TEST ELBOW 1");
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    // The picked item's description shows in the search box, like the old screen, without re-filtering.
+    expect((search as HTMLInputElement).value).toBe("TEST ELBOW 1");
+    await new Promise((r) => setTimeout(r, 200));
+    expect(products.list).not.toHaveBeenCalledWith(expect.objectContaining({ query: "TEST ELBOW 1" }));
+    expect(screen.getByText("TEST COUPLING 1")).toBeTruthy();
+    fireEvent.keyDown(search, { key: "Enter" });
+    const box = await screen.findByRole("dialog", { name: "TEST ELBOW 1" });
+    const choices = within(box).getAllByRole("radio").map((r) => r.closest("label")!.textContent);
+    expect(choices).toEqual(["Retail Price18.00", "Terms 30 Days0.00", "Terms 60 Days0.00", "OverrideSoon"]);
+    fireEvent.click(within(box).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("adds a line at Terms 30 Days and shows the TOTAL DUE from the database prices", async () => {
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    await addLine("3", /Terms 30 Days/);
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("82.50"));
+    expect(sales.quote).toHaveBeenLastCalledWith([{ productId: 1, qty: 3, level: "terms30" }], { kind: "none", value: 0 }, true);
+    const line = within(screen.getByRole("table", { name: "Customer Query Details" })).getAllByRole("row")[1]!;
+    expect(within(line).getAllByRole("cell").map((c) => c.textContent)).toEqual(["3.00", "TEST COUPLING 1 · Terms 30 Days", "27.50", "82.50"]);
+    expect(document.activeElement).toBe(screen.getByLabelText("Search Stock Description"));
+  });
+
+  it("clicking an item fills the search and opens the Qty box; SAVE says what is missing", async () => {
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST ELBOW 1");
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Add an item first");
+    fireEvent.click(screen.getByText("TEST ELBOW 1"));
+    expect((screen.getByLabelText("Search Stock Description") as HTMLInputElement).value).toBe("TEST ELBOW 1");
+    const box = await screen.findByRole("dialog", { name: "TEST ELBOW 1" });
+    fireEvent.change(within(box).getByLabelText("Qty"), { target: { value: "2" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    const details = screen.getByRole("table", { name: "Customer Query Details" });
+    await waitFor(() => expect(within(details).getAllByRole("row")).toHaveLength(2));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("36.00"));
+  });
+
+  it("refuses SAVE without the INV REF NO, then confirms and saves the invoice", async () => {
+    sales.checkout.mockResolvedValue(saved());
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    await addLine("3", /Terms 30 Days/);
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("82.50"));
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("INV REF NO");
+    expect(sales.checkout).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-100" } });
+    fireEvent.change(screen.getByLabelText("P. O. Number"), { target: { value: "PO-9" } });
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    const ask = await screen.findByRole("dialog", { name: "Billing" });
+    expect(ask.textContent).toContain("Are you sure all detail are correct and final");
+    fireEvent.click(within(ask).getByRole("button", { name: "Yes" }));
+    await screen.findByRole("dialog", { name: "Saved: INV REF NO T-100" });
+    expect(sales.checkout).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lines: [{ productId: 1, qty: 3, level: "terms30" }],
+        customer: "Cash / Walk-in",
+        invoice: expect.objectContaining({ invRef: "T-100", invType: "CASH", terms: "CASH", poNumber: "PO-9", soldAt: null }),
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Next invoice" }));
+    expect(screen.queryAllByRole("row").some((r) => r.textContent?.includes("Terms 30 Days"))).toBe(false);
+    expect((screen.getByLabelText("INV REF NO") as HTMLInputElement).value).toBe("");
+  });
+
+  it("CHARGE opens TERMS and CUSTOMER; a save error from the database is shown", async () => {
+    sales.checkout.mockRejectedValue({ kind: "invalid", message: "INV REF NO T-1 already exists." });
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    fireEvent.change(screen.getByLabelText("INV TYPE"), { target: { value: "CHARGE" } });
+    const terms = screen.getByLabelText("TERMS") as HTMLSelectElement;
+    expect(terms.disabled).toBe(false);
+    expect((screen.getByLabelText("CUSTOMER") as HTMLInputElement).value).toBe("");
+    fireEvent.change(terms, { target: { value: "30 DAYS" } });
+    fireEvent.change(screen.getByLabelText("CUSTOMER"), { target: { value: "Sample Builders" } });
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-1" } });
+    await addLine("1");
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("25.00"));
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Billing" })).getByRole("button", { name: "Yes" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("already exists");
+    expect(sales.checkout).toHaveBeenCalledWith(expect.objectContaining({ customer: "Sample Builders", invoice: expect.objectContaining({ invType: "CHARGE", terms: "30 DAYS" }) }));
+  });
+
+  it("REMOVE DETAIL and Adjust Retail Price work on the selected line; CLOSE asks before losing lines", async () => {
+    const onClose = vi.fn();
+    render(<BillingScreen store={null} onClose={onClose} />);
+    await screen.findByText("TEST COUPLING 1");
+    await addLine("2");
+    const details = screen.getByRole("table", { name: "Customer Query Details" });
+    fireEvent.click(within(details).getAllByRole("row")[1]!);
+    fireEvent.click(screen.getByRole("button", { name: "Adjust Retail Price" }));
+    const box = await screen.findByRole("dialog", { name: "TEST COUPLING 1" });
+    expect((within(box).getByLabelText("Qty") as HTMLInputElement).value).toBe("2");
+    fireEvent.click(within(box).getByRole("radio", { name: /Terms 60 Days/ }));
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("52.00"));
+
+    fireEvent.click(screen.getByRole("button", { name: "CLOSE" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Close without saving?" })).getByRole("button", { name: "Keep working" }));
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(within(details).getAllByRole("row")[1]!);
+    fireEvent.click(screen.getByRole("button", { name: "REMOVE DETAIL" }));
+    expect(within(details).getAllByRole("row")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "CLOSE" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+});

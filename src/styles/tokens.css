@@ -42,6 +42,18 @@
   --bg-grid: rgba(255, 255, 255, 0.025);
   --bar: rgba(17, 26, 46, 0.72);
   --menu-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+
+  /* Customer Query & Billing Window: the old screen's column colors, toned for this look */
+  --bill-grid-bg: #0b1222;
+  --bill-grid-text: #7ee787;
+  --bill-grid-pick: #1f4fb4;
+  --bill-grid-pick-text: #ffffff;
+  --bill-hd: #1f4fb4;
+  --bill-hd-stock: #c62f27;
+  --bill-hd-retail: #77702c;
+  --bill-hd-credit: #1b8a7a;
+  --bill-hd-text: #ffffff;
+  --bill-link: #ffd84a;
   /* Category tones (icon + its soft tile); the category name is always written beside them */
   --tone-1: #f5b04c;  /* lumber: amber */
   --tone-2: #f08a5d;  /* plywood: orange */
@@ -90,6 +102,10 @@
 
 /* Light look (Settings → Appearance: Light, or Same as computer on a light computer). */
 :root[data-theme="light"] {
+  --bill-grid-bg: #ffffff;
+  --bill-grid-text: #0f5f24;
+  --bill-grid-pick: #1f4fb4;
+  --bill-grid-pick-text: #ffffff;
   color-scheme: light;
   --bg: #f2f5fb;
   --surface: #ffffff;

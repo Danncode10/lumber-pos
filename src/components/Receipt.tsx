@@ -18,7 +18,15 @@ export function Receipt({ sale, store }: { sale: Sale; store: StoreSettings | nu
       <div className="receipt__meta">
         <span>Sales slip #{sale.receiptNo}</span>
         <span>{dateTime(sale.createdAt)}</span>
+        {sale.invRef && (
+          <span>
+            INV REF NO {sale.invRef} · {sale.invType}
+            {sale.invType === "CHARGE" && sale.terms ? ` · ${sale.terms}` : ""}
+          </span>
+        )}
         {sale.customer && <span>Customer: {sale.customer}</span>}
+        {sale.address && <span>{sale.address}</span>}
+        {sale.poNumber && <span>P.O. No. {sale.poNumber}</span>}
       </div>
 
       <table className="receipt__items">
@@ -49,8 +57,17 @@ export function Receipt({ sale, store }: { sale: Sale; store: StoreSettings | nu
         )}
         <dt className="strong">TOTAL</dt>
         <dd className="strong">{peso(t.totalCents)}</dd>
-        <dt>{PAYMENT_LABELS[sale.paymentMethod]}</dt>
-        <dd>{peso(sale.tenderedCents)}</dd>
+        {sale.paymentMethod === "Charge" ? (
+          <>
+            <dt>Charge (unpaid)</dt>
+            <dd>{peso(t.totalCents)}</dd>
+          </>
+        ) : (
+          <>
+            <dt>{PAYMENT_LABELS[sale.paymentMethod]}</dt>
+            <dd>{peso(sale.tenderedCents)}</dd>
+          </>
+        )}
         {sale.changeCents > 0 && (
           <>
             <dt>Change</dt>
@@ -80,6 +97,7 @@ export function Receipt({ sale, store }: { sale: Sale; store: StoreSettings | nu
         )}
       </dl>
 
+      {sale.encodedBy && <p className="receipt__foot">Encoded by {sale.encodedBy}</p>}
       {store?.receiptFooter && <p className="receipt__foot">{store.receiptFooter}</p>}
       <p className="receipt__foot">THIS IS NOT AN OFFICIAL RECEIPT</p>
     </div>

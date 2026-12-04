@@ -3,6 +3,7 @@
 
 pub mod catalog;
 pub mod expenses;
+pub mod invoice;
 pub mod legacy;
 pub mod lumber;
 pub mod money;

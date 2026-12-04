@@ -108,9 +108,12 @@ export const categoriesApi = {
 };
 
 // ── Selling ─────────────────────────────────────────────────────────────────
-export type CartLine = { productId: number; qty: number };
+/** "Select Price" in Customer Sales Entry: Retail Price, Terms 30 Days (Credit), Terms 60 Days (Price A), Whole Sale (Price B). */
+export type PriceLevel = "retail" | "terms30" | "terms60" | "wholesale";
+/** `level` defaults to retail (the counter screen). */
+export type CartLine = { productId: number; qty: number; level?: PriceLevel };
 export type Discount = { kind: "none" | "percent" | "amount"; value: number };
-export type PaymentMethod = "Cash" | "GCash" | "Maya" | "Card" | "BankTransfer";
+export type PaymentMethod = "Cash" | "GCash" | "Maya" | "Card" | "BankTransfer" | "Charge";
 export type Payment = { method: PaymentMethod; tenderedCents: number; reference: string };
 
 export type Totals = {
@@ -132,6 +135,7 @@ export type QuoteLine = {
   priceCents: number;
   lineTotalCents: number;
   stock: number;
+  level: PriceLevel;
 };
 
 export type Quote = { lines: QuoteLine[]; totals: Totals };
@@ -143,6 +147,7 @@ export type SaleItem = {
   qty: number;
   priceCents: number;
   lineTotalCents: number;
+  priceLevel: PriceLevel;
 };
 
 export type Sale = {
@@ -157,7 +162,18 @@ export type Sale = {
   reference: string;
   itemCount: number;
   items: SaleItem[];
+  /** Customer Sales Entry details ("" for counter sales). */
+  invRef: string;
+  invType: "" | InvType;
+  terms: string;
+  poNumber: string;
+  address: string;
+  encodedBy: string;
 };
+
+export type InvType = "CASH" | "CHARGE";
+/** The paper invoice typed in Customer Sales Entry. soldAt: the invoice date (null = now). */
+export type InvoiceInput = { invRef: string; invType: InvType; terms: string; poNumber: string; address: string; encodedBy: string; soldAt: number | null };
 
 export type Summary = {
   count: number;
@@ -167,7 +183,7 @@ export type Summary = {
   byMethod: { method: PaymentMethod; count: number; totalCents: number }[];
 };
 
-export type CheckoutInput = { lines: CartLine[]; discount: Discount; payment: Payment; customer: string; withVat: boolean };
+export type CheckoutInput = { lines: CartLine[]; discount: Discount; payment: Payment; customer: string; withVat: boolean; invoice?: InvoiceInput };
 
 export type SalePage = { items: Sale[]; total: number };
 

@@ -17,7 +17,7 @@ const expenses = vi.mocked(expensesApi);
 const totals = { subtotalCents: 53_000, discountCents: 0, totalCents: 53_000, vatableCents: 47_321, vatCents: 5_679, withVat: true };
 const sale: Sale = {
   id: 7, receiptNo: "00000007", createdAt: new Date(2026, 11, 3, 9, 15).getTime(), customer: "Juan", totals,
-  paymentMethod: "GCash", tenderedCents: 53_000, changeCents: 0, reference: "R1", itemCount: 1, items: [],
+  paymentMethod: "GCash", tenderedCents: 53_000, changeCents: 0, reference: "R1", itemCount: 1, invRef: "", invType: "", terms: "", poNumber: "", address: "", encodedBy: "", items: [],
 };
 const purchase: Expense = {
   id: 4, spentAt: new Date(2026, 11, 3, 10).getTime(), category: "Stock purchase", note: "Supplier", amountCents: 480_000,
@@ -40,7 +40,7 @@ describe("TransactionsScreen", () => {
   });
 
   it("shows money in and out, and a sale's slip on click", async () => {
-    sales.get.mockResolvedValue({ ...sale, items: [{ sku: "CEM-40", name: "Portland cement 40kg", unit: "sack", qty: 2, priceCents: 26_500, lineTotalCents: 53_000 }] });
+    sales.get.mockResolvedValue({ ...sale, items: [{ sku: "CEM-40", name: "Portland cement 40kg", unit: "sack", qty: 2, priceCents: 26_500, lineTotalCents: 53_000, priceLevel: "retail" }] });
     render(<TransactionsScreen store={null} />);
     expect(await screen.findByText("Sales minus expenses")).toBeTruthy();
     expect(screen.getByText("−₱4,270.00")).toBeTruthy();

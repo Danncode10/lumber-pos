@@ -44,4 +44,5 @@ export const PAYMENT_LABELS = {
   Maya: "Maya",
   Card: "Card",
   BankTransfer: "Bank transfer",
+  Charge: "Charge",
 } as const;

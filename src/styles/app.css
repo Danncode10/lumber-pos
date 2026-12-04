@@ -1836,3 +1836,225 @@ dd.totals__grand {
     margin: 4mm;
   }
 }
+
+/* ── Customer Query & Billing Window (Customer Sales Entry), laid out like the old rtl04 form ── */
+.billing {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 58fr) minmax(0, 42fr);
+  gap: var(--s-2);
+  padding: var(--s-3);
+  min-height: 0;
+}
+
+.billing__top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 44fr) minmax(0, 17fr) auto auto;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.billing__search-label,
+.billing__date-label,
+.billing__details-title,
+.billing__mode {
+  font-weight: 700;
+  font-size: var(--text-md);
+}
+
+.billing__search {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.billing__date {
+  width: 150px;
+}
+
+.billing__items,
+.billing__lines {
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bill-grid-bg);
+}
+
+.billing__more {
+  padding: var(--s-2) var(--s-3);
+  font-size: var(--text-xs);
+}
+
+.billgrid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.billgrid th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--s-2) var(--s-2);
+  background: var(--bill-hd);
+  color: var(--bill-hd-text);
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  border-right: 1px solid var(--border);
+}
+
+.billgrid .billgrid__hd-stock { background: var(--bill-hd-stock); }
+.billgrid .billgrid__hd-retail { background: var(--bill-hd-retail); }
+.billgrid .billgrid__hd-credit { background: var(--bill-hd-credit); }
+.billgrid .billgrid__hd-plain { background: var(--surface-3); color: var(--text-muted); }
+
+.billgrid td {
+  padding: 3px var(--s-2);
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  color: var(--bill-grid-text);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.billgrid td.num { font-variant-numeric: tabular-nums; }
+.billgrid .billgrid__desc { width: 40%; text-align: left; }
+.billgrid td.billgrid__plain { color: var(--text-muted); font-weight: 400; }
+
+.billgrid tr.is-pick td {
+  background: var(--bill-grid-pick);
+  color: var(--bill-grid-pick-text);
+}
+
+.billgrid tbody tr:not(.is-pick):hover td { background: var(--accent-soft); cursor: pointer; }
+
+.billgrid--lines td { color: var(--text); font-weight: 400; }
+.billgrid--lines th { background: var(--surface-2); color: var(--text-muted); }
+.billgrid--lines td:nth-child(2) { width: 60%; white-space: normal; }
+
+.billing__bottom {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+  gap: var(--s-3);
+}
+
+.billing__details {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--s-2);
+}
+
+.billing__details-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.billing__details-title { color: var(--danger); margin-right: auto; }
+
+.billing__link {
+  padding: 2px var(--s-2);
+  border: 0;
+  border-radius: 4px;
+  background: var(--bill-hd);
+  color: var(--bill-link);
+  font-weight: 700;
+  font-size: var(--text-xs);
+}
+
+.billing__link:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.billing__buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s-3);
+}
+
+.billing__panel {
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: var(--s-3);
+}
+
+.billing__panel-top {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.billing__adjust { color: var(--danger); font-weight: 700; }
+
+.billing__totalbox {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+
+.billing__total-label {
+  font-weight: 700;
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caps);
+  color: var(--text-muted);
+}
+
+.billing__total {
+  min-width: 190px;
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--radius-sm);
+  background: var(--brand-blue);
+  color: var(--brand-white);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.billing__form {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+}
+
+.billing__form > label { font-size: var(--text-sm); }
+.billing__wide { grid-column: 2 / -1; }
+.billing__encode { max-width: 160px; }
+
+/* The old Qty box (Container2) */
+.qtybox {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: var(--s-4);
+}
+
+.qtybox__left { display: grid; gap: var(--s-3); align-content: start; }
+
+.qtybox__prices {
+  display: grid;
+  gap: var(--s-2);
+  align-content: start;
+  margin: 0;
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.qtybox__prices legend { padding: 0 var(--s-1); font-weight: 700; }
+
+.qtybox__choice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.qtybox__choice.is-soon { opacity: 0.55; }
+.qtybox__error { grid-column: 1 / -1; color: var(--danger); margin: 0; }
+.qtybox__actions { grid-column: 1 / -1; }

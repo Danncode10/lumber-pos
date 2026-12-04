@@ -262,7 +262,9 @@ mod tests {
         checkout(
             db,
             &CheckoutInput {
+                invoice: None,
                 lines: vec![CartLine {
+                    level: Default::default(),
                     product_id: id,
                     qty,
                 }],

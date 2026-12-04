@@ -3,9 +3,12 @@
 
 use super::products::{Product, get_with as get_product, record_move};
 use super::{Db, now_ms};
+use crate::domain::invoice::{self, InvType, InvoiceInput, PriceLevel};
 use crate::domain::money::Cents;
 use crate::domain::products::check_qty;
-use crate::domain::sale::{Discount, PaymentInput, Totals, settle, totals, unit_price};
+use crate::domain::sale::{
+    Discount, PaymentInput, PaymentMethod, Totals, settle, totals, unit_price,
+};
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
@@ -18,6 +21,9 @@ pub const MAX_LINES: usize = 200;
 pub struct CartLine {
     pub product_id: i64,
     pub qty: f64,
+    /// Which price (Customer Sales Entry's "Select Price"). The counter screen always uses Retail.
+    #[serde(default)]
+    pub level: PriceLevel,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -31,6 +37,7 @@ pub struct QuoteLine {
     pub price_cents: Cents,
     pub line_total_cents: Cents,
     pub stock: f64,
+    pub level: PriceLevel,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -52,6 +59,10 @@ pub struct CheckoutInput {
     /// False = rung up without VAT (the 12% is taken out of each price).
     #[serde(default = "yes")]
     pub with_vat: bool,
+    /// Customer Sales Entry (the old billing window): the paper invoice's details. Like the old
+    /// program, such a sale may take stock below zero (back-office encoding of what was already sold).
+    #[serde(default)]
+    pub invoice: Option<InvoiceInput>,
 }
 
 fn yes() -> bool {
@@ -67,6 +78,8 @@ pub struct SaleItem {
     pub qty: f64,
     pub price_cents: Cents,
     pub line_total_cents: Cents,
+    /// retail, terms30, terms60 or wholesale.
+    pub price_level: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -84,6 +97,13 @@ pub struct Sale {
     pub item_count: i64,
     /// Empty in lists; filled by `get` and `checkout`.
     pub items: Vec<SaleItem>,
+    /// Customer Sales Entry details; empty for counter sales.
+    pub inv_ref: String,
+    pub inv_type: String,
+    pub terms: String,
+    pub po_number: String,
+    pub address: String,
+    pub encoded_by: String,
 }
 
 fn quote_with(
@@ -108,7 +128,8 @@ fn quote_with(
             )));
         }
         let qty = check_qty(line.qty, &p.unit)?;
-        let price = unit_price(p.price_cents, with_vat);
+        let shelf = line.level.price(p.price_cents, p.levels, &p.name)?;
+        let price = unit_price(shelf, with_vat);
         out.push(QuoteLine {
             product_id: p.id,
             sku: p.sku.clone(),
@@ -118,6 +139,7 @@ fn quote_with(
             price_cents: price,
             line_total_cents: crate::domain::money::line_total(price, qty),
             stock: p.stock,
+            level: line.level,
         });
         products.push(p);
     }
@@ -159,16 +181,55 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
         .take(80)
         .collect();
 
+    let now = now_ms();
+    let inv = input
+        .invoice
+        .as_ref()
+        .map(|i| invoice::clean(i, &customer, now))
+        .transpose()?;
+    // The payment must match the INV TYPE: CASH is paid in full now, CHARGE is owed.
+    let mut payment = input.payment.clone();
+    match inv.as_ref().map(|i| i.inv_type) {
+        Some(InvType::Cash) => payment.method = PaymentMethod::Cash,
+        Some(InvType::Charge) => payment.method = PaymentMethod::Charge,
+        None if payment.method == PaymentMethod::Charge => {
+            return Err(AppError::invalid(
+                "A charge sale is entered in Customer Sales Entry.",
+            ));
+        }
+        None => {}
+    }
+
     let mut conn = db.conn();
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let (quote, products) = quote_with(&tx, &input.lines, input.discount, input.with_vat)?;
 
-    // Same product on two lines: check the combined quantity.
+    if let Some(i) = &inv {
+        let used: Option<i64> = tx
+            .query_row(
+                "SELECT id FROM sales WHERE inv_ref = ?1 COLLATE NOCASE",
+                [&i.inv_ref],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if used.is_some() {
+            return Err(AppError::invalid(format!(
+                "INV REF NO {} already exists.",
+                i.inv_ref
+            )));
+        }
+        if i.inv_type == InvType::Cash {
+            payment.tendered_cents = quote.totals.total_cents;
+        }
+    }
+
+    // Same product on two lines: check the combined quantity (counter sales only; an encoded
+    // invoice records what was already sold, so stock may go below zero like in the old program).
     let mut needed: HashMap<i64, f64> = HashMap::new();
     for l in &quote.lines {
         *needed.entry(l.product_id).or_default() += l.qty;
     }
-    for p in &products {
+    for p in products.iter().filter(|_| inv.is_none()) {
         let want = needed.get(&p.id).copied().unwrap_or(0.0);
         if want > p.stock + 1e-9 {
             return Err(AppError::invalid(format!(
@@ -178,7 +239,7 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
         }
     }
 
-    let s = settle(quote.totals.total_cents, &input.payment)?;
+    let s = settle(quote.totals.total_cents, &payment)?;
     let next: i64 = tx.query_row("SELECT COALESCE(MAX(id), 0) + 1 FROM sales", [], |r| {
         r.get(0)
     })?;
@@ -186,24 +247,31 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
     let t = quote.totals;
     tx.execute(
         "INSERT INTO sales (receipt_no, created_at, customer, subtotal_cents, discount_cents, total_cents,
-           vatable_cents, vat_cents, payment_method, tendered_cents, change_cents, reference, with_vat)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+           vatable_cents, vat_cents, payment_method, tendered_cents, change_cents, reference, with_vat,
+           inv_ref, inv_type, terms, po_number, address, encoded_by)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
         params![
-            receipt_no, now_ms(), customer, t.subtotal_cents, t.discount_cents, t.total_cents,
-            t.vatable_cents, t.vat_cents, input.payment.method.as_str(), s.tendered_cents, s.change_cents, s.reference,
-            t.with_vat
+            receipt_no, inv.as_ref().map_or(now, |i| i.sold_at), customer, t.subtotal_cents, t.discount_cents, t.total_cents,
+            t.vatable_cents, t.vat_cents, payment.method.as_str(), s.tendered_cents, s.change_cents, s.reference,
+            t.with_vat,
+            inv.as_ref().map_or("", |i| i.inv_ref.as_str()),
+            inv.as_ref().map_or("", |i| i.inv_type.as_str()),
+            inv.as_ref().map_or("", |i| i.terms.as_str()),
+            inv.as_ref().map_or("", |i| i.po_number.as_str()),
+            inv.as_ref().map_or("", |i| i.address.as_str()),
+            inv.as_ref().map_or("", |i| i.encoded_by.as_str()),
         ],
     )?;
     let sale_id = tx.last_insert_rowid();
     for l in &quote.lines {
         tx.execute(
-            "INSERT INTO sale_items (sale_id, product_id, sku, name, unit, qty, price_cents, line_total_cents)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-            params![sale_id, l.product_id, l.sku, l.name, l.unit, l.qty, l.price_cents, l.line_total_cents],
+            "INSERT INTO sale_items (sale_id, product_id, sku, name, unit, qty, price_cents, line_total_cents, price_level)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            params![sale_id, l.product_id, l.sku, l.name, l.unit, l.qty, l.price_cents, l.line_total_cents, l.level.as_str()],
         )?;
         tx.execute(
             "UPDATE products SET stock = ROUND(stock - ?1, 3), updated_at = ?2 WHERE id = ?3",
-            params![l.qty, now_ms(), l.product_id],
+            params![l.qty, now, l.product_id],
         )?;
         record_move(&tx, l.product_id, -l.qty, "sale", &receipt_no)?;
     }
@@ -215,7 +283,8 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
 
 const SALE_COLS: &str = "s.id, s.receipt_no, s.created_at, s.customer, s.subtotal_cents, s.discount_cents, \
      s.total_cents, s.vatable_cents, s.vat_cents, s.payment_method, s.tendered_cents, s.change_cents, s.reference, \
-     (SELECT COUNT(*) FROM sale_items i WHERE i.sale_id = s.id), s.with_vat";
+     (SELECT COUNT(*) FROM sale_items i WHERE i.sale_id = s.id), s.with_vat, \
+     s.inv_ref, s.inv_type, s.terms, s.po_number, s.address, s.encoded_by";
 
 fn row_to_sale(r: &Row) -> rusqlite::Result<Sale> {
     Ok(Sale {
@@ -237,6 +306,12 @@ fn row_to_sale(r: &Row) -> rusqlite::Result<Sale> {
         reference: r.get(12)?,
         item_count: r.get(13)?,
         items: Vec::new(),
+        inv_ref: r.get(15)?,
+        inv_type: r.get(16)?,
+        terms: r.get(17)?,
+        po_number: r.get(18)?,
+        address: r.get(19)?,
+        encoded_by: r.get(20)?,
     })
 }
 
@@ -250,7 +325,7 @@ fn get_with(conn: &Connection, id: i64) -> AppResult<Sale> {
         .optional()?
         .ok_or_else(|| AppError::not_found("That sale doesn't exist."))?;
     let mut stmt = conn.prepare(
-        "SELECT sku, name, unit, qty, price_cents, line_total_cents FROM sale_items WHERE sale_id = ?1 ORDER BY id",
+        "SELECT sku, name, unit, qty, price_cents, line_total_cents, price_level FROM sale_items WHERE sale_id = ?1 ORDER BY id",
     )?;
     let items = stmt.query_map([id], |r| {
         Ok(SaleItem {
@@ -260,6 +335,7 @@ fn get_with(conn: &Connection, id: i64) -> AppResult<Sale> {
             qty: r.get(3)?,
             price_cents: r.get(4)?,
             line_total_cents: r.get(5)?,
+            price_level: r.get(6)?,
         })
     })?;
     sale.items = items.collect::<Result<_, _>>()?;
@@ -381,7 +457,9 @@ mod tests {
         checkout(
             db,
             &CheckoutInput {
+                invoice: None,
                 lines: vec![CartLine {
+                    level: Default::default(),
                     product_id: id,
                     qty,
                 }],
@@ -391,6 +469,165 @@ mod tests {
                 with_vat: true,
             },
         )
+    }
+
+    fn encode(db: &Db, lines: Vec<CartLine>, inv: InvoiceInput, customer: &str) -> AppResult<Sale> {
+        checkout(
+            db,
+            &CheckoutInput {
+                lines,
+                discount: Discount::default(),
+                // The screen sends Cash with 0 tendered: the INV TYPE decides how it is paid.
+                payment: cash(0),
+                customer: customer.into(),
+                with_vat: true,
+                invoice: Some(inv),
+            },
+        )
+    }
+
+    fn line(product_id: i64, qty: f64, level: PriceLevel) -> CartLine {
+        CartLine {
+            product_id,
+            qty,
+            level,
+        }
+    }
+
+    fn inv(no: &str) -> InvoiceInput {
+        InvoiceInput {
+            inv_ref: no.into(),
+            ..InvoiceInput::default()
+        }
+    }
+
+    #[test]
+    fn a_cash_invoice_is_paid_in_full_and_its_number_is_kept() {
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap();
+        let mut i = inv("T0001dr");
+        i.po_number = "PO-7".into();
+        i.encoded_by = "ana".into();
+        let s = encode(&db, vec![line(p.id, 2.0, PriceLevel::Retail)], i, "").unwrap();
+        assert_eq!(
+            (
+                s.inv_ref.as_str(),
+                s.inv_type.as_str(),
+                s.terms.as_str(),
+                s.po_number.as_str()
+            ),
+            ("T0001dr", "CASH", "CASH", "PO-7")
+        );
+        assert_eq!(
+            (s.payment_method.as_str(), s.tendered_cents, s.change_cents),
+            ("Cash", 53_000, 0)
+        );
+        assert_eq!(s.items[0].price_level, "retail");
+        // The same paper invoice number can't be saved twice (any case).
+        let err = encode(
+            &db,
+            vec![line(p.id, 1.0, PriceLevel::Retail)],
+            inv("T0001DR"),
+            "",
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("already exists"), "{err}");
+        assert_eq!(products::get(&db, p.id).unwrap().stock, 48.0);
+    }
+
+    #[test]
+    fn terms_prices_come_from_the_product_and_a_missing_one_is_refused() {
+        let db = Db::in_memory().unwrap();
+        let mut input = cement();
+        input.levels = crate::domain::products::PriceLevels {
+            credit_cents: 28_000,
+            price_a_cents: 29_000,
+            price_b_cents: 0,
+        };
+        let p = products::save(&db, &input).unwrap();
+        let q = quote(
+            &db,
+            &[
+                line(p.id, 1.0, PriceLevel::Terms30),
+                line(p.id, 1.0, PriceLevel::Terms60),
+            ],
+            Discount::default(),
+            true,
+        )
+        .unwrap();
+        assert_eq!(q.totals.total_cents, 57_000);
+        assert!(
+            encode(
+                &db,
+                vec![line(p.id, 1.0, PriceLevel::Wholesale)],
+                inv("1"),
+                ""
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn a_charge_invoice_is_owed_and_needs_a_customer() {
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap();
+        let mut i = inv("C-1");
+        i.inv_type = InvType::Charge;
+        i.terms = "30 DAYS".into();
+        assert!(
+            encode(
+                &db,
+                vec![line(p.id, 1.0, PriceLevel::Retail)],
+                i.clone(),
+                ""
+            )
+            .is_err()
+        );
+        let s = encode(
+            &db,
+            vec![line(p.id, 1.0, PriceLevel::Retail)],
+            i,
+            "Sample Builders",
+        )
+        .unwrap();
+        assert_eq!(
+            (
+                s.payment_method.as_str(),
+                s.tendered_cents,
+                s.terms.as_str()
+            ),
+            ("Charge", 0, "30 DAYS")
+        );
+        // A charge can't be rung up on the counter screen (no invoice).
+        let mut counter = cash(0);
+        counter.method = PaymentMethod::Charge;
+        let err = checkout(
+            &db,
+            &CheckoutInput {
+                lines: vec![line(p.id, 1.0, PriceLevel::Retail)],
+                discount: Discount::default(),
+                payment: counter,
+                customer: "X".into(),
+                with_vat: true,
+                invoice: None,
+            },
+        );
+        assert!(err.is_err());
+    }
+
+    #[test]
+    fn an_encoded_invoice_may_take_stock_below_zero_and_keeps_its_date() {
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap(); // 50 in stock
+        let mut i = inv("OLD-DAY");
+        let day = now_ms() - 2 * 86_400_000;
+        i.sold_at = Some(day);
+        let s = encode(&db, vec![line(p.id, 60.0, PriceLevel::Retail)], i, "").unwrap();
+        assert_eq!(s.created_at, day);
+        assert_eq!(products::get(&db, p.id).unwrap().stock, -10.0);
+        // The counter screen still refuses to sell more than there is.
+        assert!(sell(&db, p.id, 1.0, 100_000).is_err());
     }
 
     #[test]
@@ -420,12 +657,15 @@ mod tests {
         let db = Db::in_memory().unwrap();
         let p = products::save(&db, &cement()).unwrap();
         let input = CheckoutInput {
+            invoice: None,
             lines: vec![
                 CartLine {
+                    level: Default::default(),
                     product_id: p.id,
                     qty: 30.0,
                 },
                 CartLine {
+                    level: Default::default(),
                     product_id: p.id,
                     qty: 30.0,
                 },
@@ -454,6 +694,7 @@ mod tests {
         let q = quote(
             &db,
             &[CartLine {
+                level: Default::default(),
                 product_id: p.id,
                 qty: 1.0,
             }],
@@ -476,7 +717,9 @@ mod tests {
         let sale = checkout(
             &db,
             &CheckoutInput {
+                invoice: None,
                 lines: vec![CartLine {
+                    level: Default::default(),
                     product_id: p.id,
                     qty: 2.0,
                 }],
@@ -515,7 +758,9 @@ mod tests {
         checkout(
             &db,
             &CheckoutInput {
+                invoice: None,
                 lines: vec![CartLine {
+                    level: Default::default(),
                     product_id: p.id,
                     qty: 2.0,
                 }],

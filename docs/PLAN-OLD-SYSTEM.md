@@ -5,6 +5,10 @@ they work today**, but with our look (tokens, components, loading / empty / erro
 fast keyboard entry, and **their real data already loaded**. How the old system works:
 `docs/OLD-SYSTEM.md`.
 
+**Replica first (owner, 2026-12-04):** rebuild their screens exactly (names, fields, columns, layout,
+buttons, keyboard flow, rules), then add new features only when the owner asks. Rules: `CLAUDE.md` →
+"Rebuild their system first". Every intended difference is listed in **Parity** below.
+
 Decisions so far (2026-12-04):
 - **Nothing is changed on the store PC.** We only read from it.
 - One PC first (the back office); several PCs sharing the data later.
@@ -86,12 +90,18 @@ suggestions); **View Deleted Items**; reports **Print Inv. Master List**, **Prin
 
 ## Phase 3: Customer Sales Entry (back-office encoding)
 
-The screen staff use all day, keyboard first: INV REF NO (paper invoice no.) → INV TYPE (Cash /
-Charge) → TERMS → CUSTOMER → P.O. Number → lines (type code or description, Enter, quantity,
-price level chosen by the invoice type) → TOTAL DUE → Save. **Encode by** filled from the logged-in
-staff. Duplicate invoice numbers warned. Our counter screen (cards) stays for walk-in sales but is
-not the default here. Edit/Delete with a reason, never silently (their `DELETED` remark becomes an
-audit trail).
+**Done (first part):** Transaction → Customer Sales Entry opens a copy of their **Customer Query & Billing
+Window** (`rtl04.scx`), laid out from its control positions: Search Stock Description + Date on top; the
+item grid (Decription, Um, Code, Stock on Hand, Unit Price, Retail Price, Credit Price, Freight, Stante);
+**Customer Query Details** (Qty, Sdesc, Uprc, Tamount); on the right Adjust Retail Price, TOTAL DUE,
+INV TYPE (CASH / CHARGE), INV REF NO (required, unique), TERMS, P. O. Number, CUSTOMER, ADDRESS,
+Encode by; REFRESH, REMOVE DETAIL, SAVE, CLOSE. Picking an item opens their Qty box with **Select
+Price**: Retail Price, Terms 30 Days (Credit), Terms 60 Days (Price A); Whole Sale (Price B) is hidden
+in theirs too; Override needs a supervisor log on (Soon). Like theirs, stock may go below zero.
+
+Still to do: Edit/Delete Cust. Sales Entry, Stock Movement (the two blue links), Invoice Control
+(booklet check of INV REF NO), customers list for CHARGE (Phase 4), staff log on for Encode by and
+Override (Phase 6), their TERMS list from the export.
 
 ## Phase 4: customers and money owed (AR)
 
@@ -121,16 +131,26 @@ and commission, printing on their printers (Brother DCP-J125, Epson L3110, norma
 
 | Their menu | Our screen |
 |---|---|
-| Transaction → Customer Sales Entry / Edit-Delete | **Sales Entry** tab (Phase 3) |
-| Setup → Product Entry, Utility → New Item / Update Pricelist | **Stock Maintenance** (today's Products, Phase 2) |
+| Transaction → Customer Sales Entry / Edit-Delete | **Customer Query & Billing Window** (Phase 3) |
+| Setup → Product Entry, Utility → New Item / Update Pricelist | **Product Entry** (Phase 2) |
 | Setup → Customer, Monitoring → AR Ledger - Customer, Report → Statement of Account | **Customers** (Phase 4) |
 | Setup → Supplier, Transaction → Purchase Entry / Payment, Check Issue | **Suppliers** (Phase 5) |
 | Monitoring → views and Report menu | **Monitoring** and **Reports** (today's Transactions + Reports) |
 | Setup → Stante / Category / Unit / Bank / Expense Description / Employee | **Setup** (inside Settings) |
 
+## Parity: where our copy still differs from theirs
+
+| Their screen | Ours today | Difference (intended unless marked TO DO) |
+|---|---|---|
+| Main window (Check Issue list + menus) | Home + the same menus | TO DO: Check Issue list (Phase 5). Home is ours |
+| Customer Query & Billing Window | Customer Sales Entry (copy) | Modern look; one transaction; confirm before CLOSE loses lines. TO DO: log on, Override, Invoice Control check, customer list, Freight column (no freight data yet), the unknown drop-down beside the search, their TERMS list (ours: 7 / 15 / 30 / 60 DAYS until the export), Encode by list (typed for now), item double-click (theirs opens Stock Maintenance) |
+| Stock Maintenance | Product Entry | TO DO: their layout (boxes on top, grid below, Add New / Save / Edit / Update / Delete / Exit / Cancel). Ours is a list with an edit window |
+| View Customer Sales Entry, View Supplier Purchase Entry, View Expense by Description | Transactions | TO DO: their own view screens |
+| Report menu | Reports | TO DO: their printed layouts (`*.frx`) |
+
 ## Questions for the owner (block the matching phase)
 
-1. Exact meaning of Credit, Price A, Price B (and who gets each). Their price list calls them Cash, 30 Days and 60 Days: confirm. (Phase 2–3)
+1. ~~Meaning of Credit, Price A, Price B~~ Answered by their billing window: Credit = **Terms 30 Days**, Price A = **Terms 60 Days**, Price B = **Whole Sale** (hidden on that screen). Still to ask: who may use which. (Phase 3)
 2. Are stored prices VAT-inclusive? Do they issue VAT invoices? (Phase 1: centavos and VAT rules)
 3. Negative stock: allow it like today, or refuse the sale? (Phase 1, 3)
 4. Who made the program, and can they help with the data if needed? (Phase 0)
