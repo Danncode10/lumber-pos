@@ -1,0 +1,349 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { productsApi, stockApi, type Product, type StockLedger, type StoreSettings } from "../../lib/api";
+import type { AppError } from "../../lib/errors";
+import { dayRange, today } from "../../lib/format";
+import { ErrorBanner } from "../../components/ErrorBanner";
+import { amount, qty2 } from "../billing/format";
+import { trandate } from "../salesview/ViewSalesEntryScreen";
+
+/** Items shown in the list at once; typing more of the description narrows it. */
+const LIST_ROWS = 300;
+
+type Props = {
+  store: StoreSettings | null;
+  /** Show this item's ledger at once (the Stock Movement link in Customer Sales Entry). */
+  productId?: number | null;
+  onExit: () => void;
+};
+
+type Shown = { productId: number; from: string; to: string };
+
+/** From / To as stored moments: blank From = from the first movement. */
+function rangeOf(from: string, to: string): [number, number] {
+  return [from ? dayRange(from)[0] : 0, dayRange(to)[1]];
+}
+
+/**
+ * Monitoring → Stock Movement: a copy of the old screen (ledger1). Search box and the item list
+ * (Description | Code) on the left; Display Ledger, the item's name, and its ledger on the right
+ * (Date | Inv. No. | Customer / Supplier | Price | Qty-in | Qty-out | Avail Bal. | Agent | Sec no. |
+ * Encoder); PRINT STOCK MOVEMENT and Exit at the bottom. Ours adds From / To dates, a Type column,
+ * Download CSV, and a warning when the movements don't add up to Stock on Hand (theirs silently
+ * overwrote Stock on Hand when the ledger was displayed; ours never changes it).
+ */
+export function StockMovementScreen({ store, productId = null, onExit }: Props) {
+  const [query, setQuery] = useState("");
+  const [items, setItems] = useState<Product[] | null>(null);
+  const [matches, setMatches] = useState(0);
+  const [listError, setListError] = useState<AppError | null>(null);
+  const [pick, setPick] = useState<Product | null>(null);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState(today());
+  const [shown, setShown] = useState<Shown | null>(productId === null ? null : { productId, from: "", to: today() });
+  const [ledger, setLedger] = useState<StockLedger | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<AppError | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const listBox = useRef<HTMLDivElement>(null);
+
+  const badRange = !to || (from !== "" && to < from);
+
+  const loadList = useCallback(async () => {
+    try {
+      const page = await productsApi.list({ query: query.trim(), limit: LIST_ROWS });
+      setItems(page.items);
+      setMatches(page.total);
+      setListError(null);
+    } catch (e) {
+      setListError(e as AppError);
+    }
+  }, [query]);
+
+  useEffect(() => {
+    const t = setTimeout(() => void loadList(), 150);
+    return () => clearTimeout(t);
+  }, [loadList]);
+
+  useEffect(() => search.current?.focus(), []);
+
+  const loadLedger = useCallback(async () => {
+    if (!shown) return;
+    const [start, end] = rangeOf(shown.from, shown.to);
+    setLoading(true);
+    try {
+      setLedger(await stockApi.ledger(shown.productId, start, end));
+      setError(null);
+    } catch (e) {
+      setError(e as AppError);
+    } finally {
+      setLoading(false);
+    }
+  }, [shown]);
+
+  useEffect(() => void loadLedger(), [loadLedger]);
+
+  /** Show the ledger of `p` (else the picked item, else the one already shown) for From / To. */
+  const display = (p: Product | null = pick) => {
+    const id = p?.id ?? shown?.productId;
+    if (id === undefined || badRange) return;
+    setSaved(null);
+    setShown({ productId: id, from, to });
+  };
+
+  const choose = (p: Product) => {
+    setPick(p);
+    display(p);
+  };
+
+  const move = (step: number) => {
+    if (!items || items.length === 0) return;
+    const at = pick ? items.findIndex((p) => p.id === pick.id) : -1;
+    const next = items[Math.max(0, Math.min(items.length - 1, at + step))];
+    if (!next) return;
+    setPick(next);
+    listBox.current?.querySelector(`[data-id="${next.id}"]`)?.scrollIntoView?.({ block: "nearest" });
+  };
+
+  const onSearchKey = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      move(e.key === "ArrowDown" ? 1 : -1);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      display();
+    }
+  };
+
+  const exportCsv = async () => {
+    if (!shown) return;
+    const [start, end] = rangeOf(shown.from, shown.to);
+    setBusy(true);
+    try {
+      setSaved(await stockApi.exportCsv(shown.productId, start, end, -new Date(end - 1).getTimezoneOffset()));
+      setError(null);
+    } catch (e) {
+      setError(e as AppError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const item = ledger?.item ?? null;
+  const label = item ? `${item.name}  (${item.sku})` : pick ? `${pick.name}  (${pick.sku})` : "";
+  const period = shown
+    ? `${shown.from ? trandate(dayRange(shown.from)[0]) : "the first movement"} to ${trandate(dayRange(shown.to)[0])}`
+    : "";
+  const dateOf = (atMs: number, opening: boolean) => (opening && atMs === 0 ? "" : trandate(atMs));
+
+  return (
+    <section className="stockmove" aria-labelledby="stockmove-title">
+      <h1 id="stockmove-title" className="sr-only">
+        Stock Movement
+      </h1>
+
+      <div className="stockmove__top">
+        <input
+          ref={search}
+          className="input stockmove__search"
+          aria-label="Search stock description"
+          placeholder="Search description or code"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={onSearchKey}
+        />
+        <button type="button" className="btn btn--primary" onClick={() => display()} disabled={(!pick && !shown) || badRange || loading}>
+          Display Ledger
+        </button>
+        <strong className="stockmove__label" aria-label="Item">
+          {label}
+        </strong>
+        <fieldset className="stockmove__dates">
+          <legend className="sr-only">Dates</legend>
+          <label>
+            From
+            <input type="date" className="input" aria-label="From" value={from} max={to || today()} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label>
+            To
+            <input type="date" className="input" aria-label="To" value={to} max={today()} onChange={(e) => setTo(e.target.value)} />
+          </label>
+        </fieldset>
+      </div>
+      {badRange && <p className="salesview__warn">Check the dates: "To" must be on or after "From". Leave From empty to start at the first movement.</p>}
+
+      <div className="stockmove__body">
+        <div className="stockmove__items" ref={listBox}>
+          {listError && <ErrorBanner error={listError} onRetry={loadList} />}
+          <table className="billgrid" aria-label="Items">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th>Code</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items === null && !listError && (
+                <tr>
+                  <td colSpan={2} className="billgrid__plain" role="status">
+                    Loading…
+                  </td>
+                </tr>
+              )}
+              {items?.length === 0 && (
+                <tr>
+                  <td colSpan={2} className="billgrid__plain">
+                    {query.trim() ? `No item matches "${query.trim()}".` : "No items yet. Add them in Setup → Product Entry."}
+                  </td>
+                </tr>
+              )}
+              {items?.map((p) => (
+                <tr
+                  key={p.id}
+                  data-id={p.id}
+                  className={p.id === pick?.id ? "is-pick" : ""}
+                  aria-selected={p.id === pick?.id}
+                  onClick={() => choose(p)}
+                >
+                  <td className="stockmove__desc">{p.name}</td>
+                  <td>{p.sku}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {items && matches > items.length && (
+            <p className="billing__more muted">
+              Showing the first {items.length} of {matches.toLocaleString("en-PH")}. Type more of the description.
+            </p>
+          )}
+        </div>
+
+        <div className="stockmove__ledger">
+          {error && <ErrorBanner error={error} onRetry={loadLedger} />}
+          {ledger?.difference != null && (
+            <p className="banner banner--warn" role="note">
+              Stock on Hand is {qty2(ledger.item.stock)} {ledger.item.unit}, but the movements add up to{" "}
+              {qty2(ledger.item.stock - ledger.difference)}. Difference: {ledger.difference > 0 ? "+" : ""}
+              {qty2(ledger.difference)}. Stock on Hand was not changed; correct it in Product Entry if the count is wrong.
+            </p>
+          )}
+          <table className="billgrid billgrid--view" aria-label="Stock movement">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Inv. No.</th>
+                <th>Customer / Supplier</th>
+                <th className="num">Price</th>
+                <th className="num">Qty-in</th>
+                <th className="num">Qty-out</th>
+                <th className="num">Avail Bal.</th>
+                <th>Agent</th>
+                <th>Sec no.</th>
+                <th>Encoder</th>
+                <th>Type</th>
+              </tr>
+            </thead>
+            <tbody>
+              {!shown && (
+                <tr>
+                  <td colSpan={11} className="muted">
+                    Pick an item on the left, then Display Ledger.
+                  </td>
+                </tr>
+              )}
+              {shown && !ledger && !error && (
+                <tr>
+                  <td colSpan={11} className="muted" role="status">
+                    Loading…
+                  </td>
+                </tr>
+              )}
+              {ledger?.rows.map((r, i) => (
+                <tr key={i} className={r.opening ? "stockmove__opening" : ""}>
+                  <td>{dateOf(r.atMs, r.opening)}</td>
+                  <td>{r.reference}</td>
+                  <td className="salesview__cust">{r.party}</td>
+                  <td className="num">{r.opening ? "" : amount(r.priceCents)}</td>
+                  <td className="num">{r.opening ? "" : qty2(r.qtyIn)}</td>
+                  <td className="num">{r.opening ? "" : qty2(r.qtyOut)}</td>
+                  <td className="num">{qty2(r.balance)}</td>
+                  <td>{r.agent}</td>
+                  <td>{r.secNo}</td>
+                  <td>{r.encoder}</td>
+                  <td>{r.kind}</td>
+                </tr>
+              ))}
+              {ledger && ledger.totalRows === 0 && (
+                <tr>
+                  <td colSpan={11} className="muted">
+                    No movement from {period}.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+          {ledger && ledger.totalRows > ledger.rows.length - 1 && (
+            <p className="billing__more muted">
+              Showing the first {(ledger.rows.length - 1).toLocaleString("en-PH")} of {ledger.totalRows.toLocaleString("en-PH")} lines. Download CSV for every line.
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="stockmove__bottom">
+        {saved && (
+          <p className="muted" role="status">
+            Saved to {saved}
+          </p>
+        )}
+        <span className="salesview__spacer" />
+        <button type="button" className="btn" onClick={() => window.print()} disabled={!ledger}>
+          PRINT STOCK MOVEMENT
+        </button>
+        <button type="button" className="btn" onClick={() => void exportCsv()} disabled={!ledger || busy}>
+          {busy ? "Saving…" : "Download CSV"}
+        </button>
+        <button type="button" className="btn" onClick={onExit}>
+          Exit
+        </button>
+      </div>
+
+      {/* What PRINT STOCK MOVEMENT prints (hidden on screen). */}
+      {ledger && (
+        <div className="print-area print-only stockmove__print">
+          <h2>{store?.storeName ?? "Store"}</h2>
+          <p>
+            Stock Movement · {ledger.item.name} ({ledger.item.sku}) · {period}
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Inv. No.</th>
+                <th>Customer / Supplier</th>
+                <th className="num">Price</th>
+                <th className="num">Qty-in</th>
+                <th className="num">Qty-out</th>
+                <th className="num">Avail Bal.</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ledger.rows.map((r, i) => (
+                <tr key={i}>
+                  <td>{dateOf(r.atMs, r.opening)}</td>
+                  <td>{r.reference}</td>
+                  <td>{r.party}</td>
+                  <td className="num">{r.opening ? "" : amount(r.priceCents)}</td>
+                  <td className="num">{r.opening ? "" : qty2(r.qtyIn)}</td>
+                  <td className="num">{r.opening ? "" : qty2(r.qtyOut)}</td>
+                  <td className="num">{qty2(r.balance)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

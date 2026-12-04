@@ -11,4 +11,5 @@ pub mod money;
 pub mod products;
 pub mod report;
 pub mod sale;
+pub mod stock;
 pub mod store;

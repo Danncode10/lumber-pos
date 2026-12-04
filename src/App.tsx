@@ -6,6 +6,7 @@ import { AboutDialog } from "./features/about/AboutDialog";
 import { SellScreen } from "./features/sell/SellScreen";
 import { BillingScreen } from "./features/billing/BillingScreen";
 import { ViewSalesEntryScreen } from "./features/salesview/ViewSalesEntryScreen";
+import { StockMovementScreen } from "./features/stock/StockMovementScreen";
 import { ProductsScreen } from "./features/products/ProductsScreen";
 import { ReportsScreen } from "./features/reports/ReportsScreen";
 import { TransactionsScreen } from "./features/transactions/TransactionsScreen";
@@ -107,11 +108,12 @@ export default function App() {
         )}
       </nav>
 
-      <main className={`content${go.screen === "sell" || go.screen === "billing" || go.screen === "salesView" ? " content--full" : ""}`} key={view.nonce}>
+      <main className={`content${go.screen === "sell" || go.screen === "billing" || go.screen === "salesView" || go.screen === "stockMovement" ? " content--full" : ""}`} key={view.nonce}>
         {go.screen === "home" && <HomeScreen store={store} onPick={pick} />}
         {go.screen === "sell" && <SellScreen store={store} onGoToProducts={() => goTo("product-entry")} />}
         {go.screen === "billing" && <BillingScreen store={store} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "salesView" && <ViewSalesEntryScreen store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
+        {go.screen === "stockMovement" && <StockMovementScreen store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "products" && <ProductsScreen startNew={go.startNew ?? false} />}
         {go.screen === "transactions" && <TransactionsScreen store={store} {...(go.start ? { start: go.start } : {})} />}
         {go.screen === "reports" && <ReportsScreen store={store} />}

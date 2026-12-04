@@ -10,7 +10,7 @@ import type { TxStart } from "../transactions/TransactionsScreen";
 /** Where an item goes, and how the screen opens. */
 export type Go =
   /** "sell" = our counter screen with item cards: parked (no menu opens it) until the owner wants it back. */
-  | { screen: "home" | "sell" | "billing" | "salesView" | "reports" | "settings" }
+  | { screen: "home" | "sell" | "billing" | "salesView" | "reports" | "settings" | "stockMovement" }
   | { screen: "products"; startNew?: boolean }
   | { screen: "transactions"; start?: TxStart }
   | { screen: "about" };
@@ -93,7 +93,7 @@ export const MENUS: Menu[] = [
     label: "Monitoring",
     key: "m",
     groups: [
-      [soon("stock-movement", "Stock Movement")],
+      [{ id: "stock-movement", label: "Stock Movement", go: { screen: "stockMovement" } }],
       [soon("ar-customer", "AR Ledger - Customer")],
       [soon("ar-supplier", "AR Ledger - Supplier")],
       [

@@ -64,14 +64,14 @@ Tick a phase when every box in its own checklist is ticked. Each phase below has
 ## Phase 1: the owner's first features (do these first)
 
 **Checklist**
-- [ ] 1.1 Stock Movement
-  - [ ] `domain/stock.rs`: running balance and movement types, unit tests
-  - [ ] `db/stock.rs`: ledger query (+ index on `stock_moves(product_id, created_at)`), db tests
-  - [ ] command + `api.ts` wrapper
-  - [ ] Monitoring → Stock Movement screen (item list, Display Ledger, dates, PRINT, CSV, Exit) + test
-  - [ ] Blue **Stock Movement** link in Customer Sales Entry opens the picked item
-  - [ ] Difference shown when the balance and Stock on Hand disagree
-  - [ ] NAVIGATION, FEATURES, CHANGELOG, Parity row
+- [x] 1.1 Stock Movement
+  - [x] `domain/stock.rs`: running balance and movement types, unit tests
+  - [x] `db/stock.rs`: ledger query (the index was already there), db tests
+  - [x] command + `api.ts` wrapper
+  - [x] Monitoring → Stock Movement screen (item list, Display Ledger, dates, PRINT, CSV, Exit) + test
+  - [x] Blue **Stock Movement** link in Customer Sales Entry opens the picked item
+  - [x] Difference shown when the balance and Stock on Hand disagree
+  - [x] NAVIGATION, FEATURES, CHANGELOG, Parity row
 - [ ] 1.2 Price history with a graph
   - [ ] Migration: `price_changes` table
   - [ ] Every price/cost change writes a row (Product Entry, import; later Purchase Entry, Update Pricelist)
@@ -349,10 +349,10 @@ owner if they want their panel instead.
 | Their screen | Ours | Difference |
 |---|---|---|
 | Main window (Check Issue panel) | Home + the same menus | Home is ours; Check Issue list after Phase 4 |
-| Customer Query & Billing Window | Customer Sales Entry (copy) | Modern look; one transaction; confirm before CLOSE loses lines; customers added on SAVE (owner); warning when Date is not today. Coming: 1.3 override + discount, Stock Movement link (1.1), Invoice Control, Freight, log on |
+| Customer Query & Billing Window | Customer Sales Entry (copy) | Modern look; one transaction; confirm before CLOSE loses lines; customers added on SAVE (owner); warning when Date is not today. Stock Movement link opens it on top. Coming: 1.3 override + discount, Invoice Control, Freight, log on |
 | Stock Maintenance | Product Entry | TO DO: their layout (Phase 3); plus Price history (1.2) |
 | View Customer Sales Entry | copy | Modern look; Download CSV; click a row for its slip; Daily / Monthly / Yearly; first 5,000 lines on screen; Total Cost = Cash + Credit − Profit (matches theirs) |
-| Stock Movement | not yet (1.1) | Ours never overwrites stock when viewed; shows differences instead |
+| Stock Movement | copy (1.1) | Modern look; never overwrites stock when viewed, shows the difference instead; From / To dates; Type column; Download CSV; opens on top of Customer Sales Entry from its link; Agent stays empty until sales agents (8.4) |
 | Expense Entry (Voucher) | our expense form | TO DO: their Voucher (Phase 4) |
 | Product Delivery Entry | our stock purchase expense | TO DO: their screen (Phase 4) |
 | Edit / delete screens | not yet | Ours gives stock back on edit and delete |

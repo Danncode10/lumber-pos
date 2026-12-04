@@ -1,0 +1,37 @@
+//! Stock Movement commands. Thin wrappers over `db::stock`.
+
+use super::reports::save_to_downloads;
+use crate::db::Db;
+use crate::db::stock::{self, StockLedger};
+use crate::domain::stock::{csv, csv_file_name};
+use crate::error::AppResult;
+use tauri::{AppHandle, State};
+
+/// One item's Stock Movement from `from_ms` (inclusive) to `to_ms` (exclusive).
+#[tauri::command]
+pub async fn stock_ledger(
+    db: State<'_, Db>,
+    product_id: i64,
+    from_ms: i64,
+    to_ms: i64,
+) -> AppResult<StockLedger> {
+    stock::item_ledger(&db, product_id, from_ms, to_ms)
+}
+
+/// Save the ledger as a CSV in Downloads and return where it went.
+#[tauri::command]
+pub async fn stock_ledger_export(
+    app: AppHandle,
+    db: State<'_, Db>,
+    product_id: i64,
+    from_ms: i64,
+    to_ms: i64,
+    tz_offset_min: i32,
+) -> AppResult<String> {
+    let l = stock::item_ledger_full(&db, product_id, from_ms, to_ms)?;
+    save_to_downloads(
+        &app,
+        &csv_file_name(&l.item.sku),
+        &csv(&l.rows, tz_offset_min),
+    )
+}

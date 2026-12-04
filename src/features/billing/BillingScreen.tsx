@@ -6,6 +6,7 @@ import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
 import { QtyBox } from "./QtyBox";
+import { StockMovementScreen } from "../stock/StockMovementScreen";
 import { amount, qty2 } from "./format";
 
 /** "Thu, Dec 3, 2026" for a "YYYY-MM-DD" date. */
@@ -60,6 +61,8 @@ export function BillingScreen({ store, onClose }: Props) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<AppError | null>(null);
   const [sale, setSale] = useState<Sale | null>(null);
+  /** Stock Movement open on top of the invoice (nothing typed is lost): the item it shows. */
+  const [ledgerOf, setLedgerOf] = useState<number | null>(null);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const invRefRef = useRef<HTMLInputElement>(null);
@@ -142,6 +145,9 @@ export function BillingScreen({ store, onClose }: Props) {
     const hit = customers.find((c) => c.name.trim().replace(/\s+/g, " ").toLowerCase() === norm);
     if (hit?.address && !address.trim()) setAddress(hit.address);
   };
+
+  /** The item Stock Movement shows: the line picked in Customer Query Details, else the highlighted item. */
+  const lineProduct: Product | null = (lineSel !== null ? lines[lineSel]?.product : undefined) ?? items?.[pick] ?? null;
 
   /** Highlight an item and show its description in Search Stock Description. */
   const choose = (i: number) => {
@@ -359,7 +365,13 @@ export function BillingScreen({ store, onClose }: Props) {
         <div className="billing__details">
           <div className="billing__details-head">
             <span className="billing__details-title">Customer Query Details</span>
-            <button type="button" className="billing__link" disabled title="Soon">
+            <button
+              type="button"
+              className="billing__link"
+              disabled={lineProduct === null}
+              title={lineProduct === null ? "Pick an item first" : `Stock Movement of ${lineProduct.name}`}
+              onClick={() => lineProduct && setLedgerOf(lineProduct.id)}
+            >
               Stock Movement
             </button>
             <button type="button" className="billing__link" disabled title="Soon">
@@ -561,6 +573,18 @@ export function BillingScreen({ store, onClose }: Props) {
             </button>
           </div>
         </Modal>
+      )}
+      {ledgerOf !== null && (
+        <div className="overlay-screen" role="dialog" aria-modal="true" aria-label="Stock Movement">
+          <StockMovementScreen
+            store={store}
+            productId={ledgerOf}
+            onExit={() => {
+              setLedgerOf(null);
+              searchRef.current?.focus();
+            }}
+          />
+        </div>
       )}
       {sale && (
         <ReceiptDialog

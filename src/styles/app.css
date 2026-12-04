@@ -586,6 +586,12 @@ select.input {
   color: var(--danger);
 }
 
+.banner--warn {
+  display: block;
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
 .banner--ok {
   display: block;
   background: var(--ok-bg);
@@ -2169,3 +2175,93 @@ dd.totals__grand {
 
 .billing__askdate { margin: 0; }
 .billing__askdate.is-past { padding: var(--s-2) var(--s-3); border-radius: var(--radius-sm); background: var(--warn-bg); color: var(--warn); }
+
+/* Their program opens a window on top of the billing window: a full screen over it. */
+.overlay-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--bg);
+  animation: fade var(--dur) var(--ease);
+}
+
+/* ── Stock Movement (old ledger1 screen): item list left, ledger right ── */
+.stockmove {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: var(--s-2);
+  padding: var(--s-3);
+}
+
+.stockmove__top {
+  display: grid;
+  grid-template-columns: minmax(0, 30fr) auto minmax(0, 45fr) auto;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.stockmove__search { font-weight: 600; letter-spacing: 0.02em; }
+
+.stockmove__label {
+  overflow: hidden;
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: var(--text-md);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-height: 2em;
+}
+
+.stockmove__dates {
+  display: flex;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.stockmove__dates label {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  font-weight: 600;
+}
+
+.stockmove__dates .input { width: 150px; }
+
+.stockmove__body {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 30fr) minmax(0, 70fr);
+  gap: var(--s-2);
+}
+
+.stockmove__items,
+.stockmove__ledger {
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.stockmove__items { background: var(--bill-grid-bg); }
+.stockmove__ledger { display: flex; flex-direction: column; gap: var(--s-2); background: var(--surface); }
+.stockmove__desc { width: 75%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.billgrid--view tr.stockmove__opening td { font-weight: 700; cursor: default; }
+
+.stockmove__bottom {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+@media print {
+  .stockmove__print { padding: var(--s-5); color: var(--ink); }
+  .stockmove__print table { border-collapse: collapse; width: 100%; font-size: var(--text-xs); }
+  .stockmove__print th,
+  .stockmove__print td { padding: 2px var(--s-2); border-bottom: 1px solid var(--ink-muted); text-align: left; }
+  .stockmove__print .num { text-align: right; }
+}

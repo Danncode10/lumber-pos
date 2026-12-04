@@ -47,6 +47,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Record a bill, rent, wages… | **Transaction → Expense Entry** |
 | See the day's sales, cost and profit (or any dates) | **Monitoring → View Customer Sales Entry** → Trandate from / to → **Display** (click a row to see its slip; **Download sales CSV** for Excel) |
 | Encode yesterday's invoices | **Transaction → Customer Sales Entry** → change the **Date** first; it stays on that date for every invoice until you change it back |
+| See where an item's stock went (sales, deliveries, counts) | **Monitoring → Stock Movement** → type part of the description → click the item (or ↑↓ and Enter). From Customer Sales Entry: pick the item or a line, then the blue **Stock Movement** link (the invoice stays as it is) |
 | See expenses | **Monitoring → View Expense by Description** |
 | Sales totals, charts, best sellers | **Report → Sales Summary and Charts** |
 | Store name, address and TIN on the slip, light or dark look | **Settings** (top right), or **Utility → Maintenance** |
@@ -96,7 +97,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 
 | Item | Opens |
 |---|---|
-| Stock Movement | Soon |
+| Stock Movement | **Stock Movement**, like the old one: search box and the item list (Description, Code) on the left, **Display Ledger** and the item's name on top, its movement on the right (Date, Inv. No., Customer / Supplier, Price, Qty-in, Qty-out, Avail Bal., Agent, Sec no., Encoder), first line **Beg. Bal**; PRINT STOCK MOVEMENT, Exit; plus From / To dates, a Type column and Download CSV. Also opens from the blue **Stock Movement** link in Customer Sales Entry |
 | AR Ledger - Customer | Soon |
 | AR Ledger - Supplier | Soon |
 | View Customer Sales Entry | **View Customer Sales Entry**, like the old one: Trandate from / to, Display, Display by Description, plus Daily / Monthly / Yearly with ‹ › and Today; one row per item (Trandate, Inv. no, Customer, Description, Qty, Unit Cost, S-Price, Cash, Credit, Net, Freight, Cm, Tcm); Total Cash, Total Credit, Total Cost, Total Profit; PRINT-Summary, Exit; plus Download sales CSV |
@@ -153,7 +154,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | `src/features/shell/MenuBar.tsx` | The menu bar: click, hover, Alt+letter, arrow keys, Esc |
 | `src/App.tsx` | Turns an item's `go` into a screen (`View`), the breadcrumb, and Home |
 | `src/features/home/HomeScreen.tsx` | Home; its **Daily work** buttons (`QUICK`) point at menu item ids |
-| `src/features/<screen>/` | The screens: `billing` (Customer Sales Entry), `salesview` (View Customer Sales Entry), `products` (Product Entry), `transactions`, `reports`, `settings`; `sell` (the card screen) is parked, no menu opens it |
+| `src/features/<screen>/` | The screens: `billing` (Customer Sales Entry), `salesview` (View Customer Sales Entry), `stock` (Stock Movement), `products` (Product Entry), `transactions`, `reports`, `settings`; `sell` (the card screen) is parked, no menu opens it |
 
 A menu item can open a screen in a set state through `go`:
 `{ screen: "products", startNew: true }` opens the New Item form;

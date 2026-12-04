@@ -98,6 +98,8 @@ pub fn run() {
             commands::sales::sales_entries,
             commands::reports::report_get,
             commands::reports::report_export,
+            commands::stock::stock_ledger,
+            commands::stock::stock_ledger_export,
             commands::legacy::legacy_preview,
             commands::legacy::legacy_import,
             commands::dev::dev_load_sample_data,

@@ -24,12 +24,18 @@ pub async fn report_export(
 ) -> AppResult<String> {
     let name = export_file_name(kind, &label)?;
     let text = reports::csv(&db, &range, kind)?;
+    save_to_downloads(&app, &name, &text)
+}
+
+/// Write `text` to `name` in the Downloads folder (never over an earlier file); returns the path.
+/// `name` must already be a safe file name built in Rust.
+pub(crate) fn save_to_downloads(app: &AppHandle, name: &str, text: &str) -> AppResult<String> {
     let dir = app
         .path()
         .download_dir()
         .map_err(|_| AppError::invalid("Couldn't find your Downloads folder."))?;
     std::fs::create_dir_all(&dir)?;
-    let path = free_path(&dir, &name);
+    let path = free_path(&dir, name);
     std::fs::write(&path, text)?;
     log::info!(
         "report exported ({} bytes)",

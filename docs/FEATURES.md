@@ -49,6 +49,19 @@ line. The Unit Cost is the item's cost when it was sold. **PRINT-Summary** print
 goes Home. Ours also has **Download sales CSV** (the same columns and totals) and a click on a row shows
 its slip. Shows the first 5,000 lines of a long range; the CSV has them all.
 
+## Stock Movement (Monitoring menu)
+
+A copy of the old screen: search box and item list (Description, Code) on the left; click an item (or ↑↓
+and Enter) or **Display Ledger** to show its movement on the right: Date, Inv. No. (the INV REF NO of a
+sale, "Expense #N" of a stock purchase), Customer / Supplier, Price (selling price of the sale, unit cost of
+the purchase), Qty-in, Qty-out, **Avail Bal.** (running balance), Agent, Sec no. (our slip no.), Encoder.
+The first line is **Beg. Bal**: the balance before From. Ours adds From / To dates (From empty = from the
+first movement), a **Type** column (SALES, Dlvry, Count, Old system, Opening stock), **Download CSV**
+(every line) and **PRINT STOCK MOVEMENT**. Their screen overwrote Stock on Hand with the ledger's balance
+each time it was opened; ours never changes stock: when the movements don't add up to Stock on Hand it says
+so and shows the difference. The blue **Stock Movement** link in Customer Sales Entry opens it on top of
+the invoice for the picked line (or the highlighted item); Exit goes back to the invoice unchanged.
+
 ## Sell (counter screen, parked: no menu opens it)
 - Items show as cards with their category icon and color, price and stock left (green, amber when low, red when out). Search by name, item code or category; press **/** to jump to the search box.
 - **Category buttons** above the cards (All, Lumber, Plywood & Boards…, each with its icon and how many items): click one to show only that category, click it again (or All) to show everything. The search works inside the chosen category; if nothing matches there, **Search all categories** looks everywhere. Each default category has its own icon and color; categories you add get a tag icon and a color of their own. The name is always written next to the color.

@@ -1,0 +1,108 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { StockMovementScreen } from "./StockMovementScreen";
+import { productsApi, stockApi, type LedgerRow, type Product, type StockLedger } from "../../lib/api";
+
+vi.mock("../../lib/api", () => ({
+  productsApi: { list: vi.fn() },
+  stockApi: { ledger: vi.fn(), exportCsv: vi.fn() },
+}));
+const products = vi.mocked(productsApi);
+const stock = vi.mocked(stockApi);
+
+// Made-up items (never real store data).
+const item = (id: number, name: string, sku: string): Product =>
+  ({ id, name, sku, unit: "pc", stock: 0 }) as unknown as Product;
+const ITEMS = [item(1, "TEST HAMMER", "TOO-0001"), item(2, "TEST NAIL 2IN", "NAI-0002")];
+
+const row = (over: Partial<LedgerRow>): LedgerRow => ({
+  atMs: new Date(2026, 11, 2).getTime(), reference: "T-1", party: "Sample Builders", priceCents: 25_000,
+  qtyIn: 0, qtyOut: 2, balance: 8, agent: "", secNo: "R-0001", encoder: "ana", kind: "SALES", opening: false, ...over,
+});
+const LEDGER: StockLedger = {
+  item: { id: 1, sku: "TOO-0001", name: "TEST HAMMER", unit: "pc", stock: 13 },
+  rows: [
+    row({ atMs: 0, reference: "Beg. Bal", party: "", priceCents: 0, qtyOut: 0, balance: 10, secNo: "", encoder: "", kind: "", opening: true }),
+    row({}),
+    row({ reference: "Expense #4", party: "TEST SUPPLY", priceCents: 20_000, qtyIn: 5, qtyOut: 0, balance: 13, secNo: "", encoder: "", kind: "Dlvry" }),
+  ],
+  totalRows: 2,
+  closing: 13,
+  difference: null,
+};
+
+describe("StockMovementScreen (Monitoring → Stock Movement)", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    products.list.mockResolvedValue({ items: ITEMS, total: 2 });
+    stock.ledger.mockResolvedValue(LEDGER);
+  });
+
+  it("lists items like the old screen and shows a picked item's ledger with the running balance", async () => {
+    render(<StockMovementScreen store={null} onExit={() => {}} />);
+    expect(screen.getByText("Pick an item on the left, then Display Ledger.")).toBeTruthy();
+    fireEvent.click(await screen.findByText("TEST HAMMER"));
+    await screen.findAllByText("TEST SUPPLY");
+    expect(stock.ledger).toHaveBeenCalledWith(1, 0, expect.any(Number));
+    const grid = screen.getByRole("table", { name: "Stock movement" });
+    expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "Date", "Inv. No.", "Customer / Supplier", "Price", "Qty-in", "Qty-out", "Avail Bal.", "Agent", "Sec no.", "Encoder", "Type",
+    ]);
+    const lines = within(grid).getAllByRole("row").slice(1);
+    expect(within(lines[0]!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["", "Beg. Bal", "", "", "", "", "10.00", "", "", "", ""]);
+    expect(within(lines[1]!).getAllByRole("cell").map((c) => c.textContent)).toEqual([
+      "12/02/2026", "T-1", "Sample Builders", "250.00", "0.00", "2.00", "8.00", "", "R-0001", "ana", "SALES",
+    ]);
+    expect(screen.getByLabelText("Item").textContent).toContain("TEST HAMMER");
+    for (const name of ["Display Ledger", "PRINT STOCK MOVEMENT", "Download CSV", "Exit"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+  });
+
+  it("Display Ledger applies new dates; a wrong range is refused", async () => {
+    render(<StockMovementScreen store={null} onExit={() => {}} />);
+    fireEvent.click(await screen.findByText("TEST HAMMER"));
+    await screen.findAllByText("TEST SUPPLY");
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Display Ledger" }));
+    await waitFor(() => expect(stock.ledger).toHaveBeenLastCalledWith(1, new Date(2026, 11, 1).getTime(), expect.any(Number)));
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-30" } });
+    expect(screen.getByText(/"To" must be on or after "From"/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Display Ledger" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("opens on an item from Customer Sales Entry, and warns (without changing stock) when the count disagrees", async () => {
+    stock.ledger.mockResolvedValue({ ...LEDGER, difference: -2 });
+    render(<StockMovementScreen store={null} productId={1} onExit={() => {}} />);
+    await screen.findAllByText("TEST SUPPLY");
+    expect(stock.ledger).toHaveBeenCalledWith(1, 0, expect.any(Number));
+    expect(screen.getByRole("note").textContent).toMatch(/Stock on Hand is 13.00 pc, but the movements add up to 15.00\. Difference: -2.00/);
+  });
+
+  it("an item without movement, an error with retry, and the CSV", async () => {
+    stock.ledger.mockResolvedValueOnce({ ...LEDGER, rows: LEDGER.rows.slice(0, 1), totalRows: 0 });
+    render(<StockMovementScreen store={null} productId={1} onExit={() => {}} />);
+    expect(await screen.findByText(/No movement from the first movement to/)).toBeTruthy();
+
+    stock.ledger.mockRejectedValueOnce({ kind: "Db", message: "Couldn't read the stock." });
+    fireEvent.click(screen.getByRole("button", { name: "Display Ledger" }));
+    expect(await screen.findByText("Couldn't read the stock.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findAllByText("TEST SUPPLY");
+
+    stock.exportCsv.mockResolvedValue("/Downloads/stock-movement-TOO-0001.csv");
+    fireEvent.click(screen.getByRole("button", { name: "Download CSV" }));
+    expect(await screen.findByText("Saved to /Downloads/stock-movement-TOO-0001.csv")).toBeTruthy();
+    expect(stock.exportCsv).toHaveBeenCalledWith(1, 0, expect.any(Number), expect.any(Number));
+  });
+
+  it("searches by description and Enter shows the item picked with the arrow keys", async () => {
+    render(<StockMovementScreen store={null} onExit={() => {}} />);
+    await screen.findByText("TEST NAIL 2IN");
+    const box = screen.getByLabelText("Search stock description");
+    fireEvent.change(box, { target: { value: "nail" } });
+    await waitFor(() => expect(products.list).toHaveBeenLastCalledWith({ query: "nail", limit: 300 }));
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(stock.ledger).toHaveBeenCalledWith(2, 0, expect.any(Number)));
+  });
+});

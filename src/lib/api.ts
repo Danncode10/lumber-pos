@@ -283,6 +283,43 @@ export const reportsApi = {
   exportCsv: (range: ReportRange, kind: ExportKind, label: string) => call<string>("report_export", { range, kind, label }),
 };
 
+// ── Stock Movement (Monitoring → Stock Movement) ────────────────────────────
+/** One line of an item's ledger, in the old screen's columns. */
+export type LedgerRow = {
+  atMs: number;
+  /** Inv. No.: INV REF NO of a sale, "Expense #N" of a purchase; "Beg. Bal" on the first line. */
+  reference: string;
+  party: string;
+  priceCents: number;
+  qtyIn: number;
+  qtyOut: number;
+  /** Avail Bal. after this line. */
+  balance: number;
+  agent: string;
+  secNo: string;
+  encoder: string;
+  /** SALES, Dlvry, Count… (extra column at the end). */
+  kind: string;
+  /** The "Beg. Bal" line. */
+  opening: boolean;
+};
+export type StockLedger = {
+  item: { id: number; sku: string; name: string; unit: string; stock: number };
+  rows: LedgerRow[];
+  /** Lines in the period, also the ones not sent (the screen gets at most 5000). */
+  totalRows: number;
+  closing: number;
+  /** Stock on Hand minus what every movement adds up to; null when they agree. */
+  difference: number | null;
+};
+
+export const stockApi = {
+  ledger: (productId: number, fromMs: number, toMs: number) => call<StockLedger>("stock_ledger", { productId, fromMs, toMs }),
+  /** Saves the ledger as a CSV in Downloads; returns the full path of the file. */
+  exportCsv: (productId: number, fromMs: number, toMs: number, tzOffsetMin: number) =>
+    call<string>("stock_ledger_export", { productId, fromMs, toMs, tzOffsetMin }),
+};
+
 // ── Import from the old system ──────────────────────────────────────────────
 /** Text of the files exported from the old system: products (stock_mstr) and the category list. */
 export type LegacyFiles = { stock: string; categories: string | null; customers?: string | null };

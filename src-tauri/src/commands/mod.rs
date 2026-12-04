@@ -14,4 +14,5 @@ pub mod expenses;
 pub mod legacy;
 pub mod reports;
 pub mod sales;
+pub mod stock;
 pub mod store;

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Stock Movement (Monitoring menu): every sale, delivery and count of an item with its running
+  balance, like the old screen; also opens from the blue link in Customer Sales Entry
+
 - Settings button back in the top bar (store details, theme, import), next to About
 
 - About shows the software developer: Lester Dann Lopez

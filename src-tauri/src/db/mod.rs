@@ -17,6 +17,7 @@ pub mod sales;
 #[cfg(debug_assertions)]
 pub mod sample;
 pub mod settings;
+pub mod stock;
 
 use crate::error::AppResult;
 use rusqlite::Connection;
