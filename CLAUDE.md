@@ -26,6 +26,24 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
   `pnpm dev`, and `db/sample.rs` is not compiled into release builds. Clients always start empty.
 - Brand: Big A Lumber and Hardware. Logo sources in `assets/` (`logo-badge.svg`, `logo-mark.svg`, `app-icon.svg` → `app-icon-1024.png` → `pnpm tauri icon`); in the UI use `src/components/Logo.tsx`. Brand colors are `--brand-*` in tokens.css.
 
+## Rebuild their system first (replica, then our features)
+
+**The owner's decision (2026-12-04): recreate the old back-office program exactly, then add new features later.**
+- Each screen copies the old one: same screen name, same fields and their labels, same columns in the same
+  order, same layout (where the search, grids, totals and buttons sit), same buttons, same keyboard flow
+  and the same rules (e.g. INV REF NO required and unique, the price choices in the Qty box).
+  Read the old screen first: `old-system/extracted/text/<screen>.scx.txt` (controls, captions, SQL) and the
+  control positions in its `.scx` (Top / Left / Width / Height; see `old-system/tools/`), plus any photo
+  in `old-system/photos/`.
+- Allowed differences: the modern look (colors, fonts, spacing from `tokens.css`), correctness fixes
+  (one transaction, no lost stock on edit, exact centavos) and safety (confirm before losing work).
+  Write every intended difference in the screen's row of `docs/PLAN-OLD-SYSTEM.md` → **Parity**.
+- Not allowed until the owner asks: new features, extra fields, merged or renamed screens, our own
+  layouts (cards, wizards) in place of theirs. Something we can't build yet stays in its place, disabled,
+  with "Soon".
+- Our earlier screens that aren't in the old program (the Sell cards screen) are parked: kept in the
+  code, not in the menus, until the owner wants them back.
+
 ## The store's old system (reverse engineering)
 
 We are replacing Big A's old back-office program. What it does: `docs/OLD-SYSTEM.md`; the plan:
