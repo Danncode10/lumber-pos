@@ -1,0 +1,48 @@
+{
+  "in": "docs/guide/img/raw/p1-price-history.png",
+  "out": "docs/guide/img/p1-price-history.png",
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        570,
+        340,
+        1990,
+        780
+      ],
+      "text": "Blue = Cash Price",
+      "label": [
+        2060,
+        500
+      ]
+    },
+    {
+      "n": 2,
+      "box": [
+        570,
+        1006,
+        1990,
+        1074
+      ],
+      "text": "Newest first",
+      "label": [
+        2060,
+        1000
+      ]
+    },
+    {
+      "n": 3,
+      "box": [
+        565,
+        1390,
+        700,
+        1440
+      ],
+      "text": "Every sale",
+      "label": [
+        2060,
+        1380
+      ]
+    }
+  ]
+}

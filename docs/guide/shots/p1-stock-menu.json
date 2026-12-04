@@ -1,0 +1,40 @@
+{
+  "in": "docs/guide/img/raw/p1-stock-menu.png",
+  "out": "docs/guide/img/p1-stock-menu.png",
+  "crop": [
+    0,
+    0,
+    2560,
+    900
+  ],
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        995,
+        85,
+        1205,
+        165
+      ],
+      "text": "Click Monitoring",
+      "label": [
+        1700,
+        60
+      ]
+    },
+    {
+      "n": 2,
+      "box": [
+        1010,
+        195,
+        1640,
+        260
+      ],
+      "text": "Then Stock Movement",
+      "label": [
+        1700,
+        280
+      ]
+    }
+  ]
+}

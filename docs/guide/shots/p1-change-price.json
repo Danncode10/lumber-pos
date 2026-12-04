@@ -1,0 +1,54 @@
+{
+  "in": "docs/guide/img/raw/p1-change-price.png",
+  "out": "docs/guide/img/p1-change-price.png",
+  "crop": [
+    0,
+    330,
+    2560,
+    1360
+  ],
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        810,
+        686,
+        1750,
+        766
+      ],
+      "text": "Type the new price",
+      "label": [
+        130,
+        680
+      ]
+    },
+    {
+      "n": 2,
+      "box": [
+        810,
+        842,
+        1750,
+        922
+      ],
+      "text": "Say why",
+      "label": [
+        130,
+        840
+      ]
+    },
+    {
+      "n": 3,
+      "box": [
+        1592,
+        1172,
+        1750,
+        1252
+      ],
+      "text": "Click Accept",
+      "label": [
+        1900,
+        1165
+      ]
+    }
+  ]
+}

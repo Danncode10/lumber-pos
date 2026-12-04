@@ -1,0 +1,54 @@
+{
+  "in": "docs/guide/img/raw/p1-discount.png",
+  "out": "docs/guide/img/p1-discount.png",
+  "crop": [
+    0,
+    480,
+    2560,
+    1220
+  ],
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        810,
+        892,
+        1050,
+        972
+      ],
+      "text": "Type the discount",
+      "label": [
+        130,
+        885
+      ]
+    },
+    {
+      "n": 2,
+      "box": [
+        1060,
+        900,
+        1450,
+        962
+      ],
+      "text": "Pesos or percent",
+      "label": [
+        1900,
+        820
+      ]
+    },
+    {
+      "n": 3,
+      "box": [
+        1592,
+        1072,
+        1750,
+        1152
+      ],
+      "text": "Click Accept",
+      "label": [
+        1900,
+        1065
+      ]
+    }
+  ]
+}

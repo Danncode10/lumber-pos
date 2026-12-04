@@ -1,0 +1,76 @@
+{
+  "in": "docs/guide/img/raw/p1-stock-ledger.png",
+  "out": "docs/guide/img/p1-stock-ledger.png",
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        26,
+        290,
+        610,
+        367
+      ],
+      "text": "Type part of the name",
+      "label": [
+        20,
+        165
+      ]
+    },
+    {
+      "n": 2,
+      "box": [
+        26,
+        458,
+        769,
+        506
+      ],
+      "text": "Click the item",
+      "label": [
+        60,
+        560
+      ]
+    },
+    {
+      "n": 3,
+      "box": [
+        628,
+        290,
+        882,
+        367
+      ],
+      "text": "Click Display Ledger",
+      "label": [
+        660,
+        165
+      ]
+    },
+    {
+      "n": 4,
+      "box": [
+        1880,
+        290,
+        2535,
+        367
+      ],
+      "text": "Dates are optional",
+      "label": [
+        1300,
+        165
+      ]
+    },
+    {
+      "n": 5,
+      "box": [
+        1945,
+        400,
+        2093,
+        1443
+      ],
+      "text": "Stock left after each line",
+      "label": [
+        60,
+        1200
+      ]
+    }
+  ]
+}

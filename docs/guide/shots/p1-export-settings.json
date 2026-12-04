@@ -1,0 +1,40 @@
+{
+  "in": "docs/guide/img/raw/p1-export-settings.png",
+  "out": "docs/guide/img/p1-export-settings.png",
+  "crop": [
+    0,
+    0,
+    2560,
+    1130
+  ],
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        2178,
+        82,
+        2352,
+        165
+      ],
+      "text": "Click Settings",
+      "label": [
+        2000,
+        240
+      ]
+    },
+    {
+      "n": 2,
+      "box": [
+        690,
+        995,
+        940,
+        1072
+      ],
+      "text": "Export all data",
+      "label": [
+        40,
+        880
+      ]
+    }
+  ]
+}

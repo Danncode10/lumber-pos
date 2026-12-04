@@ -1,0 +1,20 @@
+{
+  "in": "docs/guide/img/raw/p1-products.png",
+  "out": "docs/guide/img/p1-products.png",
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        2205,
+        1160,
+        2380,
+        1206
+      ],
+      "text": "Click Price history",
+      "label": [
+        1450,
+        1270
+      ]
+    }
+  ]
+}

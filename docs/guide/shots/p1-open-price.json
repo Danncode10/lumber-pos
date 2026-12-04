@@ -1,0 +1,40 @@
+{
+  "in": "docs/guide/img/raw/p1-sales-lines.png",
+  "out": "docs/guide/img/p1-open-price.png",
+  "crop": [
+    0,
+    1000,
+    2560,
+    1640
+  ],
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        1040,
+        1205,
+        1165,
+        1240
+      ],
+      "text": "Click the Uprc price",
+      "label": [
+        1100,
+        1340
+      ]
+    },
+    {
+      "n": 2,
+      "box": [
+        1380,
+        1205,
+        1455,
+        1240
+      ],
+      "text": "or click Disc",
+      "label": [
+        1700,
+        1110
+      ]
+    }
+  ]
+}

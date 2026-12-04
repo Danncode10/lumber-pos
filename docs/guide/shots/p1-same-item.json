@@ -1,0 +1,40 @@
+{
+  "in": "docs/guide/img/raw/p1-same-item.png",
+  "out": "docs/guide/img/p1-same-item.png",
+  "crop": [
+    0,
+    90,
+    2560,
+    1000
+  ],
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        571,
+        431,
+        1990,
+        511
+      ],
+      "text": "Type the name",
+      "label": [
+        2040,
+        420
+      ]
+    },
+    {
+      "n": 2,
+      "box": [
+        571,
+        524,
+        1990,
+        724
+      ],
+      "text": "Same item?",
+      "label": [
+        2040,
+        600
+      ]
+    }
+  ]
+}

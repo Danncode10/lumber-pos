@@ -1,0 +1,40 @@
+{
+  "in": "docs/guide/img/raw/p1-below-cost.png",
+  "out": "docs/guide/img/p1-below-cost.png",
+  "crop": [
+    0,
+    370,
+    2560,
+    1320
+  ],
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        810,
+        630,
+        1750,
+        710
+      ],
+      "text": "Price below cost",
+      "label": [
+        130,
+        625
+      ]
+    },
+    {
+      "n": 2,
+      "box": [
+        810,
+        1108,
+        1730,
+        1152
+      ],
+      "text": "Tick to allow it",
+      "label": [
+        130,
+        1085
+      ]
+    }
+  ]
+}

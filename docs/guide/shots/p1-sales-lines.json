@@ -1,0 +1,34 @@
+{
+  "in": "docs/guide/img/raw/p1-sales-lines.png",
+  "out": "docs/guide/img/p1-sales-lines.png",
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        24,
+        455,
+        2532,
+        505
+      ],
+      "text": "Click the item",
+      "label": [
+        600,
+        700
+      ]
+    },
+    {
+      "n": 2,
+      "box": [
+        972,
+        1068,
+        1206,
+        1108
+      ],
+      "text": "Click Stock Movement",
+      "label": [
+        1300,
+        850
+      ]
+    }
+  ]
+}

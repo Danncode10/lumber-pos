@@ -1,0 +1,54 @@
+{
+  "in": "docs/guide/img/raw/p1-sales-changed.png",
+  "out": "docs/guide/img/p1-sales-changed.png",
+  "crop": [
+    0,
+    380,
+    2560,
+    1560
+  ],
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        1010,
+        1203,
+        1170,
+        1242
+      ],
+      "text": "Red = price changed",
+      "label": [
+        700,
+        700
+      ]
+    },
+    {
+      "n": 2,
+      "box": [
+        1335,
+        1256,
+        1450,
+        1294
+      ],
+      "text": "Red = discount",
+      "label": [
+        1500,
+        880
+      ]
+    },
+    {
+      "n": 3,
+      "box": [
+        2134,
+        1105,
+        2532,
+        1222
+      ],
+      "text": "New total",
+      "label": [
+        2000,
+        800
+      ]
+    }
+  ]
+}

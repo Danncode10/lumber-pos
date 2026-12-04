@@ -7,6 +7,6 @@ New to the app? Start with [Finding your way around](../NAVIGATION.md) (menus an
 
 | Part | What it covers | Who uses it |
 |---|---|---|
-| *(added as each phase is finished)* | | |
+| [Part 1](phase-1.md) | Stock Movement, changing a line's price or discount, selling below cost, Price history, "Same item?", Export all data | Cashier, owner |
 
 Pictures use made-up sample items and customers, never the store's real data.

@@ -1,0 +1,34 @@
+{
+  "in": "docs/guide/img/raw/p1-export-done.png",
+  "out": "docs/guide/img/p1-export-done.png",
+  "crop": [
+    0,
+    250,
+    2560,
+    1200
+  ],
+  "hide": [
+    [
+      1100,
+      1080,
+      1540,
+      1132
+    ]
+  ],
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        690,
+        1075,
+        1870,
+        1175
+      ],
+      "text": "Saved in Downloads",
+      "label": [
+        40,
+        1060
+      ]
+    }
+  ]
+}

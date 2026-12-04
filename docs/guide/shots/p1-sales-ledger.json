@@ -1,0 +1,34 @@
+{
+  "in": "docs/guide/img/raw/p1-sales-ledger.png",
+  "out": "docs/guide/img/p1-sales-ledger.png",
+  "marks": [
+    {
+      "n": 1,
+      "box": [
+        26,
+        351,
+        769,
+        403
+      ],
+      "text": "Picked for you",
+      "label": [
+        300,
+        560
+      ]
+    },
+    {
+      "n": 2,
+      "box": [
+        1880,
+        80,
+        2177,
+        160
+      ],
+      "text": "Grey = from the start",
+      "label": [
+        1700,
+        290
+      ]
+    }
+  ]
+}
