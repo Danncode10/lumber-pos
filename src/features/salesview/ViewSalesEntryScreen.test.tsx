@@ -76,4 +76,67 @@ describe("ViewSalesEntryScreen (View Customer Sales Entry)", () => {
     fireEvent.click(await screen.findByRole("button", { name: /try again|retry/i }));
     expect(await screen.findByText(/No sales on/)).toBeTruthy();
   });
+
+  it("Daily / Monthly / Yearly and previous / next set Trandate from/to, load right away, and CSV uses that range", async () => {
+    reports.exportCsv.mockResolvedValue("/Users/x/Downloads/sales-entry-month.csv");
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const lastDay = new Date(y, m + 1, 0).getDate();
+    const monthFrom = `${y}-${pad(m + 1)}-01`;
+    const monthTo = `${y}-${pad(m + 1)}-${pad(lastDay)}`;
+    const monthStartMs = new Date(y, m, 1).getTime();
+    const monthEndMs = new Date(y, m + 1, 1).getTime();
+
+    const prevDate = new Date(y, m - 1, 1);
+    const py = prevDate.getFullYear();
+    const pm = prevDate.getMonth();
+    const prevLast = new Date(py, pm + 1, 0).getDate();
+    const prevFrom = `${py}-${pad(pm + 1)}-01`;
+    const prevTo = `${py}-${pad(pm + 1)}-${pad(prevLast)}`;
+    const prevStartMs = new Date(py, pm, 1).getTime();
+    const prevEndMs = new Date(py, pm + 1, 1).getTime();
+
+    render(<ViewSalesEntryScreen store={null} onExit={() => {}} />);
+    await screen.findByText("TEST GROUT");
+
+    // Keep Display by Description sort when switching periods.
+    fireEvent.click(screen.getByRole("button", { name: "Display by Description" }));
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), true));
+
+    // Clicking Monthly sets Trandate from = 1st, to = last day, and loads right away.
+    fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
+    expect((screen.getByLabelText("Trandate from") as HTMLInputElement).value).toBe(monthFrom);
+    expect((screen.getByLabelText("Trandate to") as HTMLInputElement).value).toBe(monthTo);
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(monthStartMs, monthEndMs, true));
+
+    // Previous moves back one month.
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect((screen.getByLabelText("Trandate from") as HTMLInputElement).value).toBe(prevFrom);
+    expect((screen.getByLabelText("Trandate to") as HTMLInputElement).value).toBe(prevTo);
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(prevStartMs, prevEndMs, true));
+
+    // Next moves forward one month.
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect((screen.getByLabelText("Trandate from") as HTMLInputElement).value).toBe(monthFrom);
+    expect((screen.getByLabelText("Trandate to") as HTMLInputElement).value).toBe(monthTo);
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(monthStartMs, monthEndMs, true));
+
+    // Download sales CSV exports the same range shown.
+    fireEvent.click(screen.getByRole("button", { name: "Download sales CSV" }));
+    await waitFor(() =>
+      expect(reports.exportCsv).toHaveBeenLastCalledWith(
+        expect.objectContaining({ period: "month", fromMs: monthStartMs, toMs: monthEndMs }),
+        "salesEntry",
+        `${monthFrom.replaceAll("-", "")}-${monthTo.replaceAll("-", "")}`,
+      ),
+    );
+
+    // Clicking Yearly sets Jan 1 to Dec 31.
+    fireEvent.click(screen.getByRole("button", { name: "Yearly" }));
+    expect((screen.getByLabelText("Trandate from") as HTMLInputElement).value).toBe(`${y}-01-01`);
+    expect((screen.getByLabelText("Trandate to") as HTMLInputElement).value).toBe(`${y}-12-31`);
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(new Date(y, 0, 1).getTime(), new Date(y + 1, 0, 1).getTime(), true));
+  });
 });

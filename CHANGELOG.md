@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- View Customer Sales Entry: added Daily / Monthly / Yearly and previous / next date buttons beside Trandate
 - View Customer Sales Entry now looks like the old screen: Trandate from / to, Display or Display by
   Description, one row per item with Unit Cost, S-Price, Cash, Credit, Net, Cm and Tcm, and Total Cash,
   Total Credit, Total Cost and Total Profit. Download sales CSV gives the same columns.

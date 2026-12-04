@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { reportsApi, salesApi, type EntryPage, type Period, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { dayRange, today } from "../../lib/format";
+import { daysIn, isoDay, todayPick, type PeriodPick } from "../../lib/period";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { PeriodPicker } from "../../components/PeriodPicker";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
 import { amount, qty2 } from "../billing/format";
 
@@ -14,14 +16,23 @@ export function trandate(ms: number): string {
 
 const DAY_MS = 86_400_000;
 
+/** First and last calendar day ("YYYY-MM-DD") covered by a Daily / Monthly / Yearly pick. */
+function periodRange(p: PeriodPick): [string, string] {
+  if (p.period === "year") return [`${p.year}-01-01`, `${p.year}-12-31`];
+  if (p.period === "month") return [isoDay({ ...p, day: 1 }), isoDay({ ...p, day: daysIn(p.year, p.month) })];
+  return [isoDay(p), isoDay(p)];
+}
+
 type Props = { store: StoreSettings | null; onExit: () => void };
 
 /**
  * Monitoring → View Customer Sales Entry: a copy of the old screen (vhsale). Trandate from / to,
- * Display (by Inv. no) or Display by Description, one row per item sold, Total Cash / Cost / Credit /
- * Profit, PRINT-Summary and Exit. Ours adds Download sales CSV and a click on a row shows its slip.
+ * Display (by Inv. no) or Display by Description, Daily / Monthly / Yearly period buttons, one row
+ * per item sold, Total Cash / Cost / Credit / Profit, PRINT-Summary and Exit. Ours adds Download
+ * sales CSV and a click on a row shows its slip.
  */
 export function ViewSalesEntryScreen({ store, onExit }: Props) {
+  const [periodPick, setPeriodPick] = useState<PeriodPick>(() => todayPick());
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(today());
   const [byDescription, setByDescription] = useState(false);
@@ -56,7 +67,17 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
   const display = (desc: boolean) => {
     if (badRange) return;
     setByDescription(desc);
+    setSaved(null);
     setShown({ from, to, byDescription: desc });
+  };
+
+  const pickPeriod = (next: PeriodPick) => {
+    const [f, t] = periodRange(next);
+    setPeriodPick(next);
+    setFrom(f);
+    setTo(t);
+    setSaved(null);
+    setShown({ from: f, to: t, byDescription });
   };
 
   const exportCsv = async () => {
@@ -108,6 +129,7 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
         <button type="button" className={`btn${byDescription ? " btn--primary" : ""}`} onClick={() => display(true)} disabled={badRange || loading}>
           Display by Description
         </button>
+        <PeriodPicker pick={periodPick} onPick={pickPeriod} idPrefix="sv" />
         <span className="salesview__spacer" />
         <button type="button" className="btn" onClick={() => void exportCsv()} disabled={busy || !page || page.totalRows === 0}>
           {busy ? "Saving…" : "Download sales CSV"}

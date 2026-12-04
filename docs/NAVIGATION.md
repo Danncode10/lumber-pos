@@ -98,7 +98,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Stock Movement | Soon |
 | AR Ledger - Customer | Soon |
 | AR Ledger - Supplier | Soon |
-| View Customer Sales Entry | **View Customer Sales Entry**, like the old one: Trandate from / to, Display, Display by Description; one row per item (Trandate, Inv. no, Customer, Description, Qty, Unit Cost, S-Price, Cash, Credit, Net, Freight, Cm, Tcm); Total Cash, Total Credit, Total Cost, Total Profit; PRINT-Summary, Exit; plus Download sales CSV |
+| View Customer Sales Entry | **View Customer Sales Entry**, like the old one: Trandate from / to, Display, Display by Description, plus Daily / Monthly / Yearly with ‹ › and Today; one row per item (Trandate, Inv. no, Customer, Description, Qty, Unit Cost, S-Price, Cash, Credit, Net, Freight, Cm, Tcm); Total Cash, Total Credit, Total Cost, Total Profit; PRINT-Summary, Exit; plus Download sales CSV |
 | View Sales Per Item | **Reports** (best sellers) |
 | View Supplier Purchase Entry | **Transactions → Expenses** |
 | View Stock Delivery / Stock Transfer | Soon |
