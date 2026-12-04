@@ -25,6 +25,24 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
   `pnpm dev`, and `db/sample.rs` is not compiled into release builds. Clients always start empty.
 - Brand: Big A Lumber and Hardware. Logo sources in `assets/` (`logo-badge.svg`, `logo-mark.svg`, `app-icon.svg` → `app-icon-1024.png` → `pnpm tauri icon`); in the UI use `src/components/Logo.tsx`. Brand colors are `--brand-*` in tokens.css.
 
+## The store's old system (reverse engineering)
+
+We are replacing Big A's old back-office program. What it does: `docs/OLD-SYSTEM.md`; the plan:
+`docs/PLAN-OLD-SYSTEM.md`; open work: `TODO.md`.
+- **This repo is public.** The copied program, its data, photos and private notes live in `old-system/`
+  (ignored by git) and never leave it: no client data, no details of their computers (names, logins,
+  versions, security problems), no employee or payroll data in commits, tests or docs.
+- **Use the REA skill / MCP (global, `morluto/rea`) for every reverse-engineering task it supports:**
+  native binaries, .NET, JavaScript/Electron, Java, websites, recorded runtime. If it is not set up,
+  say so and give the user the setup command to run (`! pnpm dlx rea-agents@latest setup`); don't guess
+  its tools.
+- **REA does not read Visual FoxPro** (the old program is FoxPro p-code). For it: read the tables
+  (`.dbf`, a scratch Python env with `dbfread`, run with `-I`), the print layouts (`.frx`), form source
+  (`.scx`/`.sct`), and the program's text (`strings`: SQL commands, captions). Never run the `.exe`,
+  never decompile it or work around its copy protection.
+- Use the old system's words in the UI (Stante, Stock on Hand, Customer Sales Entry, PDC, …).
+- Files from the store PC may carry a USB worm: check and clean a stick on the Mac before opening anything.
+
 ## Commands
 
 | Command | What it does |
