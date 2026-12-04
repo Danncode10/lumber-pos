@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Product Entry: Price history on each item shows every price change with a graph and the prices it
+  was sold at; old sales always keep their price. Typing a description that looks like an existing
+  item now asks "Same item?"
+
 - Stock Movement (Monitoring menu): every sale, delivery and count of an item with its running
   balance, like the old screen; also opens from the blue link in Customer Sales Entry
 

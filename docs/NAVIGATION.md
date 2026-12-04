@@ -40,6 +40,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Encode an invoice and print the sales slip | **Transaction → Customer Sales Entry**: type the INV REF NO, Enter, type part of the description, click the item (or ↑↓ and Enter), Qty, choose the price, Accept; SAVE |
 | Add a new item | **Utility → New Item** (or Product Entry → **New Item**) |
 | Change a price, the Stante or the description | **Setup → Product Entry** → find the item → **Edit** |
+| See an item's old prices and what it was sold at | **Setup → Product Entry** → find the item → **Price history** |
 | Find what is on a shelf | **Setup → Product Entry** → type the Stante (e.g. FRONT003) in the search box |
 | Record a delivery from a supplier, with what we paid | **Transaction → Purchase Entry** (adds the stock too) |
 | Just add stock that arrived | **Transaction → Stock Transfer - Delivery Item In** → **Add stock** on the item |
@@ -65,7 +66,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Employee | Soon |
 | Supplier | Soon |
 | Customer | Soon |
-| Product Entry | **Product Entry**: the item list (Code, Description, Um, Stock on Hand, Unit Price, Cash Price, Credit, Price A, Price B, Stante) |
+| Product Entry | **Product Entry**: the item list (Code, Description, Um, Stock on Hand, Unit Price, Cash Price, Credit, Price A, Price B, Stante); **Price history** on each item |
 | Bank Name - Supplier | Soon |
 | Bank Name - Customer | Soon |
 | Setup Location | Soon (for now, type the Stante in the item form; it suggests the ones in use) |

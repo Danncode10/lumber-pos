@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ProductsScreen } from "./ProductsScreen";
-import { productsApi, type Product } from "../../lib/api";
+import { pricesApi, productsApi, type Product } from "../../lib/api";
 
 const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
 
-vi.mock("../../lib/api", () => ({ productsApi: { list: vi.fn(), units: vi.fn() } }));
+vi.mock("../../lib/api", () => ({ productsApi: { list: vi.fn(), units: vi.fn() }, pricesApi: { history: vi.fn() } }));
 const products = vi.mocked(productsApi);
+const prices = vi.mocked(pricesApi);
 
 const item = (id: number): Product => ({
   id, sku: `ITM-${id}`, name: `Item ${id}`, category: "Tools", unit: "pc", priceCents: 10_000, priceHasVat: true,
@@ -49,5 +50,13 @@ describe("ProductsScreen", () => {
     expect((screen.getByRole("button", { name: "Next ›" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "‹ Previous" }));
     await waitFor(() => expect(screen.getByText("51–100 of 120")).toBeTruthy());
+  });
+
+  it("Price history opens the item's price changes", async () => {
+    prices.history.mockResolvedValue({ changes: [{ atMs: new Date(2026, 0, 5).getTime(), field: "cash", oldCents: null, newCents: 10_000, changedBy: "", note: "New item" }], sold: [], soldTotal: 0 });
+    render(<ProductsScreen />);
+    fireEvent.click(await screen.findByRole("button", { name: "Price history of Item 1" }));
+    expect(await screen.findByRole("dialog", { name: "Price history: Item 1" })).toBeTruthy();
+    expect(prices.history).toHaveBeenCalledWith(1);
   });
 });

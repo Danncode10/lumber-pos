@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { categoriesApi, productsApi, type LumberQuote, type PriceSplit, type Product, type ProductInput } from "../../lib/api";
+import { categoriesApi, pricesApi, productsApi, type LumberQuote, type PriceSplit, type Product, type ProductInput, type SimilarItem } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { peso, toCents } from "../../lib/format";
 import { Modal } from "../../components/Modal";
@@ -62,6 +62,8 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
   const [helperBusy, setHelperBusy] = useState(false);
   /** The last code Generate made: if the code is still that, a new category makes a new one. */
   const [generated, setGenerated] = useState<string | null>(null);
+  /** Items whose description looks like this one ("same item?" hint, owner's request). */
+  const [similar, setSimilar] = useState<SimilarItem[]>([]);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   const loadCategories = async () => {
@@ -72,6 +74,22 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
       setCategoriesError(err as AppError);
     }
   };
+
+  // Hint only (a failure shows nothing). Editing: only once the description was changed.
+  useEffect(() => {
+    const name = f.name.trim();
+    if (name.length < 3 || (product && name === product.name.trim())) {
+      setSimilar([]);
+      return;
+    }
+    const t = setTimeout(() => {
+      pricesApi
+        .similar(name, product?.id ?? null)
+        .then(setSimilar)
+        .catch(() => setSimilar([]));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [f.name, product]);
 
   useEffect(() => {
     void loadCategories();
@@ -274,7 +292,20 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
           </div>
           <div className="field field--wide">
             <label htmlFor="p-name">Description</label>
-            <input id="p-name" className="input" value={f.name} onChange={set("name")} maxLength={120} required />
+            <input id="p-name" className="input" value={f.name} onChange={set("name")} maxLength={120} required aria-describedby={similar.length ? "p-same" : undefined} />
+            {similar.length > 0 && (
+              <div id="p-same" className="samehint" role="note">
+                <strong>Same item? {similar.length === 1 ? "This item looks the same:" : "These items look the same:"}</strong>
+                <ul>
+                  {similar.map((s) => (
+                    <li key={s.id}>
+                      {s.name} ({s.sku}) · Cash Price {peso(s.priceCents)}
+                    </li>
+                  ))}
+                </ul>
+                <span>To change its price, edit that item instead: old sales keep the price they were sold at, and Price history keeps the old price.</span>
+              </div>
+            )}
           </div>
         </div>
 

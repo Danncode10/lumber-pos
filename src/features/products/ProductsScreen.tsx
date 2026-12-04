@@ -8,6 +8,7 @@ import { CategoryIcon } from "../../components/CategoryIcon";
 import { Pager } from "../../components/Pager";
 import { ProductForm } from "./ProductForm";
 import { StockDialog } from "./StockDialog";
+import { PriceHistoryDialog } from "./PriceHistoryDialog";
 
 const PAGE = 50;
 
@@ -25,6 +26,7 @@ export function ProductsScreen({ startNew = false }: { startNew?: boolean } = {}
   const [error, setError] = useState<AppError | null>(null);
   const [units, setUnits] = useState<string[]>(["pc"]);
   const [editing, setEditing] = useState<Product | "new" | null>(startNew ? "new" : null);
+  const [pricing, setPricing] = useState<Product | null>(null);
   const [stocking, setStocking] = useState<Product | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -165,6 +167,9 @@ export function ProductsScreen({ startNew = false }: { startNew?: boolean } = {}
                     <button className="btn btn--ghost" onClick={() => setEditing(p)} aria-label={`Edit ${p.name}`}>
                       Edit
                     </button>
+                    <button className="btn btn--ghost" onClick={() => setPricing(p)} aria-label={`Price history of ${p.name}`}>
+                      Price history
+                    </button>
                     <button
                       className="btn btn--ghost"
                       disabled={busy}
@@ -193,6 +198,7 @@ export function ProductsScreen({ startNew = false }: { startNew?: boolean } = {}
           }}
         />
       )}
+      {pricing && <PriceHistoryDialog product={pricing} onClose={() => setPricing(null)} />}
       {stocking && (
         <StockDialog
           product={stocking}

@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ProductForm } from "./ProductForm";
-import { categoriesApi, productsApi, type Product } from "../../lib/api";
+import { categoriesApi, pricesApi, productsApi, type Product } from "../../lib/api";
 
 const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
 
 vi.mock("../../lib/api", () => ({
   productsApi: { save: vi.fn(), suggestSku: vi.fn(), lumberQuote: vi.fn(), pricePreview: vi.fn(), locations: vi.fn() },
   categoriesApi: { list: vi.fn(), add: vi.fn() },
+  pricesApi: { similar: vi.fn() },
 }));
 
 const products = vi.mocked(productsApi);
 const categories = vi.mocked(categoriesApi);
+const prices = vi.mocked(pricesApi);
 
 const saved: Product = {
   id: 1, sku: "GA-0001", name: "Clear glass 1/4", category: "Glass & Aluminum", unit: "pc",
@@ -38,6 +40,7 @@ describe("ProductForm", () => {
       return { shelfCents: shelf, vatableCents: vatable, vatCents: shelf - vatable };
     });
     categories.list.mockResolvedValue(["Cement & Aggregates", "Electrical", "Lumber"]);
+    prices.similar.mockResolvedValue([]);
     products.lumberQuote.mockResolvedValue({ boardFeet: 6.67, piecePriceCents: 36_685 });
     products.locations.mockResolvedValue(["DISPLAY", "FRONT001"]);
   });
@@ -257,5 +260,24 @@ describe("ProductForm", () => {
     await screen.findByRole("option", { name: "Lumber" });
     expect((screen.getByLabelText("Cash Price (₱)") as HTMLInputElement).value).toBe("100.00");
     expect((screen.getByLabelText("Price includes VAT (12%)") as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("warns when a new item's description looks like an existing one (same item? change its price instead)", async () => {
+    prices.similar.mockResolvedValue([{ id: 3, sku: "TOO-0001", name: "Claw hammer 16oz", priceCents: 35_000 }]);
+    renderForm();
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "claw hamer 16oz" } });
+    const hint = await screen.findByRole("note");
+    expect(hint.textContent).toContain("Same item?");
+    expect(hint.textContent).toContain("Claw hammer 16oz (TOO-0001)");
+    expect(prices.similar).toHaveBeenLastCalledWith("claw hamer 16oz", null);
+  });
+
+  it("editing: no hint until the description is changed, and never the item itself", async () => {
+    render(<ProductForm product={hammer} units={["pc"]} onSaved={vi.fn()} onClose={() => {}} />);
+    await new Promise((r) => setTimeout(r, 350));
+    expect(prices.similar).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Claw hammer 16 oz" } });
+    await waitFor(() => expect(prices.similar).toHaveBeenCalledWith("Claw hammer 16 oz", 3));
+    expect(screen.queryByRole("note")).toBeNull();
   });
 });

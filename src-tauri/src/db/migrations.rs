@@ -144,6 +144,30 @@ const MIGRATIONS: &[&str] = &[
         created_at  INTEGER NOT NULL
     );
     CREATE UNIQUE INDEX customers_name ON customers(name COLLATE NOCASE);",
+    // v11: price history (owner's request): every change of an item's Cash Price, Unit Price (cost),
+    // Credit, Price A or Price B. old_cents NULL = the item's first price. Items already in the store
+    // start with their prices as they are now.
+    "CREATE TABLE price_changes (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_id  INTEGER NOT NULL REFERENCES products(id),
+        field       TEXT    NOT NULL CHECK (field IN ('cash', 'cost', 'credit', 'price_a', 'price_b')),
+        old_cents   INTEGER,
+        new_cents   INTEGER NOT NULL,
+        changed_at  INTEGER NOT NULL,
+        changed_by  TEXT    NOT NULL DEFAULT '',
+        note        TEXT    NOT NULL DEFAULT ''
+    );
+    CREATE INDEX price_changes_product ON price_changes(product_id, changed_at);
+    INSERT INTO price_changes (product_id, field, old_cents, new_cents, changed_at, note)
+        SELECT id, 'cash', NULL, price_cents, created_at, 'Price when history started' FROM products;
+    INSERT INTO price_changes (product_id, field, old_cents, new_cents, changed_at, note)
+        SELECT id, 'cost', NULL, cost_cents, created_at, 'Price when history started' FROM products;
+    INSERT INTO price_changes (product_id, field, old_cents, new_cents, changed_at, note)
+        SELECT id, 'credit', NULL, credit_cents, created_at, 'Price when history started' FROM products WHERE credit_cents <> 0;
+    INSERT INTO price_changes (product_id, field, old_cents, new_cents, changed_at, note)
+        SELECT id, 'price_a', NULL, price_a_cents, created_at, 'Price when history started' FROM products WHERE price_a_cents <> 0;
+    INSERT INTO price_changes (product_id, field, old_cents, new_cents, changed_at, note)
+        SELECT id, 'price_b', NULL, price_b_cents, created_at, 'Price when history started' FROM products WHERE price_b_cents <> 0;",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

@@ -72,13 +72,13 @@ Tick a phase when every box in its own checklist is ticked. Each phase below has
   - [x] Blue **Stock Movement** link in Customer Sales Entry opens the picked item
   - [x] Difference shown when the balance and Stock on Hand disagree
   - [x] NAVIGATION, FEATURES, CHANGELOG, Parity row
-- [ ] 1.2 Price history with a graph
-  - [ ] Migration: `price_changes` table
-  - [ ] Every price/cost change writes a row (Product Entry, import; later Purchase Entry, Update Pricelist)
-  - [ ] **Price history** button in Product Entry: graph (Daily / Monthly / Yearly), list of changes, prices sold at
-  - [ ] Hint when a new item's description is almost the same as an existing one
-  - [ ] Tests: two changes show in order; old sales keep their price
-  - [ ] NAVIGATION, FEATURES, CHANGELOG, Parity row
+- [x] 1.2 Price history with a graph
+  - [x] Migration: `price_changes` table
+  - [x] Every price/cost change writes a row (Product Entry, import; later Purchase Entry, Update Pricelist)
+  - [x] **Price history** button in Product Entry: graph (whole history, dots for each sale), list of changes, prices sold at
+  - [x] Hint when a new item's description is almost the same as an existing one
+  - [x] Tests: two changes show in order; old sales keep their price
+  - [x] NAVIGATION, FEATURES, CHANGELOG, Parity row
 - [ ] 1.3 Override price and discount in Customer Query Details
   - [ ] Migration: `sale_items.list_price_cents`, `discount_cents`, `override_reason`; invoice discount on `sales`
   - [ ] `domain/sale.rs`: override and discount rules, VAT on the charged amount, below-cost check, unit tests
@@ -350,7 +350,7 @@ owner if they want their panel instead.
 |---|---|---|
 | Main window (Check Issue panel) | Home + the same menus | Home is ours; Check Issue list after Phase 4 |
 | Customer Query & Billing Window | Customer Sales Entry (copy) | Modern look; one transaction; confirm before CLOSE loses lines; customers added on SAVE (owner); warning when Date is not today. Stock Movement link opens it on top. Coming: 1.3 override + discount, Invoice Control, Freight, log on |
-| Stock Maintenance | Product Entry | TO DO: their layout (Phase 3); plus Price history (1.2) |
+| Stock Maintenance | Product Entry | TO DO: their layout (Phase 3). Added (owner): Price history button per item (graph over the whole history, changes, sold at) and the "Same item?" hint; "who" stays empty until log on (8.1) |
 | View Customer Sales Entry | copy | Modern look; Download CSV; click a row for its slip; Daily / Monthly / Yearly; first 5,000 lines on screen; Total Cost = Cash + Credit − Profit (matches theirs) |
 | Stock Movement | copy (1.1) | Modern look; never overwrites stock when viewed, shows the difference instead; From / To dates; Type column; Download CSV; opens on top of Customer Sales Entry from its link; Agent stays empty until sales agents (8.4) |
 | Expense Entry (Voucher) | our expense form | TO DO: their Voucher (Phase 4) |

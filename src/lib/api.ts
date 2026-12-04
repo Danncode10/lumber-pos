@@ -283,6 +283,28 @@ export const reportsApi = {
   exportCsv: (range: ReportRange, kind: ExportKind, label: string) => call<string>("report_export", { range, kind, label }),
 };
 
+// ── Price history (Product Entry → Price history) ──────────────────────────
+export type PriceField = "cash" | "cost" | "credit" | "priceA" | "priceB";
+export type PriceChange = {
+  atMs: number;
+  field: PriceField;
+  /** null: the item's first price. */
+  oldCents: number | null;
+  newCents: number;
+  changedBy: string;
+  note: string;
+};
+/** A sale line of the item: the price it was really sold at. */
+export type SoldAt = { atMs: number; invNo: string; customer: string; qty: number; priceCents: number; costCents: number; level: string };
+export type PriceHistory = { changes: PriceChange[]; sold: SoldAt[]; soldTotal: number };
+export type SimilarItem = { id: number; sku: string; name: string; priceCents: number };
+
+export const pricesApi = {
+  history: (productId: number) => call<PriceHistory>("price_history", { productId }),
+  /** Shown items whose description looks like `name` (the "same item?" hint). */
+  similar: (name: string, exceptId: number | null) => call<SimilarItem[]>("products_similar", { name, exceptId }),
+};
+
 // ── Stock Movement (Monitoring → Stock Movement) ────────────────────────────
 /** One line of an item's ledger, in the old screen's columns. */
 export type LedgerRow = {

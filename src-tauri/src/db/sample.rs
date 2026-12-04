@@ -444,9 +444,10 @@ pub fn clear(db: &Db) -> AppResult<()> {
          DELETE FROM sale_items;
          DELETE FROM sales;
          DELETE FROM stock_moves;
+         DELETE FROM price_changes;
          DELETE FROM products;
          DELETE FROM categories;
-         DELETE FROM sqlite_sequence WHERE name IN ('sale_items', 'sales', 'stock_moves', 'products', 'expenses', 'expense_items');",
+         DELETE FROM sqlite_sequence WHERE name IN ('sale_items', 'sales', 'stock_moves', 'price_changes', 'products', 'expenses', 'expense_items');",
     )?;
     for name in crate::domain::catalog::DEFAULT_CATEGORIES {
         tx.execute(

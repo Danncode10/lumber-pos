@@ -12,6 +12,7 @@ pub mod customers;
 pub mod dev;
 pub mod expenses;
 pub mod legacy;
+pub mod prices;
 pub mod reports;
 pub mod sales;
 pub mod stock;

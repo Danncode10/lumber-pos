@@ -99,6 +99,13 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - **Edit** shows **Stock on Hand**: change it to what you counted and save. It is recorded as a physical count, together with the other changes (if the number is refused, nothing is saved).
 - **Add stock** (in the list) adds what arrived: "Now 65 → after 115". To also record what you paid, use Transactions → Add expense → Stock purchase instead (it adds the stock too). To correct the number after counting, use **Edit** and type the stock you counted. Every change is recorded.
 - Reorder warning level per product.
+- **Price history** (owner's request; button on each item): every change of the Cash Price, Unit Price,
+  Credit, Price A and Price B with its date and where it came from (New item, Product Entry, the old
+  system), a graph of Cash Price and Unit Price over time with a dot for each sale, and the prices it was
+  actually sold at (newest 50; Stock Movement has them all). Changing a price never changes old sales.
+  Items already in the store when this came in start with their prices of that day.
+- **Same item?** While typing a Description, items that look the same (same sizes, the same words give or
+  take a typo) are named under it, with a reminder to change that item's price instead of adding a copy.
 - The list shows 50 products a page: **‹ Previous** / **Next ›** with "51–100 of 230". Each category shows its icon.
 - A new store starts with no products: the owner adds each item with its price and current stock.
 

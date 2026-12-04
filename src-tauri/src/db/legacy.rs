@@ -2,6 +2,7 @@
 
 use super::{Db, categories, now_ms, products::record_move};
 use crate::domain::legacy::ImportPlan;
+use crate::domain::prices::{self, Prices};
 use crate::error::{AppError, AppResult};
 use rusqlite::params;
 use serde::Serialize;
@@ -74,6 +75,19 @@ pub fn import(db: &Db, plan: &ImportPlan) -> AppResult<ImportSummary> {
                 p.levels.price_b_cents
             ])?;
             let id = tx.last_insert_rowid();
+            let start = Prices {
+                cash: p.price_cents,
+                cost: p.cost_cents,
+                credit: p.levels.credit_cents,
+                price_a: p.levels.price_a_cents,
+                price_b: p.levels.price_b_cents,
+            };
+            super::prices::record(
+                &tx,
+                id,
+                &prices::starting(&start),
+                "Price from the old system",
+            )?;
             if p.stock != 0.0 {
                 record_move(&tx, id, p.stock, "import", STOCK_NOTE)?;
             }
@@ -160,6 +174,30 @@ mod tests {
             ("PAI1", "PAINTS", "L")
         );
         assert_eq!((price, cost, stock, active), (12_000, 9_000, -2.0, true));
+
+        // Price history starts with each item's Cash Price and Unit Price from the old system.
+        let starts: Vec<(String, i64)> = conn
+            .prepare(
+                "SELECT field, new_cents FROM price_changes c JOIN products p ON p.id = c.product_id
+                  WHERE p.sku = 'PAI1' AND c.old_cents IS NULL ORDER BY c.id",
+            )
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(
+            &starts[..2],
+            &[("cash".to_string(), 12_000), ("cost".to_string(), 9_000)]
+        );
+        let items_with_start: i64 = conn
+            .query_row(
+                "SELECT COUNT(DISTINCT product_id) FROM price_changes",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(items_with_start, 3);
 
         // Every quantity is explained by a stock move; zero stock needs none.
         let moves: Vec<(String, f64, String)> = conn

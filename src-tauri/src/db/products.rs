@@ -4,6 +4,7 @@ use super::{Db, now_ms};
 use crate::domain::catalog::{next_sku, sku_prefix};
 use crate::domain::lumber::LumberSpec;
 use crate::domain::money::{Cents, vat_breakdown};
+use crate::domain::prices::{self, Prices};
 use crate::domain::products::{PriceLevels, ProductInput, ProductQuery, check_qty, validate};
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -230,8 +231,16 @@ pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
         None => (None, None, None, None),
     };
     let now = now_ms();
+    let new_prices = Prices {
+        cash: p.price_cents,
+        cost: p.cost_cents,
+        credit: p.levels.credit_cents,
+        price_a: p.levels.price_a_cents,
+        price_b: p.levels.price_b_cents,
+    };
     let id = match input.id {
         Some(id) => {
+            let before = get_with(&tx, id).ok().map(|o| prices_of(&o));
             let changed = tx.execute(
                 "UPDATE products SET sku=?1, name=?2, category=?3, unit=?4, price_cents=?5, cost_cents=?6,
                    reorder_level=?7, lumber_thickness_in=?8, lumber_width_in=?9, lumber_length_ft=?10,
@@ -242,6 +251,14 @@ pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
             )?;
             if changed == 0 {
                 return Err(AppError::not_found("That product no longer exists."));
+            }
+            if let Some(before) = before {
+                super::prices::record(
+                    &tx,
+                    id,
+                    &prices::changes(&before, &new_prices),
+                    "Product Entry",
+                )?;
             }
             if let Some(counted) = input.stock_count {
                 let current = get_with(&tx, id)?;
@@ -259,6 +276,7 @@ pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
                     p.location, p.levels.credit_cents, p.levels.price_a_cents, p.levels.price_b_cents],
             )?;
             let id = tx.last_insert_rowid();
+            super::prices::record(&tx, id, &prices::starting(&new_prices), "New item")?;
             if p.initial_stock > 0.0 {
                 record_move(&tx, id, p.initial_stock, "initial", "")?;
             }
@@ -268,6 +286,17 @@ pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
     let product = get_with(&tx, id)?;
     tx.commit()?;
     Ok(product)
+}
+
+/// The remembered prices of an item (price history).
+pub(crate) fn prices_of(p: &Product) -> Prices {
+    Prices {
+        cash: p.price_cents,
+        cost: p.cost_cents,
+        credit: p.levels.credit_cents,
+        price_a: p.levels.price_a_cents,
+        price_b: p.levels.price_b_cents,
+    }
 }
 
 /// Every Stante Location in use, A–Z (the product form suggests them).

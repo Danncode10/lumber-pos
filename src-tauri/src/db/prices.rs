@@ -1,0 +1,272 @@
+//! Price history (`price_changes`) and the "same item?" hint. Rules: `domain::prices`.
+
+use super::{Db, now_ms};
+use crate::domain::money::Cents;
+use crate::domain::prices::{Change, PriceField, looks_same};
+use crate::error::{AppError, AppResult};
+use rusqlite::{Connection, params};
+use serde::Serialize;
+
+/// Most sales lines shown under the history (newest kept).
+pub const MAX_SOLD_ROWS: i64 = 2000;
+/// Most look-alike items named in the hint.
+const MAX_SIMILAR: usize = 5;
+
+/// Write price changes in the caller's transaction.
+pub(crate) fn record(
+    conn: &Connection,
+    product_id: i64,
+    changes: &[Change],
+    note: &str,
+) -> AppResult<()> {
+    let mut stmt = conn.prepare_cached(
+        "INSERT INTO price_changes (product_id, field, old_cents, new_cents, changed_at, note)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+    )?;
+    let now = now_ms();
+    for c in changes {
+        stmt.execute(params![product_id, c.field.key(), c.old, c.new, now, note])?;
+    }
+    Ok(())
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PriceChange {
+    pub at_ms: i64,
+    pub field: PriceField,
+    /// `None`: the item's first price.
+    pub old_cents: Option<Cents>,
+    pub new_cents: Cents,
+    pub changed_by: String,
+    pub note: String,
+}
+
+/// A sale line of the item: the price it was really sold at.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SoldAt {
+    pub at_ms: i64,
+    pub inv_no: String,
+    pub customer: String,
+    pub qty: f64,
+    pub price_cents: Cents,
+    pub cost_cents: Cents,
+    pub level: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PriceHistory {
+    /// Oldest first.
+    pub changes: Vec<PriceChange>,
+    /// Oldest first, at most `MAX_SOLD_ROWS` (the newest).
+    pub sold: Vec<SoldAt>,
+    pub sold_total: i64,
+}
+
+pub fn history(db: &Db, product_id: i64) -> AppResult<PriceHistory> {
+    let conn = db.conn();
+    let exists: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM products WHERE id = ?1",
+        [product_id],
+        |r| r.get(0),
+    )?;
+    if exists == 0 {
+        return Err(AppError::not_found("That item no longer exists."));
+    }
+    let mut stmt = conn.prepare(
+        "SELECT changed_at, field, old_cents, new_cents, changed_by, note FROM price_changes
+          WHERE product_id = ?1 ORDER BY changed_at, id",
+    )?;
+    let changes = stmt
+        .query_map([product_id], |r| {
+            let key: String = r.get(1)?;
+            Ok((r.get(0)?, key, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?))
+        })?
+        .filter_map(|row| match row {
+            Ok((at_ms, key, old_cents, new_cents, changed_by, note)) => PriceField::from_key(&key)
+                .map(|field| {
+                    Ok(PriceChange {
+                        at_ms,
+                        field,
+                        old_cents,
+                        new_cents,
+                        changed_by,
+                        note,
+                    })
+                }),
+            Err(e) => Some(Err(e)),
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let sold_total: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM sale_items WHERE product_id = ?1",
+        [product_id],
+        |r| r.get(0),
+    )?;
+    let mut stmt = conn.prepare(
+        "SELECT s.created_at, CASE WHEN s.inv_ref <> '' THEN s.inv_ref ELSE s.receipt_no END, s.customer,
+                i.qty, i.price_cents, i.cost_cents, i.price_level
+           FROM sale_items i JOIN sales s ON s.id = i.sale_id
+          WHERE i.product_id = ?1 ORDER BY s.created_at DESC, i.id DESC LIMIT ?2",
+    )?;
+    let mut sold = stmt
+        .query_map(params![product_id, MAX_SOLD_ROWS], |r| {
+            Ok(SoldAt {
+                at_ms: r.get(0)?,
+                inv_no: r.get(1)?,
+                customer: r.get(2)?,
+                qty: r.get(3)?,
+                price_cents: r.get(4)?,
+                cost_cents: r.get(5)?,
+                level: r.get(6)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    sold.reverse();
+    Ok(PriceHistory {
+        changes,
+        sold,
+        sold_total,
+    })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SimilarItem {
+    pub id: i64,
+    pub sku: String,
+    pub name: String,
+    pub price_cents: Cents,
+}
+
+/// Items (shown ones) whose description looks like `name`, except `except_id` (the item being edited).
+pub fn similar(db: &Db, name: &str, except_id: Option<i64>) -> AppResult<Vec<SimilarItem>> {
+    let name = name.trim();
+    if name.chars().count() < 3 {
+        return Ok(Vec::new());
+    }
+    let conn = db.conn();
+    let mut stmt = conn.prepare(
+        "SELECT id, sku, name, price_cents FROM products WHERE active = 1 AND id IS NOT ?1",
+    )?;
+    let rows = stmt.query_map([except_id], |r| {
+        Ok(SimilarItem {
+            id: r.get(0)?,
+            sku: r.get(1)?,
+            name: r.get(2)?,
+            price_cents: r.get(3)?,
+        })
+    })?;
+    let mut out = Vec::new();
+    for row in rows {
+        let item = row?;
+        if looks_same(name, &item.name) {
+            out.push(item);
+            if out.len() == MAX_SIMILAR {
+                break;
+            }
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::products::{self, tests::cement};
+    use crate::db::sales::{CartLine, CheckoutInput, checkout};
+    use crate::domain::sale::{Discount, PaymentInput, PaymentMethod};
+
+    fn sell(db: &Db, product_id: i64) {
+        checkout(
+            db,
+            &CheckoutInput {
+                lines: vec![CartLine {
+                    level: Default::default(),
+                    product_id,
+                    qty: 1.0,
+                }],
+                discount: Discount::default(),
+                payment: PaymentInput {
+                    method: PaymentMethod::Cash,
+                    tendered_cents: 1_000_000,
+                    reference: String::new(),
+                },
+                customer: String::new(),
+                with_vat: true,
+                invoice: None,
+            },
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn every_price_change_is_kept_and_old_sales_keep_their_price() {
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap();
+        let first = p.price_cents;
+        sell(&db, p.id);
+        let mut edit = cement();
+        edit.id = Some(p.id);
+        edit.price_cents = first + 1_000;
+        products::save(&db, &edit).unwrap();
+        sell(&db, p.id);
+        edit.price_cents = first + 2_500;
+        edit.cost_cents += 500;
+        products::save(&db, &edit).unwrap();
+
+        let h = history(&db, p.id).unwrap();
+        let cash: Vec<(Option<Cents>, Cents)> = h
+            .changes
+            .iter()
+            .filter(|c| c.field == PriceField::Cash)
+            .map(|c| (c.old_cents, c.new_cents))
+            .collect();
+        assert_eq!(
+            cash,
+            vec![
+                (None, first),
+                (Some(first), first + 1_000),
+                (Some(first + 1_000), first + 2_500)
+            ]
+        );
+        assert_eq!(
+            h.changes
+                .iter()
+                .filter(|c| c.field == PriceField::Cost)
+                .count(),
+            2
+        );
+        // Each sale keeps the price it was sold at.
+        let sold: Vec<Cents> = h.sold.iter().map(|s| s.price_cents).collect();
+        assert_eq!(sold, vec![first, first + 1_000]);
+        assert_eq!(h.sold_total, 2);
+    }
+
+    #[test]
+    fn saving_without_a_price_change_adds_nothing() {
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap();
+        let before = history(&db, p.id).unwrap().changes.len();
+        let mut edit = cement();
+        edit.id = Some(p.id);
+        edit.name = "PORTLAND CEMENT 40KG".into();
+        products::save(&db, &edit).unwrap();
+        assert_eq!(history(&db, p.id).unwrap().changes.len(), before);
+        assert!(history(&db, 999).is_err());
+    }
+
+    #[test]
+    fn look_alike_descriptions_are_found() {
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap();
+        let hits = similar(&db, &format!("{}.", p.name.to_lowercase()), None).unwrap();
+        assert_eq!(hits.iter().map(|h| h.id).collect::<Vec<_>>(), vec![p.id]);
+        assert!(
+            similar(&db, &p.name, Some(p.id)).unwrap().is_empty(),
+            "not itself when editing"
+        );
+        assert!(similar(&db, "ab", None).unwrap().is_empty());
+    }
+}
