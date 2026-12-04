@@ -10,8 +10,9 @@ Decisions so far (2026-12-04):
 - One PC first (the back office); several PCs sharing the data later.
 - Their terms win over ours in the UI (Stante, Stock on Hand, Customer Sales Entry, PDC, …).
 - The test laptop gets all their products before they try it.
-- We don't decompile `server9.exe` or work around its copy protection. The data, the print layouts,
-  the program's SQL commands and the screen photos are the blueprint.
+- We don't decompile `server9.exe` or work around its copy protection. Its embedded screens and print
+  layouts, the program's SQL commands, the data and the screen photos are the blueprint
+  (`docs/OLD-SYSTEM.md` → How each workflow works).
 
 ## Phase 0: get the real data (next visit, about 15 minutes, read-only)
 
@@ -23,13 +24,25 @@ it. The exact commands (server, database, login) are in the private notes, `old-
 
 1. Photo of the installed SQL Server tools (which version, whether `osql` / `bcp` are there).
 2. List servers and databases; save the table and column list to the stick.
-3. Export every table, one text file per table.
-4. Clean the stick on the Mac before opening anything, copy to `old-system/raw/sql/`.
+3. Export **products and categories with a fixed column list** (`bcp "SELECT stock_code, stock_desc, …" queryout
+   stock_mstr.txt`, the columns of `domain::legacy::STOCK_COLUMNS`; `category.txt` = catcode, catdesc): exactly
+   what **Import from old system** reads.
+4. Export every other table as it is, one text file per table (customers, suppliers, ledgers, sales lines,
+   beginning inventory), for the next phases and to check our numbers.
+5. Clean the stick on the Mac before opening anything, copy to `old-system/raw/sql/`.
 
 Fallback if the tools are missing: Excel on that PC (Data → From Other Sources → From SQL Server),
 one table at a time, products, customers and suppliers first.
 
 ## Phase 1: "Import from old system" (loads the cleaned data)
+
+**Status (2026-12-04): products and categories built** (`domain/legacy.rs`, `db/legacy.rs`,
+Settings → Import from old system, with preview). The dev app is loaded with a **stand-in export** made from
+the copied report tables (`old-system/tools/make_provisional_export.py`, same file format): 2,364 products sold
+since 2025 with their latest Cash Price and cost; only about 490 have their real code and Um (the rest get
+`OLD-` codes and pc), no Stock on Hand. The real export replaces it: Developer tools → Clear all data, then import.
+Still to do: customers, suppliers and opening balances (need the Phase 4/5 tables), Stante and the other price
+levels (Phase 2), and the stock check below.
 
 Built like every feature (`domain` → `db` → `commands` → `api.ts` → UI), so the client's own laptop
 can import too, not just my Mac.
@@ -52,6 +65,9 @@ can import too, not just my Mac.
 - Dev: the same import loads their data into `pnpm dev` (dev app, its own data folder), so every
   feature is built and tested on real data. Real data never goes into the repo or into tests:
   tests use small made-up rows with the same shapes.
+- **Stock on Hand check:** their stored stock drifts (editing or deleting a sale never gives stock back). For each
+  item, compare `stock_qty` with Post Beg. Inventory (`bprod`) + lines in − lines out since then (not `DELETED`),
+  the same balance their Stock Movement screen computes; show the differences and let the owner choose.
 - **Check it matches** (acceptance): for a sample of products the stock, cost and prices equal
   their `stock_mstr`; for a sample of customers the balance equals their AR Ledger and Statement of
   Account totals.
@@ -110,9 +126,11 @@ and commission, printing on their printers (Brother DCP-J125, Epson L3110, norma
 
 ## Questions for the owner (block the matching phase)
 
-1. Exact meaning of Credit, Price A, Price B (and who gets each). (Phase 2–3)
+1. Exact meaning of Credit, Price A, Price B (and who gets each). Their price list calls them Cash, 30 Days and 60 Days: confirm. (Phase 2–3)
 2. Are stored prices VAT-inclusive? Do they issue VAT invoices? (Phase 1: centavos and VAT rules)
 3. Negative stock: allow it like today, or refuse the sale? (Phase 1, 3)
 4. Who made the program, and can they help with the data if needed? (Phase 0)
 5. Which printer prints which document; paper size of their invoice. (Phase 3–4)
 6. Do they want staff logins on day one? (Phase 3, 6)
+7. Stock on Hand: trust the stored number or their Stock Movement balance where they differ? (Phase 1)
+8. Some items sell below cost in their latest sales: old prices to update before go-live? (Phase 1–2)

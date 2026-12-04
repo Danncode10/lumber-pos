@@ -32,14 +32,21 @@ We are replacing Big A's old back-office program. What it does: `docs/OLD-SYSTEM
 - **This repo is public.** The copied program, its data, photos and private notes live in `old-system/`
   (ignored by git) and never leave it: no client data, no details of their computers (names, logins,
   versions, security problems), no employee or payroll data in commits, tests or docs.
-- **Use the REA skill / MCP (global, `morluto/rea`) for every reverse-engineering task it supports:**
-  native binaries, .NET, JavaScript/Electron, Java, websites, recorded runtime. If it is not set up,
-  say so and give the user the setup command to run (`! pnpm dlx rea-agents@latest setup`); don't guess
-  its tools.
-- **REA does not read Visual FoxPro** (the old program is FoxPro p-code). For it: read the tables
-  (`.dbf`, a scratch Python env with `dbfread`, run with `-I`), the print layouts (`.frx`), form source
-  (`.scx`/`.sct`), and the program's text (`strings`: SQL commands, captions). Never run the `.exe`,
-  never decompile it or work around its copy protection.
+- **Use the REA skill / MCP (global, `morluto/rea`, skill `reverse-engineer-anything`) for every
+  reverse-engineering task it supports:** native binaries, .NET, JavaScript/Electron, Java, websites,
+  recorded runtime. Installed with `pnpm add -g rea-agents` + `rea setup --client claude-code` (CLI at
+  `~/Library/pnpm/bin/rea`, needs Node ≥ 26.12). If it is missing, say so and give the user the setup
+  command (`! pnpm dlx rea-agents@latest setup`); don't guess its tools.
+- **The old program (`server9.exe`) is Visual FoxPro**, which REA can't read past the Windows launcher.
+  Method that works: REA's PE tools for the launcher (`inspect-artifact`, `inspect-pe-imports`), then
+  unpack the appended FoxPro app with `old-system/tools/vfpapp.py` and read its screens / print layouts
+  as tables (`scx.py`, `screens.py`, `sql.py`: controls, captions, and the SQL text inside each button);
+  data tables (`.dbf`) with a scratch Python env with `dbfread`, run with `-I`. Results go to
+  `old-system/extracted/` (private); workflows without client data go to `docs/OLD-SYSTEM.md`.
+  Never run the `.exe`, never decompile its compiled code (read its text only), never work around its
+  copy protection.
+- **Import from old system** (`domain/legacy.rs`) reads the Phase 0 export format (`STOCK_COLUMNS`). The dev
+  app holds a stand-in export from `old-system/tools/make_provisional_export.py`; real data never goes in tests.
 - Use the old system's words in the UI (Stante, Stock on Hand, Customer Sales Entry, PDC, …).
 - Files from the store PC may carry a USB worm: check and clean a stick on the Mac before opening anything.
 

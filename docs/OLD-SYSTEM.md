@@ -8,7 +8,7 @@ data and no details of their computers**. The copy, photos and private notes (se
 ## What it is
 
 - A **Visual FoxPro 9** Windows program used in the back office. It only runs on the store's own PC,
-  so its behavior is learned from its data, print layouts, SQL commands and screen photos.
+  so its behavior is learned from its embedded screens and print layouts, its SQL commands, its data and screen photos.
   Staff log in with a nickname and password.
 - **The real data is in a Microsoft SQL Server database**, not in files. The copied folder holds the
   program, print layouts, one screen's source and about 1,000 scratch tables the reports write
@@ -45,6 +45,78 @@ About 90 screens in all (`*.scx` names in the program), 43 print layouts (`*.frx
 `sdueinv`), stock movement (`stkmvmt`), inventory by Stante (`stante`), master price list
 (`mstrpl01/02`, `plist001`), daily sales summaries (`cssum01/02`, `nsales*`, `dsales1`), expenses
 (`pxpns1/2`), vouchers (`voucher2/3`).
+
+## How it was read (2026-12-04, second pass)
+
+- **REA** (`rea inspect-artifact`, `inspect-pe-imports`, `inspect-pe-resources`, `inspect-byte-entropy`) showed the
+  program is a 25 KB Windows launcher with a 5.6 MB FoxPro application appended to it. REA has no FoxPro reader,
+  so the appended part was unpacked by its own table of contents: **249 embedded files**: 88 screens (`.scx`),
+  33 print layouts (`.frx`), 3 menus, 1 class library, 2 compiled programs.
+- Screens and print layouts are FoxPro tables: their controls, labels, grid columns and print fields read directly.
+  The build stripped the method source; the compiled method code was **not decompiled**. What each button does
+  comes from the text inside it: the SQL commands and messages it sends.
+- The program was first written for another lumber store (its name is still on several print layouts): an
+  outside developer's product reused for Big A.
+
+## How each workflow works (from the program's own SQL)
+
+Nothing below runs in one database transaction in the old program: a crash halfway leaves half a sale saved.
+Ours always saves all or nothing.
+
+**Customer Sales Entry** (Customer Query & Billing Window, `rtl04`): staff type the paper invoice number
+(INV REF NO); it must fall inside a registered booklet (**Invoice Control**: booklet start and end numbers) and must
+not be used yet. Then INV TYPE (Cash / Walk-in or Charge), TERMS (days), CUSTOMER (active customers), P.O. Number,
+Encode by (staff list), Date. Search a stock description → a small window: Qty, **Select Price** (Cash Price,
+Price B…E), Total → Accept. **Adjust Retail Price** needs a supervisor login (level 5 override). SAVE asks "Are you
+sure all detail are correct and final", then: one invoice row (number, total), one line per item (qty, price,
+amount, cost, freight, terms, due date, remarks, agent), **Stock on Hand minus qty** per item, and for the
+customer ledger one entry (charge, balance, due date = date + terms days, marked unpaid `UP`).
+
+**Edit/Delete Sales Entry**: locks the invoice while editing; change header (date, invoice no., terms, customer)
+or lines (item, qty, price); delete one line (remark `DELETED`, kept) or the whole invoice (removed).
+**Editing a quantity or deleting a sale does not put the stock back**; only adding an item while editing changes
+stock. Their Stock on Hand drifts because of this (see below).
+
+**Stock Movement** (`ledger1`): for one item, the beginning count (**Post Beg. Inventory**) plus every line in
+(deliveries, returns) minus every line out (sales, transfers) since that date, skipping `DELETED` lines, with a
+running balance. **Viewing it overwrites the item's Stock on Hand with that balance.** So the truest stock is that
+recalculation, not the stored number.
+
+**Purchase Entry** (Product Delivery Entry, `dlvntry1`): supplier, terms, supplier's invoice no., items with qty,
+cost and freight, discount and net total. Saving adds the qty to stock **and sets the item's cost (Unit Price),
+Cash Price and freight to the ones on this delivery**, and opens a payable for the supplier (due date from terms).
+
+**Payment Entry - Customer** (`cpymnt01`): pick the customer's unpaid invoices, pay by Cash or Check (customer's
+bank, check no., check date: a future date is a PDC), O.R. number (must be unique). Each invoice's balance goes
+down; fully paid invoices turn `PD`. One payment screen open at a time (a lock). **Payment Entry - Supplier** works
+the same way; paying by check takes the next check number of that bank account (**Bank Name - Supplier** keeps it).
+**Payment Adjustment +/-**: corrections to a customer's or supplier's balance, kept as their own entries.
+
+**Sales Return**: items back from an invoice → stock plus, a credit on the customer's ledger. **Purchase Return**:
+items back to a supplier → stock minus, a credit on the payable. **Stock Transfer - Delivery Item In** (display /
+deliveries for retail) adds stock; **Item Out** takes it away; each has its own transfer type.
+
+**Expense Entry** (Voucher): description from their own list, reason, amount, employee name, mode of payment (cash /
+check, bank, check no., check date); numbered vouchers; a daily summary with beginning, added and ending cash, locked
+by the administrator. Paying a supplier from a voucher also records a supplier payment.
+
+**Setup Price List / Update Pricelist**: per item a base price (cost), up to five discounts, freight, content, and
+selling prices **Cash, 30 Days, 60 Days** (and one more), saved as numbered price lists with an effective date and
+printed as the master price list. So their price levels follow payment terms: Credit / Price A / Price B are most
+likely the 30-day and 60-day prices (to confirm with the owner).
+
+**Beginning balances**: Post Customer / Supplier Balance and Forward Balance open each account with what is owed.
+**Customer's Entry**: company, address, contact, credit limit, area (location code). **Users**: user name, name,
+password and level; the level picks one of three menus (level 3 has no returns, banks or expense list) and
+level 5 is the supervisor who can override prices.
+
+## Known faults of the old program (ours must not copy them)
+
+- Editing or deleting a sale does not return its stock; Stock on Hand is only corrected when someone opens Stock
+  Movement for that item. **Import note:** compare stored Stock on Hand with the recalculated balance.
+- No transactions: a failure halfway saves half a document.
+- Deleting a customer or supplier really deletes it, even with invoices.
+- A delivery silently replaces the item's selling price with the delivery's.
 
 ## Their words (use these in our app)
 
@@ -96,6 +168,13 @@ Columns as the program writes them; meanings in brackets are inferred and must b
 | `bank`, `bank1` | Bank names with starting check no. (bank, bno) | |
 | `plist01` | Price list versions | scode, sdesc, um, fr, p_g, uprc, p_b … p_f, plno, pldate |
 | `terms`, `invtype`, `staff_mstr`, `cntr`, `lction`, `grp_desc` | Lists: terms, invoice types, staff logins, counters, locations, groups | |
+| `ictrno` | Invoice Control: paper invoice booklets | cntrno, bksno (first no.), bkeno (last no.) |
+| `bprod` | Post Beg. Inventory: counted stock per item and date | scd, dsc, dt, bqty |
+| `bcbal` / `bsbal` | Beginning balance per customer / supplier | cid / sid, cpy, dt, bbal / bsbal |
+| `mpl01`, `plno`, `grp_desc` | Price list setup: base price, discounts, Cash / 30 / 60 days prices; list numbers | scd, dsc, um, stante, fr, bpr, p1d0…p1d4, pr1…pr4, grploc, cntent, cdate |
+| `pas` | Users of the program and their level (picks the menu) | uname, sname, slvl, no |
+| `ename`, `mop`, `ittype` | Employees on vouchers, modes of payment, return / transfer types (SRT, STR, DLR) | |
+| `csntryd`, `custmstr` | Deleted customer payments; a copy of each invoice's totals | |
 
 ## Data quality to expect
 
