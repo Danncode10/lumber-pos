@@ -5,7 +5,7 @@
 
 use crate::db::Db;
 use crate::db::legacy::{self, ImportSummary};
-use crate::domain::legacy::{ImportPreview, plan, preview};
+use crate::domain::legacy::{ImportPlan, ImportPreview, add_customers, plan, preview};
 use crate::error::AppResult;
 use serde::{Deserialize, Serialize};
 use tauri::State;
@@ -16,6 +16,17 @@ use tauri::State;
 pub struct LegacyFiles {
     pub stock: String,
     pub categories: Option<String>,
+    /// The customer table `c1` export (optional).
+    #[serde(default)]
+    pub customers: Option<String>,
+}
+
+fn plan_of(files: &LegacyFiles) -> AppResult<ImportPlan> {
+    let mut p = plan(&files.stock, files.categories.as_deref())?;
+    if let Some(c) = &files.customers {
+        add_customers(&mut p, c)?;
+    }
+    Ok(p)
 }
 
 #[derive(Debug, Serialize)]
@@ -30,7 +41,7 @@ pub struct LegacyPreview {
 
 #[tauri::command]
 pub async fn legacy_preview(db: State<'_, Db>, files: LegacyFiles) -> AppResult<LegacyPreview> {
-    let p = plan(&files.stock, files.categories.as_deref())?;
+    let p = plan_of(&files)?;
     let (store_products, store_sales) = legacy::store_counts(&db)?;
     Ok(LegacyPreview {
         preview: preview(&p),
@@ -41,6 +52,6 @@ pub async fn legacy_preview(db: State<'_, Db>, files: LegacyFiles) -> AppResult<
 
 #[tauri::command]
 pub async fn legacy_import(db: State<'_, Db>, files: LegacyFiles) -> AppResult<ImportSummary> {
-    let p = plan(&files.stock, files.categories.as_deref())?;
+    let p = plan_of(&files)?;
     legacy::import(&db, &p)
 }

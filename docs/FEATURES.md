@@ -125,7 +125,7 @@ its slip. Shows the first 5,000 lines of a long range; the CSV has them all.
 - Opening the app again brings the open window to the front instead of starting a second copy.
 
 ## Import from old system (Settings)
-- **Settings → Import from old system → Choose export files…**: pick `stock_mstr.txt` (the products exported from the old back-office program) and `category.txt` (its category list, for the category names).
+- **Settings → Import from old system → Choose export files…**: pick `stock_mstr.txt` (the products exported from the old back-office program) and `category.txt` (its category list, for the category names), and optionally `dbo.c1.txt` (their customer table, from the export's `trhata` folder): active customers come in with their address for the CUSTOMER suggestions in Customer Sales Entry; the same name twice is kept once.
 - Nothing is saved yet: the preview shows how many products, how many are hidden (not active in the old system), how many have stock, the categories, the first products (Item code, Description, Category, Um, Stock on Hand, Cash Price, Unit Price) and **Check these first**: every line left out or changed, grouped (new item code given, unknown Um set to pc, Stock on Hand below zero kept as it is, numbers that couldn't be read, no Cash Price yet) with the line and item.
 - **Import N products** saves them all in one go, or nothing if something fails. Their item codes are kept; a missing, unusable or repeated code gets `OLD-0001`, `OLD-0002`… Their "Unit Price" becomes the cost and their Cash Price the selling price; Stock on Hand is recorded in the stock history.
 - Only into an empty store (no products, no sales): the preview says so and keeps Import off otherwise.

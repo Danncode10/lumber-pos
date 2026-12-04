@@ -49,7 +49,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | See expenses | **Monitoring → View Expense by Description** |
 | Sales totals, charts, best sellers | **Report → Sales Summary and Charts** |
 | Store name and address on the slip, light or dark look | **Utility → Maintenance** |
-| Bring in the products from the old program | **Utility → Import from Old System** |
+| Bring in the products and customers from the old program | **Utility → Import from Old System** (choose `stock_mstr.txt`, `category.txt` and `dbo.c1.txt` together) |
 | Update the app | **Utility → About and Updates** (or **About**, top right) |
 
 ### Every menu item

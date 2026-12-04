@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Import from old system: also brings in the old program's customers (dbo.c1.txt), ready in the CUSTOMER box
+
 - Customer Sales Entry: TERMS lists the store's own terms (DATED_CHK, 7_DAYS … 150_DAYS)
 
 - View Customer Sales Entry: Total Cost now matches the old screen to the centavo (Total Cash + Credit − Total Profit)

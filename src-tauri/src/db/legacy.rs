@@ -13,6 +13,7 @@ pub struct ImportSummary {
     pub products: i64,
     pub hidden: i64,
     pub categories: i64,
+    pub customers: i64,
 }
 
 /// Note on the `stock_moves` row of every imported quantity.
@@ -82,6 +83,16 @@ pub fn import(db: &Db, plan: &ImportPlan) -> AppResult<ImportSummary> {
         }
     }
     let after: i64 = tx.query_row("SELECT COUNT(*) FROM categories", [], |r| r.get(0))?;
+    let mut customers = 0;
+    {
+        let mut insert = tx.prepare(
+            "INSERT OR IGNORE INTO customers (name, address, created_at) VALUES (?1, ?2, ?3)",
+        )?;
+        for c in &plan.customers {
+            customers +=
+                i64::try_from(insert.execute(params![c.name, c.address, now])?).unwrap_or(0);
+        }
+    }
     tx.commit()?;
     log::info!(
         "imported {} products from the old system",
@@ -91,18 +102,36 @@ pub fn import(db: &Db, plan: &ImportPlan) -> AppResult<ImportSummary> {
         products: i64::try_from(plan.products.len()).unwrap_or(i64::MAX),
         hidden,
         categories: after - before,
+        customers,
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::legacy::plan;
+    use crate::domain::legacy::{add_customers, plan};
 
     const EXPORT: &str = "TOO1|CLAW HAMMER|TOO|PCS|12|180|250.50|0|0|0|0|FRONT001|Y\n\
                           PAI1|PAINT 1LTR|PAI|LTR|-2|90|120|0|0|0|0|FRONT002|Y\n\
                           OLD9|OLD THING|TOO|PCS|0|10|0|0|0|0|0||N\n";
     const CATS: &str = "TOO|TOOLS\nPAI|PAINTS\n";
+
+    #[test]
+    fn imports_customers_with_the_products_for_the_customer_box() {
+        let db = Db::in_memory().unwrap();
+        let mut p = plan(EXPORT, Some(CATS)).unwrap();
+        add_customers(
+            &mut p,
+            "1|~|SAMPLE BUILDERS|~|0|~||~|12 Test St.|~||~|0|~|0|~||~|Y|~~|\r\n",
+        )
+        .unwrap();
+        assert_eq!(import(&db, &p).unwrap().customers, 1);
+        let found = crate::db::customers::search(&db, "sample", 10).unwrap();
+        assert_eq!(
+            (found[0].name.as_str(), found[0].address.as_str()),
+            ("SAMPLE BUILDERS", "12 Test St.")
+        );
+    }
 
     #[test]
     fn imports_products_stock_and_categories_in_one_go() {
@@ -113,7 +142,8 @@ mod tests {
             ImportSummary {
                 products: 3,
                 hidden: 1,
-                categories: 1
+                categories: 1,
+                customers: 0,
             }
         );
 

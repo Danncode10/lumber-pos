@@ -15,13 +15,14 @@ export const ISSUE_LABELS: Record<IssueKind, string> = {
   noPrice: "No Cash Price yet",
 };
 
-/** Which chosen file is which: the products export (stock_mstr) and the category list. */
-export function sortFiles(files: File[]): { stock: File | null; categories: File | null } {
+/** Which chosen file is which: the products export (stock_mstr), the category list and the customer table (c1). */
+export function sortFiles(files: File[]): { stock: File | null; categories: File | null; customers: File | null } {
   let stock = files.find((f) => /stock_mstr/i.test(f.name)) ?? null;
   const categories = files.find((f) => /categ/i.test(f.name) && f !== stock) ?? null;
+  const customers = files.find((f) => f !== stock && f !== categories && /(^|[._-])c1\.txt$|custom/i.test(f.name)) ?? null;
   // One file with another name: take it as the products export.
-  if (!stock && files.length === 1 && !categories) stock = files[0] ?? null;
-  return { stock, categories };
+  if (!stock && files.length === 1 && !categories && !customers) stock = files[0] ?? null;
+  return { stock, categories, customers };
 }
 
 /** The export's text. bcp writes the Windows code page, not UTF-8: fall back to it (keeps Ñ). */
@@ -84,15 +85,19 @@ export function LegacyImport() {
     if (picked.length === 0) return;
     reset();
     setDone(null);
-    const { stock, categories } = sortFiles(picked);
+    const { stock, categories, customers } = sortFiles(picked);
     if (!stock) {
       setProblem("Choose stock_mstr.txt too: it is the products file of the export.");
       return;
     }
-    setNames([stock.name, ...(categories ? [categories.name] : [])]);
+    setNames([stock.name, ...(categories ? [categories.name] : []), ...(customers ? [customers.name] : [])]);
     setPhase("reading");
     try {
-      const chosen = { stock: await readText(stock), categories: categories ? await readText(categories) : null };
+      const chosen = {
+        stock: await readText(stock),
+        categories: categories ? await readText(categories) : null,
+        customers: customers ? await readText(customers) : null,
+      };
       setFiles(chosen);
       await runPreview(chosen);
     } catch {
@@ -126,7 +131,7 @@ export function LegacyImport() {
       <p className="form__hint">
         Brings in the products of the old back-office program: item code, description, category, Um, Stock on Hand, Cash
         Price and Unit Price (cost). Choose <strong>stock_mstr.txt</strong> from its export, and <strong>category.txt</strong>{" "}
-        to get the category names. You see everything first; nothing is saved until you press Import. It only goes into an empty
+        to get the category names, and <strong>dbo.c1.txt</strong> (in the export's trhata folder) to bring in their customers. You see everything first; nothing is saved until you press Import. It only goes into an empty
         store.
       </p>
       <input
@@ -150,7 +155,8 @@ export function LegacyImport() {
         <div className="banner banner--ok" role="status">
           <span>
             Imported {n(done.products)} products{done.hidden > 0 ? ` (${n(done.hidden)} hidden)` : ""}
-            {done.categories > 0 ? ` and ${n(done.categories)} new categories` : ""}. Open Products to see them.
+            {done.categories > 0 ? ` and ${n(done.categories)} new categories` : ""}
+            {done.customers > 0 ? `, and ${n(done.customers)} customers` : ""}. Open Products to see them.
           </span>
         </div>
       )}
@@ -168,7 +174,8 @@ export function LegacyImport() {
           <p>
             <strong>{n(preview.products)} products</strong> in {names.join(" and ")}
             {preview.hidden > 0 ? `, ${n(preview.hidden)} of them hidden (not active in the old system)` : ""};{" "}
-            {n(preview.withStock)} have stock; {n(preview.categories.length)} categories.
+            {n(preview.withStock)} have stock; {n(preview.categories.length)} categories
+            {preview.customers > 0 ? `; ${n(preview.customers)} customers for the CUSTOMER box` : ""}.
           </p>
 
           {!storeIsEmpty && (

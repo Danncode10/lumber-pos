@@ -285,7 +285,7 @@ export const reportsApi = {
 
 // ── Import from the old system ──────────────────────────────────────────────
 /** Text of the files exported from the old system: products (stock_mstr) and the category list. */
-export type LegacyFiles = { stock: string; categories: string | null };
+export type LegacyFiles = { stock: string; categories: string | null; customers?: string | null };
 export type ImportProduct = {
   line: number;
   sku: string;
@@ -310,6 +310,8 @@ export type LegacyPreview = {
   products: number;
   hidden: number;
   withStock: number;
+  /** Customers that would be added (0 without the c1 file). */
+  customers: number;
   categories: string[];
   sample: ImportProduct[];
   issueCounts: { kind: IssueKind; count: number }[];
@@ -320,7 +322,7 @@ export type LegacyPreview = {
   storeProducts: number;
   storeSales: number;
 };
-export type ImportSummary = { products: number; hidden: number; categories: number };
+export type ImportSummary = { products: number; hidden: number; categories: number; customers: number };
 
 export const legacyApi = {
   preview: (files: LegacyFiles) => call<LegacyPreview>("legacy_preview", { files }),
