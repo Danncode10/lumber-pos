@@ -11,6 +11,7 @@ import { ProductsScreen } from "./features/products/ProductsScreen";
 import { ReportsScreen } from "./features/reports/ReportsScreen";
 import { TransactionsScreen } from "./features/transactions/TransactionsScreen";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
+import { GuideScreen } from "./features/guide/GuideScreen";
 import { LogoMark } from "./components/Logo";
 import { Modal } from "./components/Modal";
 import { HomeScreen } from "./features/home/HomeScreen";
@@ -81,6 +82,13 @@ export default function App() {
             </button>
           )}
           <button
+            className={`btn btn--ghost${go.screen === "guide" ? " is-on" : ""}`}
+            aria-current={go.screen === "guide" ? "page" : undefined}
+            onClick={() => show((v) => ({ itemId: null, go: { screen: "guide" }, nonce: v.nonce + 1 }))}
+          >
+            Guide
+          </button>
+          <button
             className={`btn btn--ghost${go.screen === "settings" && !crumb ? " is-on" : ""}`}
             aria-current={go.screen === "settings" && !crumb ? "page" : undefined}
             onClick={() => show((v) => ({ itemId: null, go: { screen: "settings" }, nonce: v.nonce + 1 }))}
@@ -104,13 +112,13 @@ export default function App() {
             <span aria-hidden="true">›</span>
             <strong aria-current="page">{crumb.item.label}</strong>
           </>
-        ) : go.screen === "settings" ? (
+        ) : go.screen === "settings" || go.screen === "guide" ? (
           <>
             <button type="button" className="crumbs__home" onClick={() => show((v) => ({ ...HOME, nonce: v.nonce + 1 }))}>
               Home
             </button>
             <span aria-hidden="true">›</span>
-            <strong aria-current="page">Settings</strong>
+            <strong aria-current="page">{go.screen === "guide" ? "Guide" : "Settings"}</strong>
           </>
         ) : (
           <strong aria-current="page">Home</strong>
@@ -126,6 +134,7 @@ export default function App() {
         {go.screen === "products" && <ProductsScreen startNew={go.startNew ?? false} />}
         {go.screen === "transactions" && <TransactionsScreen store={store} {...(go.start ? { start: go.start } : {})} />}
         {go.screen === "reports" && <ReportsScreen store={store} />}
+        {go.screen === "guide" && <GuideScreen />}
         {go.screen === "settings" && <SettingsScreen store={store} onSaved={setStore} focusImport={view.itemId === "import"} />}
       </main>
 

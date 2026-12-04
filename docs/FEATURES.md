@@ -147,6 +147,11 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - The app checks for a new version when it opens, every few hours, and when the internet comes back.
 - When one is ready: "Lumber POS X is available." → **What's new**, **Later**, **Update and restart**. Your data is kept.
 
+## Guide
+- **Guide** (top right): the staff guide with pictures, one part per screen area, built into the app so it
+  works offline and matches the installed version. The list on the left jumps to each task; click a picture
+  to see it bigger. Written from `docs/guide/*.md` (changes waiting to be written up: `docs/guide/TODO.md`).
+
 ## About
 - **About** (top right): version, **Check for updates**, and where the log files are (**Copy log folder** to send when reporting a problem).
 

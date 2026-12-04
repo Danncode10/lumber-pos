@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Guide (top bar): step-by-step help with pictures for each task, right inside the app, works offline
+
 - Customer Sales Entry: leaving through a menu, Home or Settings with items not saved now asks
   first, like CLOSE. Clicking Disc puts the cursor in Disc; a message goes away once you fix it
 

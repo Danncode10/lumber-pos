@@ -2309,3 +2309,153 @@ dd.totals__grand {
 .pricebox__disc .input { width: 120px; }
 .pricebox__total { margin: 0; font-size: var(--text-md); }
 .pricebox__below { color: var(--danger); }
+
+/* ── Guide (top bar): staff guide pages with pictures ─────────────── */
+.guide {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: var(--s-5);
+  max-width: 1320px;
+  margin: 0 auto;
+  align-items: start;
+}
+.guide__side {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: var(--s-1);
+  max-height: calc(100vh - 220px);
+  overflow: auto;
+  padding: var(--s-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.guide__chapter {
+  display: grid;
+  gap: 2px;
+}
+.guide__chapterbtn,
+.guide__sectionbtn {
+  text-align: left;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  border-radius: var(--radius-sm);
+  padding: var(--s-2) var(--s-3);
+  cursor: pointer;
+}
+.guide__chapterbtn {
+  font-weight: 600;
+}
+.guide__chapterbtn.is-on {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.guide__sectionbtn {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  padding-left: var(--s-5);
+}
+.guide__chapterbtn:hover,
+.guide__sectionbtn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.guide__body {
+  display: grid;
+  gap: var(--s-5);
+  line-height: 1.6;
+  font-size: var(--text-md);
+}
+.guide__intro h1 {
+  font-size: var(--text-2xl);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 0 0 var(--s-4);
+}
+.guide__intro ul {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--brand-red);
+  border-radius: var(--radius);
+  padding: var(--s-3) var(--s-5) var(--s-3) var(--s-6);
+}
+.guide__card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--s-5) var(--s-6);
+  box-shadow: var(--shadow-sm);
+  scroll-margin-top: var(--s-4);
+}
+.guide__card h2 {
+  font-size: var(--text-xl);
+  margin: 0 0 var(--s-3);
+  scroll-margin-top: var(--s-4);
+}
+.guide__body p > strong:first-child {
+  color: var(--accent);
+}
+.guide__body em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--danger);
+}
+.guide__body code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  background: var(--surface-2);
+  padding: 1px var(--s-1);
+  border-radius: var(--s-1);
+}
+.guide__body ol {
+  list-style: none;
+  counter-reset: step;
+  padding-left: 0;
+}
+.guide__body ol > li {
+  counter-increment: step;
+  position: relative;
+  padding-left: var(--s-6);
+  margin: var(--s-2) 0;
+}
+.guide__body ol > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--brand-red);
+  color: var(--brand-white);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  display: grid;
+  place-items: center;
+}
+.guide__shot {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: var(--s-3) 0 var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: none;
+  overflow: hidden;
+  cursor: zoom-in;
+  box-shadow: var(--shadow-sm);
+}
+.guide__shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.guide__zoom {
+  display: block;
+  max-width: 100%;
+  max-height: 75vh;
+  margin: 0 auto;
+}

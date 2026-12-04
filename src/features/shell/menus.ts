@@ -10,7 +10,7 @@ import type { TxStart } from "../transactions/TransactionsScreen";
 /** Where an item goes, and how the screen opens. */
 export type Go =
   /** "sell" = our counter screen with item cards: parked (no menu opens it) until the owner wants it back. */
-  | { screen: "home" | "sell" | "billing" | "salesView" | "reports" | "settings" | "stockMovement" }
+  | { screen: "home" | "sell" | "billing" | "salesView" | "reports" | "settings" | "stockMovement" | "guide" }
   | { screen: "products"; startNew?: boolean }
   | { screen: "transactions"; start?: TxStart }
   | { screen: "about" };

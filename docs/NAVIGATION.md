@@ -13,6 +13,7 @@ The menus use the old back-office program's words and order, so staff find thing
 |---|---|
 | **Big A logo** (top left) | Back to **Home** |
 | **Setup · Transaction · Monitoring · Report · Utility** | The same five menus as the old program |
+| **Guide** (top right) | Step-by-step help with pictures: what to click for each task. Works without internet |
 | **Settings** (top right) | Store details on the slip (name, address, TIN), light or dark look, import from the old system. Same screen as **Utility → Maintenance** |
 | **About** (top right) | App version, the software developer, and **Check for updates** |
 
@@ -56,6 +57,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Bring in the products and customers from the old program | **Utility → Import from Old System** (choose `stock_mstr.txt`, `category.txt` and `dbo.c1.txt` together) |
 | Send the store's data to the developer (something looks wrong) | **Settings** → **Export all data** → send the .zip from Downloads |
 | Update the app | **Utility → About and Updates** (or **About**, top right) |
+| Learn how to do something, with pictures | **Guide** (top right) → pick a part on the left → click a picture to see it bigger |
 
 ### Every menu item
 
@@ -157,7 +159,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | `src/features/shell/MenuBar.tsx` | The menu bar: click, hover, Alt+letter, arrow keys, Esc |
 | `src/App.tsx` | Turns an item's `go` into a screen (`View`), the breadcrumb, and Home |
 | `src/features/home/HomeScreen.tsx` | Home; its **Daily work** buttons (`QUICK`) point at menu item ids |
-| `src/features/<screen>/` | The screens: `billing` (Customer Sales Entry), `salesview` (View Customer Sales Entry), `stock` (Stock Movement), `products` (Product Entry), `transactions`, `reports`, `settings`; `sell` (the card screen) is parked, no menu opens it |
+| `src/features/<screen>/` | The screens: `billing` (Customer Sales Entry), `salesview` (View Customer Sales Entry), `stock` (Stock Movement), `products` (Product Entry), `transactions`, `reports`, `settings`, `guide` (Guide: renders `docs/guide/*.md` and its pictures, built into the app); `sell` (the card screen) is parked, no menu opens it |
 
 A menu item can open a screen in a set state through `go`:
 `{ screen: "products", startNew: true }` opens the New Item form;
