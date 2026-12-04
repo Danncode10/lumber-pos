@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- About shows the software developer: Lester Dann Lopez
+
 - Import from old system: also brings in the old program's customers (dbo.c1.txt), ready in the CUSTOMER box
 
 - Customer Sales Entry: TERMS lists the store's own terms (DATED_CHK, 7_DAYS … 150_DAYS)

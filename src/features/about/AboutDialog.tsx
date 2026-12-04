@@ -46,6 +46,9 @@ export function AboutDialog({ info, status, onCheck, onClose }: Props) {
           {info?.name ?? "About"}
         </h2>
         <p className="dialog__text">Version {info?.version ?? "…"}</p>
+        <p className="dialog__text">
+          Software Developer: <strong>Lester Dann Lopez</strong>
+        </p>
         {statusText && (
           <p className="dialog__text" role="status">
             {statusText}
