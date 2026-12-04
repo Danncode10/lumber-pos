@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SettingsScreen } from "./SettingsScreen";
-import { devApi } from "../../lib/api";
+import { devApi, exportApi } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
   storeApi: { set: vi.fn() },
   devApi: { loadSampleData: vi.fn(), clearData: vi.fn() },
+  exportApi: { allData: vi.fn() },
 }));
 
 const dev = vi.mocked(devApi);
@@ -33,6 +34,21 @@ describe("SettingsScreen developer tools (dev app)", () => {
     render(<SettingsScreen store={store} onSaved={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Load sample data" }));
     expect((await screen.findByRole("status")).textContent).toContain("33 products and 4,012 sales");
+  });
+});
+
+describe("SettingsScreen export all data", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("saves the zip and says where; an error can be retried", async () => {
+    const exp = vi.mocked(exportApi);
+    exp.allData.mockRejectedValueOnce({ kind: "io", message: "Couldn't write the file." });
+    exp.allData.mockResolvedValue({ path: "/Downloads/lumber-pos-data-2026-12-04-1530.zip", tables: 12, rows: 4321 });
+    render(<SettingsScreen store={store} onSaved={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Export all data" }));
+    expect(await screen.findByText("Couldn't write the file.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect((await screen.findByText(/Saved 12 tables/)).textContent).toContain("4,321 rows) to /Downloads/lumber-pos-data-2026-12-04-1530.zip");
   });
 });
 

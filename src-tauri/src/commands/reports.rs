@@ -30,18 +30,23 @@ pub async fn report_export(
 /// Write `text` to `name` in the Downloads folder (never over an earlier file); returns the path.
 /// `name` must already be a safe file name built in Rust.
 pub(crate) fn save_to_downloads(app: &AppHandle, name: &str, text: &str) -> AppResult<String> {
-    let dir = app
-        .path()
-        .download_dir()
-        .map_err(|_| AppError::invalid("Couldn't find your Downloads folder."))?;
-    std::fs::create_dir_all(&dir)?;
-    let path = free_path(&dir, name);
+    let path = downloads_file(app, name)?;
     std::fs::write(&path, text)?;
     log::info!(
         "report exported ({} bytes)",
         path.metadata().map_or(0, |m| m.len())
     );
     Ok(path.to_string_lossy().into_owned())
+}
+
+/// A free path for `name` in the Downloads folder (created if missing).
+pub(crate) fn downloads_file(app: &AppHandle, name: &str) -> AppResult<PathBuf> {
+    let dir = app
+        .path()
+        .download_dir()
+        .map_err(|_| AppError::invalid("Couldn't find your Downloads folder."))?;
+    std::fs::create_dir_all(&dir)?;
+    Ok(free_path(&dir, name))
 }
 
 /// `dir/name`, or `name (2)`, `name (3)`… if a file of that name is already there,

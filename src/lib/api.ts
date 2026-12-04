@@ -325,6 +325,13 @@ export const pricesApi = {
   similar: (name: string, exceptId: number | null) => call<SimilarItem[]>("products_similar", { name, exceptId }),
 };
 
+// ── Export all data (Settings) ──────────────────────────────────────────────
+export type ExportSummary = { path: string; tables: number; rows: number };
+export const exportApi = {
+  /** One .zip in Downloads: a copy of the database and every table as CSV, for the developer. */
+  allData: () => call<ExportSummary>("export_all_data", { tzOffsetMin: -new Date().getTimezoneOffset() }),
+};
+
 // ── Stock Movement (Monitoring → Stock Movement) ────────────────────────────
 /** One line of an item's ledger, in the old screen's columns. */
 export type LedgerRow = {

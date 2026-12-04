@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Settings: Export all data saves everything in one .zip in Downloads, to send to the developer when
+  something looks wrong
+
 - Customer Sales Entry: click a line's Uprc or the new Disc column to charge another price (with a
   reason) or give a discount in pesos or percent; selling below cost asks first
 

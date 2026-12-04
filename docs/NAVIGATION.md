@@ -54,6 +54,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Sales totals, charts, best sellers | **Report → Sales Summary and Charts** |
 | Store name, address and TIN on the slip, light or dark look | **Settings** (top right), or **Utility → Maintenance** |
 | Bring in the products and customers from the old program | **Utility → Import from Old System** (choose `stock_mstr.txt`, `category.txt` and `dbo.c1.txt` together) |
+| Send the store's data to the developer (something looks wrong) | **Settings** → **Export all data** → send the .zip from Downloads |
 | Update the app | **Utility → About and Updates** (or **About**, top right) |
 
 ### Every menu item

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { devApi, storeApi, type StoreSettings } from "../../lib/api";
+import { devApi, exportApi, storeApi, type ExportSummary, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { LogoBadge } from "../../components/Logo";
@@ -93,8 +93,48 @@ export function SettingsScreen({ store, onSaved, focusImport = false }: Props) {
       <div ref={importRef}>
         <LegacyImport />
       </div>
+      <ExportAllData />
       {import.meta.env.DEV && <DevTools />}
     </section>
+  );
+}
+
+/** For support: everything in one .zip in Downloads, to send to the developer when something looks wrong. */
+function ExportAllData() {
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<ExportSummary | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
+  const run = async () => {
+    setBusy(true);
+    setError(null);
+    setDone(null);
+    try {
+      setDone(await exportApi.allData());
+    } catch (e) {
+      setError(e as AppError);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="panel-box">
+      <h2 className="panel-box__title">Export all data</h2>
+      <p className="form__hint">
+        Saves everything (products, sales, stock, prices, customers…) in one .zip file in your Downloads folder. Send that file to the
+        software developer when something looks wrong. Nothing is sent by itself; the file has the store's data, so give it only to the developer.
+      </p>
+      <div>
+        <button type="button" className="btn" onClick={() => void run()} disabled={busy}>
+          {busy ? "Saving…" : "Export all data"}
+        </button>
+      </div>
+      {error && <ErrorBanner error={error} onRetry={() => void run()} />}
+      {done && (
+        <p className="banner banner--ok" role="status">
+          Saved {done.tables} tables ({done.rows.toLocaleString("en-PH")} rows) to {done.path}
+        </p>
+      )}
+    </div>
   );
 }
 

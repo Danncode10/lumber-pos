@@ -87,10 +87,10 @@ Tick a phase when every box in its own checklist is ticked. Each phase below has
   - [x] Clickable Uprc and a Disc column in Customer Query Details (Change price box)
   - [x] Slip shows the line discount; View Customer Sales Entry: S-Price is the charged price, Tcm and profit less the discount
   - [x] NAVIGATION, FEATURES, CHANGELOG, Parity row
-- [ ] 1.4 Export all data
-  - [ ] Settings → **Export all data**: `.zip` with every table as CSV, the database file and the app version
-  - [ ] Test: the zip holds every table; busy and error states
-  - [ ] FEATURES, CHANGELOG
+- [x] 1.4 Export all data
+  - [x] Settings → **Export all data**: `.zip` with every table as CSV, the database file and the app version (saved in Downloads like the other exports: no new permission)
+  - [x] Test: the zip holds every table; busy and error states
+  - [x] FEATURES, CHANGELOG
 - [ ] Release Phase 1 (ask before pushing `main`)
 
 ### 1.1 Stock Movement (Monitoring → Stock Movement, and the blue link in Customer Sales Entry)
@@ -153,7 +153,7 @@ Qty box, and they want a **discount** option. Their screen: `inspirations/screen
 ### 1.4 Export all data (for the developer, while they use it)
 
 Settings → **Export all data**: one `.zip` with every table as CSV plus the database file and the app
-version, saved where the user picks. For support: the store sends it, the developer opens it to see what
+version, saved in Downloads (like the other exports). For support: the store sends it, the developer opens it to see what
 went wrong. Use the existing backup code; no network.
 
 ---

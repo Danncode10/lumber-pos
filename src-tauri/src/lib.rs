@@ -99,6 +99,7 @@ pub fn run() {
             commands::reports::report_get,
             commands::reports::report_export,
             commands::stock::stock_ledger,
+            commands::export::export_all_data,
             commands::prices::price_history,
             commands::prices::products_similar,
             commands::stock::stock_ledger_export,

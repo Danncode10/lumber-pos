@@ -11,6 +11,7 @@ pub mod catalog;
 pub mod customers;
 pub mod dev;
 pub mod expenses;
+pub mod export;
 pub mod legacy;
 pub mod prices;
 pub mod reports;

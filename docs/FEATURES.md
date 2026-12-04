@@ -139,6 +139,9 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 ## Settings
 - Store name, address, TIN, phone, and the message at the bottom of the slip.
 - **Appearance**: Same as computer, Light or Dark. Changes at once (title bar too) and is kept on this computer.
+- **Export all data** (for support): one `lumber-pos-data-<date>-<time>.zip` in Downloads with a copy of the
+  database, every table as CSV and `info.txt` (app version, database version, row counts). The store sends
+  it to the developer when something looks wrong; nothing is sent by itself and it never overwrites a file.
 
 ## Updates
 - The app checks for a new version when it opens, every few hours, and when the internet comes back.
