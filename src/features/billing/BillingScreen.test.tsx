@@ -44,7 +44,7 @@ function quoteOf(lines: { productId: number; qty: number; level?: keyof typeof P
 const saved = (over: Partial<Sale> = {}): Sale => ({
   id: 1, receiptNo: "00000001", createdAt: Date.now(), customer: "Cash / Walk-in", totals: quoteOf([{ productId: 1, qty: 3, level: "terms30" }]).totals,
   paymentMethod: "Cash", tenderedCents: 8_250, changeCents: 0, reference: "", itemCount: 1,
-  items: [{ sku: "TST001", name: "TEST COUPLING 1", unit: "pc", qty: 3, priceCents: 2_750, lineTotalCents: 8_250, priceLevel: "terms30", listPriceCents: 2_750, discountCents: 0, overrideReason: "" }],
+  items: [{ sku: "TST001", name: "TEST COUPLING 1", unit: "pc", qty: 3, priceCents: 2_750, lineTotalCents: 8_250, priceLevel: "terms30", listPriceCents: 2_750, discountCents: 0, overrideReason: "", saleDiscountCents: 0 }],
   invRef: "T-100", invType: "CASH", terms: "CASH", poNumber: "", address: "", encodedBy: "", ...over,
 });
 

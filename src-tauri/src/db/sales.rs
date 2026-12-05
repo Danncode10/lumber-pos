@@ -9,8 +9,8 @@ use crate::domain::invoice::{
 use crate::domain::money::Cents;
 use crate::domain::products::check_qty;
 use crate::domain::sale::{
-    Discount, LineAdjust, PaymentInput, PaymentMethod, Totals, line_price, settle, totals_of,
-    unit_price,
+    Discount, LineAdjust, PaymentInput, PaymentMethod, Totals, line_price, settle, spread_discount,
+    totals_of, unit_price,
 };
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -96,6 +96,8 @@ pub struct SaleItem {
     pub list_price_cents: Cents,
     pub discount_cents: Cents,
     pub override_reason: String,
+    /// This line's share of the discount on the whole sale (Cash / Credit / profit take it off).
+    pub sale_discount_cents: Cents,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -292,13 +294,15 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
         ],
     )?;
     let sale_id = tx.last_insert_rowid();
-    for (l, p) in quote.lines.iter().zip(&products) {
+    let amounts: Vec<Cents> = quote.lines.iter().map(|l| l.line_total_cents).collect();
+    let shares = spread_discount(&amounts, t.discount_cents);
+    for ((l, p), share) in quote.lines.iter().zip(&products).zip(shares) {
         tx.execute(
             "INSERT INTO sale_items (sale_id, product_id, sku, name, unit, qty, price_cents, line_total_cents, price_level, cost_cents,
-               list_price_cents, discount_cents, override_reason)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+               list_price_cents, discount_cents, override_reason, sale_discount_cents)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
             params![sale_id, l.product_id, l.sku, l.name, l.unit, l.qty, l.price_cents, l.line_total_cents, l.level.as_str(), p.cost_cents,
-                l.list_price_cents, l.discount_cents, l.override_reason],
+                l.list_price_cents, l.discount_cents, l.override_reason, share],
         )?;
         tx.execute(
             "UPDATE products SET stock = ROUND(stock - ?1, 3), updated_at = ?2 WHERE id = ?3",
@@ -356,7 +360,8 @@ fn get_with(conn: &Connection, id: i64) -> AppResult<Sale> {
         .optional()?
         .ok_or_else(|| AppError::not_found("That sale doesn't exist."))?;
     let mut stmt = conn.prepare(
-        "SELECT sku, name, unit, qty, price_cents, line_total_cents, price_level, list_price_cents, discount_cents, override_reason
+        "SELECT sku, name, unit, qty, price_cents, line_total_cents, price_level, list_price_cents, discount_cents, override_reason,
+                sale_discount_cents
            FROM sale_items WHERE sale_id = ?1 ORDER BY id",
     )?;
     let items = stmt.query_map([id], |r| {
@@ -371,6 +376,7 @@ fn get_with(conn: &Connection, id: i64) -> AppResult<Sale> {
             list_price_cents: r.get(7)?,
             discount_cents: r.get(8)?,
             override_reason: r.get(9)?,
+            sale_discount_cents: r.get(10)?,
         })
     })?;
     sale.items = items.collect::<Result<_, _>>()?;
@@ -1058,6 +1064,35 @@ mod tests {
         assert_eq!(e.totals.profit_cents, 75_000 - 3 * 24_000);
         // Reports → Discounts given counts the line discount too.
         assert_eq!(summary(&db, 0, i64::MAX).unwrap().discount_cents, 1_500);
+    }
+
+    #[test]
+    fn an_invoice_discount_is_shared_by_its_lines() {
+        use crate::domain::sale::DiscountKind;
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap(); // 265.00
+        let s = checkout(
+            &db,
+            &CheckoutInput {
+                lines: vec![
+                    line(p.id, 1.0, PriceLevel::Retail),
+                    line(p.id, 2.0, PriceLevel::Retail),
+                ],
+                discount: Discount {
+                    kind: DiscountKind::Amount,
+                    value: 1_000,
+                },
+                payment: cash(0),
+                customer: String::new(),
+                with_vat: true,
+                invoice: Some(inv("T0300")),
+            },
+        )
+        .unwrap();
+        // ₱795.00 less ₱10.00: one third and two thirds of the ₱10.00.
+        assert_eq!(s.totals.total_cents, 78_500);
+        let shares: Vec<Cents> = s.items.iter().map(|i| i.sale_discount_cents).collect();
+        assert_eq!(shares, vec![333, 667]);
     }
 
     #[test]

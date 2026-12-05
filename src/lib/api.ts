@@ -176,6 +176,8 @@ export type SaleItem = {
   listPriceCents: number;
   discountCents: number;
   overrideReason: string;
+  /** This line's share of the discount on the whole sale. */
+  saleDiscountCents: number;
 };
 
 export type Sale = {

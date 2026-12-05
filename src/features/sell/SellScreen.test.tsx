@@ -44,7 +44,7 @@ describe("SellScreen", () => {
     sales.checkout.mockImplementation(async (input) => ({
       id: 1, receiptNo: "00000001", createdAt: Date.now(), customer: "", totals: quoteFor(1, input.withVat).totals,
       paymentMethod: "Cash", tenderedCents: 30_000, changeCents: 6_339, reference: "", itemCount: 1, invRef: "", invType: "", terms: "", poNumber: "", address: "", encodedBy: "",
-      items: [{ sku: "CEM-40", name: cement.name, unit: "sack", qty: 1, priceCents: 23_661, lineTotalCents: 23_661, priceLevel: "retail", listPriceCents: 23_661, discountCents: 0, overrideReason: "" }],
+      items: [{ sku: "CEM-40", name: cement.name, unit: "sack", qty: 1, priceCents: 23_661, lineTotalCents: 23_661, priceLevel: "retail", listPriceCents: 23_661, discountCents: 0, overrideReason: "", saleDiscountCents: 0 }],
     }));
     render(<SellScreen store={null} onGoToProducts={() => {}} />);
     fireEvent.click(await screen.findByRole("button", { name: /Portland cement/ }));
@@ -103,7 +103,7 @@ describe("SellScreen", () => {
     sales.checkout.mockResolvedValue({
       id: 1, receiptNo: "00000001", createdAt: Date.now(), customer: "", totals: quoteFor(1).totals,
       paymentMethod: "Cash", tenderedCents: 50_000, changeCents: 23_500, reference: "", itemCount: 1, invRef: "", invType: "", terms: "", poNumber: "", address: "", encodedBy: "",
-      items: [{ sku: "CEM-40", name: cement.name, unit: "sack", qty: 1, priceCents: 26_500, lineTotalCents: 26_500, priceLevel: "retail", listPriceCents: 26_500, discountCents: 0, overrideReason: "" }],
+      items: [{ sku: "CEM-40", name: cement.name, unit: "sack", qty: 1, priceCents: 26_500, lineTotalCents: 26_500, priceLevel: "retail", listPriceCents: 26_500, discountCents: 0, overrideReason: "", saleDiscountCents: 0 }],
     });
     render(<SellScreen store={null} onGoToProducts={() => {}} />);
     fireEvent.click(await screen.findByRole("button", { name: /Portland cement/ }));

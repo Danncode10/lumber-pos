@@ -175,6 +175,20 @@ const MIGRATIONS: &[&str] = &[
     UPDATE sale_items SET list_price_cents = price_cents;
     ALTER TABLE sale_items ADD COLUMN discount_cents INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE sale_items ADD COLUMN override_reason TEXT NOT NULL DEFAULT '';",
+    // v13: each line's share of the discount on the whole sale (`sales.discount_cents`), so a line's
+    // Cash / Credit / profit and the sales-by-item reports take it off. New sales store the exact
+    // split (`domain::sale::spread_discount`); older ones get it in proportion here, with the
+    // centavos left over on their biggest line, so the shares add up to the sale's discount.
+    "ALTER TABLE sale_items ADD COLUMN sale_discount_cents INTEGER NOT NULL DEFAULT 0;
+    UPDATE sale_items SET sale_discount_cents =
+        (SELECT s.discount_cents * sale_items.line_total_cents / s.subtotal_cents FROM sales s WHERE s.id = sale_items.sale_id)
+     WHERE sale_id IN (SELECT id FROM sales WHERE discount_cents > 0 AND subtotal_cents > 0);
+    UPDATE sale_items SET sale_discount_cents = sale_discount_cents
+        + (SELECT s.discount_cents FROM sales s WHERE s.id = sale_items.sale_id)
+        - (SELECT SUM(j.sale_discount_cents) FROM sale_items j WHERE j.sale_id = sale_items.sale_id)
+     WHERE id IN (SELECT (SELECT j.id FROM sale_items j WHERE j.sale_id = s.id
+                          ORDER BY j.line_total_cents DESC, j.id LIMIT 1)
+                  FROM sales s WHERE s.discount_cents > 0 AND s.subtotal_cents > 0);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
@@ -243,6 +257,38 @@ mod tests {
                 .count(),
             1
         );
+    }
+
+    #[test]
+    fn v13_shares_an_old_sale_discount_across_its_lines() {
+        let conn = Connection::open_in_memory().unwrap();
+        for sql in &MIGRATIONS[..12] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 12).unwrap();
+        // ₱100 off a ₱900 counter sale (₱300 + ₱600), and a sale with no discount.
+        conn.execute_batch(
+            "INSERT INTO products (id, sku, name, category, unit, price_cents, created_at, updated_at)
+               VALUES (1, 'A', 'A', 'lumber', 'pc', 100, 0, 0);
+             INSERT INTO sales (id, receipt_no, created_at, subtotal_cents, discount_cents, total_cents,
+               vatable_cents, vat_cents, payment_method, tendered_cents, change_cents)
+               VALUES (1, '00000001', 0, 90000, 10000, 80000, 0, 0, 'Cash', 80000, 0),
+                      (2, '00000002', 0, 5000, 0, 5000, 0, 0, 'Cash', 5000, 0);
+             INSERT INTO sale_items (sale_id, product_id, sku, name, unit, qty, price_cents, line_total_cents)
+               VALUES (1, 1, 'A', 'A', 'pc', 1, 30000, 30000), (1, 1, 'A', 'A', 'pc', 1, 60000, 60000),
+                      (2, 1, 'A', 'A', 'pc', 1, 5000, 5000);",
+        )
+        .unwrap();
+        migrate(&conn).unwrap();
+        let shares: Vec<i64> = conn
+            .prepare("SELECT sale_discount_cents FROM sale_items ORDER BY id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        // 3,333 and 6,666, the leftover centavo on the biggest line.
+        assert_eq!(shares, vec![3_333, 6_667, 0]);
     }
 
     #[test]

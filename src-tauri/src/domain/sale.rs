@@ -125,6 +125,33 @@ pub fn totals_of(amounts: &[Cents], discount: Discount, with_vat: bool) -> AppRe
     })
 }
 
+/// Share a discount on the whole sale across its line amounts, in proportion to each line, so the
+/// shares add up to the discount exactly (largest remainder; a tie goes to the earlier line).
+/// No share is ever more than its line. Used for each line's Cash / Credit / profit and the reports.
+pub fn spread_discount(amounts: &[Cents], discount: Cents) -> Vec<Cents> {
+    let total: Cents = amounts.iter().map(|a| (*a).max(0)).sum();
+    if discount <= 0 || total <= 0 {
+        return vec![0; amounts.len()];
+    }
+    let discount = discount.min(total);
+    let (total, whole) = (i128::from(total), i128::from(discount));
+    let mut shares = Vec::with_capacity(amounts.len());
+    let mut remainders = Vec::with_capacity(amounts.len());
+    for (i, &a) in amounts.iter().enumerate() {
+        let part = i128::from(a.max(0)) * whole;
+        shares.push(Cents::try_from(part / total).unwrap_or(0));
+        remainders.push((part % total, i));
+    }
+    let left = discount - shares.iter().sum::<Cents>();
+    remainders.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    for &(_, i) in remainders.iter().take(usize::try_from(left).unwrap_or(0)) {
+        if let Some(s) = shares.get_mut(i) {
+            *s += 1;
+        }
+    }
+    shares
+}
+
 /// Centavos taken off `amount` by a discount (percent rounded to the centavo).
 fn discount_of(amount: Cents, discount: Discount, too_big: &str) -> AppResult<Cents> {
     match discount.kind {
@@ -524,6 +551,28 @@ mod tests {
         assert!(line_price(30_000, 25_000, 1.0, &adj(None, pct, "", false), "X").is_err());
         // A list price already below cost (old data) is not the encoder's doing.
         assert!(line_price(20_000, 25_000, 1.0, &adj(None, none, "", false), "X").is_ok());
+    }
+
+    #[test]
+    fn a_sale_discount_is_shared_by_the_lines_to_the_centavo() {
+        // ₱100 off ₱300 + ₱600: one third each way.
+        assert_eq!(
+            spread_discount(&[30_000, 60_000], 10_000),
+            vec![3_333, 6_667]
+        );
+        // Three equal lines, 1 centavo left over: the earlier line takes it.
+        assert_eq!(spread_discount(&[100, 100, 100], 100), vec![34, 33, 33]);
+        // Nothing off, or nothing to share.
+        assert_eq!(spread_discount(&[500, 700], 0), vec![0, 0]);
+        assert_eq!(spread_discount(&[], 500), Vec::<Cents>::new());
+        // 100% off: every line to zero, never more than the line.
+        assert_eq!(spread_discount(&[1, 99_999], 100_000), vec![1, 99_999]);
+        let odd = [1, 2, 3, 5, 7, 11, 13];
+        for d in [1, 17, 41, 42] {
+            let s = spread_discount(&odd, d);
+            assert_eq!(s.iter().sum::<Cents>(), d);
+            assert!(s.iter().zip(odd).all(|(s, a)| *s <= a));
+        }
     }
 
     #[test]
