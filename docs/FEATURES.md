@@ -44,6 +44,11 @@ or percent; Tamount shows the result. Selling below the Unit Price (cost) needs 
 in red; **Back to list price** undoes it. SAVE checks it all again against the database; the sale keeps the
 list price, the price charged, the discount and the reason. VAT is on what was charged. The slip shows
 "less ₱…" under a discounted item, and View Customer Sales Entry counts the discount off the profit.
+**Discount on the whole invoice** (owner's request): click **Disc** under TOTAL DUE, type pesos or a
+percent (taken off after the line discounts). TOTAL DUE shows the new amount with the Subtotal beside Disc;
+below the Unit Price (cost) of the whole invoice needs a tick (asked again after the lines change). SAVE
+checks it again; the slip shows Subtotal, Discount and TOTAL, VAT is on the discounted total, and each
+line keeps its share of the discount (in proportion) for View Customer Sales Entry and the reports.
 
 ## View Customer Sales Entry (Monitoring menu)
 

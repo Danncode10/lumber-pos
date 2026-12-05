@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { BillingScreen } from "./BillingScreen";
-import { customersApi, productsApi, salesApi, type LineAdjust, type Product, type Quote, type Sale } from "../../lib/api";
+import { customersApi, productsApi, salesApi, type Discount, type LineAdjust, type Product, type Quote, type Sale } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
   customersApi: { search: vi.fn() },
@@ -24,7 +24,7 @@ const elbow: Product = { ...coupling, id: 2, sku: "TST002", name: "TEST ELBOW 1"
 
 const PRICE = { retail: (p: Product) => p.priceCents, terms30: (p: Product) => p.levels.creditCents, terms60: (p: Product) => p.levels.priceACents, wholesale: () => 0 };
 
-function quoteOf(lines: { productId: number; qty: number; level?: keyof typeof PRICE; adjust?: LineAdjust }[]): Quote {
+function quoteOf(lines: { productId: number; qty: number; level?: keyof typeof PRICE; adjust?: LineAdjust }[], discount?: Discount): Quote {
   const out = lines.map((l) => {
     const p = l.productId === 1 ? coupling : elbow;
     const list = PRICE[l.level ?? "retail"](p);
@@ -37,8 +37,9 @@ function quoteOf(lines: { productId: number; qty: number; level?: keyof typeof P
       lineTotalCents: gross - disc, stock: p.stock, level: l.level ?? "retail", overrideReason: l.adjust?.reason ?? "",
     };
   });
-  const total = out.reduce((s, l) => s + l.lineTotalCents, 0);
-  return { lines: out, totals: { subtotalCents: total, discountCents: 0, totalCents: total, vatableCents: 0, vatCents: 0, withVat: true } };
+  const sub = out.reduce((s, l) => s + l.lineTotalCents, 0);
+  const off = !discount || discount.kind === "none" ? 0 : discount.kind === "percent" ? Math.round((sub * discount.value) / 100) : discount.value;
+  return { lines: out, totals: { subtotalCents: sub, discountCents: off, totalCents: sub - off, vatableCents: 0, vatCents: 0, withVat: true } };
 }
 
 const saved = (over: Partial<Sale> = {}): Sale => ({
@@ -65,7 +66,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     vi.resetAllMocks();
     customers.search.mockResolvedValue([]);
     products.list.mockResolvedValue({ items: [coupling, elbow], total: 2 });
-    sales.quote.mockImplementation(async (lines) => quoteOf(lines as never));
+    sales.quote.mockImplementation(async (lines, discount) => quoteOf(lines as never, discount));
   });
 
   it("has the old window's columns, fields and buttons", async () => {
@@ -109,7 +110,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     await screen.findByText("TEST COUPLING 1");
     await addLine("3", /Terms 30 Days/);
     await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("82.50"));
-    expect(sales.quote).toHaveBeenLastCalledWith([{ productId: 1, qty: 3, level: "terms30" }], { kind: "none", value: 0 }, true);
+    expect(sales.quote).toHaveBeenLastCalledWith([{ productId: 1, qty: 3, level: "terms30" }], { kind: "none", value: 0 }, true, false);
     const line = within(screen.getByRole("table", { name: "Customer Query Details" })).getAllByRole("row")[1]!;
     expect(within(line).getAllByRole("cell").map((c) => c.textContent)).toEqual(["3.00", "TEST COUPLING 1 · Terms 30 Days", "27.50", "82.50", "0.00"]);
     expect(document.activeElement).toBe(screen.getByLabelText("Search Stock Description"));
@@ -326,6 +327,47 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     box = await screen.findByRole("dialog", { name: "Change price" });
     fireEvent.click(within(box).getByRole("button", { name: "Back to list price" }));
     await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("25.00"));
+  });
+
+  it("Disc under TOTAL DUE takes a discount off the whole invoice; SAVE sends it", async () => {
+    sales.checkout.mockResolvedValue(saved());
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    const disc = screen.getByRole("button", { name: "Discount on the invoice" }) as HTMLButtonElement;
+    expect(disc.disabled).toBe(true);
+    await addLine("2");
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("50.00"));
+    fireEvent.click(disc);
+    const box = await screen.findByRole("dialog", { name: "Discount on the invoice" });
+    fireEvent.click(within(box).getByRole("radio", { name: /percent/ }));
+    fireEvent.change(within(box).getByLabelText("Disc"), { target: { value: "10" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("45.00"));
+    expect(disc.textContent).toBe("5.00");
+    expect(screen.getByText(/Subtotal 50.00/)).toBeTruthy();
+    expect(sales.quote).toHaveBeenLastCalledWith(expect.any(Array), { kind: "percent", value: 10 }, true, false);
+
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-400" } });
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    const ask = await screen.findByRole("dialog", { name: "Billing" });
+    expect(ask.textContent).toContain("less Disc 5.00");
+    fireEvent.click(within(ask).getByRole("button", { name: "Yes" }));
+    await waitFor(() => expect(sales.checkout).toHaveBeenCalled());
+    expect(sales.checkout.mock.calls[0]![0]).toEqual(expect.objectContaining({ discount: { kind: "percent", value: 10 }, discountBelowCostOk: false }));
+  });
+
+  it("a below-cost invoice discount is asked again after the lines change", async () => {
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    await addLine("1"); // 25.00, cost 7.00
+    fireEvent.click(await screen.findByRole("button", { name: "Discount on the invoice" }));
+    const box = await screen.findByRole("dialog", { name: "Discount on the invoice" });
+    fireEvent.change(within(box).getByLabelText("Disc"), { target: { value: "20" } });
+    fireEvent.click(within(box).getByRole("checkbox"));
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(sales.quote).toHaveBeenLastCalledWith(expect.any(Array), { kind: "amount", value: 2_000 }, true, true));
+    await addLine("1");
+    await waitFor(() => expect(sales.quote).toHaveBeenLastCalledWith(expect.any(Array), { kind: "amount", value: 2_000 }, true, false));
   });
 
   it("tells the window when it has unsaved items, so leaving through a menu asks first", async () => {

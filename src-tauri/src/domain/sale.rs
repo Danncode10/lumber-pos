@@ -134,7 +134,7 @@ pub fn check_sale_discount(
 ) -> AppResult<()> {
     if totals.discount_cents > 0 && totals.total_cents < cost_cents && !below_cost_ok {
         return Err(AppError::invalid(
-            "With this discount the invoice is sold below its Unit Price (cost).",
+            "With this discount the invoice is sold below its Unit Price (cost). Open the discount and tick the box to confirm it.",
         ));
     }
     Ok(())

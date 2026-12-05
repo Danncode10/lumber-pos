@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Customer Sales Entry: click Disc under TOTAL DUE to give a discount on the whole invoice, in pesos
+  or percent; the slip shows it and VAT is on the discounted total
+
 - A discount on the whole invoice that would sell it below cost is refused unless you confirm it
 
 - Reports: sales by category and best sellers now take off discounts on the whole sale, so the

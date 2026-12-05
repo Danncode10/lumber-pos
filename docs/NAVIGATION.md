@@ -49,6 +49,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Record a bill, rent, wages… | **Transaction → Expense Entry** |
 | See the day's sales, cost and profit (or any dates) | **Monitoring → View Customer Sales Entry** → Trandate from / to → **Display** (click a row to see its slip; **Download sales CSV** for Excel) |
 | Give a customer another price or a discount on an item | **Transaction → Customer Sales Entry** → add the item → click its **Uprc** (or **Disc**) in Customer Query Details → type the price and the reason, or the discount → **Accept** |
+| Give a discount on the whole invoice | **Transaction → Customer Sales Entry** → add the items → click **Disc** under TOTAL DUE → type pesos or a percent (tick the box if it sells below cost) → **Accept**; TOTAL DUE shows the new amount |
 | Encode yesterday's invoices | **Transaction → Customer Sales Entry** → change the **Date** first; it stays on that date for every invoice until you change it back |
 | See where an item's stock went (sales, deliveries, counts) | **Monitoring → Stock Movement** → type part of the description → click the item (or ↑↓ and Enter). From Customer Sales Entry: pick the item or a line, then the blue **Stock Movement** link (the invoice stays as it is) |
 | See expenses | **Monitoring → View Expense by Description** |
@@ -82,7 +83,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 
 | Item | Opens |
 |---|---|
-| Customer Sales Entry | **Customer Query & Billing Window**, like the old one: Search Stock Description, the item grid, the Qty box with Select Price (Retail, Terms 30 Days, Terms 60 Days), Customer Query Details, TOTAL DUE, INV TYPE, INV REF NO, TERMS, P. O. Number, CUSTOMER, ADDRESS, Encode by; REFRESH, REMOVE DETAIL, SAVE, CLOSE |
+| Customer Sales Entry | **Customer Query & Billing Window**, like the old one: Search Stock Description, the item grid, the Qty box with Select Price (Retail, Terms 30 Days, Terms 60 Days), Customer Query Details (with Uprc and Disc to click), TOTAL DUE with **Disc** for the whole invoice under it, INV TYPE, INV REF NO, TERMS, P. O. Number, CUSTOMER, ADDRESS, Encode by; REFRESH, REMOVE DETAIL, SAVE, CLOSE |
 | Edit/Delete Cust. Sales Entry | Soon |
 | Purchase Entry | **Transactions → Expenses**, with a **Stock purchase** form open |
 | Edit/Delete Purchase | Soon (a wrong purchase can be deleted from the Expenses list) |

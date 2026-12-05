@@ -7,6 +7,7 @@ import { Modal } from "../../components/Modal";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
 import { QtyBox, priceOf } from "./QtyBox";
 import { PriceEditBox } from "./PriceEditBox";
+import { InvoiceDiscountBox, type InvoiceDiscount } from "./InvoiceDiscountBox";
 import { StockMovementScreen } from "../stock/StockMovementScreen";
 import { amount, qty2 } from "./format";
 
@@ -74,6 +75,9 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   /** Change price box open for this line of Customer Query Details. */
   const [priceFor, setPriceFor] = useState<number | null>(null);
   const [priceFocus, setPriceFocus] = useState<"price" | "disc">("price");
+  /** Discount on the whole invoice (Disc under TOTAL DUE; owner's request) and its box. */
+  const [invDisc, setInvDisc] = useState<InvoiceDiscount | undefined>(undefined);
+  const [invDiscOpen, setInvDiscOpen] = useState(false);
   const hasLines = lines.length > 0;
   useEffect(() => onDirty?.(hasLines), [hasLines, onDirty]);
   useEffect(() => () => onDirty?.(false), [onDirty]);
@@ -116,6 +120,9 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     };
   }, [customer, customerEpoch]);
 
+  // A "yes, below cost" for the invoice discount was for the lines it was given on: ask again after a change.
+  useEffect(() => setInvDisc((d) => (d?.belowCostOk ? { ...d, belowCostOk: false } : d)), [lines]);
+
   // TOTAL DUE and the line amounts come from the database prices (the same rule SAVE uses).
   useEffect(() => {
     if (lines.length === 0) {
@@ -125,13 +132,13 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     }
     let live = true;
     salesApi
-      .quote(lines.map(toCart), { kind: "none", value: 0 }, true)
+      .quote(lines.map(toCart), invDisc?.discount ?? { kind: "none", value: 0 }, true, invDisc?.belowCostOk ?? false)
       .then((q) => live && (setQuote(q), setQuoteError(null)))
       .catch((e) => live && setQuoteError(e as AppError));
     return () => {
       live = false;
     };
-  }, [lines]);
+  }, [lines, invDisc]);
 
   // Keep the highlighted item in view while moving with the arrow keys.
   useEffect(() => {
@@ -208,6 +215,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   const reset = () => {
     setLines([]);
     setLineSel(null);
+    setInvDisc(undefined);
     setInvType("CASH");
     setInvRef("");
     setTerms("CASH");
@@ -229,7 +237,8 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     try {
       const done = await salesApi.checkout({
         lines: lines.map(toCart),
-        discount: { kind: "none", value: 0 },
+        discount: invDisc?.discount ?? { kind: "none", value: 0 },
+        discountBelowCostOk: invDisc?.belowCostOk ?? false,
         payment: { method: "Cash", tenderedCents: 0, reference: "" },
         customer: invType === "CASH" ? (customer.trim() || WALK_IN) : customer,
         withVat: true,
@@ -272,6 +281,10 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   };
 
   const total = quote?.totals.totalCents ?? 0;
+  const subtotal = quote?.totals.subtotalCents ?? 0;
+  const invDiscCents = quote?.totals.discountCents ?? 0;
+  /** What the stock on the invoice cost: the below-cost check of the invoice discount. */
+  const costOfLines = lines.reduce((sum, l) => sum + Math.round(l.product.costCents * l.qty), 0);
   const amountOf = (i: number) => quote?.lines[i]?.lineTotalCents;
   const priceOfLine = (i: number) => quote?.lines[i]?.priceCents;
 
@@ -484,6 +497,20 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
               <output className="billing__total" aria-label="TOTAL DUE">
                 {amount(total)}
               </output>
+              <span className="billing__invdisc">
+                {invDiscCents > 0 && <span className="muted">Subtotal {amount(subtotal)} · </span>}
+                Disc{" "}
+                <button
+                  type="button"
+                  className={`billing__cellbtn billing__invdisc-btn${invDiscCents > 0 ? " is-changed" : ""}`}
+                  aria-label="Discount on the invoice"
+                  title={hasLines ? "Click to give a discount on the whole invoice" : "Add an item first"}
+                  disabled={!hasLines || saving}
+                  onClick={() => setInvDiscOpen(true)}
+                >
+                  {amount(invDiscCents)}
+                </button>
+              </span>
             </div>
           </div>
 
@@ -595,7 +622,8 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
             {date === today() ? " (today)" : " (not today)"}. If wrong, press No and adjust the Date.
           </p>
           <p className="muted">
-            INV REF NO {invRef.trim()} · {invType} · TOTAL DUE {amount(total)}
+            INV REF NO {invRef.trim()} · {invType}
+            {invDiscCents > 0 && ` · Subtotal ${amount(subtotal)} less Disc ${amount(invDiscCents)}`} · TOTAL DUE {amount(total)}
           </p>
           <div className="dialog__actions">
             <button className="btn" onClick={() => setAsking(null)}>
@@ -634,6 +662,19 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
             setSaveError(null);
           }}
           onCancel={() => setPriceFor(null)}
+        />
+      )}
+      {invDiscOpen && (
+        <InvoiceDiscountBox
+          subtotalCents={subtotal}
+          costCents={costOfLines}
+          start={invDisc}
+          onAccept={(d) => {
+            setInvDisc(d);
+            setInvDiscOpen(false);
+            setSaveError(null);
+          }}
+          onCancel={() => setInvDiscOpen(false)}
         />
       )}
       {ledgerOf !== null && (

@@ -2012,6 +2012,11 @@ dd.totals__grand {
 
 .billing__adjust { color: var(--danger); font-weight: 700; }
 
+/* Disc under TOTAL DUE: the discount on the whole invoice (owner's request). */
+.billing__invdisc { font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.billing__invdisc-btn { width: auto; }
+.billing__invdisc-btn:disabled { cursor: default; text-decoration: none; opacity: 0.6; }
+
 .billing__totalbox {
   display: grid;
   justify-items: end;
