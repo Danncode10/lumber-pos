@@ -37,9 +37,9 @@ pub struct Report {
     pub summary: Summary,
     /// Sales per hour / day / month, every bucket of the period.
     pub series: Vec<Bucket>,
-    /// Best sellers by peso amount (item amounts, before sale discounts).
+    /// Best sellers by peso amount (what was charged: less the line's share of any sale discount).
     pub top_products: Vec<ProductTotal>,
-    /// Item amounts per product category (before sale discounts).
+    /// Amounts per product category, less the sale discounts' shares (adds up to Total sales).
     pub by_category: Vec<CategoryTotal>,
 }
 
@@ -78,7 +78,7 @@ fn series(conn: &Connection, r: &ReportRange) -> AppResult<Vec<Bucket>> {
 
 fn top_products(conn: &Connection, r: &ReportRange) -> AppResult<Vec<ProductTotal>> {
     let mut stmt = conn.prepare(
-        "SELECT p.sku, p.name, p.unit, ROUND(SUM(i.qty), 3), SUM(i.line_total_cents) AS amt
+        "SELECT p.sku, p.name, p.unit, ROUND(SUM(i.qty), 3), SUM(i.line_total_cents - i.sale_discount_cents) AS amt
          FROM sale_items i JOIN sales s ON s.id = i.sale_id JOIN products p ON p.id = i.product_id
          WHERE s.created_at >= ?1 AND s.created_at < ?2
          GROUP BY i.product_id ORDER BY amt DESC, p.name COLLATE NOCASE LIMIT ?3",
@@ -97,7 +97,7 @@ fn top_products(conn: &Connection, r: &ReportRange) -> AppResult<Vec<ProductTota
 
 fn by_category(conn: &Connection, r: &ReportRange) -> AppResult<Vec<CategoryTotal>> {
     let mut stmt = conn.prepare(
-        "SELECT p.category, SUM(i.line_total_cents) AS amt
+        "SELECT p.category, SUM(i.line_total_cents - i.sale_discount_cents) AS amt
          FROM sale_items i JOIN sales s ON s.id = i.sale_id JOIN products p ON p.id = i.product_id
          WHERE s.created_at >= ?1 AND s.created_at < ?2
          GROUP BY p.category COLLATE NOCASE ORDER BY amt DESC",
@@ -365,6 +365,41 @@ mod tests {
         assert_eq!(rep.top_products[1].qty, 1.5);
         assert_eq!(rep.by_category.len(), 2);
         assert_eq!(rep.by_category[0].category, "Cement & Aggregates");
+    }
+
+    #[test]
+    fn best_sellers_and_categories_take_off_the_sale_discount() {
+        use crate::domain::sale::DiscountKind;
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap(); // 265.00
+        checkout(
+            &db,
+            &CheckoutInput {
+                invoice: None,
+                lines: vec![CartLine {
+                    adjust: Default::default(),
+                    level: Default::default(),
+                    product_id: p.id,
+                    qty: 2.0,
+                }],
+                discount: Discount {
+                    kind: DiscountKind::Amount,
+                    value: 3_000,
+                },
+                payment: PaymentInput {
+                    method: PaymentMethod::Cash,
+                    tendered_cents: 50_000,
+                    reference: String::new(),
+                },
+                customer: String::new(),
+                with_vat: true,
+            },
+        )
+        .unwrap();
+        let rep = report(&db, &today_utc()).unwrap();
+        assert_eq!(rep.summary.total_cents, 50_000);
+        assert_eq!(rep.top_products[0].total_cents, 50_000);
+        assert_eq!(rep.by_category[0].total_cents, 50_000);
     }
 
     #[test]

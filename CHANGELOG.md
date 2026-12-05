@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Reports: sales by category and best sellers now take off discounts on the whole sale, so the
+  categories add up to Total sales
+
 - View Customer Sales Entry: a discount on the whole sale now comes off each line's Cash or Credit and
   its profit, so Total Cash matches what was paid
 

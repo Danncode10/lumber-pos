@@ -167,7 +167,7 @@ export function ReportsScreen({ store }: { store: StoreSettings | null }) {
             <div className="panel-box">
               <h2 className="panel-box__title">Sales by category</h2>
               <BarList label="Sales by category" rows={report.byCategory.map((c) => ({ id: c.category, label: c.category, cents: c.totalCents }))} />
-              <p className="form__hint">Item amounts before sale discounts.</p>
+              <p className="form__hint">What was charged, after discounts: adds up to Total sales.</p>
             </div>
           </div>
 

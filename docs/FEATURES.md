@@ -131,7 +131,9 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - **Daily**, **Monthly** or **Yearly**. Pick the day (calendar), the month and year, or the year; **‹ ›** go to the previous/next one, **Today** comes back.
 - Totals: total sales, number of transactions, average sale, VAT included, discounts given (on whole sales and on single lines).
 - Charts: sales by hour (daily), by day (monthly) or by month (yearly), with the best hour/day/month labeled. Point at a bar (or Tab to it) to see its exact amount and number of sales.
-- Payment methods, sales by category and the 10 best sellers, each with amount and share.
+- Payment methods, sales by category and the 10 best sellers, each with amount and share. Category and
+  best-seller amounts are after every discount (a whole-sale discount is shared by its lines), so the
+  categories add up to Total sales.
 - Each sale and its slip, and the expenses, are in **Transactions** (Monitoring → View Customer Sales Entry).
 - **Download sales CSV** (one row per sale, with a "VAT applied" Yes/No column) and **Download items CSV** (one row per item sold) save to the Downloads folder, named like `sales-2026-12.csv`; an earlier file is never overwritten. They open in Excel or Google Sheets and include every sale of the period.
 - **Print / Save as PDF** prints the report with its charts (always light, on as many pages as needed); choose "Save as PDF" in the print window to keep or send a file.
