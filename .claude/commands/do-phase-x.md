@@ -25,7 +25,9 @@ Work the phase's **Checklist** top to bottom, one item at a time:
 2. Docs in the same commit: `docs/FEATURES.md`, `CHANGELOG.md` (Unreleased, written for the client),
    `docs/NAVIGATION.md` when a menu or screen changed, the **Parity** row in `PLAN.md`, and a line under
    **Pending** in `docs/guide/TODO.md` for anything staff will see or do differently (new section, or which
-   existing guide section is now out of date).
+   existing guide section is now out of date, and `log:` the WORKLOG entry), and the item's entry in
+   `docs/WORKLOG.md` when the item is finished (format at the top of that file: what staff see, how it
+   works with an example in pesos, rules and messages, why, code, tests, commits, guide, open).
 3. Tick its boxes in `PLAN.md`, run `pnpm verify`, commit (Conventional Commit, Danncode10 noreply email).
 4. Before handing over new UI, walk every flow for confusing behavior (loading / empty / error / busy,
    Esc, Enter, what happens to unsaved work).

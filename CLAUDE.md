@@ -6,6 +6,7 @@ Desktop app made from `~/dev/rust-lab/rust-template`: Tauri 2 (Rust) + React + V
 **Read `docs/RULES.md` before changing code.** It holds the structure, error, data, test,
 security and UI rules. `docs/UPDATES.md` explains auto-updates and the client maintenance loop.
 `docs/NAVIGATION.md` is the guide to every menu and screen, for staff and developers.
+`docs/WORKLOG.md` records every finished feature: what we did, how it works, why, and where the code is.
 
 ## This app
 
@@ -102,6 +103,10 @@ First Rust build takes a few minutes. Build files go to the shared `~/dev/rust-l
   sample data), shown in the app under **Guide** (top bar, `src/features/guide/`). Not written per change:
   every change staff will see adds a line to `docs/guide/TODO.md`, and `/update-guide` writes them up when
   the user asks (then clears them). `/do-phase-x N` does a phase's code and fills that list.
+- Work log: `docs/WORKLOG.md`, one entry per finished feature or fix, newest first, written in the same
+  commit that finishes it (format at the top of the file). Plain words with a worked example in pesos, the
+  rules and exact messages, why we chose that way, the code path, tests, commit ids, open questions. It is
+  what the user reads to understand the system, and what `/update-guide` reads before writing the guide.
 
 ## Navigation guide (`docs/NAVIGATION.md`)
 
@@ -118,8 +123,12 @@ the guide or its **Soon** doesn't match `menus.ts`.
 3. UI handles loading / empty / error+retry / busy.
 4. `docs/FEATURES.md` + `CHANGELOG.md` (Unreleased) updated, and `docs/NAVIGATION.md` when a menu or screen changed.
    If staff will see or do something differently (new or changed screen, step, button, message; bug fixes
-   too), add a line under **Pending** in `docs/guide/TODO.md`, naming the guide section it makes out of date.
-5. Commit with a Conventional Commit, and write the subject for the client: it becomes the release notes.
+   too), add a line under **Pending** in `docs/guide/TODO.md`, naming the guide section it makes out of date
+   and the `docs/WORKLOG.md` entry that explains it.
+5. **When a feature or fix is finished** (its last commit): add or complete its entry in `docs/WORKLOG.md`
+   (what staff see, how it works with an example, rules and messages, why, code, tests, commits, guide, open).
+   Commit ids not known yet: add them in the next commit. Every finished piece of work is in the log the same day.
+6. Commit with a Conventional Commit, and write the subject for the client: it becomes the release notes.
 
 ## Git: branches, auto-commit, clean history
 

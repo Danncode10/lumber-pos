@@ -170,6 +170,8 @@ for Debian/Ubuntu). Windows 7/8/8.1 are impossible: Microsoft's WebView2 and Rus
 2. New behavior has tests at the right layer (section 4).
 3. All five UI states are handled (section 6).
 4. `docs/FEATURES.md` describes it in user words. `CHANGELOG.md` has a line under Unreleased.
+   `docs/WORKLOG.md` has a dated entry (newest first): what changed, how it works with an example,
+   the rules and messages, why this way, where the code is, tests, commits and what is still open.
 5. Committed with a Conventional Commit (`feat:`, `fix:`…). Subjects become the client's
    "What's new", so write them for the client: `fix: report export works with long names`.
 6. History stays clean: one logical change per commit, no WIP/fixup commits (amend or

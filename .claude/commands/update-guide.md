@@ -12,7 +12,9 @@ removes them from that list. With an argument: only the pending lines that match
 
 ## 1. Before starting
 
-- Read `CLAUDE.md`, `docs/guide/TODO.md`, and the guide chapters the pending lines touch.
+- Read `CLAUDE.md`, `docs/guide/TODO.md`, the `docs/WORKLOG.md` entry each pending line names (`log:`),
+  and the guide chapters the pending lines touch. The work log explains how the feature works, its
+  messages and its examples: use it to write the steps and **If something goes wrong**.
 - Nothing pending (or nothing matching): say so in one line and stop.
 - Work on a branch (`docs/guide-<date>`, or the current feature branch if the lines belong to it). Never push `main`.
 - Check each pending line against the app as it is now (the code, then the dev app): a later change may
