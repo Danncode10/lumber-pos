@@ -376,7 +376,7 @@ fn sell_one(
         Discount::default()
     };
     let with_vat = !rng.chance(0.15);
-    let total = sales::quote(db, &lines, discount, with_vat)?
+    let total = sales::quote(db, &lines, discount, true, with_vat)?
         .totals
         .total_cents;
     let r = rng.unit();
@@ -403,6 +403,7 @@ fn sell_one(
     let sale = sales::checkout(
         db,
         &CheckoutInput {
+            discount_below_cost_ok: true,
             invoice: None,
             lines,
             discount,

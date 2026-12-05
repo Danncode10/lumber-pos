@@ -308,6 +308,7 @@ mod tests {
         checkout(
             db,
             &CheckoutInput {
+                discount_below_cost_ok: false,
                 invoice: None,
                 lines: vec![CartLine {
                     adjust: Default::default(),
@@ -375,6 +376,7 @@ mod tests {
         checkout(
             &db,
             &CheckoutInput {
+                discount_below_cost_ok: false,
                 invoice: None,
                 lines: vec![CartLine {
                     adjust: Default::default(),

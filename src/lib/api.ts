@@ -213,7 +213,8 @@ export type Summary = {
   byMethod: { method: PaymentMethod; count: number; totalCents: number }[];
 };
 
-export type CheckoutInput = { lines: CartLine[]; discount: Discount; payment: Payment; customer: string; withVat: boolean; invoice?: InvoiceInput };
+/** `discountBelowCostOk`: the encoder confirmed a discount that sells the invoice below cost. */
+export type CheckoutInput = { lines: CartLine[]; discount: Discount; discountBelowCostOk?: boolean; payment: Payment; customer: string; withVat: boolean; invoice?: InvoiceInput };
 
 export type SalePage = { items: Sale[]; total: number };
 
@@ -240,7 +241,8 @@ export type EntryTotals = { cashCents: number; costCents: number; creditCents: n
 export type EntryPage = { rows: EntryRow[]; totalRows: number; totals: EntryTotals };
 
 export const salesApi = {
-  quote: (lines: CartLine[], discount: Discount, withVat: boolean) => call<Quote>("cart_quote", { lines, discount, withVat }),
+  quote: (lines: CartLine[], discount: Discount, withVat: boolean, discountBelowCostOk = false) =>
+    call<Quote>("cart_quote", { lines, discount, withVat, discountBelowCostOk }),
   /** Whether a new sale starts with VAT: the same as the last completed sale. */
   vatDefault: () => call<boolean>("sale_vat_default"),
   checkout: (input: CheckoutInput) => call<Sale>("sale_checkout", { input }),

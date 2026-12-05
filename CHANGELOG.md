@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A discount on the whole invoice that would sell it below cost is refused unless you confirm it
+
 - Reports: sales by category and best sellers now take off discounts on the whole sale, so the
   categories add up to Total sales
 

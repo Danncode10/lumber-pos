@@ -125,6 +125,21 @@ pub fn totals_of(amounts: &[Cents], discount: Discount, with_vat: bool) -> AppRe
     })
 }
 
+/// A discount on the whole sale that brings the total below what the stock cost (`cost_cents`, the
+/// lines' Unit Price × Qty) needs `below_cost_ok`, given only after the encoder confirmed it.
+pub fn check_sale_discount(
+    totals: &Totals,
+    cost_cents: Cents,
+    below_cost_ok: bool,
+) -> AppResult<()> {
+    if totals.discount_cents > 0 && totals.total_cents < cost_cents && !below_cost_ok {
+        return Err(AppError::invalid(
+            "With this discount the invoice is sold below its Unit Price (cost).",
+        ));
+    }
+    Ok(())
+}
+
 /// Share a discount on the whole sale across its line amounts, in proportion to each line, so the
 /// shares add up to the discount exactly (largest remainder; a tie goes to the earlier line).
 /// No share is ever more than its line. Used for each line's Cash / Credit / profit and the reports.
@@ -551,6 +566,23 @@ mod tests {
         assert!(line_price(30_000, 25_000, 1.0, &adj(None, pct, "", false), "X").is_err());
         // A list price already below cost (old data) is not the encoder's doing.
         assert!(line_price(20_000, 25_000, 1.0, &adj(None, none, "", false), "X").is_ok());
+    }
+
+    #[test]
+    fn a_sale_discount_below_cost_needs_the_encoders_ok() {
+        let amt = |v| Discount {
+            kind: DiscountKind::Amount,
+            value: v,
+        };
+        // ₱1,000 of goods that cost ₱900.
+        let fine = totals_of(&[100_000], amt(5_000), true).unwrap();
+        assert!(check_sale_discount(&fine, 90_000, false).is_ok());
+        let low = totals_of(&[100_000], amt(15_000), true).unwrap();
+        assert!(check_sale_discount(&low, 90_000, false).is_err());
+        assert!(check_sale_discount(&low, 90_000, true).is_ok());
+        // No discount: lines already below cost were confirmed on their own.
+        let none = totals_of(&[80_000], NONE, true).unwrap();
+        assert!(check_sale_discount(&none, 90_000, false).is_ok());
     }
 
     #[test]

@@ -67,6 +67,7 @@ fn first_day_of_selling_survives_a_restart() {
         let sale = sales::checkout(
             &db,
             &CheckoutInput {
+                discount_below_cost_ok: false,
                 invoice: None,
                 lines: vec![
                     CartLine {

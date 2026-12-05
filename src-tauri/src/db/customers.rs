@@ -93,6 +93,7 @@ mod tests {
         sales::checkout(
             db,
             &CheckoutInput {
+                discount_below_cost_ok: false,
                 lines: vec![CartLine {
                     adjust: Default::default(),
                     product_id,

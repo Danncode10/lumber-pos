@@ -12,8 +12,15 @@ pub async fn cart_quote(
     lines: Vec<CartLine>,
     discount: Discount,
     with_vat: bool,
+    discount_below_cost_ok: Option<bool>,
 ) -> AppResult<Quote> {
-    sales::quote(&db, &lines, discount, with_vat)
+    sales::quote(
+        &db,
+        &lines,
+        discount,
+        discount_below_cost_ok.unwrap_or(false),
+        with_vat,
+    )
 }
 
 /// Whether the next sale starts with VAT (same as the last completed sale).

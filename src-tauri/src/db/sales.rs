@@ -7,10 +7,11 @@ use crate::domain::invoice::{
     self, EntryFigures, InvType, InvoiceInput, PriceLevel, entry_figures,
 };
 use crate::domain::money::Cents;
+use crate::domain::money::line_total;
 use crate::domain::products::check_qty;
 use crate::domain::sale::{
-    Discount, LineAdjust, PaymentInput, PaymentMethod, Totals, line_price, settle, spread_discount,
-    totals_of, unit_price,
+    Discount, LineAdjust, PaymentInput, PaymentMethod, Totals, check_sale_discount, line_price,
+    settle, spread_discount, totals_of, unit_price,
 };
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -65,6 +66,9 @@ pub struct CheckoutInput {
     pub lines: Vec<CartLine>,
     #[serde(default)]
     pub discount: Discount,
+    /// The encoder confirmed a discount that sells the invoice below cost.
+    #[serde(default)]
+    pub discount_below_cost_ok: bool,
     pub payment: PaymentInput,
     #[serde(default)]
     pub customer: String,
@@ -128,6 +132,7 @@ fn quote_with(
     conn: &Connection,
     lines: &[CartLine],
     discount: Discount,
+    discount_below_cost_ok: bool,
     with_vat: bool,
 ) -> AppResult<(Quote, Vec<Product>)> {
     if lines.len() > MAX_LINES {
@@ -177,12 +182,31 @@ fn quote_with(
     }
     let amounts: Vec<Cents> = out.iter().map(|l| l.line_total_cents).collect();
     let totals = totals_of(&amounts, discount, with_vat)?;
+    let cost: Cents = out
+        .iter()
+        .zip(&products)
+        .map(|(l, p)| line_total(unit_price(p.cost_cents, with_vat), l.qty))
+        .sum();
+    check_sale_discount(&totals, cost, discount_below_cost_ok)?;
     Ok((Quote { lines: out, totals }, products))
 }
 
 /// Current prices and totals for a cart (shown live while the cashier builds the sale).
-pub fn quote(db: &Db, lines: &[CartLine], discount: Discount, with_vat: bool) -> AppResult<Quote> {
-    Ok(quote_with(&db.conn(), lines, discount, with_vat)?.0)
+pub fn quote(
+    db: &Db,
+    lines: &[CartLine],
+    discount: Discount,
+    discount_below_cost_ok: bool,
+    with_vat: bool,
+) -> AppResult<Quote> {
+    Ok(quote_with(
+        &db.conn(),
+        lines,
+        discount,
+        discount_below_cost_ok,
+        with_vat,
+    )?
+    .0)
 }
 
 /// Whether a new sale starts with VAT: the same as the last completed sale (VAT for a new store).
@@ -227,7 +251,13 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
 
     let mut conn = db.conn();
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-    let (quote, products) = quote_with(&tx, &input.lines, input.discount, input.with_vat)?;
+    let (quote, products) = quote_with(
+        &tx,
+        &input.lines,
+        input.discount,
+        input.discount_below_cost_ok,
+        input.with_vat,
+    )?;
 
     if let Some(i) = &inv {
         let used: Option<i64> = tx
@@ -632,6 +662,7 @@ mod tests {
         checkout(
             db,
             &CheckoutInput {
+                discount_below_cost_ok: false,
                 invoice: None,
                 lines: vec![CartLine {
                     adjust: Default::default(),
@@ -651,6 +682,7 @@ mod tests {
         checkout(
             db,
             &CheckoutInput {
+                discount_below_cost_ok: false,
                 lines,
                 discount: Discount::default(),
                 // The screen sends Cash with 0 tendered: the INV TYPE decides how it is paid.
@@ -730,6 +762,7 @@ mod tests {
                 line(p.id, 1.0, PriceLevel::Terms60),
             ],
             Discount::default(),
+            false,
             true,
         )
         .unwrap();
@@ -782,6 +815,7 @@ mod tests {
         let err = checkout(
             &db,
             &CheckoutInput {
+                discount_below_cost_ok: false,
                 lines: vec![line(p.id, 1.0, PriceLevel::Retail)],
                 discount: Discount::default(),
                 payment: counter,
@@ -888,6 +922,7 @@ mod tests {
         let db = Db::in_memory().unwrap();
         let p = products::save(&db, &cement()).unwrap();
         let input = CheckoutInput {
+            discount_below_cost_ok: false,
             invoice: None,
             lines: vec![
                 CartLine {
@@ -936,6 +971,7 @@ mod tests {
                 kind: DiscountKind::Percent,
                 value: 10,
             },
+            true, // 238.50 is below the 240.00 cost: confirmed
             true,
         )
         .unwrap();
@@ -951,6 +987,7 @@ mod tests {
         let sale = checkout(
             &db,
             &CheckoutInput {
+                discount_below_cost_ok: false,
                 invoice: None,
                 lines: vec![CartLine {
                     adjust: Default::default(),
@@ -993,6 +1030,7 @@ mod tests {
         checkout(
             &db,
             &CheckoutInput {
+                discount_below_cost_ok: false,
                 invoice: None,
                 lines: vec![CartLine {
                     adjust: Default::default(),
@@ -1076,6 +1114,7 @@ mod tests {
         let s = checkout(
             &db,
             &CheckoutInput {
+                discount_below_cost_ok: false,
                 lines: vec![
                     line(p.id, 1.0, PriceLevel::Retail),
                     line(p.id, 2.0, PriceLevel::Retail),
@@ -1102,6 +1141,30 @@ mod tests {
         assert_eq!(e.totals.cost_cents, 3 * 24_000);
         let cash: Vec<Cents> = e.rows.iter().map(|r| r.figures.cash_cents).collect();
         assert_eq!(cash, vec![26_500 - 333, 53_000 - 667]);
+    }
+
+    #[test]
+    fn an_invoice_discount_below_cost_needs_the_ok() {
+        use crate::domain::sale::DiscountKind;
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap(); // 265.00, cost 240.00
+        let mut input = CheckoutInput {
+            discount_below_cost_ok: false,
+            lines: vec![line(p.id, 1.0, PriceLevel::Retail)],
+            discount: Discount {
+                kind: DiscountKind::Amount,
+                value: 3_000,
+            },
+            payment: cash(0),
+            customer: String::new(),
+            with_vat: true,
+            invoice: Some(inv("T0400")),
+        };
+        let err = checkout(&db, &input).unwrap_err().to_string();
+        assert!(err.contains("below"), "{err}");
+        assert_eq!(products::get(&db, p.id).unwrap().stock, 50.0);
+        input.discount_below_cost_ok = true;
+        assert_eq!(checkout(&db, &input).unwrap().totals.total_cents, 23_500);
     }
 
     #[test]
