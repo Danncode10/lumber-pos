@@ -15,3 +15,4 @@ Changes that staff never see (refactors, tests, build) don't go here.
 ## Pending
 
 - [ ] 2026-12-05 · Guide (top bar) · new Guide button opens this help with pictures; click a picture to see it bigger · guide: new section "Getting help" (where the Guide is, how to use it) · a9ae5fc
+- [ ] 2026-12-05 · Reports · "Discounts given" now includes line discounts from Customer Sales Entry (the number may be higher than before) · guide: update "Reports" tiles, if it lists them · feat/phase-1

@@ -575,8 +575,11 @@ pub fn summary(db: &Db, from_ms: i64, to_ms: i64) -> AppResult<Summary> {
 }
 
 pub(crate) fn summary_with(conn: &Connection, from_ms: i64, to_ms: i64) -> AppResult<Summary> {
+    // Discounts given = discounts on whole sales + discounts on single lines (Customer Query Details).
     let (count, total_cents, vat_cents, discount_cents) = conn.query_row(
-        "SELECT COUNT(*), COALESCE(SUM(total_cents),0), COALESCE(SUM(vat_cents),0), COALESCE(SUM(discount_cents),0)
+        "SELECT COUNT(*), COALESCE(SUM(total_cents),0), COALESCE(SUM(vat_cents),0),
+                COALESCE(SUM(discount_cents),0) + COALESCE((SELECT SUM(i.discount_cents) FROM sale_items i
+                    JOIN sales s ON s.id = i.sale_id WHERE s.created_at >= ?1 AND s.created_at < ?2), 0)
          FROM sales WHERE created_at >= ?1 AND created_at < ?2",
         [from_ms, to_ms],
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
@@ -1053,6 +1056,8 @@ mod tests {
         let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false).unwrap();
         assert_eq!(e.totals.cash_cents, 75_000);
         assert_eq!(e.totals.profit_cents, 75_000 - 3 * 24_000);
+        // Reports → Discounts given counts the line discount too.
+        assert_eq!(summary(&db, 0, i64::MAX).unwrap().discount_cents, 1_500);
     }
 
     #[test]

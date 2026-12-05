@@ -128,7 +128,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 
 ## Reports
 - **Daily**, **Monthly** or **Yearly**. Pick the day (calendar), the month and year, or the year; **‹ ›** go to the previous/next one, **Today** comes back.
-- Totals: total sales, number of transactions, average sale, VAT included, discounts given.
+- Totals: total sales, number of transactions, average sale, VAT included, discounts given (on whole sales and on single lines).
 - Charts: sales by hour (daily), by day (monthly) or by month (yearly), with the best hour/day/month labeled. Point at a bar (or Tab to it) to see its exact amount and number of sales.
 - Payment methods, sales by category and the 10 best sellers, each with amount and share.
 - Each sale and its slip, and the expenses, are in **Transactions** (Monitoring → View Customer Sales Entry).

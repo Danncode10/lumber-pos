@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reports: "Discounts given" now also counts discounts given on single lines in Customer Sales Entry
+
 - Guide (top bar): step-by-step help with pictures for each task, right inside the app, works offline
 
 - Customer Sales Entry: leaving through a menu, Home or Settings with items not saved now asks
