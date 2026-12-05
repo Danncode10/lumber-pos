@@ -48,6 +48,7 @@ Tick a phase when every box in its own checklist is ticked. Each phase below has
       the old menus, Product Entry, Customer Sales Entry, View Customer Sales Entry, Import (products,
       categories, customers); released v1.0.23
 - [ ] Phase 1: the owner's first features (Stock Movement, price history, override and discount, export all data)
+  (all built on `feat/phase-1`, 2026-12-05; only the release is left)
 - [ ] Phase 2: their real data, complete and checked
 - [ ] Phase 3: Setup menu
 - [ ] Phase 4: Transaction menu
@@ -79,9 +80,9 @@ Tick a phase when every box in its own checklist is ticked. Each phase below has
   - [x] Hint when a new item's description is almost the same as an existing one
   - [x] Tests: two changes show in order; old sales keep their price
   - [x] NAVIGATION, FEATURES, CHANGELOG, Parity row
-- [ ] 1.3 Override price and discount in Customer Query Details
+- [x] 1.3 Override price and discount in Customer Query Details
   - [x] Migration: `sale_items.list_price_cents`, `discount_cents`, `override_reason`
-  - [ ] Invoice discount under TOTAL DUE: waits for the owner (question 2); the discount is per line for now
+  - [x] Invoice discount under TOTAL DUE (Disc, ₱ or %): shared by the lines for Cash / Credit / profit and the reports (v13 `sale_items.sale_discount_cents`); below cost asks first
   - [x] `domain/sale.rs`: override and discount rules, VAT on the charged amount, below-cost check, unit tests
   - [x] `db::sales::checkout` checks every override against the database; no reason or unconfirmed below cost refused (test)
   - [x] Clickable Uprc and a Disc column in Customer Query Details (Change price box)
@@ -362,7 +363,7 @@ owner if they want their panel instead.
 ## Questions for the owner
 
 1. Who may use Terms 30 Days (Credit), Terms 60 Days (Price A) and Whole Sale (Price B)? (1.3)
-2. Discount: built per line (Disc column). Also one for the whole invoice? Limit before a supervisor is needed? (1.3)
+2. Discount: built per line (Disc column) and for the whole invoice (Disc under TOTAL DUE). Is there a limit before a supervisor is needed? (1.3, with log on 8.1)
 3. Are stored prices VAT-inclusive; do they issue VAT invoices? (1.3, Phase 6)
 4. Negative stock: allow it like today, or refuse the sale? (Phase 4)
 5. Stock on Hand: stored number or the recalculated balance where they differ? (Phase 2)
