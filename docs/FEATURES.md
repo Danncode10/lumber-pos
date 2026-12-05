@@ -50,8 +50,9 @@ list price, the price charged, the discount and the reason. VAT is on what was c
 A copy of the old screen: **Trandate** from / to and **Display** (sorted by day, Inv. no, Description) or
 **Display by Description**. One row per item sold: Trandate, Inv. no, Customer, Description, Qty, Unit
 Cost, S-Price, Cash, Credit, Net, Freight, Cm, Tcm. Cash or Credit by INV TYPE; Cm = S-Price − Unit Cost;
-Tcm = Cm × Qty; Net = Tcm − Freight. **Total Cash, Total Credit, Total Cost, Total Profit** count every
-line. The Unit Cost is the item's cost when it was sold. **PRINT-Summary** prints the totals; **Exit**
+Tcm = Cm × Qty; Net = Tcm − Freight. A discount (on the line, or its share of a discount on the whole
+invoice) comes off the line's Cash or Credit and off Tcm and Net; the cost stays. **Total Cash, Total
+Credit, Total Cost, Total Profit** count every line. The Unit Cost is the item's cost when it was sold. **PRINT-Summary** prints the totals; **Exit**
 goes Home. Ours also has **Download sales CSV** (the same columns and totals) and a click on a row shows
 its slip. Shows the first 5,000 lines of a long range; the CSV has them all.
 

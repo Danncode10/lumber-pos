@@ -450,7 +450,7 @@ pub(crate) fn entries_with(
     };
     let mut stmt = conn.prepare(&format!(
         "SELECT s.id, s.created_at, CASE WHEN s.inv_ref <> '' THEN s.inv_ref ELSE s.receipt_no END AS inv,
-                s.customer, i.name, i.qty, i.cost_cents, i.price_cents, i.line_total_cents,
+                s.customer, i.name, i.qty, i.cost_cents, i.price_cents, i.line_total_cents - i.sale_discount_cents,
                 s.payment_method = 'Charge', (s.created_at + ?3) / {DAY_MS} AS day
          FROM sale_items i JOIN sales s ON s.id = i.sale_id
          WHERE s.created_at >= ?1 AND s.created_at < ?2
@@ -461,6 +461,8 @@ pub(crate) fn entries_with(
     while let Some(r) = rows.next()? {
         let (qty, cost, price, amount): (f64, Cents, Cents, Cents) =
             (r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?);
+        // `amount` is net of the line's discount and its share of the sale's discount, so both
+        // come off Cash / Credit and the profit.
         let figures = entry_figures(r.get(9)?, price, cost, qty, amount, 0);
         totals.cash_cents += figures.cash_cents;
         totals.credit_cents += figures.credit_cents;
@@ -1093,6 +1095,13 @@ mod tests {
         assert_eq!(s.totals.total_cents, 78_500);
         let shares: Vec<Cents> = s.items.iter().map(|i| i.sale_discount_cents).collect();
         assert_eq!(shares, vec![333, 667]);
+        // View Customer Sales Entry: Cash is what was paid, the profit is ₱10.00 less, cost unchanged.
+        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false).unwrap();
+        assert_eq!(e.totals.cash_cents, 78_500);
+        assert_eq!(e.totals.profit_cents, 78_500 - 3 * 24_000);
+        assert_eq!(e.totals.cost_cents, 3 * 24_000);
+        let cash: Vec<Cents> = e.rows.iter().map(|r| r.figures.cash_cents).collect();
+        assert_eq!(cash, vec![26_500 - 333, 53_000 - 667]);
     }
 
     #[test]

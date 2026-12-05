@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- View Customer Sales Entry: a discount on the whole sale now comes off each line's Cash or Credit and
+  its profit, so Total Cash matches what was paid
+
 - Reports: "Discounts given" now also counts discounts given on single lines in Customer Sales Entry
 
 - Guide (top bar): step-by-step help with pictures for each task, right inside the app, works offline
