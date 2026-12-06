@@ -219,6 +219,56 @@ pub struct LineAdjust {
     /// The encoder confirmed selling below the Unit Price (cost).
     #[serde(default)]
     pub below_cost_ok: bool,
+    /// The override is the item's new Retail Price (owner, 2026-12-06): saved into Product Entry and
+    /// the price history when the invoice is saved, instead of a price for this invoice only.
+    #[serde(default)]
+    pub new_retail_price: bool,
+}
+
+/// "New Retail Price" on a line: the override becomes the item's Cash Price (Retail Price), so the
+/// line is an ordinary sale at that price and needs no reason. Returns the shelf price to charge and
+/// the line's adjust without the override. Lines without it come back unchanged.
+/// - Only from Retail Price (the price it replaces); a price above 0.
+/// - Below the Unit Price (cost) needs `below_cost_ok`.
+pub fn new_retail_price(
+    level: crate::domain::invoice::PriceLevel,
+    shelf_cents: Cents,
+    cost_cents: Cents,
+    adj: &LineAdjust,
+    name: &str,
+) -> AppResult<(Cents, LineAdjust)> {
+    if !adj.new_retail_price {
+        return Ok((shelf_cents, adj.clone()));
+    }
+    let Some(price) = adj.override_cents else {
+        return Err(AppError::invalid(format!(
+            "Type the new Retail Price of {name}."
+        )));
+    };
+    if level != crate::domain::invoice::PriceLevel::Retail {
+        return Err(AppError::invalid(format!(
+            "A new Retail Price for {name} is set from Retail Price, not another price choice."
+        )));
+    }
+    if price <= 0 || price > MAX_CENTS {
+        return Err(AppError::invalid(format!(
+            "Type a price above 0 for {name}."
+        )));
+    }
+    if cost_cents > 0 && price < cost_cents && !adj.below_cost_ok {
+        return Err(AppError::invalid(format!(
+            "The new Retail Price of {name} is below its Unit Price (cost)."
+        )));
+    }
+    Ok((
+        price,
+        LineAdjust {
+            override_cents: None,
+            reason: String::new(),
+            new_retail_price: false,
+            ..adj.clone()
+        },
+    ))
 }
 
 /// Check an override and a line discount against the item's list price and cost.
@@ -452,6 +502,7 @@ mod tests {
             discount,
             reason: reason.into(),
             below_cost_ok,
+            new_retail_price: false,
         }
     }
 
@@ -612,5 +663,62 @@ mod tests {
         let t = totals_of(&[56_000, 85_500], Discount::default(), true).unwrap();
         assert_eq!(t.total_cents, 141_500);
         assert_eq!(t.vatable_cents + t.vat_cents, 141_500);
+    }
+
+    #[test]
+    fn a_new_retail_price_becomes_the_shelf_price_and_needs_no_reason() {
+        use crate::domain::invoice::PriceLevel;
+        let mut a = adj(Some(30_000), NONE, "", false);
+        a.new_retail_price = true;
+        // ₱350.00 → ₱300.00, cost ₱146.00: charged as the list price, no override left.
+        let (shelf, rest) = new_retail_price(PriceLevel::Retail, 35_000, 14_600, &a, "X").unwrap();
+        assert_eq!(
+            (shelf, rest.override_cents, rest.new_retail_price),
+            (30_000, None, false)
+        );
+        let lp = line_price(shelf, 14_600, 1.0, &rest, "X").unwrap();
+        assert_eq!(
+            (lp.list_cents, lp.unit_cents, lp.amount_cents),
+            (30_000, 30_000, 30_000)
+        );
+        // Untouched without the flag.
+        let plain = adj(Some(30_000), NONE, "suki", false);
+        assert_eq!(
+            new_retail_price(PriceLevel::Retail, 35_000, 0, &plain, "X").unwrap(),
+            (35_000, plain.clone())
+        );
+    }
+
+    #[test]
+    fn a_new_retail_price_is_refused_without_a_price_off_retail_or_below_cost_unconfirmed() {
+        use crate::domain::invoice::PriceLevel;
+        let mut a = adj(None, NONE, "", false);
+        a.new_retail_price = true;
+        assert!(
+            new_retail_price(PriceLevel::Retail, 35_000, 0, &a, "X").is_err(),
+            "no price"
+        );
+        a.override_cents = Some(30_000);
+        assert!(
+            new_retail_price(PriceLevel::Terms30, 35_000, 0, &a, "X").is_err(),
+            "not from Retail Price"
+        );
+        a.override_cents = Some(0);
+        assert!(
+            new_retail_price(PriceLevel::Retail, 35_000, 0, &a, "X").is_err(),
+            "zero"
+        );
+        a.override_cents = Some(10_000);
+        let err = new_retail_price(PriceLevel::Retail, 35_000, 14_600, &a, "X")
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("below"), "{err}");
+        a.below_cost_ok = true;
+        assert_eq!(
+            new_retail_price(PriceLevel::Retail, 35_000, 14_600, &a, "X")
+                .unwrap()
+                .0,
+            10_000
+        );
     }
 }

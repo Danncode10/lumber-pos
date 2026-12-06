@@ -129,6 +129,8 @@ export type LineAdjust = {
   reason?: string;
   /** The encoder confirmed selling below the Unit Price (cost). */
   belowCostOk?: boolean;
+  /** The override is the item's new Retail Price: saved into Product Entry and the price history on SAVE. */
+  newRetailPrice?: boolean;
 };
 export type CartLine = { productId: number; qty: number; level?: PriceLevel; adjust?: LineAdjust };
 export type PaymentMethod = "Cash" | "GCash" | "Maya" | "Card" | "BankTransfer" | "Charge";

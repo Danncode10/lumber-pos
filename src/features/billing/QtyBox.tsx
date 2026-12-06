@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Discount, PriceLevel, Product } from "../../lib/api";
 import { toCents } from "../../lib/format";
 import { Modal } from "../../components/Modal";
+import { PriceHistoryDialog } from "../products/PriceHistoryDialog";
 import { amount } from "./format";
 import { lineMath, parseQty } from "./lineMath";
 
@@ -15,8 +16,11 @@ export const PRICE_CHOICES: { level: PriceLevel; label: string; cents: (p: Produ
 export const priceOf = (p: Product, level: PriceLevel) =>
   level === "wholesale" ? p.levels.priceBCents : (PRICE_CHOICES.find((c) => c.level === level)?.cents(p) ?? p.priceCents);
 
-/** Override chosen in the Qty box: the price to charge, why, and the "below cost" tick. */
-export type QtyOverride = { cents: number; reason: string; belowCostOk: boolean };
+/**
+ * Override chosen in the Qty box: the price to charge, why, and the "below cost" tick. `newRetail`:
+ * the price is the item's new Retail Price (saved into Product Entry on SAVE; no reason needed).
+ */
+export type QtyOverride = { cents: number; reason: string; belowCostOk: boolean; newRetail: boolean };
 
 type Props = {
   product: Product;
@@ -41,11 +45,15 @@ export function QtyBox({ product, start, onAccept, onCancel }: Props) {
   const [priceText, setPriceText] = useState(money(start?.override?.cents ?? priceOf(product, start?.level ?? "retail")));
   const [reason, setReason] = useState(start?.override?.reason ?? "");
   const [belowOk, setBelowOk] = useState(start?.override?.belowCostOk ?? false);
+  const [newRetail, setNewRetail] = useState(start?.override?.newRetail ?? false);
+  /** Price history open on top (what was typed here stays). */
+  const [history, setHistory] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setError(null), [qtyText, level, override, priceText, reason, belowOk]);
+  useEffect(() => setError(null), [qtyText, level, override, priceText, reason, belowOk, newRetail]);
 
   const q = parseQty(qtyText);
-  const listCents = priceOf(product, level);
+  // A new Retail Price replaces the Retail Price, so it is compared with (and saved as) that price.
+  const listCents = priceOf(product, override && newRetail ? "retail" : level);
   const typed = toCents(priceText);
   const price = override ? (typed ?? 0) : listCents;
   const changed = override && typed !== null && typed !== listCents;
@@ -55,16 +63,30 @@ export function QtyBox({ product, start, onAccept, onCancel }: Props) {
     if (q === null) return setError("Type the Qty.");
     if (override) {
       if (typed === null || typed <= 0) return setError("Type the price to charge (above 0).");
-      if (changed && !reason.trim()) return setError("Say why the price was changed (e.g. suki, damaged, bulk).");
+      if (changed && !newRetail && !reason.trim()) return setError("Say why the price was changed (e.g. suki, damaged, bulk).");
       if (math.belowCost && !belowOk) return setError("This sells below the Unit Price (cost). Tick the box to confirm.");
-      return onAccept(q, level, changed ? { cents: typed, reason: reason.trim(), belowCostOk: math.belowCost && belowOk } : null);
+      return onAccept(
+        q,
+        newRetail ? "retail" : level,
+        changed ? { cents: typed, reason: newRetail ? "" : reason.trim(), belowCostOk: math.belowCost && belowOk, newRetail } : null,
+      );
     }
     if (listCents <= 0) return setError("This price is not set. Choose another, use Override, or set it in Product Entry.");
     onAccept(q, level, null);
   };
 
+  if (history) return <PriceHistoryDialog product={product} onClose={() => setHistory(false)} />;
+
   return (
-    <Modal title={product.name} onClose={onCancel}>
+    <Modal
+      title={product.name}
+      onClose={onCancel}
+      headerAction={
+        <button type="button" className="btn btn--ghost" onClick={() => setHistory(true)} title="Every price change, with a graph, and the prices it was sold at">
+          Price history
+        </button>
+      }
+    >
       <form
         className="qtybox"
         noValidate
@@ -138,6 +160,19 @@ export function QtyBox({ product, start, onAccept, onCancel }: Props) {
             <span className="muted">type the price</span>
           </label>
           {changed && (
+            <div className="qtybox__kind" role="radiogroup" aria-label="What is this price?">
+              <label className="check">
+                <input type="radio" name="qb-kind" checked={!newRetail} onChange={() => setNewRetail(false)} />
+                <span>Only this invoice (special price, discount)</span>
+              </label>
+              <label className="check">
+                <input type="radio" name="qb-kind" checked={newRetail} onChange={() => setNewRetail(true)} />
+                <span>New Retail Price of this item</span>
+              </label>
+              {newRetail && <small>Saved in Product Entry and Price history when you SAVE. Old sales keep their price.</small>}
+            </div>
+          )}
+          {changed && !newRetail && (
             <label className="dialog__field qtybox__reason">
               Reason for the new price
               <input className="input" value={reason} maxLength={80} placeholder="suki, damaged, bulk order…" onChange={(e) => setReason(e.target.value)} />

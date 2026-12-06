@@ -31,6 +31,46 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · New Retail Price from Customer Sales Entry, and Price history in the Qty box (1.2 / 1.3 follow-up)
+
+**What staff see:** in the Qty box (and the Change price box), once a different price is typed, two choices:
+**Only this invoice (special price, discount)**, which asks a reason as before, or **New Retail Price of
+this item**, which asks no reason and says "Saved in Product Entry and Price history when you SAVE. Old
+sales keep their price." The line shows "· New Retail Price" in green. At the top right of the Qty box a
+**Price history** button opens the item's changes and graph; Close goes back to the Qty box with what was
+typed still there.
+
+**How it works:** example: AMERICAN TINSNIP (sample) Retail ₱350.00, cost ₱146.00. Type Price 300, pick New
+Retail Price, Accept, SAVE invoice 1234. In the same transaction: the line is charged ₱300.00 as an
+ordinary sale (list price ₱300.00, no override, no reason), Product Entry's Cash Price becomes ₱300.00, and
+Price history gets "Cash Price ₱350.00 → ₱300.00, Customer Sales Entry, INV REF NO 1234". If the SAVE is
+refused (e.g. INV REF NO used), no price changes. Earlier invoices keep ₱350.00.
+
+**Rules and messages:** only from Retail Price ("A new Retail Price for X is set from Retail Price, not
+another price choice."); a price above 0; below the Unit Price (cost) needs the tick ("The new Retail Price
+of X is below its Unit Price (cost)."); one item with two different new prices on one invoice: "X has two
+different new Retail Prices on this invoice."
+
+**Why this way:** the encoder asked for a way to say "this is the new price", not only a one-time override
+(their screenshots, 2026-12-06). Saving it with the invoice (not at Accept) means a cancelled invoice changes
+nothing, and the price history keeps the old price, the owner's main worry (1.2).
+
+**Where in the code:** `domain/sale.rs` `new_retail_price` (+ `LineAdjust.new_retail_price`) →
+`db/sales.rs` `quote_with` (prices the line at the new price) and `save_new_retail_prices` (UPDATE + 
+`db::prices::record`) → `src/lib/api.ts` `LineAdjust.newRetailPrice` → `QtyBox.tsx`, `PriceEditBox.tsx`,
+`BillingScreen.tsx`; `components/Modal.tsx` `headerAction` for the Price history button.
+
+**Tests:** domain: becomes the shelf price with no reason; refused without a price, off Retail, zero, below
+cost unconfirmed. db: saved with the invoice, history note, old sale keeps its price; refused invoice
+changes nothing; two new prices refused. Screen: choice, no reason, sent to the quote, line tag; Price
+history opens and Close keeps the Qty.
+
+**Commits (feat/phase-1):** "feat: set a new retail price while encoding an invoice".
+
+**Guide:** two TODO lines.
+
+**Open:** none.
+
 ## 2026-12-06 · Typing in Customer Query Details, Override in the Qty box (1.3 follow-up)
 
 **What staff see:** in **Transaction → Customer Sales Entry**, the **Qty**, **Uprc** and **Disc** of each

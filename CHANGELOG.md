@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Customer Sales Entry: a changed price can be the item's New Retail Price: saving the invoice also
+  changes it in Product Entry and the price history; old sales keep their price
+
+- Customer Sales Entry: Price history button in the Qty box shows the item's price changes and graph
+
 - Customer Sales Entry: Encode by is greyed for now; it will fill itself with whoever is logged on
   once log on is added
 

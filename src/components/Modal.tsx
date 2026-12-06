@@ -7,10 +7,12 @@ type Props = {
   /** Block Escape/backdrop close (e.g. while saving). */
   locked?: boolean;
   wide?: boolean;
+  /** A button at the top right, beside the title (e.g. Price history in the Qty box). */
+  headerAction?: ReactNode;
 };
 
 /** Accessible dialog: role="dialog", labelled by its title, Escape and backdrop close it. */
-export function Modal({ title, onClose, children, locked = false, wide = false }: Props) {
+export function Modal({ title, onClose, children, locked = false, wide = false, headerAction }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !locked) onClose();
@@ -29,9 +31,18 @@ export function Modal({ title, onClose, children, locked = false, wide = false }
         aria-labelledby={id}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id={id} className="dialog__title">
-          {title}
-        </h2>
+        {headerAction ? (
+          <div className="dialog__head">
+            <h2 id={id} className="dialog__title">
+              {title}
+            </h2>
+            {headerAction}
+          </div>
+        ) : (
+          <h2 id={id} className="dialog__title">
+            {title}
+          </h2>
+        )}
         {children}
       </div>
     </div>

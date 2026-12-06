@@ -257,6 +257,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
       discount: prev?.discount ?? NO_DISC,
       reason: ov ? ov.reason : "",
       belowCostOk: ov ? ov.belowCostOk : false,
+      ...(ov?.newRetail ? { newRetailPrice: true } : {}),
     });
     setLines((ls) =>
       edit === undefined
@@ -370,9 +371,17 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     const list = listOf(i);
     const prev = l.adjust;
     const overridden = cents !== list;
-    const next: LineAdjust = { overrideCents: overridden ? cents : null, discount: prev?.discount ?? NO_DISC, reason: overridden ? (prev?.reason ?? "") : "", belowCostOk: false };
+    const newRetail = overridden && (prev?.newRetailPrice ?? false);
+    const next: LineAdjust = {
+      overrideCents: overridden ? cents : null,
+      discount: prev?.discount ?? NO_DISC,
+      reason: overridden && !newRetail ? (prev?.reason ?? "") : "",
+      belowCostOk: false,
+      ...(newRetail ? { newRetailPrice: true } : {}),
+    };
+    const needsReason = overridden && !newRetail && !next.reason?.trim();
     const m = lineMath(cents, l.qty, next.discount, l.product.costCents, overridden);
-    if ((overridden && !next.reason?.trim()) || m.belowCost) return askPrice(i, next, overridden && !next.reason?.trim() ? "reason" : "price");
+    if (needsReason || m.belowCost) return askPrice(i, next, needsReason ? "reason" : "price");
     setLines((ls) => ls.map((x, j) => (j === i ? withAdjust(x, next) : x)));
   };
 
@@ -536,12 +545,13 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                     <td>
                       {l.product.name}
                       {l.level !== "retail" && <small className="muted"> · {l.level === "terms30" ? "Terms 30 Days" : l.level === "terms60" ? "Terms 60 Days" : "Whole Sale"}</small>}
+                      {l.adjust?.newRetailPrice && <small className="billing__newprice"> · New Retail Price</small>}
                     </td>
                     <td className="num">
                       <CellInput
                         value={priceOfLine(i) === undefined ? "…" : amount(priceOfLine(i)!)}
                         label={`Uprc of ${l.product.name}`}
-                        changed={l.adjust?.overrideCents != null}
+                        changed={l.adjust?.overrideCents != null && !l.adjust.newRetailPrice}
                         title={l.adjust?.reason ? `Changed: ${l.adjust.reason}. Type another price to change it` : "Type another price to charge on this invoice"}
                         onFocus={() => setLineSel(i)}
                         onCommit={(t) => typePrice(i, t)}
@@ -727,7 +737,8 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                   start: {
                     qty: l.qty,
                     level: l.level,
-                    override: a?.overrideCents != null ? { cents: a.overrideCents, reason: a.reason ?? "", belowCostOk: a.belowCostOk ?? false } : null,
+                    override:
+                      a?.overrideCents != null ? { cents: a.overrideCents, reason: a.reason ?? "", belowCostOk: a.belowCostOk ?? false, newRetail: a.newRetailPrice ?? false } : null,
                     ...(a?.discount ? { discount: a.discount } : {}),
                   },
                 };
@@ -780,6 +791,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
           product={lines[priceFor]!.product}
           qty={lines[priceFor]!.qty}
           listCents={listOf(priceFor)}
+          canNewRetail={lines[priceFor]!.level === "retail"}
           start={priceDraft ?? lines[priceFor]!.adjust}
           focus={priceFocus}
           onAccept={(adjust) => {

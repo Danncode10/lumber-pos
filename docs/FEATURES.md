@@ -27,8 +27,11 @@ What Lumber POS can do, in user words. Update this with every feature.
 
 A copy of the old **Customer Query & Billing Window**. Keyboard: INV TYPE → INV REF NO → Enter →
 Search Stock Description → ↑↓ (the picked item's description shows in the search box, as in the old screen) → Enter, or click the item → Qty box (Qty, **Select Price**: Retail Price, Terms 30 Days =
-Credit, Terms 60 Days = Price A; **Override**: type another price in Price and Override is picked, with a
-reason; below cost needs a tick) → Enter → back to the search. Lines in **Customer Query
+Credit, Terms 60 Days = Price A; **Override**: type another price in Price and Override is picked; choose
+**Only this invoice** (needs a reason) or **New Retail Price of this item** (no reason; on SAVE the item's
+Retail Price in Product Entry becomes it, with a Price history row "Customer Sales Entry, INV REF NO …";
+old sales keep their price); below cost needs a tick; **Price history** at the top right shows the item's
+price changes and graph without losing what was typed) → Enter → back to the search. Lines in **Customer Query
 Details** (Qty, Sdesc, Uprc, Tamount, Disc); select one for **REMOVE DETAIL** or **Adjust Retail Price**.
 Quantities show as 2 or 0.5 (half and quarter quantities are allowed); money shows with ₱.
 **SAVE** asks "Are you sure all detail are correct and final", re-prices from the database in one

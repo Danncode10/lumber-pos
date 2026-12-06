@@ -2316,6 +2316,11 @@ dd.totals__grand {
 .billing__cellinput.is-changed { color: var(--brand-red); font-weight: 700; }
 .billgrid tr.is-pick .billing__cellinput.is-changed:not(:focus) { background: var(--brand-red); color: var(--brand-white); }
 .qtybox__reason { margin-top: var(--s-2); font-size: var(--text-sm); }
+.qtybox__kind { display: grid; gap: var(--s-1); margin-top: var(--s-2); font-size: var(--text-sm); }
+.qtybox__kind small { color: var(--text-muted); }
+.billing__newprice { color: var(--ok); font-weight: 600; }
+.dialog__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.dialog__head .dialog__title { margin: 0; }
 .qtybox__below { grid-column: 1 / -1; }
 .pricebox { display: grid; gap: var(--s-3); }
 .pricebox__desc { margin: 0; }

@@ -8,10 +8,11 @@ use crate::domain::invoice::{
 };
 use crate::domain::money::Cents;
 use crate::domain::money::line_total;
+use crate::domain::prices::{Change, PriceField};
 use crate::domain::products::check_qty;
 use crate::domain::sale::{
     Discount, LineAdjust, PaymentInput, PaymentMethod, Totals, check_sale_discount, line_price,
-    settle, spread_discount, totals_of, unit_price,
+    new_retail_price, settle, spread_discount, totals_of, unit_price,
 };
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -152,12 +153,15 @@ fn quote_with(
         }
         let qty = check_qty(line.qty, &p.unit)?;
         let shelf = line.level.price(p.price_cents, p.levels, &p.name)?;
+        // "New Retail Price": priced at the new price like an ordinary sale; checkout saves it.
+        let (shelf, adjust) =
+            new_retail_price(line.level, shelf, p.cost_cents, &line.adjust, &p.name)?;
         let list = unit_price(shelf, with_vat);
         let charged = line_price(
             list,
             unit_price(p.cost_cents, with_vat),
             qty,
-            &line.adjust,
+            &adjust,
             &p.name,
         )?;
         out.push(QuoteLine {
@@ -175,7 +179,7 @@ fn quote_with(
             override_reason: if charged.unit_cents == list {
                 String::new()
             } else {
-                line.adjust.reason.trim().to_string()
+                adjust.reason.trim().to_string()
             },
         });
         products.push(p);
@@ -224,6 +228,55 @@ pub fn last_with_vat(db: &Db) -> AppResult<bool> {
 
 /// Complete a sale: re-price from the database, check stock and payment, save the sale and
 /// its items, take the stock out, all in one transaction (all or nothing).
+/// Lines marked "New Retail Price": the item's Cash Price becomes the typed price, with a row in the
+/// price history, in the sale's transaction (a refused sale changes no price). Old sales keep their
+/// own price. Two different new prices for one item on one invoice are refused.
+fn save_new_retail_prices(
+    conn: &Connection,
+    lines: &[CartLine],
+    products: &[Product],
+    inv_ref: Option<&str>,
+) -> AppResult<()> {
+    let mut set: HashMap<i64, Cents> = HashMap::new();
+    for (line, p) in lines.iter().zip(products) {
+        let (true, Some(price)) = (line.adjust.new_retail_price, line.adjust.override_cents) else {
+            continue;
+        };
+        match set.insert(p.id, price) {
+            Some(other) if other != price => {
+                return Err(AppError::invalid(format!(
+                    "{} has two different new Retail Prices on this invoice.",
+                    p.name
+                )));
+            }
+            Some(_) => continue,
+            None => {}
+        }
+        if price == p.price_cents {
+            continue;
+        }
+        conn.execute(
+            "UPDATE products SET price_cents = ?1, price_has_vat = 1, updated_at = ?2 WHERE id = ?3",
+            params![price, now_ms(), p.id],
+        )?;
+        let note = match inv_ref {
+            Some(no) => format!("Customer Sales Entry, INV REF NO {no}"),
+            None => "Customer Sales Entry".to_string(),
+        };
+        super::prices::record(
+            conn,
+            p.id,
+            &[Change {
+                field: PriceField::Cash,
+                old: Some(p.price_cents),
+                new: price,
+            }],
+            &note,
+        )?;
+    }
+    Ok(())
+}
+
 pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
     if input.lines.is_empty() {
         return Err(AppError::invalid("Add at least one item first."));
@@ -293,6 +346,13 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
             )));
         }
     }
+
+    save_new_retail_prices(
+        &tx,
+        &input.lines,
+        &products,
+        inv.as_ref().map(|i| i.inv_ref.as_str()),
+    )?;
 
     let s = settle(quote.totals.total_cents, &payment)?;
     let customer = super::customers::ensure(
@@ -1196,5 +1256,82 @@ mod tests {
             49.0,
             "nothing saved by the refused tries"
         );
+    }
+
+    #[test]
+    fn a_new_retail_price_is_saved_with_the_invoice_and_old_sales_keep_theirs() {
+        use crate::domain::sale::LineAdjust;
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap(); // 265.00, cost 240.00
+        let before = encode(
+            &db,
+            vec![line(p.id, 1.0, PriceLevel::Retail)],
+            inv("T0500"),
+            "",
+        )
+        .unwrap();
+
+        let mut l = line(p.id, 2.0, PriceLevel::Retail);
+        l.adjust = LineAdjust {
+            override_cents: Some(28_000),
+            new_retail_price: true,
+            ..LineAdjust::default()
+        };
+        let s = encode(&db, vec![l.clone()], inv("T0501"), "").unwrap();
+        // Charged at the new price as an ordinary sale: no override, no reason needed.
+        let a = &s.items[0];
+        assert_eq!(
+            (
+                a.price_cents,
+                a.list_price_cents,
+                a.override_reason.as_str()
+            ),
+            (28_000, 28_000, "")
+        );
+        assert_eq!(s.totals.total_cents, 56_000);
+        // Product Entry has the new Cash Price, and the history says where it came from.
+        assert_eq!(products::get(&db, p.id).unwrap().price_cents, 28_000);
+        let h = crate::db::prices::history(&db, p.id).unwrap();
+        let last = h.changes.last().unwrap();
+        assert_eq!((last.old_cents, last.new_cents), (Some(26_500), 28_000));
+        assert_eq!(last.note, "Customer Sales Entry, INV REF NO T0501");
+        // The earlier invoice keeps the price it was sold at.
+        assert_eq!(get(&db, before.id).unwrap().items[0].price_cents, 26_500);
+    }
+
+    #[test]
+    fn a_refused_invoice_changes_no_price_and_two_new_prices_for_one_item_are_refused() {
+        use crate::domain::sale::LineAdjust;
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap(); // 265.00
+        encode(
+            &db,
+            vec![line(p.id, 1.0, PriceLevel::Retail)],
+            inv("T0600"),
+            "",
+        )
+        .unwrap();
+        let new_price = |cents| {
+            let mut l = line(p.id, 1.0, PriceLevel::Retail);
+            l.adjust = LineAdjust {
+                override_cents: Some(cents),
+                new_retail_price: true,
+                ..LineAdjust::default()
+            };
+            l
+        };
+        // INV REF NO already used: nothing saved, the price stays.
+        assert!(encode(&db, vec![new_price(30_000)], inv("T0600"), "").is_err());
+        assert_eq!(products::get(&db, p.id).unwrap().price_cents, 26_500);
+        let err = encode(
+            &db,
+            vec![new_price(30_000), new_price(31_000)],
+            inv("T0601"),
+            "",
+        )
+        .unwrap_err()
+        .to_string();
+        assert!(err.contains("two different new Retail Prices"), "{err}");
+        assert_eq!(products::get(&db, p.id).unwrap().price_cents, 26_500);
     }
 }
