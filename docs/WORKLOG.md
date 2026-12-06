@@ -33,38 +33,37 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ## 2026-12-06 · Developmental database rebuilt from their real data (Phase 2)
 
-**What staff see:** nothing (dev app only). Product Entry in `pnpm dev`: 5,305 items with their real codes
-(e.g. AFB26041), 68 categories (HARDWARE, PAINTS, FAUCET…), Stante (G.I STAND, FRONT003…), Stock on Hand from their
-data (2,357 in stock), "Warn when stock is at or below" set on 1,347 items (591 at or below it now), 4,722 customers.
+**What staff see:** nothing (dev app only). Product Entry in `pnpm dev`: their items with their real codes,
+categories, Stante and Stock on Hand, "Warn when stock is at or below" set from sales, and their customers.
+(Counts and names stay in `old-system/`: the repo is public.)
 **How it works:** `old-system/tools/rebuild_dev_db.sh` (private; dev app closed): `build_dev_database.py` cleans
 their export (`old-system/raw/sql/stock_mstr.txt`, `category.txt`, customers and sales from `data/bigA.sqlite`) into
 `old-system/export-clean/`, then the app's own importer loads it into a fresh `developmental_database.db`, then reorder
 levels are set. Rules: active items only; one item per clean name (NEW / NEW n / OLD dropped, "1-1/2" = "1 1/2"; kept:
 has a Cash Price, then NEW n > NEW > plain > OLD, then sold most recently) with the group's stock added up; minus stock
-anywhere in a group = NaN (0 for now, listed in `nan-stock.csv`: 751 items); category from the item code's first 3
+anywhere in a group = NaN (0 for now, listed in `nan-stock.csv`); category from the item code's first 3
 letters when theirs is blank; category names "A&B" = "A & B"; reorder level = 14 days of the item's average sales over
 its last 90 days (e.g. 9 sold in 90 days → 2). Dates kept as they are (their clock may be off).
 **Rules and checks:** the script refuses to run with the dev app open; a backup of the old dev file goes to
-`old-system/dev-db-backup-<date>/`. Reports for the owner: `merges.csv` (354), `no-price.csv` (429), `nan-stock.csv`.
+`old-system/dev-db-backup-<date>/`. Reports for the owner: `merges.csv`, `no-price.csv`, `nan-stock.csv`.
 **Why this way:** the owner's rule (CLAUDE.md): the dev database is their real data, cleaned to look final, and the same
 script later makes their real `app.db`. The stand-in (OLD-#### codes, 0 stock, "Others") made the app look wrong.
 **Where in the code:** no app code changed. CLAUDE.md (developmental database rule), PLAN.md Phase 2.
 **Tests:** none (private data); checked: no repeated names, no minus stock, integrity ok.
 **Commits (feat/phase-1):** "docs: make the dev database the store's real data, cleaned".
 **Guide:** nothing staff see.
-**Open:** NaN stock feature (marks the 751 listed items); categories that look like the same thing (BULB / BULBS,
-SCREW / SCREWS) and 49 items with no category: owner decides; 429 items with no Cash Price.
+**Open:** NaN stock feature (marks the listed items); categories that look like the same thing (a singular and a
+plural name) and items with no category: owner decides; items with no Cash Price (`no-price.csv`).
 
 ## 2026-12-06 · Developmental database cleaned, plan for cleaning the real data (Phase 2)
 
-**What staff see:** nothing (the dev app only). In `pnpm dev`: 2,162 items instead of 2,364, one per name (no
+**What staff see:** nothing (the dev app only). In `pnpm dev`: one item per name (no
 "… NEW", "… NEW 1", "… OLD"), every Stock on Hand 0, no sales yet.
 **How it works:** `old-system/tools/clean_dev_database.py` (private) on the dev file with the app closed:
 removes the practice sales and their stock moves and price changes; merges names that differ only by NEW /
 NEW n / OLD or "1-1/2" vs "1 1/2" (keeps the newest variant's prices and code: NEW n > NEW > plain > OLD), e.g.
-ANGLE BAR 3.0MM 3/16X1 YELLOW NEW / NEW 1 / OLD (₱468 / ₱468 / ₱470) → ANGLE BAR 3.0MM 3/16X1 YELLOW at ₱468 (code
-of NEW 1); then the same name in two units keeps the real one (CEMENT PORTLAND EAGLE bag CMT26023, not the "pc"
-copy OLD-0229); sets stock to 0. 188 + 14 items removed; lists in `old-system/notes/dev-db-merges-2026-12-06*.csv`.
+made-up example: TEST BAR NEW / NEW 1 / OLD (₱100 / ₱100 / ₱102) → TEST BAR at ₱100 (code of NEW 1); then the
+same name in two units keeps the real one (the bag item, not a "pc" copy); sets stock to 0. Lists in `old-system/notes/dev-db-merges-2026-12-06*.csv`.
 Backup first: `old-system/dev-db-backup-2026-12-06/`.
 **Rules and checks:** the script refuses any file not named `developmental_database.db`.
 **Why this way:** the owner found NEW / NEW 1 / OLD confusing and wants no minus stock. The practice data had
@@ -74,8 +73,7 @@ no real counts (all 0); the minus numbers came only from our practice sales.
 no negative stock, integrity and foreign keys ok.
 **Commits (feat/phase-1):** 50e6f6a "docs: plan for cleaning the store data and nan stock". Replaced the same day by the entry above.
 **Guide:** nothing staff see.
-**Open:** the owner should check merges where prices differ a lot (e.g. BLIND RIVETS 5/32X1 ₱490 vs NEW ₱18:
-maybe a box and a piece). Build NaN stock (Phase 2 checklist).
+**Open:** the owner should check merges where prices differ a lot (maybe a box and a piece).
 
 ## 2026-12-06 · Stock Movement newest first and graph; Trandate shows at once (1.1 follow-up, View Customer Sales Entry)
 
@@ -144,7 +142,7 @@ Phase 2 → The data path).
 
 **What staff see:**
 - Customer Sales Entry list: hover a row and a small **pencil** shows at the left of Unit Price, Retail
-  Price and Credit Price. Clicking it opens "Change Retail Price" (or Unit / Credit): "TINSNIP · Retail
+  Price and Credit Price. Clicking it opens "Change Retail Price" (or Unit / Credit): "TEST TINSNIP · Retail
   Price now ₱340.00", a box with the new price, "Save price changes it in Product Entry and Price history
   right away. Old sales keep their price.", Cancel / Save price. Clicking the row itself still opens the
   Qty box. The pencils are hidden while the Date is an earlier day (those are old prices).
@@ -153,7 +151,7 @@ Phase 2 → The data path).
   shaded green (red if the price is under cost) with "profit ₱194.00 (57%)" written in it; each step is
   one set of prices.
 
-**How it works:** example: TINSNIP (sample) Retail ₱340.00, cost ₱146.00. Pencil on Unit Price → 150 →
+**How it works:** made-up example: TEST TINSNIP Retail ₱340.00, cost ₱146.00. Pencil on Unit Price → 150 →
 Save price: Product Entry's cost becomes ₱150.00 at once and Price history gets "Unit Price ₱146.00 →
 ₱150.00, Customer Sales Entry (price list)"; lines of that item in Customer Query Details are priced
 again. Qty box: Price 360, New Retail Price, New Unit Price (cost) 155, SAVE INV 1234: both prices change
@@ -194,7 +192,7 @@ now shows each price as its own step of the same width, the price written above 
 dotted lines where it changed, "before" at the left, the change dates in between and "now" at the right.
 The scale starts near the lowest price, not at ₱0.
 
-**How it works:** example: TINSNIP (sample) Retail ₱350.00 since Dec 4, changed to ₱340.00 today at
+**How it works:** made-up example: TEST TINSNIP Retail ₱350.00 since Dec 4, changed to ₱340.00 today at
 10:22. Before, the graph spread Dec 4 → now by time, so today's change sat in the last pixel and the
 ₱0–₱400 scale made ₱10 look flat. Now it is two halves: ₱350.00 on the left, ₱340.00 on the right, on a
 ₱330–₱360-ish scale. Sales sit as dots inside the step they belong to. Unit Price (cost) is drawn dashed
@@ -268,7 +266,7 @@ sales keep their price." The line shows "· New Retail Price" in green. At the t
 **Price history** button opens the item's changes and graph; Close goes back to the Qty box with what was
 typed still there.
 
-**How it works:** example: AMERICAN TINSNIP (sample) Retail ₱350.00, cost ₱146.00. Type Price 300, pick New
+**How it works:** made-up example: TEST TINSNIP Retail ₱350.00, cost ₱146.00. Type Price 300, pick New
 Retail Price, Accept, SAVE invoice 1234. In the same transaction: the line is charged ₱300.00 as an
 ordinary sale (list price ₱300.00, no override, no reason), Product Entry's Cash Price becomes ₱300.00, and
 Price history gets "Cash Price ₱350.00 → ₱300.00, Customer Sales Entry, INV REF NO 1234". If the SAVE is

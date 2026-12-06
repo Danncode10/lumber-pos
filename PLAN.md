@@ -181,8 +181,7 @@ practice copy. Then, in this order:
 3. **Clean it on the Mac**, the same way the developmental database was cleaned (2026-12-06,
    `old-system/tools/clean_dev_database.py`):
    - **One item per name.** Names that differ only by NEW / NEW 1 / OLD, or by "1-1/2" vs "1 1/2", become one
-     item with the clean name (e.g. ANGLE BAR 3.0MM 3/16X1 YELLOW NEW / NEW 1 / OLD → ANGLE BAR 3.0MM 3/16X1
-     YELLOW). The same name in two units (an `OLD-####` copy in "pc" and the real one in bag / roll / kg) keeps
+     item with the clean name (e.g. TEST BAR NEW / NEW 1 / OLD → TEST BAR). The same name in two units (an `OLD-####` copy in "pc" and the real one in bag / roll / kg) keeps
      the real one. Their old sales and deliveries move to the item that stays, so history is kept.
    - **The owner checks the merge list** (a CSV: kept item, removed items, their prices) before it is final:
      some pairs may really be different things (e.g. a box and a piece).
