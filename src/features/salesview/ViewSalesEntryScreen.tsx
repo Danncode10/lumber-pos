@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { reportsApi, salesApi, type EntryPage, type Period, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
-import { dayRange, today } from "../../lib/format";
+import { dayRange, qty as showQty, today } from "../../lib/format";
 import { daysIn, isoDay, todayPick, type PeriodPick } from "../../lib/period";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { PeriodPicker } from "../../components/PeriodPicker";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
-import { amount, qty2 } from "../billing/format";
+import { amount } from "../billing/format";
 
 /** Trandate like the old grid: MM/DD/YYYY. */
 export function trandate(ms: number): string {
@@ -183,7 +183,7 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
                 <td>{r.invNo}</td>
                 <td className="salesview__cust">{r.customer}</td>
                 <td className="salesview__desc">{r.description}</td>
-                <td className="num">{qty2(r.qty)}</td>
+                <td className="num">{showQty(r.qty)}</td>
                 <td className="num">{amount(r.unitCostCents)}</td>
                 <td className="num">{amount(r.priceCents)}</td>
                 <td className="num">{amount(r.cashCents)}</td>

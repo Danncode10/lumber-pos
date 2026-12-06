@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { customersApi, productsApi, salesApi, type Customer, type InvType, type LineAdjust, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
-import { today } from "../../lib/format";
+import { qty as showQty, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
-import { QtyBox, priceOf } from "./QtyBox";
+import { QtyBox, priceOf, type QtyOverride } from "./QtyBox";
 import { PriceEditBox } from "./PriceEditBox";
 import { InvoiceDiscountBox, type InvoiceDiscount } from "./InvoiceDiscountBox";
 import { StockMovementScreen } from "../stock/StockMovementScreen";
-import { amount, qty2 } from "./format";
+import { amount } from "./format";
+import { lineMath, parseDisc, parseQty } from "./lineMath";
 
 /** "Thu, Dec 3, 2026" for a "YYYY-MM-DD" date. */
 export function longDate(date: string): string {
@@ -22,9 +23,59 @@ const WALK_IN = "Cash / Walk-in";
 /** TERMS for a CHARGE invoice: the old TERMS table, in its order (CASH is the CASH invoice's own). */
 export const CHARGE_TERMS = ["DATED_CHK", "7_DAYS", "15_DAYS", "30_DAYS", "45_DAYS", "60_DAYS", "65_DAYS", "75_DAYS", "90_DAYS", "100_DAYS", "120_DAYS", "150_DAYS"];
 
-/** A line of Customer Query Details; `adjust` = override / discount typed by clicking its Uprc or Disc. */
+/** A line of Customer Query Details; `adjust` = override / discount typed in its Uprc or Disc (or Override in the Qty box). */
 type Line = { product: Product; qty: number; level: PriceLevel; adjust?: LineAdjust };
 const toCart = (l: Line) => ({ productId: l.product.id, qty: l.qty, level: l.level, ...(l.adjust ? { adjust: l.adjust } : {}) });
+const NO_DISC = { kind: "none", value: 0 } as const;
+/** The line with this override / discount (none left = back to the list price). */
+const withAdjust = (l: Line, a: LineAdjust | undefined): Line => {
+  const empty = !a || (a.overrideCents == null && (!a.discount || a.discount.kind === "none"));
+  return { product: l.product, qty: l.qty, level: l.level, ...(empty ? {} : { adjust: a }) };
+};
+
+/**
+ * A cell of Customer Query Details staff type in (owner: the grid must be editable). Enter or
+ * leaving the cell applies it; Esc puts back what it showed.
+ */
+function CellInput({ value, label, changed, title, onCommit, onFocus }: { value: string; label: string; changed?: boolean; title?: string; onCommit: (text: string) => void; onFocus?: () => void }) {
+  /** What is being typed; null when the cell isn't being edited (it then shows `value`). */
+  const [text, setText] = useState<string | null>(null);
+  const cancelled = useRef(false);
+  return (
+    <input
+      className={`billing__cellinput${changed ? " is-changed" : ""}`}
+      aria-label={label}
+      title={title}
+      value={text ?? value}
+      inputMode="decimal"
+      autoComplete="off"
+      onChange={(e) => setText(e.target.value)}
+      onFocus={(e) => {
+        onFocus?.();
+        e.target.select();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          e.currentTarget.blur();
+        } else if (e.key === "Escape") {
+          e.stopPropagation();
+          cancelled.current = true;
+          e.currentTarget.blur();
+        }
+      }}
+      onBlur={() => {
+        const typed = text;
+        setText(null);
+        if (cancelled.current) {
+          cancelled.current = false;
+          return;
+        }
+        if (typed !== null && typed.trim() !== value.trim()) onCommit(typed);
+      }}
+    />
+  );
+}
 
 type Props = {
   store: StoreSettings | null;
@@ -74,7 +125,9 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   const [ledgerOf, setLedgerOf] = useState<number | null>(null);
   /** Change price box open for this line of Customer Query Details. */
   const [priceFor, setPriceFor] = useState<number | null>(null);
-  const [priceFocus, setPriceFocus] = useState<"price" | "disc">("price");
+  const [priceFocus, setPriceFocus] = useState<"price" | "disc" | "reason">("price");
+  /** A change typed in the grid that needs the Change price box first (a reason, or the below-cost tick). */
+  const [priceDraft, setPriceDraft] = useState<LineAdjust | undefined>(undefined);
   /** Discount on the whole invoice (Disc under TOTAL DUE; owner's request) and its box. */
   const [invDisc, setInvDisc] = useState<InvoiceDiscount | undefined>(undefined);
   const [invDiscOpen, setInvDiscOpen] = useState(false);
@@ -196,10 +249,21 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     }
   };
 
-  const accept = (q: number, level: PriceLevel) => {
+  const accept = (q: number, level: PriceLevel, ov: QtyOverride | null) => {
     if (!qtyFor) return;
     const { product, edit } = qtyFor;
-    setLines((ls) => (edit === undefined ? [...ls, { product, qty: q, level }] : ls.map((l, i) => (i === edit ? { ...l, qty: q, level } : l))));
+    // Override from the Qty box; a discount the line already had stays on it.
+    const adjustFor = (prev: LineAdjust | undefined): LineAdjust => ({
+      overrideCents: ov ? ov.cents : null,
+      discount: prev?.discount ?? NO_DISC,
+      reason: ov ? ov.reason : "",
+      belowCostOk: ov ? ov.belowCostOk : false,
+    });
+    setLines((ls) =>
+      edit === undefined
+        ? [...ls, withAdjust({ product, qty: q, level }, adjustFor(undefined))]
+        : ls.map((l, i) => (i === edit ? withAdjust({ ...l, qty: q, level }, adjustFor(l.adjust)) : l)),
+    );
     setQtyFor(null);
     setSaveError(null);
     searchRef.current?.focus();
@@ -278,6 +342,53 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
       return;
     }
     setAsking("save");
+  };
+
+  /** The line's price before any override: the chosen price level, from the database. */
+  const listOf = (i: number) => quote?.lines[i]?.listPriceCents ?? priceOf(lines[i]!.product, lines[i]!.level);
+  const invalid = (message: string) => setSaveError({ kind: "invalid", message });
+  /** Open the Change price box for a change typed in the grid that still needs a reason or the tick. */
+  const askPrice = (i: number, draft: LineAdjust, focus: "price" | "disc" | "reason") => {
+    setPriceDraft(draft);
+    setPriceFocus(focus);
+    setPriceFor(i);
+  };
+
+  const typeQty = (i: number, text: string) => {
+    const q = parseQty(text);
+    if (q === null) return invalid("Qty: type a number above 0.");
+    setSaveError(null);
+    setLines((ls) => ls.map((l, j) => (j === i ? { ...l, qty: q } : l)));
+  };
+
+  const typePrice = (i: number, text: string) => {
+    const l = lines[i];
+    if (!l) return;
+    const cents = toCents(text);
+    if (cents === null || cents <= 0) return invalid("Uprc: type a price above 0.");
+    setSaveError(null);
+    const list = listOf(i);
+    const prev = l.adjust;
+    const overridden = cents !== list;
+    const next: LineAdjust = { overrideCents: overridden ? cents : null, discount: prev?.discount ?? NO_DISC, reason: overridden ? (prev?.reason ?? "") : "", belowCostOk: false };
+    const m = lineMath(cents, l.qty, next.discount, l.product.costCents, overridden);
+    if ((overridden && !next.reason?.trim()) || m.belowCost) return askPrice(i, next, overridden && !next.reason?.trim() ? "reason" : "price");
+    setLines((ls) => ls.map((x, j) => (j === i ? withAdjust(x, next) : x)));
+  };
+
+  const typeDisc = (i: number, text: string) => {
+    const l = lines[i];
+    if (!l) return;
+    const d = parseDisc(text);
+    if (!d) return invalid("Disc: pesos (e.g. 50) or a whole percent (e.g. 5%).");
+    const prev = l.adjust;
+    const unit = prev?.overrideCents ?? listOf(i);
+    const m = lineMath(unit, l.qty, d, l.product.costCents, prev?.overrideCents != null);
+    if (m.off > m.gross) return invalid("The discount is more than the line.");
+    setSaveError(null);
+    const next: LineAdjust = { overrideCents: prev?.overrideCents ?? null, discount: d, reason: prev?.reason ?? "", belowCostOk: false };
+    if (m.belowCost) return askPrice(i, next, "disc");
+    setLines((ls) => ls.map((x, j) => (j === i ? withAdjust(x, next) : x)));
   };
 
   const total = quote?.totals.totalCents ?? 0;
@@ -371,7 +482,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                 <td className="billgrid__desc">{p.name}</td>
                 <td>{p.unit.toUpperCase()}</td>
                 <td>{p.sku}</td>
-                <td className="num">{qty2(p.stock)}</td>
+                <td className="num">{showQty(p.stock)}</td>
                 <td className="num">{amount(p.costCents)}</td>
                 <td className="num">{amount(p.priceCents)}</td>
                 <td className="num">{amount(p.levels.creditCents)}</td>
@@ -419,43 +530,33 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
               <tbody>
                 {lines.map((l, i) => (
                   <tr key={i} className={i === lineSel ? "is-pick" : ""} aria-selected={i === lineSel} onClick={() => setLineSel(i)}>
-                    <td className="num">{qty2(l.qty)}</td>
+                    <td className="num">
+                      <CellInput value={showQty(l.qty)} label={`Qty of ${l.product.name}`} onFocus={() => setLineSel(i)} onCommit={(t) => typeQty(i, t)} />
+                    </td>
                     <td>
                       {l.product.name}
                       {l.level !== "retail" && <small className="muted"> · {l.level === "terms30" ? "Terms 30 Days" : l.level === "terms60" ? "Terms 60 Days" : "Whole Sale"}</small>}
                     </td>
                     <td className="num">
-                      <button
-                        type="button"
-                        className={`billing__cellbtn${l.adjust?.overrideCents != null ? " is-changed" : ""}`}
-                        title={l.adjust?.reason ? `Changed: ${l.adjust.reason}. Click to change the price` : "Click to change the price"}
-                        aria-label={`Change the price of ${l.product.name}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setLineSel(i);
-                          setPriceFocus("price");
-                          setPriceFor(i);
-                        }}
-                      >
-                        {priceOfLine(i) === undefined ? "…" : amount(priceOfLine(i)!)}
-                      </button>
+                      <CellInput
+                        value={priceOfLine(i) === undefined ? "…" : amount(priceOfLine(i)!)}
+                        label={`Uprc of ${l.product.name}`}
+                        changed={l.adjust?.overrideCents != null}
+                        title={l.adjust?.reason ? `Changed: ${l.adjust.reason}. Type another price to change it` : "Type another price to charge on this invoice"}
+                        onFocus={() => setLineSel(i)}
+                        onCommit={(t) => typePrice(i, t)}
+                      />
                     </td>
                     <td className="num">{amountOf(i) === undefined ? "…" : amount(amountOf(i)!)}</td>
                     <td className="num">
-                      <button
-                        type="button"
-                        className={`billing__cellbtn${(quote?.lines[i]?.discountCents ?? 0) > 0 ? " is-changed" : ""}`}
-                        title="Click to give a discount on this line"
-                        aria-label={`Discount on ${l.product.name}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setLineSel(i);
-                          setPriceFocus("disc");
-                          setPriceFor(i);
-                        }}
-                      >
-                        {quote?.lines[i] ? amount(quote.lines[i]!.discountCents) : "…"}
-                      </button>
+                      <CellInput
+                        value={l.adjust?.discount?.kind === "percent" ? `${l.adjust.discount.value}%` : quote?.lines[i] ? amount(quote.lines[i]!.discountCents) : "…"}
+                        label={`Disc of ${l.product.name}`}
+                        changed={(quote?.lines[i]?.discountCents ?? 0) > 0}
+                        title="Type a discount on this line: pesos (50) or percent (5%)"
+                        onFocus={() => setLineSel(i)}
+                        onCommit={(t) => typeDisc(i, t)}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -605,7 +706,20 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
       {qtyFor && (
         <QtyBox
           product={qtyFor.product}
-          {...(qtyFor.edit !== undefined && lines[qtyFor.edit] ? { start: { qty: lines[qtyFor.edit]!.qty, level: lines[qtyFor.edit]!.level } } : {})}
+          {...(qtyFor.edit !== undefined && lines[qtyFor.edit]
+            ? (() => {
+                const l = lines[qtyFor.edit]!;
+                const a = l.adjust;
+                return {
+                  start: {
+                    qty: l.qty,
+                    level: l.level,
+                    override: a?.overrideCents != null ? { cents: a.overrideCents, reason: a.reason ?? "", belowCostOk: a.belowCostOk ?? false } : null,
+                    ...(a?.discount ? { discount: a.discount } : {}),
+                  },
+                };
+              })()
+            : {})}
           onAccept={accept}
           onCancel={() => {
             setQtyFor(null);
@@ -652,16 +766,20 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
         <PriceEditBox
           product={lines[priceFor]!.product}
           qty={lines[priceFor]!.qty}
-          listCents={quote?.lines[priceFor]?.listPriceCents ?? priceOf(lines[priceFor]!.product, lines[priceFor]!.level)}
-          start={lines[priceFor]!.adjust}
+          listCents={listOf(priceFor)}
+          start={priceDraft ?? lines[priceFor]!.adjust}
           focus={priceFocus}
           onAccept={(adjust) => {
             const at = priceFor;
-            setLines((ls) => ls.map((l, i) => (i === at ? { product: l.product, qty: l.qty, level: l.level, ...(adjust ? { adjust } : {}) } : l)));
+            setLines((ls) => ls.map((l, i) => (i === at ? withAdjust(l, adjust) : l)));
             setPriceFor(null);
+            setPriceDraft(undefined);
             setSaveError(null);
           }}
-          onCancel={() => setPriceFor(null)}
+          onCancel={() => {
+            setPriceFor(null);
+            setPriceDraft(undefined);
+          }}
         />
       )}
       {invDiscOpen && (

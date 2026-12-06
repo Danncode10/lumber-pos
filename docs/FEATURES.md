@@ -27,8 +27,10 @@ What Lumber POS can do, in user words. Update this with every feature.
 
 A copy of the old **Customer Query & Billing Window**. Keyboard: INV TYPE → INV REF NO → Enter →
 Search Stock Description → ↑↓ (the picked item's description shows in the search box, as in the old screen) → Enter, or click the item → Qty box (Qty, **Select Price**: Retail Price, Terms 30 Days =
-Credit, Terms 60 Days = Price A; Override: Soon) → Enter → back to the search. Lines in **Customer Query
-Details** (Qty, Sdesc, Uprc, Tamount); select one for **REMOVE DETAIL** or **Adjust Retail Price**.
+Credit, Terms 60 Days = Price A; **Override**: type another price in Price and Override is picked, with a
+reason; below cost needs a tick) → Enter → back to the search. Lines in **Customer Query
+Details** (Qty, Sdesc, Uprc, Tamount, Disc); select one for **REMOVE DETAIL** or **Adjust Retail Price**.
+Quantities show as 2 or 0.5 (half and quarter quantities are allowed); money shows with ₱.
 **SAVE** asks "Are you sure all detail are correct and final", re-prices from the database in one
 transaction, refuses a blank or used INV REF NO, and prints the slip. CASH is paid in full and starts on
 "Cash / Walk-in", or type any customer name; CHARGE needs TERMS and a CUSTOMER and is owed. As you type
@@ -38,9 +40,11 @@ old program, an encoded invoice may take stock below zero.
 Date starts on today; for invoices encoded late, pick the earlier Date: a warning shows under it, the
 SAVE question says "This is for Date: …", and the Date stays for the next invoices until changed.
 CLOSE asks before losing lines, and so does leaving through a menu, Home or Settings.
-**Change price** (owner's request): click a line's **Uprc** or **Disc** in Customer Query Details. Type
-another Uprc (an Override; it needs a reason, e.g. suki, damaged) and / or a **Disc** for the line in pesos
-or percent; Tamount shows the result. Selling below the Unit Price (cost) needs a tick. Changed prices show
+**Typing in Customer Query Details** (owner's request): click a line's **Qty**, **Uprc** or **Disc** and type;
+Enter (or leaving the cell) applies it, Esc puts it back. Disc takes pesos (50) or a percent (5%). A new
+Uprc without a reason, or anything below the Unit Price (cost), opens the **Change price** box for the
+reason (e.g. suki, damaged) or the tick; a line that already has its reason takes a new price straight away.
+In the box: Uprc, reason, **Disc** in pesos or percent; Tamount shows the result. Selling below the Unit Price (cost) needs a tick. Changed prices show
 in red; **Back to list price** undoes it. SAVE checks it all again against the database; the sale keeps the
 list price, the price charged, the discount and the reason. VAT is on what was charged. The slip shows
 "less ₱…" under a discounted item, and View Customer Sales Entry counts the discount off the profit.

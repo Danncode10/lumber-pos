@@ -36,10 +36,10 @@ describe("PriceHistoryDialog (Product Entry → Price history)", () => {
     render(<PriceHistoryDialog product={hammer} onClose={() => {}} />);
     expect(await screen.findByRole("img", { name: "Cash Price and Unit Price over time" })).toBeTruthy();
     const changes = within(screen.getByRole("table", { name: "Price changes" })).getAllByRole("row").slice(1);
-    expect(within(changes[0]!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["11/20/2026", "Cash Price", "350.00", "375.00", "Product Entry"]);
-    expect(within(changes[2]!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["11/01/2026", "Cash Price", "first price", "350.00", "New item"]);
+    expect(within(changes[0]!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["11/20/2026", "Cash Price", "₱350.00", "₱375.00", "Product Entry"]);
+    expect(within(changes[2]!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["11/01/2026", "Cash Price", "first price", "₱350.00", "New item"]);
     const sold = within(screen.getByRole("table", { name: "Sold at" })).getAllByRole("row").slice(1);
-    expect(within(sold[0]!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["11/25/2026", "T-2", "Sample Builders", "2.00", "375.00", "280.00", "Terms 30 Days"]);
+    expect(within(sold[0]!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["11/25/2026", "T-2", "Sample Builders", "2", "₱375.00", "₱280.00", "Terms 30 Days"]);
     expect(within(sold[1]!).getAllByRole("cell")[2]!.textContent).toBe("Cash / Walk-in");
   });
 

@@ -1,9 +1,11 @@
-import { useState } from "react";
-import type { PriceLevel, Product } from "../../lib/api";
+import { useEffect, useState } from "react";
+import type { Discount, PriceLevel, Product } from "../../lib/api";
+import { toCents } from "../../lib/format";
 import { Modal } from "../../components/Modal";
 import { amount } from "./format";
+import { lineMath, parseQty } from "./lineMath";
 
-/** "Select Price" in the old Qty box, in its order. Whole Sale is hidden there too; Override needs a supervisor log on. */
+/** "Select Price" in the old Qty box, in its order. Whole Sale is hidden there too. */
 export const PRICE_CHOICES: { level: PriceLevel; label: string; cents: (p: Product) => number }[] = [
   { level: "retail", label: "Retail Price", cents: (p) => p.priceCents },
   { level: "terms30", label: "Terms 30 Days", cents: (p) => p.levels.creditCents },
@@ -13,34 +15,59 @@ export const PRICE_CHOICES: { level: PriceLevel; label: string; cents: (p: Produ
 export const priceOf = (p: Product, level: PriceLevel) =>
   level === "wholesale" ? p.levels.priceBCents : (PRICE_CHOICES.find((c) => c.level === level)?.cents(p) ?? p.priceCents);
 
+/** Override chosen in the Qty box: the price to charge, why, and the "below cost" tick. */
+export type QtyOverride = { cents: number; reason: string; belowCostOk: boolean };
+
 type Props = {
   product: Product;
-  /** Adjust Retail Price: the line's current quantity and price. */
-  start?: { qty: number; level: PriceLevel };
-  onAccept: (qty: number, level: PriceLevel) => void;
+  /** Adjust Retail Price: the line's current quantity, price choice, override and discount. */
+  start?: { qty: number; level: PriceLevel; override?: QtyOverride | null; discount?: Discount };
+  onAccept: (qty: number, level: PriceLevel, override: QtyOverride | null) => void;
   onCancel: () => void;
 };
 
-/** The old Qty box (Container2): Description, Qty, Select Price, Price (locked), Total, Accept / Cancel. */
+const money = (cents: number) => (cents / 100).toFixed(2);
+
+/**
+ * The old Qty box (Container2): Description, Qty, Select Price, Price, Total, Accept / Cancel.
+ * Override (in theirs only for a supervisor): typing in Price (or picking Override) charges another
+ * price, with a reason; below the
+ * Unit Price (cost) asks for a tick. The database checks it all again on SAVE.
+ */
 export function QtyBox({ product, start, onAccept, onCancel }: Props) {
   const [qtyText, setQtyText] = useState(start ? String(start.qty) : "");
   const [level, setLevel] = useState<PriceLevel>(start?.level ?? "retail");
+  const [override, setOverride] = useState(Boolean(start?.override));
+  const [priceText, setPriceText] = useState(money(start?.override?.cents ?? priceOf(product, start?.level ?? "retail")));
+  const [reason, setReason] = useState(start?.override?.reason ?? "");
+  const [belowOk, setBelowOk] = useState(start?.override?.belowCostOk ?? false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => setError(null), [qtyText, level, override, priceText, reason, belowOk]);
 
-  const q = Number(qtyText);
-  const price = priceOf(product, level);
-  const total = Number.isFinite(q) && q > 0 ? Math.round(price * q) : 0;
+  const q = parseQty(qtyText);
+  const listCents = priceOf(product, level);
+  const typed = toCents(priceText);
+  const price = override ? (typed ?? 0) : listCents;
+  const changed = override && typed !== null && typed !== listCents;
+  const math = lineMath(price, q ?? 0, start?.discount, product.costCents, changed);
 
   const accept = () => {
-    if (!Number.isFinite(q) || q <= 0) return setError("Type the Qty.");
-    if (price <= 0) return setError("This price is not set. Choose another or set it in Product Entry.");
-    onAccept(q, level);
+    if (q === null) return setError("Type the Qty.");
+    if (override) {
+      if (typed === null || typed <= 0) return setError("Type the price to charge (above 0).");
+      if (changed && !reason.trim()) return setError("Say why the price was changed (e.g. suki, damaged, bulk).");
+      if (math.belowCost && !belowOk) return setError("This sells below the Unit Price (cost). Tick the box to confirm.");
+      return onAccept(q, level, changed ? { cents: typed, reason: reason.trim(), belowCostOk: math.belowCost && belowOk } : null);
+    }
+    if (listCents <= 0) return setError("This price is not set. Choose another, use Override, or set it in Product Entry.");
+    onAccept(q, level, null);
   };
 
   return (
     <Modal title={product.name} onClose={onCancel}>
       <form
         className="qtybox"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           accept();
@@ -55,36 +82,76 @@ export function QtyBox({ product, start, onAccept, onCancel }: Props) {
               inputMode="decimal"
               autoFocus
               value={qtyText}
-              onChange={(e) => {
-                setQtyText(e.target.value);
-                setError(null);
-              }}
+              onChange={(e) => setQtyText(e.target.value)}
             />
           </div>
           <div className="field">
             <label htmlFor="qb-price">Price</label>
-            <input id="qb-price" className="input num" value={amount(price)} disabled />
+            <input
+              id="qb-price"
+              className="input num"
+              inputMode="decimal"
+              value={override ? priceText : amount(listCents)}
+              title="Type another price to charge: Override is chosen for you"
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => {
+                // Typing a price here picks Override (owner's request); the radio buttons put a list price back.
+                setPriceText(e.target.value);
+                setOverride(true);
+              }}
+            />
           </div>
           <div className="field">
             <label htmlFor="qb-total">Total</label>
-            <input id="qb-total" className="input num" value={amount(total)} disabled />
+            <input id="qb-total" className="input num" value={amount(Math.max(0, math.net))} disabled />
           </div>
         </div>
         <fieldset className="qtybox__prices">
           <legend>Select Price</legend>
           {PRICE_CHOICES.map((c) => (
             <label key={c.level} className="qtybox__choice">
-              <input type="radio" name="qb-level" checked={level === c.level} onChange={() => setLevel(c.level)} />
+              <input
+                type="radio"
+                name="qb-level"
+                checked={!override && level === c.level}
+                onChange={() => {
+                  setLevel(c.level);
+                  setOverride(false);
+                }}
+              />
               <span>{c.label}</span>
               <span className="num">{amount(c.cents(product))}</span>
             </label>
           ))}
-          <label className="qtybox__choice is-soon" title="Accept first, then click the line's Uprc in Customer Query Details">
-            <input type="radio" name="qb-level" disabled />
+          <label className="qtybox__choice">
+            <input
+              type="radio"
+              name="qb-level"
+              checked={override}
+              onChange={() => {
+                setOverride(true);
+                setPriceText(money(listCents));
+                window.setTimeout(() => document.getElementById("qb-price")?.focus(), 0);
+              }}
+            />
             <span>Override</span>
-            <span className="muted">click Uprc below</span>
+            <span className="muted">type the price</span>
           </label>
+          {changed && (
+            <label className="dialog__field qtybox__reason">
+              Reason for the new price
+              <input className="input" value={reason} maxLength={80} placeholder="suki, damaged, bulk order…" onChange={(e) => setReason(e.target.value)} />
+            </label>
+          )}
         </fieldset>
+        {math.belowCost && (
+          <label className="check pricebox__below qtybox__below">
+            <input type="checkbox" checked={belowOk} onChange={(e) => setBelowOk(e.target.checked)} />
+            <span>
+              Yes, sell below the Unit Price (cost): {amount(math.net)} for {amount(math.costTotal)} worth of stock
+            </span>
+          </label>
+        )}
         {error && (
           <p className="qtybox__error" role="alert">
             {error}

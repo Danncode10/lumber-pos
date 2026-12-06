@@ -86,6 +86,8 @@ Tick a phase when every box in its own checklist is ticked. Each phase below has
   - [x] `domain/sale.rs`: override and discount rules, VAT on the charged amount, below-cost check, unit tests
   - [x] `db::sales::checkout` checks every override against the database; no reason or unconfirmed below cost refused (test)
   - [x] Clickable Uprc and a Disc column in Customer Query Details (Change price box)
+  - [x] Owner, 2026-12-06: Qty, Uprc and Disc typed right in Customer Query Details; Override in the Qty box
+        (typing in Price picks it); quantities shown as 2 / 0.5 (no .00), money with ₱
   - [x] Slip shows the line discount; View Customer Sales Entry: S-Price is the charged price, Tcm and profit less the discount
   - [x] NAVIGATION, FEATURES, CHANGELOG, Parity row
 - [x] 1.4 Export all data
@@ -318,7 +320,9 @@ owner if they want their panel instead.
 - [ ] 8.1 Log on and levels
   - [ ] Users and levels (admin, cashier, encoder); Employee / Username Entry screens
   - [ ] Log on window; each level's menu; every command checks the level
-  - [ ] Encoded by = the logged-on user; Override and discount need the supervisor level
+  - [ ] **Encode by** filled automatically with the logged-on user (owner, 2026-12-06): not typed, not
+        changeable, in Customer Sales Entry and every entry screen; the admin sees it in the activity log
+  - [ ] Override and discount need the supervisor level
   - [ ] Activity log table + admin view (who, when, what)
 - [ ] 8.2 Cashier tablet
   - [ ] Design: one main PC serving the other devices on the shop network (decide with the owner)
@@ -352,7 +356,7 @@ owner if they want their panel instead.
 |---|---|---|
 | Main window (Check Issue panel) | Home + the same menus | Home is ours; Check Issue list after Phase 4 |
 | (none: their program has no help) | Guide (top bar) | Ours, asked for 2026-12-05: the staff guide (`docs/guide/`) with pictures, built into the app; a button next to Settings, the menus are unchanged |
-| Customer Query & Billing Window | Customer Sales Entry (copy) | Modern look; one transaction; confirm before CLOSE or leaving through a menu loses lines; customers added on SAVE (owner); warning when Date is not today. Stock Movement link opens it on top. Added (owner): Disc column at the end of Customer Query Details; clicking Uprc or Disc opens Change price (override with a reason, discount in ₱ or %, a tick to sell below cost); no supervisor needed until log on (8.1). Added (owner): **Disc** under TOTAL DUE for a discount on the whole invoice (₱ or %, Subtotal shown beside it, tick when below cost); their screen has none. Coming: Invoice Control, Freight, log on |
+| Customer Query & Billing Window | Customer Sales Entry (copy) | Modern look; one transaction; confirm before CLOSE or leaving through a menu loses lines; customers added on SAVE (owner); warning when Date is not today. Stock Movement link opens it on top. Added (owner): Disc column at the end of Customer Query Details; Qty, Uprc and Disc are typed right in the grid (a new price without a reason, or below cost, opens Change price for the reason / the tick); Override in the Qty box is open to everyone and typing in Price picks it (theirs: supervisor only); no supervisor needed until log on (8.1). Quantities show without .00 (2, 0.5) and money with ₱ (theirs: 2.00, no sign). Encode by is typed until log on (8.1) fills it. Added (owner): **Disc** under TOTAL DUE for a discount on the whole invoice (₱ or %, Subtotal shown beside it, tick when below cost); their screen has none. Coming: Invoice Control, Freight, log on |
 | Stock Maintenance | Product Entry | TO DO: their layout (Phase 3). Added (owner): Price history button per item (graph over the whole history, changes, sold at) and the "Same item?" hint; "who" stays empty until log on (8.1) |
 | View Customer Sales Entry | copy | Modern look; Download CSV; click a row for its slip; Daily / Monthly / Yearly; first 5,000 lines on screen; Total Cost = Cash + Credit − Profit (matches theirs) |
 | Stock Movement | copy (1.1) | Modern look; never overwrites stock when viewed, shows the difference instead; From / To dates; Type column; Download CSV; opens on top of Customer Sales Entry from its link; Agent stays empty until sales agents (8.4) |

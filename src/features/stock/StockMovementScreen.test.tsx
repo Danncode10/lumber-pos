@@ -49,9 +49,9 @@ describe("StockMovementScreen (Monitoring → Stock Movement)", () => {
       "Date", "Inv. No.", "Customer / Supplier", "Price", "Qty-in", "Qty-out", "Avail Bal.", "Agent", "Sec no.", "Encoder", "Type",
     ]);
     const lines = within(grid).getAllByRole("row").slice(1);
-    expect(within(lines[0]!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["", "Beg. Bal", "", "", "", "", "10.00", "", "", "", ""]);
+    expect(within(lines[0]!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["", "Beg. Bal", "", "", "", "", "10", "", "", "", ""]);
     expect(within(lines[1]!).getAllByRole("cell").map((c) => c.textContent)).toEqual([
-      "12/02/2026", "T-1", "Sample Builders", "250.00", "0.00", "2.00", "8.00", "", "R-0001", "ana", "SALES",
+      "12/02/2026", "T-1", "Sample Builders", "₱250.00", "0", "2", "8", "", "R-0001", "ana", "SALES",
     ]);
     expect(screen.getByLabelText("Item").textContent).toContain("TEST HAMMER");
     for (const name of ["Display Ledger", "PRINT STOCK MOVEMENT", "Download CSV", "Exit"]) expect(screen.getByRole("button", { name })).toBeTruthy();
@@ -75,7 +75,7 @@ describe("StockMovementScreen (Monitoring → Stock Movement)", () => {
     await screen.findAllByText("TEST SUPPLY");
     expect(stock.ledger).toHaveBeenCalledWith(1, 0, expect.any(Number));
     await waitFor(() => expect(within(screen.getByRole("table", { name: "Items" })).getByRole("row", { selected: true })).toBeTruthy());
-    expect(screen.getByRole("note").textContent).toMatch(/Stock on Hand is 13.00 pc, but the movements add up to 15.00\. Difference: -2.00/);
+    expect(screen.getByRole("note").textContent).toMatch(/Stock on Hand is 13 pc, but the movements add up to 15\. Difference: -2\./);
   });
 
   it("an item without movement, an error with retry, and the CSV", async () => {

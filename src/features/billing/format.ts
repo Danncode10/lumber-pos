@@ -1,9 +1,5 @@
-/** Amounts the way the old billing window shows them: no peso sign, two decimals ("1,234.50", ".00" as "0.00"). */
+/** Amounts in the old screens' layout (two decimals, "0.00" for nothing) with a peso sign: "₱1,234.50". */
 export function amount(cents: number): string {
-  return (cents / 100).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-/** Quantities with two decimals, like the old grids ("3.00"). */
-export function qty2(n: number): string {
-  return n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+  const text = (Math.abs(cents) / 100).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${cents < 0 ? "-" : ""}₱${text}`;
 }

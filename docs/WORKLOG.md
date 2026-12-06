@@ -31,6 +31,58 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · Typing in Customer Query Details, Override in the Qty box (1.3 follow-up)
+
+**What staff see:** in **Transaction → Customer Sales Entry**, the **Qty**, **Uprc** and **Disc** of each
+line in Customer Query Details are boxes: click, type, Enter (or click away) applies it, Esc puts it back.
+In the Qty box the **Price** can be typed: typing picks **Override** by itself, a **Reason for the new
+price** box appears, and below cost a tick. Everywhere, quantities show as 2 or 0.5 (not 2.00) and amounts
+with the peso sign (₱25.00).
+
+**How it works:**
+- Qty: any number above 0, up to 3 decimals. Their real sales have ½ and ¼ quantities on about 1 line in
+  13 (half a kilo of nails), so whole numbers only would break their work; only the display changed.
+- Uprc typed in the grid: the same as the list price takes the override off. Another price needs a
+  reason: if the line has none yet, the Change price box opens with the price filled in and the cursor in
+  Reason. A line that already has its reason takes the new price straight away.
+- Disc typed in the grid: "50" = ₱50.00, "5%" = 5 percent, "" or "0" = none.
+- Below the Unit Price (cost) after the change: the Change price box opens for the tick; nothing changes
+  on the line until Accept. Example: item ₱25.00, cost ₱7.00, Qty 1, Disc 20 → ₱5.00 < ₱7.00 → the box asks.
+  Disc 2 → ₱23.00, applied at once.
+- Qty box Override: e.g. Qty 2, Price 6 (list ₱25.00, cost ₱7.00) → Total ₱12.00, reason "damaged", tick
+  → line ₱6.00 × 2. Adjust Retail Price reopens the box on Override; picking Retail Price again goes back to
+  the list price. A discount already on the line stays.
+- The same preview math is in one place (`lineMath.ts`); the database checks everything again on SAVE
+  (`db::sales::checkout`, unchanged).
+
+**Rules and messages:** "Qty: type a number above 0." · "Uprc: type a price above 0." · "Disc: pesos (e.g.
+50) or a whole percent (e.g. 5%)." · "The discount is more than the line." · in the Qty box: "Type the price
+to charge (above 0).", "Say why the price was changed (e.g. suki, damaged, bulk).", "This sells below the
+Unit Price (cost). Tick the box to confirm."
+
+**Why this way:** the owner (via the encoder, 2026-12-06) wants Customer Query Details editable and the
+Qty box's Override usable, typed where the eye already is. Theirs has Override only for a supervisor; that
+waits for log on (8.1). The reason and the below-cost tick stay, so a typed price never slips through
+without them. "Encode by" stays a typed box for now; with log on (8.1) it fills itself from the logged-on
+user and the admin sees it in the activity log (PLAN 8.1).
+
+**Where in the code:** `src/features/billing/lineMath.ts` (preview math, parse Qty / Disc) →
+`QtyBox.tsx` (Override) → `PriceEditBox.tsx` (focus on Reason) → `BillingScreen.tsx` (`CellInput`,
+`typeQty` / `typePrice` / `typeDisc`) → `billing/format.ts` (₱) and `lib/format.ts` `qty` for every grid. No
+Rust or schema change.
+
+**Tests:** `BillingScreen.test.tsx`: typed Qty (2.5, refused 0), a typed price asks its reason then goes
+straight in, Disc 10%, SAVE sends it; Esc puts a cell back; a too-big discount; below cost asks the tick;
+typing in Price picks Override (reason, tick, sent to the quote); Adjust Retail Price reopens on Override.
+Other screens' tests updated for ₱ and 2 / 0.5.
+
+**Commits (feat/phase-1):** see the commit "feat: type qty, price and discount in customer query details".
+
+**Guide:** three TODO lines (typing in the grid, Override in the Qty box, ₱ and quantities).
+
+**Open:** should a customer's ADDRESS typed on an invoice update an existing customer? Today only a new
+customer is saved (with its address); an existing one keeps its old address.
+
 ## 2026-12-05 · Discount on the whole invoice (1.3, last open item of Phase 1)
 
 **What staff see:** in **Transaction → Customer Sales Entry**, under the blue TOTAL DUE there is now

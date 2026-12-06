@@ -48,7 +48,8 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Correct the stock after counting | **Utility → Post Beg. Inventory** → **Edit** the item → type the Stock on Hand you counted |
 | Record a bill, rent, wages… | **Transaction → Expense Entry** |
 | See the day's sales, cost and profit (or any dates) | **Monitoring → View Customer Sales Entry** → Trandate from / to → **Display** (click a row to see its slip; **Download sales CSV** for Excel) |
-| Give a customer another price or a discount on an item | **Transaction → Customer Sales Entry** → add the item → click its **Uprc** (or **Disc**) in Customer Query Details → type the price and the reason, or the discount → **Accept** |
+| Give a customer another price or a discount on an item | **Transaction → Customer Sales Entry** → in the Qty box type the price in **Price** (Override is picked) and the reason; or after adding it, type in the line's **Uprc** or **Disc** in Customer Query Details (pesos, or a percent like 5%) → Enter; a new price asks for the reason |
+| Change the Qty of a line already added | **Transaction → Customer Sales Entry** → click the line's **Qty** in Customer Query Details → type → Enter |
 | Give a discount on the whole invoice | **Transaction → Customer Sales Entry** → add the items → click **Disc** under TOTAL DUE → type pesos or a percent (tick the box if it sells below cost) → **Accept**; TOTAL DUE shows the new amount |
 | Encode yesterday's invoices | **Transaction → Customer Sales Entry** → change the **Date** first; it stays on that date for every invoice until you change it back |
 | See where an item's stock went (sales, deliveries, counts) | **Monitoring → Stock Movement** → type part of the description → click the item (or ↑↓ and Enter). From Customer Sales Entry: pick the item or a line, then the blue **Stock Movement** link (the invoice stays as it is) |

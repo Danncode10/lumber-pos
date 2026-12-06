@@ -36,12 +36,12 @@ describe("ViewSalesEntryScreen (View Customer Sales Entry)", () => {
     ]);
     const first = screen.getByText("TEST ADHESIVE").closest("tr")!;
     expect(within(first).getAllByRole("cell").map((c) => c.textContent)).toEqual([
-      "12/04/2026", "T-1", "Cash / Walk-in", "TEST ADHESIVE", "3.00", "245.00", "275.00", "825.00", "0.00", "90.00", "0.00", "30.00", "90.00",
+      "12/04/2026", "T-1", "Cash / Walk-in", "TEST ADHESIVE", "3", "₱245.00", "₱275.00", "₱825.00", "₱0.00", "₱90.00", "₱0.00", "₱30.00", "₱90.00",
     ]);
-    expect(screen.getByLabelText("Total Cash").textContent).toBe("825.00");
-    expect(screen.getByLabelText("Total Credit").textContent).toBe("125.00");
-    expect(screen.getByLabelText("Total Cost").textContent).toBe("797.05");
-    expect(screen.getByLabelText("Total Profit").textContent).toBe("152.95");
+    expect(screen.getByLabelText("Total Cash").textContent).toBe("₱825.00");
+    expect(screen.getByLabelText("Total Credit").textContent).toBe("₱125.00");
+    expect(screen.getByLabelText("Total Cost").textContent).toBe("₱797.05");
+    expect(screen.getByLabelText("Total Profit").textContent).toBe("₱152.95");
     for (const name of ["Display", "Display by Description", "PRINT-Summary", "Exit", "Download sales CSV"]) expect(screen.getByRole("button", { name })).toBeTruthy();
   });
 

@@ -2307,6 +2307,14 @@ dd.totals__grand {
 .billing__cellbtn.is-changed { color: var(--brand-red); font-weight: 700; }
 /* On the highlighted (blue) line, red text can't be read: white on a red tag instead. */
 .billgrid tr.is-pick .billing__cellbtn.is-changed { width: auto; padding: 0 var(--s-1); border-radius: var(--radius-sm); background: var(--brand-red); color: var(--brand-white); }
+/* Customer Query Details: Qty, Uprc and Disc are typed in the grid (owner's request) */
+.billing__cellinput { width: 100%; min-width: 0; padding: 0 var(--s-1); border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; text-align: right; font-variant-numeric: tabular-nums; }
+.billing__cellinput:hover { border-color: var(--border); }
+.billing__cellinput:focus { outline: none; border-color: var(--accent); background: var(--surface); color: var(--text); }
+.billing__cellinput.is-changed { color: var(--brand-red); font-weight: 700; }
+.billgrid tr.is-pick .billing__cellinput.is-changed:not(:focus) { background: var(--brand-red); color: var(--brand-white); }
+.qtybox__reason { margin-top: var(--s-2); font-size: var(--text-sm); }
+.qtybox__below { grid-column: 1 / -1; }
 .pricebox { display: grid; gap: var(--s-3); }
 .pricebox__desc { margin: 0; }
 .pricebox__disc { display: flex; align-items: center; gap: var(--s-3); margin: 0; padding: 0; border: 0; }

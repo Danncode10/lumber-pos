@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Customer Sales Entry: type the Qty, price (Uprc) or discount (Disc) right in Customer Query Details;
+  a new price still asks why, and selling below cost still asks first
+
+- Customer Sales Entry: Override in the Qty box: type another price and Override is picked for you
+
+- Quantities show as 2 or 0.5 instead of 2.00, and amounts show with the peso sign (₱)
+
 - Customer Sales Entry: click Disc under TOTAL DUE to give a discount on the whole invoice, in pesos
   or percent; the slip shows it and VAT is on the discounted total
 

@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Discount, LineAdjust, Product } from "../../lib/api";
-import { toCents } from "../../lib/format";
+import { qty as showQty, toCents } from "../../lib/format";
 import { Modal } from "../../components/Modal";
-import { amount, qty2 } from "./format";
+import { amount } from "./format";
+import { lineMath, parseDisc } from "./lineMath";
 
 type Props = {
   product: Product;
@@ -10,8 +11,8 @@ type Props = {
   /** The line's price from the database (the chosen price level). */
   listCents: number;
   start: LineAdjust | undefined;
-  /** Which box gets the cursor: the line's Uprc or its Disc was clicked. */
-  focus?: "price" | "disc";
+  /** Which box gets the cursor: the line's Uprc or its Disc was clicked, or a typed price needs its reason. */
+  focus?: "price" | "disc" | "reason";
   onAccept: (adjust: LineAdjust | undefined) => void;
   onCancel: () => void;
 };
@@ -39,20 +40,8 @@ export function PriceEditBox({ product, qty, listCents, start, focus = "price", 
 
   const unit = toCents(priceText);
   const overridden = unit !== null && unit !== listCents;
-  const discount: Discount | null = (() => {
-    if (discText.trim() === "") return { kind: "none", value: 0 };
-    if (discKind === "percent") {
-      const n = Number(discText);
-      return Number.isInteger(n) && n >= 1 && n <= 100 ? { kind: "percent", value: n } : null;
-    }
-    const c = toCents(discText);
-    return c !== null && c >= 0 ? { kind: "amount", value: c } : null;
-  })();
-  const gross = unit === null ? 0 : Math.round(unit * qty);
-  const off = !discount || discount.kind === "none" ? 0 : discount.kind === "percent" ? Math.round((gross * discount.value) / 100) : discount.value;
-  const net = gross - off;
-  const costTotal = Math.round(product.costCents * qty);
-  const belowCost = product.costCents > 0 && net < costTotal && (overridden || off > 0);
+  const discount: Discount | null = parseDisc(discText, discKind === "percent");
+  const { gross, off, net, costTotal, belowCost } = lineMath(unit ?? 0, qty, discount ?? undefined, product.costCents, overridden);
 
   const accept = (e: FormEvent) => {
     e.preventDefault();
@@ -76,7 +65,7 @@ export function PriceEditBox({ product, qty, listCents, start, focus = "price", 
           <strong>{product.name}</strong>
           <span className="muted">
             {" "}
-            · Qty {qty2(qty)} · List price {amount(listCents)}
+            · Qty {showQty(qty)} · List price {amount(listCents)}
             {product.costCents > 0 && ` · Unit Price (cost) ${amount(product.costCents)}`}
           </span>
         </p>
@@ -87,7 +76,7 @@ export function PriceEditBox({ product, qty, listCents, start, focus = "price", 
         {overridden && (
           <label className="dialog__field">
             Reason for the new price
-            <input className="input" value={reason} maxLength={80} placeholder="suki, damaged, bulk order…" onChange={(e) => setReason(e.target.value)} />
+            <input className="input" value={reason} maxLength={80} autoFocus={focus === "reason"} placeholder="suki, damaged, bulk order…" onChange={(e) => setReason(e.target.value)} />
           </label>
         )}
         <fieldset className="pricebox__disc">

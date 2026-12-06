@@ -3,7 +3,8 @@ import { pricesApi, type PriceField, type PriceHistory, type Product } from "../
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
-import { amount, qty2 } from "../billing/format";
+import { amount } from "../billing/format";
+import { qty as showQty } from "../../lib/format";
 import { trandate } from "../salesview/ViewSalesEntryScreen";
 import { niceTicks, pesoShort } from "../reports/charts";
 
@@ -182,7 +183,7 @@ export function PriceHistoryDialog({ product, onClose }: Props) {
                     <td>{trandate(s.atMs)}</td>
                     <td>{s.invNo}</td>
                     <td>{s.customer || "Cash / Walk-in"}</td>
-                    <td className="num">{qty2(s.qty)}</td>
+                    <td className="num">{showQty(s.qty)}</td>
                     <td className="num strong">{amount(s.priceCents)}</td>
                     <td className="num muted">{amount(s.costCents)}</td>
                     <td className="muted">{LEVEL_LABEL[s.level] ?? s.level}</td>

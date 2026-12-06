@@ -49,6 +49,18 @@ const saved = (over: Partial<Sale> = {}): Sale => ({
   invRef: "T-100", invType: "CASH", terms: "CASH", poNumber: "", address: "", encodedBy: "", ...over,
 });
 
+/** What a row shows: the text of each cell, or what is in its box (Qty, Uprc and Disc are typed in). */
+const cellsOf = (row: HTMLElement) => within(row).getAllByRole("cell").map((c) => c.querySelector("input")?.value ?? c.textContent);
+const firstLine = () => within(screen.getByRole("table", { name: "Customer Query Details" })).getAllByRole("row")[1]!;
+
+/** Type in a cell of Customer Query Details and press Enter, like staff do. */
+function typeCell(label: string, value: string) {
+  const box = screen.getByLabelText(label) as HTMLInputElement;
+  box.focus();
+  fireEvent.change(box, { target: { value } });
+  fireEvent.keyDown(box, { key: "Enter" });
+}
+
 /** Type the INV REF NO, Enter to the search, pick the item and enter its Qty and price like the old keyboard flow. */
 async function addLine(qty: string, choice?: RegExp) {
   const search = screen.getByLabelText("Search Stock Description");
@@ -76,7 +88,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     expect(headers.slice(0, 9)).toEqual(["Decription", "Um", "Code", "Stock on Hand", "Unit Price", "Retail Price", "Credit Price", "Freight", "Stante"]);
     expect(headers.slice(9)).toEqual(["Qty", "Sdesc", "Uprc", "Tamount", "Disc"]);
     const row = screen.getByText("TEST COUPLING 1").closest("tr")!;
-    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["TEST COUPLING 1", "PC", "TST001", "12.00", "7.00", "25.00", "27.50", "0.00", "FRONT001"]);
+    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["TEST COUPLING 1", "PC", "TST001", "12", "₱7.00", "₱25.00", "₱27.50", "₱0.00", "FRONT001"]);
     for (const name of ["REFRESH", "REMOVE DETAIL", "SAVE", "CLOSE", "Adjust Retail Price"]) expect(screen.getByRole("button", { name })).toBeTruthy();
     for (const label of ["INV TYPE", "INV REF NO", "TERMS", "P. O. Number", "CUSTOMER", "ADDRESS", "Encode by:", "Date"]) expect(screen.getByLabelText(label)).toBeTruthy();
     expect((screen.getByLabelText("CUSTOMER") as HTMLInputElement).value).toBe("Cash / Walk-in");
@@ -100,7 +112,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     fireEvent.keyDown(search, { key: "Enter" });
     const box = await screen.findByRole("dialog", { name: "TEST ELBOW 1" });
     const choices = within(box).getAllByRole("radio").map((r) => r.closest("label")!.textContent);
-    expect(choices).toEqual(["Retail Price18.00", "Terms 30 Days0.00", "Terms 60 Days0.00", "Overrideclick Uprc below"]);
+    expect(choices).toEqual(["Retail Price₱18.00", "Terms 30 Days₱0.00", "Terms 60 Days₱0.00", "Overridetype the price"]);
     fireEvent.click(within(box).getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -109,10 +121,9 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     render(<BillingScreen store={null} onClose={() => {}} />);
     await screen.findByText("TEST COUPLING 1");
     await addLine("3", /Terms 30 Days/);
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("82.50"));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱82.50"));
     expect(sales.quote).toHaveBeenLastCalledWith([{ productId: 1, qty: 3, level: "terms30" }], { kind: "none", value: 0 }, true, false);
-    const line = within(screen.getByRole("table", { name: "Customer Query Details" })).getAllByRole("row")[1]!;
-    expect(within(line).getAllByRole("cell").map((c) => c.textContent)).toEqual(["3.00", "TEST COUPLING 1 · Terms 30 Days", "27.50", "82.50", "0.00"]);
+    expect(cellsOf(firstLine())).toEqual(["3", "TEST COUPLING 1 · Terms 30 Days", "₱27.50", "₱82.50", "₱0.00"]);
     expect(document.activeElement).toBe(screen.getByLabelText("Search Stock Description"));
   });
 
@@ -128,7 +139,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
     const details = screen.getByRole("table", { name: "Customer Query Details" });
     await waitFor(() => expect(within(details).getAllByRole("row")).toHaveLength(2));
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("36.00"));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱36.00"));
   });
 
   it("refuses SAVE without the INV REF NO, then confirms and saves the invoice", async () => {
@@ -136,7 +147,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     render(<BillingScreen store={null} onClose={() => {}} />);
     await screen.findByText("TEST COUPLING 1");
     await addLine("3", /Terms 30 Days/);
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("82.50"));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱82.50"));
     fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
     expect((await screen.findByRole("alert")).textContent).toContain("INV REF NO");
     expect(sales.checkout).not.toHaveBeenCalled();
@@ -171,7 +182,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     expect(screen.getByRole("note").textContent).toContain("not today");
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-100" } });
     await addLine("1");
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("25.00"));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱25.00"));
     fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
     const ask = await screen.findByRole("dialog", { name: "Billing" });
     expect(ask.textContent).toContain("This is for Date:");
@@ -195,7 +206,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     fireEvent.change(screen.getByLabelText("CUSTOMER"), { target: { value: "Sample Builders" } });
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-1" } });
     await addLine("1");
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("25.00"));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱25.00"));
     fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
     fireEvent.click(within(await screen.findByRole("dialog", { name: "Billing" })).getByRole("button", { name: "Yes" }));
     expect((await screen.findByRole("alert")).textContent).toContain("already exists");
@@ -214,7 +225,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     expect((within(box).getByLabelText("Qty") as HTMLInputElement).value).toBe("2");
     fireEvent.click(within(box).getByRole("radio", { name: /Terms 60 Days/ }));
     fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("52.00"));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱52.00"));
 
     fireEvent.click(screen.getByRole("button", { name: "CLOSE" }));
     fireEvent.click(within(await screen.findByRole("dialog", { name: "Close without saving?" })).getByRole("button", { name: "Keep working" }));
@@ -270,7 +281,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     fireEvent.change(customerBox, { target: { value: "Juan Dela Cruz" } });
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-200" } });
     await addLine("1");
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("25.00"));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱25.00"));
     fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
     fireEvent.click(within(await screen.findByRole("dialog", { name: "Billing" })).getByRole("button", { name: "Yes" }));
     await screen.findByRole("dialog", { name: "Saved: INV REF NO T-200" });
@@ -282,51 +293,119 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     );
   });
 
-  it("Uprc in Customer Query Details changes the price (with a reason) and Disc takes off a discount; SAVE sends both", async () => {
+  it("Qty, Uprc and Disc are typed right in Customer Query Details; a new price asks its reason; SAVE sends it all", async () => {
     sales.checkout.mockResolvedValue(saved());
     render(<BillingScreen store={null} onClose={() => {}} />);
     await screen.findByText("TEST COUPLING 1");
     await addLine("2");
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("50.00"));
-    fireEvent.click(screen.getByRole("button", { name: "Change the price of TEST COUPLING 1" }));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱50.00"));
+
+    // Qty: half and quarter quantities are fine (half a kilo of nails).
+    typeCell("Qty of TEST COUPLING 1", "2.5");
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱62.50"));
+    typeCell("Qty of TEST COUPLING 1", "0");
+    expect(screen.getByRole("alert").textContent).toMatch(/Qty: type a number above 0/);
+    typeCell("Qty of TEST COUPLING 1", "2");
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱50.00"));
+
+    // Uprc: another price needs a reason, so the Change price box opens with the cursor in Reason.
+    typeCell("Uprc of TEST COUPLING 1", "22");
     const box = await screen.findByRole("dialog", { name: "Change price" });
-    fireEvent.change(within(box).getByLabelText("Uprc (price to charge)"), { target: { value: "22.00" } });
-    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
-    expect(within(box).getByRole("alert").textContent).toMatch(/Say why/);
+    expect((within(box).getByLabelText("Uprc (price to charge)") as HTMLInputElement).value).toBe("22.00");
+    expect(document.activeElement).toBe(within(box).getByLabelText("Reason for the new price"));
     fireEvent.change(within(box).getByLabelText("Reason for the new price"), { target: { value: "suki" } });
-    fireEvent.change(within(box).getByLabelText("Disc"), { target: { value: "10" } });
-    fireEvent.click(within(box).getByRole("radio", { name: "% percent" }));
-    expect(within(box).getByLabelText("Tamount").textContent).toBe("39.60");
     fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("39.60"));
-    const line = within(screen.getByRole("table", { name: "Customer Query Details" })).getAllByRole("row")[1]!;
-    expect(within(line).getAllByRole("cell").map((c) => c.textContent)).toEqual(["2.00", "TEST COUPLING 1", "22.00", "39.60", "4.40"]);
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱44.00"));
+
+    // With its reason given, a second price goes straight in; Disc takes pesos or a percent.
+    typeCell("Uprc of TEST COUPLING 1", "21");
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱42.00"));
+    typeCell("Disc of TEST COUPLING 1", "10%");
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱37.80"));
+    expect(cellsOf(firstLine())).toEqual(["2", "TEST COUPLING 1", "₱21.00", "₱37.80", "10%"]);
 
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-300" } });
     fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
     fireEvent.click(await screen.findByRole("button", { name: "Yes" }));
     await waitFor(() => expect(sales.checkout).toHaveBeenCalled());
     expect(sales.checkout.mock.calls[0]![0].lines).toEqual([
-      { productId: 1, qty: 2, level: "retail", adjust: { overrideCents: 2_200, discount: { kind: "percent", value: 10 }, reason: "suki", belowCostOk: false } },
+      { productId: 1, qty: 2, level: "retail", adjust: { overrideCents: 2_100, discount: { kind: "percent", value: 10 }, reason: "suki", belowCostOk: false } },
     ]);
   });
 
-  it("a price below the Unit Price (cost) needs a tick; Back to list price undoes the change", async () => {
+  it("a discount typed below the Unit Price (cost) asks for the tick; Esc puts a cell back; Back to list price undoes it", async () => {
     render(<BillingScreen store={null} onClose={() => {}} />);
     await screen.findByText("TEST COUPLING 1");
-    await addLine("1");
-    fireEvent.click(await screen.findByRole("button", { name: "Discount on TEST COUPLING 1" }));
+    await addLine("1"); // ₱25.00, cost ₱7.00
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱25.00"));
+    const quotes = sales.quote.mock.calls.length;
+
+    const disc = screen.getByLabelText("Disc of TEST COUPLING 1") as HTMLInputElement;
+    disc.focus();
+    fireEvent.change(disc, { target: { value: "3" } });
+    fireEvent.keyDown(disc, { key: "Escape" });
+    expect(disc.value).toBe("₱0.00");
+    expect(sales.quote.mock.calls.length).toBe(quotes);
+
+    typeCell("Disc of TEST COUPLING 1", "30");
+    expect(screen.getByRole("alert").textContent).toMatch(/more than the line/);
+    typeCell("Disc of TEST COUPLING 1", "20");
     let box = await screen.findByRole("dialog", { name: "Change price" });
-    fireEvent.change(within(box).getByLabelText("Disc"), { target: { value: "20.00" } });
+    expect(document.activeElement).toBe(within(box).getByLabelText("Disc"));
     fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
     expect(within(box).getByRole("alert").textContent).toMatch(/below the Unit Price/);
     fireEvent.click(within(box).getByRole("checkbox"));
     fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("5.00"));
-    fireEvent.click(screen.getByRole("button", { name: "Discount on TEST COUPLING 1" }));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱5.00"));
+
+    // A small discount that stays above cost goes straight in, without the box.
+    typeCell("Disc of TEST COUPLING 1", "2");
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱23.00"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    typeCell("Uprc of TEST COUPLING 1", "5");
     box = await screen.findByRole("dialog", { name: "Change price" });
     fireEvent.click(within(box).getByRole("button", { name: "Back to list price" }));
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("25.00"));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱25.00"));
+  });
+
+  it("typing a price in the Qty box picks Override; it needs a reason, and below cost needs the tick", async () => {
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    const search = screen.getByLabelText("Search Stock Description");
+    fireEvent.change(search, { target: { value: "test" } });
+    await waitFor(() => expect(products.list).toHaveBeenLastCalledWith(expect.objectContaining({ query: "TEST" })));
+    fireEvent.keyDown(search, { key: "Enter" });
+    const box = await screen.findByRole("dialog", { name: "TEST COUPLING 1" });
+    fireEvent.change(within(box).getByLabelText("Qty"), { target: { value: "2" } });
+    const price = within(box).getByLabelText("Price") as HTMLInputElement;
+    expect(price.disabled).toBe(false);
+    expect((within(box).getByRole("radio", { name: /Retail Price/ }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.change(price, { target: { value: "6" } });
+    expect((within(box).getByRole("radio", { name: /Override/ }) as HTMLInputElement).checked).toBe(true);
+    expect((within(box).getByLabelText("Total") as HTMLInputElement).value).toBe("₱12.00");
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    expect(within(box).getByRole("alert").textContent).toMatch(/Say why/);
+    fireEvent.change(within(box).getByLabelText("Reason for the new price"), { target: { value: "damaged" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    expect(within(box).getByRole("alert").textContent).toMatch(/below the Unit Price/);
+    fireEvent.click(within(box).getByRole("checkbox"));
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱12.00"));
+    expect(sales.quote).toHaveBeenLastCalledWith(
+      [{ productId: 1, qty: 2, level: "retail", adjust: { overrideCents: 600, discount: { kind: "none", value: 0 }, reason: "damaged", belowCostOk: true } }],
+      { kind: "none", value: 0 },
+      true,
+      false,
+    );
+
+    // Adjust Retail Price reopens it on Override; picking Retail Price again goes back to the list price.
+    fireEvent.click(firstLine());
+    fireEvent.click(screen.getByRole("button", { name: "Adjust Retail Price" }));
+    const again = await screen.findByRole("dialog", { name: "TEST COUPLING 1" });
+    expect((within(again).getByRole("radio", { name: /Override/ }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(within(again).getByRole("radio", { name: /Retail Price/ }));
+    fireEvent.click(within(again).getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱50.00"));
   });
 
   it("Disc under TOTAL DUE takes a discount off the whole invoice; SAVE sends it", async () => {
@@ -336,21 +415,21 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     const disc = screen.getByRole("button", { name: "Discount on the invoice" }) as HTMLButtonElement;
     expect(disc.disabled).toBe(true);
     await addLine("2");
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("50.00"));
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱50.00"));
     fireEvent.click(disc);
     const box = await screen.findByRole("dialog", { name: "Discount on the invoice" });
     fireEvent.click(within(box).getByRole("radio", { name: /percent/ }));
     fireEvent.change(within(box).getByLabelText("Disc"), { target: { value: "10" } });
     fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("45.00"));
-    expect(disc.textContent).toBe("5.00");
-    expect(screen.getByText(/Subtotal 50.00/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱45.00"));
+    expect(disc.textContent).toBe("₱5.00");
+    expect(screen.getByText(/Subtotal ₱50.00/)).toBeTruthy();
     expect(sales.quote).toHaveBeenLastCalledWith(expect.any(Array), { kind: "percent", value: 10 }, true, false);
 
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-400" } });
     fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
     const ask = await screen.findByRole("dialog", { name: "Billing" });
-    expect(ask.textContent).toContain("less Disc 5.00");
+    expect(ask.textContent).toContain("less Disc ₱5.00");
     fireEvent.click(within(ask).getByRole("button", { name: "Yes" }));
     await waitFor(() => expect(sales.checkout).toHaveBeenCalled());
     expect(sales.checkout.mock.calls[0]![0]).toEqual(expect.objectContaining({ discount: { kind: "percent", value: 10 }, discountBelowCostOk: false }));
@@ -379,24 +458,6 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     await waitFor(() => expect(onDirty).toHaveBeenLastCalledWith(true));
     unmount();
     expect(onDirty).toHaveBeenLastCalledWith(false);
-  });
-
-  it("clicking Disc puts the cursor in Disc, clicking Uprc in Uprc; a message goes away once something changes", async () => {
-    render(<BillingScreen store={null} onClose={() => {}} />);
-    await screen.findByText("TEST COUPLING 1");
-    await addLine("1");
-    fireEvent.click(await screen.findByRole("button", { name: "Discount on TEST COUPLING 1" }));
-    let box = await screen.findByRole("dialog", { name: "Change price" });
-    expect(document.activeElement).toBe(within(box).getByLabelText("Disc"));
-    fireEvent.click(within(box).getByRole("button", { name: "Cancel" }));
-    fireEvent.click(screen.getByRole("button", { name: "Change the price of TEST COUPLING 1" }));
-    box = await screen.findByRole("dialog", { name: "Change price" });
-    expect(document.activeElement).toBe(within(box).getByLabelText("Uprc (price to charge)"));
-    fireEvent.change(within(box).getByLabelText("Uprc (price to charge)"), { target: { value: "22.00" } });
-    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
-    expect(within(box).getByRole("alert").textContent).toMatch(/Say why/);
-    fireEvent.change(within(box).getByLabelText("Uprc (price to charge)"), { target: { value: "25.00" } });
-    expect(within(box).queryByRole("alert")).toBeNull();
   });
 
   it("the blue Stock Movement link opens the picked item's ledger on top, and Exit keeps the invoice", async () => {

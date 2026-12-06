@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { productsApi, stockApi, type Product, type StockLedger, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
-import { dayRange, today } from "../../lib/format";
+import { dayRange, qty as showQty, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
-import { amount, qty2 } from "../billing/format";
+import { amount } from "../billing/format";
 import { trandate } from "../salesview/ViewSalesEntryScreen";
 
 /** Items shown in the list at once; typing more of the description narrows it. */
@@ -234,9 +234,9 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
           {error && <ErrorBanner error={error} onRetry={loadLedger} />}
           {ledger?.difference != null && (
             <p className="banner banner--warn" role="note">
-              Stock on Hand is {qty2(ledger.item.stock)} {ledger.item.unit}, but the movements add up to{" "}
-              {qty2(ledger.item.stock - ledger.difference)}. Difference: {ledger.difference > 0 ? "+" : ""}
-              {qty2(ledger.difference)}. Stock on Hand was not changed; correct it in Product Entry if the count is wrong.
+              Stock on Hand is {showQty(ledger.item.stock)} {ledger.item.unit}, but the movements add up to{" "}
+              {showQty(ledger.item.stock - ledger.difference)}. Difference: {ledger.difference > 0 ? "+" : ""}
+              {showQty(ledger.difference)}. Stock on Hand was not changed; correct it in Product Entry if the count is wrong.
             </p>
           )}
           <table className="billgrid billgrid--view" aria-label="Stock movement">
@@ -276,9 +276,9 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
                   <td>{r.reference}</td>
                   <td className="salesview__cust">{r.party}</td>
                   <td className="num">{r.opening ? "" : amount(r.priceCents)}</td>
-                  <td className="num">{r.opening ? "" : qty2(r.qtyIn)}</td>
-                  <td className="num">{r.opening ? "" : qty2(r.qtyOut)}</td>
-                  <td className="num">{qty2(r.balance)}</td>
+                  <td className="num">{r.opening ? "" : showQty(r.qtyIn)}</td>
+                  <td className="num">{r.opening ? "" : showQty(r.qtyOut)}</td>
+                  <td className="num">{showQty(r.balance)}</td>
                   <td>{r.agent}</td>
                   <td>{r.secNo}</td>
                   <td>{r.encoder}</td>
@@ -346,9 +346,9 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
                   <td>{r.reference}</td>
                   <td>{r.party}</td>
                   <td className="num">{r.opening ? "" : amount(r.priceCents)}</td>
-                  <td className="num">{r.opening ? "" : qty2(r.qtyIn)}</td>
-                  <td className="num">{r.opening ? "" : qty2(r.qtyOut)}</td>
-                  <td className="num">{qty2(r.balance)}</td>
+                  <td className="num">{r.opening ? "" : showQty(r.qtyIn)}</td>
+                  <td className="num">{r.opening ? "" : showQty(r.qtyOut)}</td>
+                  <td className="num">{showQty(r.balance)}</td>
                 </tr>
               ))}
             </tbody>
