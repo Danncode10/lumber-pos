@@ -31,6 +31,28 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · Developmental database cleaned, plan for cleaning the real data (Phase 2)
+
+**What staff see:** nothing (the dev app only). In `pnpm dev`: 2,162 items instead of 2,364, one per name (no
+"… NEW", "… NEW 1", "… OLD"), every Stock on Hand 0, no sales yet.
+**How it works:** `old-system/tools/clean_dev_database.py` (private) on the dev file with the app closed:
+removes the practice sales and their stock moves and price changes; merges names that differ only by NEW /
+NEW n / OLD or "1-1/2" vs "1 1/2" (keeps the newest variant's prices and code: NEW n > NEW > plain > OLD), e.g.
+ANGLE BAR 3.0MM 3/16X1 YELLOW NEW / NEW 1 / OLD (₱468 / ₱468 / ₱470) → ANGLE BAR 3.0MM 3/16X1 YELLOW at ₱468 (code
+of NEW 1); then the same name in two units keeps the real one (CEMENT PORTLAND EAGLE bag CMT26023, not the "pc"
+copy OLD-0229); sets stock to 0. 188 + 14 items removed; lists in `old-system/notes/dev-db-merges-2026-12-06*.csv`.
+Backup first: `old-system/dev-db-backup-2026-12-06/`.
+**Rules and checks:** the script refuses any file not named `developmental_database.db`.
+**Why this way:** the owner found NEW / NEW 1 / OLD confusing and wants no minus stock. The practice data had
+no real counts (all 0); the minus numbers came only from our practice sales.
+**Where in the code:** no app code changed; PLAN.md → Phase 2 (data path step 3, NaN stock).
+**Tests:** none (practice data, private script); checked with SQLite: no repeated names, no NEW / OLD names,
+no negative stock, integrity and foreign keys ok.
+**Commits (feat/phase-1):** "docs: plan for cleaning the store data and nan stock".
+**Guide:** nothing staff see.
+**Open:** the owner should check merges where prices differ a lot (e.g. BLIND RIVETS 5/32X1 ₱490 vs NEW ₱18:
+maybe a box and a piece). Build NaN stock (Phase 2 checklist).
+
 ## 2026-12-06 · Stock Movement newest first and graph; Trandate shows at once (1.1 follow-up, View Customer Sales Entry)
 
 **What staff see:**
@@ -51,7 +73,7 @@ did nothing that picking the dates couldn't; Display by Description is a differe
 `.report__pickers.is-off` and `.stockchart__*` in `app.css`.
 **Tests:** Stock Movement order and graph (labels, below-0 shading, Table back), `stockTicks`; View Customer Sales Entry
 typed dates load at once and grey Daily, Display by Description on / off, a wrong range loads nothing.
-**Commits (feat/phase-1):** "feat: newest stock movement first, a stock graph, and instant sales dates".
+**Commits (feat/phase-1):** bf6097e + b6b620c "feat: newest stock movement first, a stock graph, and instant sales dates".
 **Guide:** two TODO lines (Stock Movement, View Customer Sales Entry).
 **Open:** none.
 

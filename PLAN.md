@@ -174,16 +174,38 @@ practice copy. Then, in this order:
 1. **Developmental database (now).** `pnpm dev` keeps its own file, `developmental_database.db`, and the
    status bar says "Developmental database". It holds the stand-in data; we may edit, fix or wipe it freely.
    It is never copied to the store. Store apps keep using `app.db`.
-2. **Get all the data at the store.** On the old PC, copy every table, complete (`old-system/VISIT-2-GET-THE-DATA.md`),
-   and check the counts against their screens before leaving. Clean the stick on the Mac first (USB worm).
-3. **Clean it on the Mac.** Claude lists what looks wrong (duplicate items or customers, typos, items with
-   no price or cost, impossible stock), the owner decides each one, and only then is it fixed. Never in tests or git.
+2. **Get ALL the data at the store.** On the old PC, copy every table, complete, including every transaction
+   from years ago (sales, deliveries, payments, returns, transfers, expenses: all years), not only the item list
+   (`old-system/VISIT-2-GET-THE-DATA.md`). Check the counts against their screens before leaving. Clean the
+   stick on the Mac first (USB worm).
+3. **Clean it on the Mac**, the same way the developmental database was cleaned (2026-12-06,
+   `old-system/tools/clean_dev_database.py`):
+   - **One item per name.** Names that differ only by NEW / NEW 1 / OLD, or by "1-1/2" vs "1 1/2", become one
+     item with the clean name (e.g. ANGLE BAR 3.0MM 3/16X1 YELLOW NEW / NEW 1 / OLD → ANGLE BAR 3.0MM 3/16X1
+     YELLOW). The same name in two units (an `OLD-####` copy in "pc" and the real one in bag / roll / kg) keeps
+     the real one. Their old sales and deliveries move to the item that stays, so history is kept.
+   - **The owner checks the merge list** (a CSV: kept item, removed items, their prices) before it is final:
+     some pairs may really be different things (e.g. a box and a piece).
+   - **No negative stock, and no guessed stock.** Stock that is blank, negative or doesn't add up comes in as
+     **NaN (not counted yet)**, never as 0 or a minus number.
+   - Customers the same way (one customer per name), and items with no price or cost listed for the owner.
+   Never in tests or git.
 4. **Export the cleaned data** as one file in the import format.
 5. **Fresh start at the store.** Install the app on their new PC (empty `app.db`), Import from Old System
    with the cleaned file, check samples against the old screens, then they start using it.
 
+**NaN stock (not counted yet), owner's request 2026-12-06.** An item whose stock we don't know shows **NaN**
+in Stock on Hand (product list, Customer Sales Entry, Stock Movement) with a warning: "Not counted yet: count it
+in the shop and enter the count". When staff log on they see how many items are NaN. Entering a count (Post
+Beg. Inventory / Product Entry) turns NaN into a number, with a `stock_moves` row. Selling a NaN item is
+allowed but warns, and its stock stays NaN until counted. Reports skip NaN items in stock totals and say how
+many were skipped.
+
 **Checklist**
 - [x] Developmental database: own file name in `pnpm dev`, label in the status bar
+- [x] Developmental database cleaned: one item per name (NEW / OLD / NEW 1 merged), no negative stock, practice sales removed
+- [ ] NaN stock: "not counted yet" state, shown and warned on every screen with Stock on Hand, cleared by a count
+- [ ] Clean-up tool for the real data: the dev script's rules plus history moved to the item that stays, merge list for the owner
 - [ ] All their data copied at the store, counts checked against their screens
 - [ ] Clean-up list (duplicates, typos, missing prices, impossible stock), each fix decided by the owner
 - [ ] Cleaned export, imported into a fresh database on their new PC
