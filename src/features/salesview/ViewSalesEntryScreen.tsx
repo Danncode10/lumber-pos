@@ -27,15 +27,18 @@ type Props = { store: StoreSettings | null; onExit: () => void };
 
 /**
  * Monitoring → View Customer Sales Entry: a copy of the old screen (vhsale). Trandate from / to,
- * Display (by Inv. no) or Display by Description, Daily / Monthly / Yearly period buttons, one row
- * per item sold, Total Cash / Cost / Credit / Profit, PRINT-Summary and Exit. Ours adds Download
- * sales CSV and a click on a row shows its slip.
+ * Display by Description, Daily / Monthly / Yearly period buttons, one row per item sold, Total Cash /
+ * Cost / Credit / Profit, PRINT-Summary and Exit. Ours adds Download sales CSV and a click on a row
+ * shows its slip. Owner, 2026-12-06: typed Trandates show at once (no Display button) and grey out
+ * Daily / Monthly / Yearly; Display by Description is an on / off sort.
  */
 export function ViewSalesEntryScreen({ store, onExit }: Props) {
   const [periodPick, setPeriodPick] = useState<PeriodPick>(() => todayPick());
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(today());
   const [byDescription, setByDescription] = useState(false);
+  /** False once Trandate from / to were typed: Daily / Monthly / Yearly are greyed. */
+  const [periodOn, setPeriodOn] = useState(true);
   const [shown, setShown] = useState<{ from: string; to: string; byDescription: boolean }>({ from: today(), to: today(), byDescription: false });
   const [page, setPage] = useState<EntryPage | null>(null);
   const [error, setError] = useState<AppError | null>(null);
@@ -46,7 +49,8 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
   const [busy, setBusy] = useState(false);
 
   const range = (f: string, t: string): [number, number] => [dayRange(f)[0], dayRange(t)[1]];
-  const badRange = !from || !to || to < from || range(from, to)[1] - range(from, to)[0] > 367 * DAY_MS;
+  const bad = (f: string, t: string) => !f || !t || t < f || range(f, t)[1] - range(f, t)[0] > 367 * DAY_MS;
+  const badRange = bad(from, to);
 
   const load = useCallback(async () => {
     const [start, end] = [dayRange(shown.from)[0], dayRange(shown.to)[1]];
@@ -64,16 +68,27 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
 
   useEffect(() => void load(), [load]);
 
-  const display = (desc: boolean) => {
-    if (badRange) return;
+  /** Typing a Trandate shows that range at once (when it is a right range) and greys the period buttons. */
+  const typeDates = (f: string, t: string) => {
+    setFrom(f);
+    setTo(t);
+    setPeriodOn(false);
+    if (bad(f, t)) return;
+    setSaved(null);
+    setShown({ from: f, to: t, byDescription });
+  };
+
+  const toggleByDescription = () => {
+    const desc = !byDescription;
     setByDescription(desc);
     setSaved(null);
-    setShown({ from, to, byDescription: desc });
+    setShown((s) => ({ ...s, byDescription: desc }));
   };
 
   const pickPeriod = (next: PeriodPick) => {
     const [f, t] = periodRange(next);
     setPeriodPick(next);
+    setPeriodOn(true);
     setFrom(f);
     setTo(t);
     setSaved(null);
@@ -119,17 +134,21 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
       <div className="salesview__top">
         <fieldset className="salesview__dates">
           <legend>Trandate</legend>
-          <input type="date" className="input" aria-label="Trandate from" value={from} max={today()} onChange={(e) => setFrom(e.target.value)} />
+          <input type="date" className="input" aria-label="Trandate from" value={from} max={today()} onChange={(e) => typeDates(e.target.value, to)} />
           <span>to</span>
-          <input type="date" className="input" aria-label="Trandate to" value={to} max={today()} onChange={(e) => setTo(e.target.value)} />
-          <button type="button" className={`btn${!byDescription ? " btn--primary" : ""}`} onClick={() => display(false)} disabled={badRange || loading}>
-            Display
-          </button>
+          <input type="date" className="input" aria-label="Trandate to" value={to} max={today()} onChange={(e) => typeDates(from, e.target.value)} />
         </fieldset>
-        <button type="button" className={`btn${byDescription ? " btn--primary" : ""}`} onClick={() => display(true)} disabled={badRange || loading}>
+        <button
+          type="button"
+          className={`btn${byDescription ? " btn--primary" : ""}`}
+          aria-pressed={byDescription}
+          title="Sort the lines by Description instead of by day and Inv. no"
+          onClick={toggleByDescription}
+          disabled={loading}
+        >
           Display by Description
         </button>
-        <PeriodPicker pick={periodPick} onPick={pickPeriod} idPrefix="sv" />
+        <PeriodPicker pick={periodPick} onPick={pickPeriod} idPrefix="sv" active={periodOn} />
         <span className="salesview__spacer" />
         <button type="button" className="btn" onClick={() => void exportCsv()} disabled={busy || !page || page.totalRows === 0}>
           {busy ? "Saving…" : "Download sales CSV"}

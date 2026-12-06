@@ -42,23 +42,31 @@ describe("ViewSalesEntryScreen (View Customer Sales Entry)", () => {
     expect(screen.getByLabelText("Total Credit").textContent).toBe("₱125.00");
     expect(screen.getByLabelText("Total Cost").textContent).toBe("₱797.05");
     expect(screen.getByLabelText("Total Profit").textContent).toBe("₱152.95");
-    for (const name of ["Display", "Display by Description", "PRINT-Summary", "Exit", "Download sales CSV"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    for (const name of ["Display by Description", "PRINT-Summary", "Exit", "Download sales CSV"]) expect(screen.getByRole("button", { name })).toBeTruthy();
   });
 
-  it("Display by Description re-sorts; a date range is shown only after Display", async () => {
+  it("Display by Description turns the sort on and off; a typed Trandate shows at once and greys Daily", async () => {
     render(<ViewSalesEntryScreen store={null} onExit={() => {}} />);
     await screen.findByText("TEST GROUT");
     expect(sales.entries).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), false);
-    fireEvent.click(screen.getByRole("button", { name: "Display by Description" }));
+    const byDesc = screen.getByRole("button", { name: "Display by Description" });
+    fireEvent.click(byDesc);
     await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), true));
-    const calls = sales.entries.mock.calls.length;
+    expect(byDesc.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Daily" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.change(screen.getByLabelText("Trandate from"), { target: { value: "2026-12-01" } });
-    expect(sales.entries).toHaveBeenCalledTimes(calls);
-    fireEvent.click(screen.getByRole("button", { name: "Display" }));
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(new Date(2026, 11, 1).getTime(), expect.any(Number), true));
+    expect(screen.getByRole("button", { name: "Daily" }).getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(byDesc);
     await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(new Date(2026, 11, 1).getTime(), expect.any(Number), false));
+    const calls = sales.entries.mock.calls.length;
     fireEvent.change(screen.getByLabelText("Trandate to"), { target: { value: "2026-11-30" } });
     expect(screen.getByText(/must be on or after/)).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Display" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(sales.entries).toHaveBeenCalledTimes(calls);
+    // Daily again lights up the period and loads it.
+    fireEvent.click(screen.getByRole("button", { name: "Daily" }));
+    expect(screen.getByRole("button", { name: "Daily" }).getAttribute("aria-pressed")).toBe("true");
+    await waitFor(() => expect(sales.entries.mock.calls.length).toBeGreaterThan(calls));
   });
 
   it("downloads the lines as CSV and shows where it was saved", async () => {
