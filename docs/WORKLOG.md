@@ -31,6 +31,27 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · Past sales in the developmental database; warn levels from a year of sales (Phase 2)
+
+**What staff see:** nothing (dev app only). View Customer Sales Entry in `pnpm dev` now shows their sales from 2011 to
+their last data day (pick Yearly and a year). "Warn when stock is at or below" is set on every item sold in the last
+year of data.
+**How it works:** `old-system/tools/import_sales_history.py` runs at the end of `rebuild_dev_db.sh`: one sale per old
+sale number (receipt "OLD-<number>"), their INV REF NO (blank when it repeats an earlier one, kept in the reference),
+INV TYPE (CASH / CHARGE → Cash / Charge), TERMS, customer, P.O.; each line with its price, qty, amount and Unit Cost,
+pointing at the item with that code, or the kept item of a merge, or a hidden item for a code no longer in their list.
+Stock on Hand is not changed (their stock is already after these sales). Warn level = 14 days of average sales over
+the last 365 days of data, at least 1 if sold at all (made-up example: 52 sold in a year → 2).
+**Rules and checks:** impossible years (typing errors) are skipped and counted; dates kept as they are (their clock may be off).
+**Why this way:** the owner expected the copied history in the app; we had copied it but never loaded it. A 90-day
+window left slow sellers at 0 (no warning).
+**Where in the code:** no app code changed; private scripts in `old-system/tools/`; PLAN.md Phase 2 checklist.
+**Tests:** none (private data); checked sales per year, foreign keys and integrity.
+**Commits (feat/phase-1):** "docs: past sales in the dev database".
+**Guide:** nothing staff see.
+**Open:** deliveries, transfers and payments history (Stock Movement and AR Ledger still start from the import);
+View Customer Sales Entry shows the first 5,000 lines of a year (totals count all).
+
 ## 2026-12-06 · Developmental database rebuilt from their real data (Phase 2)
 
 **What staff see:** nothing (dev app only). Product Entry in `pnpm dev`: their items with their real codes,
@@ -50,7 +71,7 @@ its last 90 days (e.g. 9 sold in 90 days → 2). Dates kept as they are (their c
 script later makes their real `app.db`. The stand-in (OLD-#### codes, 0 stock, "Others") made the app look wrong.
 **Where in the code:** no app code changed. CLAUDE.md (developmental database rule), PLAN.md Phase 2.
 **Tests:** none (private data); checked: no repeated names, no minus stock, integrity ok.
-**Commits (feat/phase-1):** "docs: make the dev database the store's real data, cleaned".
+**Commits (feat/phase-1):** 26b6e45 "docs: make the dev database the store's real data, cleaned", 757b1c4 (store names out of the log).
 **Guide:** nothing staff see.
 **Open:** NaN stock feature (marks the listed items); categories that look like the same thing (a singular and a
 plural name) and items with no category: owner decides; items with no Cash Price (`no-price.csv`).

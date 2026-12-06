@@ -214,7 +214,8 @@ many were skipped.
 - [ ] Suppliers import (table `s1`)
 - [ ] Opening balances: customers, suppliers, PDC
 - [ ] Stock on Hand check screen (stored vs recalculated, owner picks)
-- [ ] Sales history import (`sale01`, remark `SALES`), if the owner wants it
+- [x] Sales history import (`sale01`, remark `SALES`, every year) into the developmental database (`old-system/tools/import_sales_history.py`); owner wants it
+- [ ] Deliveries, stock transfers and payments history (`sale01` Dlvry / STK, `spntry`, `stktrns`, `chpymnt`, `shpymnt`) into the developmental database, so Stock Movement and AR show the past
 - [ ] Acceptance: sample items (stock, cost, prices) and sample customer balances match theirs
 - [ ] Real data loaded on the test laptop
 
