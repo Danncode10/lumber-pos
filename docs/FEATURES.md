@@ -83,8 +83,9 @@ A copy of the old screen: search box and item list (Description, Code) on the le
 and Enter) or **Display Ledger** to show its movement on the right: Date, Inv. No. (the INV REF NO of a
 sale, "Expense #N" of a stock purchase), Customer / Supplier, Price (selling price of the sale, unit cost of
 the purchase), Qty-in, Qty-out, **Avail Bal.** (running balance), Agent, Sec no. (our slip no.), Encoder.
-The first line is **Beg. Bal**: the balance before From. Ours adds From / To dates (From empty = from the
-first movement), a **Type** column (SALES, Dlvry, Count, Old system, Opening stock), **Download CSV**
+The first line is **Beg. Bal**: the balance before From. Ours adds **Show** (All, This year, This month,
+This week from Monday, Today, or Custom with From / To; From empty = from the first movement; picking a period
+shows it at once), a **Stock on Hand** column in the item list and beside the item's name (red below 0), a **Type** column (SALES, Dlvry, Count, Old system, Opening stock), **Download CSV**
 (every line) and **PRINT STOCK MOVEMENT**. Their screen overwrote Stock on Hand with the ledger's balance
 each time it was opened; ours never changes stock: when the movements don't add up to Stock on Hand it says
 so and shows the difference. The blue **Stock Movement** link in Customer Sales Entry opens it on top of

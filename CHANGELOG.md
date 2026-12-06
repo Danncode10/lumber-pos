@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Stock Movement: Show All, This year, This month, This week, Today or Custom dates, and the
+  Stock on Hand of every item in the list and beside the item's name
+
 - Customer Sales Entry: change an item's Unit, Retail or Credit Price from the list with the pencil
   (asks before saving)
 

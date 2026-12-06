@@ -18,6 +18,36 @@ type Props = {
 
 type Shown = { productId: number; from: string; to: string };
 
+/** Show: the period of the ledger. All = from the first movement; Custom = the From / To boxes. */
+export type Period = "all" | "year" | "month" | "week" | "day" | "custom";
+export const PERIODS: { value: Period; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "year", label: "This year" },
+  { value: "month", label: "This month" },
+  { value: "week", label: "This week" },
+  { value: "day", label: "Today" },
+  { value: "custom", label: "Custom" },
+];
+
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** From / To ("YYYY-MM-DD", From blank = the first movement) of a period ending on `day`. A week starts on Monday. */
+export function periodDates(period: Exclude<Period, "custom">, day: string): { from: string; to: string } {
+  const [y = 1970, m = 1, d = 1] = day.split("-").map(Number);
+  const at = new Date(y, m - 1, d);
+  const from =
+    period === "all"
+      ? ""
+      : period === "year"
+        ? ymd(new Date(y, 0, 1))
+        : period === "month"
+          ? ymd(new Date(y, m - 1, 1))
+          : period === "week"
+            ? ymd(new Date(y, m - 1, d - ((at.getDay() + 6) % 7)))
+            : day;
+  return { from, to: day };
+}
+
 /** From / To as stored moments: blank From = from the first movement. */
 function rangeOf(from: string, to: string): [number, number] {
   return [from ? dayRange(from)[0] : 0, dayRange(to)[1]];
@@ -37,8 +67,10 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
   const [matches, setMatches] = useState(0);
   const [listError, setListError] = useState<AppError | null>(null);
   const [pick, setPick] = useState<Product | null>(null);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState(today());
+  const [period, setPeriod] = useState<Period>("all");
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState(today());
+  const { from, to } = period === "custom" ? { from: customFrom, to: customTo } : periodDates(period, today());
   const [shown, setShown] = useState<Shown | null>(productId === null ? null : { productId, from: "", to: today() });
   const [ledger, setLedger] = useState<StockLedger | null>(null);
   const [loading, setLoading] = useState(false);
@@ -85,11 +117,22 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
   useEffect(() => void loadLedger(), [loadLedger]);
 
   /** Show the ledger of `p` (else the picked item, else the one already shown) for From / To. */
-  const display = (p: Product | null = pick) => {
+  const display = (p: Product | null = pick, range = { from, to }) => {
     const id = p?.id ?? shown?.productId;
-    if (id === undefined || badRange) return;
+    if (id === undefined || !range.to || (range.from !== "" && range.to < range.from)) return;
     setSaved(null);
-    setShown({ productId: id, from, to });
+    setShown({ productId: id, ...range });
+  };
+
+  /** Picking another period shows it at once; Custom waits for the dates and Display Ledger. */
+  const choosePeriod = (next: Period) => {
+    setPeriod(next);
+    if (next === "custom") {
+      setCustomFrom(from);
+      setCustomTo(to);
+    } else if (shown) {
+      display(null, periodDates(next, today()));
+    }
   };
 
   // Opened on an item (the blue link in Customer Sales Entry): highlight it in the list too.
@@ -141,7 +184,8 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
 
   const item = ledger?.item ?? null;
   const label = item ? `${item.name}  (${item.sku})` : pick ? `${pick.name}  (${pick.sku})` : "";
-  const period = shown
+  const onHand = item ?? pick;
+  const periodText = shown
     ? `${shown.from ? trandate(dayRange(shown.from)[0]) : "the first movement"} to ${trandate(dayRange(shown.to)[0])}`
     : "";
   const dateOf = (atMs: number, opening: boolean) => (opening && atMs === 0 ? "" : trandate(atMs));
@@ -168,20 +212,40 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
         </button>
         <strong className="stockmove__label" aria-label="Item">
           {label}
+          {onHand && (
+            <span className={`stockmove__onhand${onHand.stock < 0 ? " is-negative" : ""}`}>
+              Stock on Hand: {showQty(onHand.stock)} {onHand.unit}
+            </span>
+          )}
         </strong>
         <fieldset className="stockmove__dates">
           <legend className="sr-only">Dates</legend>
           <label>
-            From
-            <input type="date" className="input" aria-label="From" value={from} max={to || today()} onChange={(e) => setFrom(e.target.value)} />
+            Show
+            <select className="input" aria-label="Show" value={period} onChange={(e) => choosePeriod(e.target.value as Period)}>
+              {PERIODS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
           </label>
-          <label>
-            To
-            <input type="date" className="input" aria-label="To" value={to} max={today()} onChange={(e) => setTo(e.target.value)} />
-          </label>
+          {period === "custom" && (
+            <>
+              <label>
+                From
+                <input type="date" className="input" aria-label="From" value={customFrom} max={customTo || today()} onChange={(e) => setCustomFrom(e.target.value)} />
+              </label>
+              <label>
+                To
+                <input type="date" className="input" aria-label="To" value={customTo} max={today()} onChange={(e) => setCustomTo(e.target.value)} />
+              </label>
+            </>
+          )}
         </fieldset>
       </div>
       {badRange && <p className="salesview__warn">Check the dates: "To" must be on or after "From". Leave From empty to start at the first movement.</p>}
+      {period === "custom" && !badRange && <p className="muted stockmove__hint">Pick the dates, then Display Ledger. An empty From starts at the first movement.</p>}
       </div>
 
       <div className="stockmove__body">
@@ -192,19 +256,20 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
               <tr>
                 <th>Description</th>
                 <th>Code</th>
+                <th className="num" title="Stock on Hand now">Stock on Hand</th>
               </tr>
             </thead>
             <tbody>
               {items === null && !listError && (
                 <tr>
-                  <td colSpan={2} className="billgrid__plain" role="status">
+                  <td colSpan={3} className="billgrid__plain" role="status">
                     Loading…
                   </td>
                 </tr>
               )}
               {items?.length === 0 && (
                 <tr>
-                  <td colSpan={2} className="billgrid__plain">
+                  <td colSpan={3} className="billgrid__plain">
                     {query.trim() ? `No item matches "${query.trim()}".` : "No items yet. Add them in Setup → Product Entry."}
                   </td>
                 </tr>
@@ -219,6 +284,7 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
                 >
                   <td className="stockmove__desc">{p.name}</td>
                   <td>{p.sku}</td>
+                  <td className={`num${p.stock < 0 ? " stockmove__neg" : ""}`}>{showQty(p.stock)}</td>
                 </tr>
               ))}
             </tbody>
@@ -288,7 +354,7 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
               {ledger && ledger.totalRows === 0 && (
                 <tr>
                   <td colSpan={11} className="muted">
-                    No movement from {period}.
+                    No movement from {periodText}.
                   </td>
                 </tr>
               )}
@@ -325,7 +391,7 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
         <div className="print-area print-only stockmove__print">
           <h2>{store?.storeName ?? "Store"}</h2>
           <p>
-            Stock Movement · {ledger.item.name} ({ledger.item.sku}) · {period}
+            Stock Movement · {ledger.item.name} ({ledger.item.sku}) · {periodText}
           </p>
           <table>
             <thead>

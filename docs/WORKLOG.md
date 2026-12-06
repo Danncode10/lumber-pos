@@ -31,6 +31,26 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · Stock Movement: Show period and Stock on Hand (1.1 follow-up)
+
+**What staff see:** Monitoring → Stock Movement. Next to the item's name: **Show** with All (default), This year,
+This month, This week, Today, Custom. Custom brings back the From / To boxes, then Display Ledger. The item list
+has a third column, **Stock on Hand**, and the picked item's name shows "Stock on Hand: -4 PC" (red below 0).
+**How it works:** each choice is a From / To: on Sunday 12/06/2026, This week = 11/30 (Monday) to 12/06, This month
+= 12/01 to 12/06, This year = 01/01 to 12/06, All = from the first movement. Picking one shows the ledger at once;
+**Beg. Bal** is the balance before From (e.g. a wrench with 3 sold on 12/04 and 1 on 12/06: Today shows Beg. Bal -3,
+then -4).
+**Rules and checks:** Custom: "To" must be on or after "From" (same message as before); an empty From = first movement.
+**Why this way:** the owner asked for All / year / month / week / day / custom. The blank From box looked like today's
+date and confused the reader, so From / To show only with Custom. Stock on Hand sits in the list so a minus count is
+seen before opening the ledger.
+**Where in the code:** `src/features/stock/StockMovementScreen.tsx` (`PERIODS`, `periodDates`), `.stockmove__onhand` in `app.css`.
+**Tests:** `StockMovementScreen.test.tsx`: Show periods call the ledger with the right start, Stock on Hand in list and
+label, `periodDates` (week from Monday, month from the 1st).
+**Commits (feat/phase-1):** "feat: show stock movement by year, month, week or day, with stock on hand".
+**Guide:** TODO line for Stock Movement.
+**Open:** none.
+
 ## 2026-12-06 · Developmental database (Phase 2, the data path)
 
 **What staff see:** nothing. Only the developer's `pnpm dev` app changes: its status bar shows
@@ -46,7 +66,7 @@ Phase 2 → The data path).
 **Where in the code:** `src-tauri/src/db/mod.rs` (`database_file`, `adopt_dev_file`), `src-tauri/src/lib.rs`,
 `src/App.tsx` (status bar), `.statusbar__dev` in `app.css`.
 **Tests:** `the_dev_app_renames_its_old_file_once_and_keeps_its_data`.
-**Commits (feat/phase-1):** "chore: keep the dev app's data in developmental_database.db".
+**Commits (feat/phase-1):** 15f3ac5 "chore: keep the dev app's data in developmental_database.db".
 **Guide:** nothing staff see.
 **Open:** the next visit to the store: copy all data, check counts on their screens (`old-system/VISIT-2-GET-THE-DATA.md`).
 

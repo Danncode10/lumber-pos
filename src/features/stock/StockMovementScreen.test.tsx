@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { StockMovementScreen } from "./StockMovementScreen";
+import { StockMovementScreen, periodDates } from "./StockMovementScreen";
 import { productsApi, stockApi, type LedgerRow, type Product, type StockLedger } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
@@ -13,7 +13,7 @@ const stock = vi.mocked(stockApi);
 // Made-up items (never real store data).
 const item = (id: number, name: string, sku: string): Product =>
   ({ id, name, sku, unit: "pc", stock: 0 }) as unknown as Product;
-const ITEMS = [item(1, "TEST HAMMER", "TOO-0001"), item(2, "TEST NAIL 2IN", "NAI-0002")];
+const ITEMS = [item(1, "TEST HAMMER", "TOO-0001"), { ...item(2, "TEST NAIL 2IN", "NAI-0002"), stock: -4 }];
 
 const row = (over: Partial<LedgerRow>): LedgerRow => ({
   atMs: new Date(2026, 11, 2).getTime(), reference: "T-1", party: "Sample Builders", priceCents: 25_000,
@@ -57,10 +57,38 @@ describe("StockMovementScreen (Monitoring → Stock Movement)", () => {
     for (const name of ["Display Ledger", "PRINT STOCK MOVEMENT", "Download CSV", "Exit"]) expect(screen.getByRole("button", { name })).toBeTruthy();
   });
 
+  it("Show: All, This year / month / week, Today show at once; the list and the item show Stock on Hand", async () => {
+    render(<StockMovementScreen store={null} onExit={() => {}} />);
+    await screen.findByText("TEST NAIL 2IN");
+    const list = within(screen.getByRole("table", { name: "Items" }));
+    expect(list.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Description", "Code", "Stock on Hand"]);
+    expect(within(list.getAllByRole("row")[2]!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["TEST NAIL 2IN", "NAI-0002", "-4"]);
+    fireEvent.click(screen.getByText("TEST NAIL 2IN"));
+    expect(screen.getByLabelText("Item").textContent).toContain("Stock on Hand: -4 pc");
+    await waitFor(() => expect(stock.ledger).toHaveBeenLastCalledWith(2, 0, expect.any(Number)));
+    expect(screen.queryByLabelText("From")).toBeNull();
+    const now = new Date();
+    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "year" } });
+    await waitFor(() => expect(stock.ledger).toHaveBeenLastCalledWith(2, new Date(now.getFullYear(), 0, 1).getTime(), expect.any(Number)));
+    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "day" } });
+    await waitFor(() => expect(stock.ledger).toHaveBeenLastCalledWith(2, new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), expect.any(Number)));
+  });
+
+  it("periodDates: a week starts on Monday, a month on the 1st", () => {
+    // 2026-12-06 is a Sunday.
+    expect(periodDates("week", "2026-12-06")).toEqual({ from: "2026-11-30", to: "2026-12-06" });
+    expect(periodDates("week", "2026-11-30")).toEqual({ from: "2026-11-30", to: "2026-11-30" });
+    expect(periodDates("month", "2026-12-06")).toEqual({ from: "2026-12-01", to: "2026-12-06" });
+    expect(periodDates("year", "2026-12-06")).toEqual({ from: "2026-01-01", to: "2026-12-06" });
+    expect(periodDates("all", "2026-12-06")).toEqual({ from: "", to: "2026-12-06" });
+    expect(periodDates("day", "2026-12-06")).toEqual({ from: "2026-12-06", to: "2026-12-06" });
+  });
+
   it("Display Ledger applies new dates; a wrong range is refused", async () => {
     render(<StockMovementScreen store={null} onExit={() => {}} />);
     fireEvent.click(await screen.findByText("TEST HAMMER"));
     await screen.findAllByText("TEST SUPPLY");
+    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "custom" } });
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-01" } });
     fireEvent.click(screen.getByRole("button", { name: "Display Ledger" }));
     await waitFor(() => expect(stock.ledger).toHaveBeenLastCalledWith(1, new Date(2026, 11, 1).getTime(), expect.any(Number)));

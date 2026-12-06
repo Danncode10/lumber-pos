@@ -107,7 +107,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 
 | Item | Opens |
 |---|---|
-| Stock Movement | **Stock Movement**, like the old one: search box and the item list (Description, Code) on the left, **Display Ledger** and the item's name on top, its movement on the right (Date, Inv. No., Customer / Supplier, Price, Qty-in, Qty-out, Avail Bal., Agent, Sec no., Encoder), first line **Beg. Bal**; PRINT STOCK MOVEMENT, Exit; plus From / To dates, a Type column and Download CSV. Also opens from the blue **Stock Movement** link in Customer Sales Entry |
+| Stock Movement | **Stock Movement**, like the old one: search box and the item list (Description, Code, plus Stock on Hand) on the left, **Display Ledger** and the item's name on top, its movement on the right (Date, Inv. No., Customer / Supplier, Price, Qty-in, Qty-out, Avail Bal., Agent, Sec no., Encoder), first line **Beg. Bal**; PRINT STOCK MOVEMENT, Exit; plus **Show** (All, This year, This month, This week, Today, Custom with From / To), Stock on Hand beside the item's name, a Type column and Download CSV. Also opens from the blue **Stock Movement** link in Customer Sales Entry |
 | AR Ledger - Customer | Soon |
 | AR Ledger - Supplier | Soon |
 | View Customer Sales Entry | **View Customer Sales Entry**, like the old one: Trandate from / to, Display, Display by Description, plus Daily / Monthly / Yearly with ‹ › and Today; one row per item (Trandate, Inv. no, Customer, Description, Qty, Unit Cost, S-Price, Cash, Credit, Net, Freight, Cm, Tcm); Total Cash, Total Credit, Total Cost, Total Profit; PRINT-Summary, Exit; plus Download sales CSV |

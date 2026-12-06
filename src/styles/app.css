@@ -2276,8 +2276,19 @@ dd.totals__grand {
 
 .stockmove__items { background: var(--bill-grid-bg); }
 .stockmove__ledger { display: flex; flex-direction: column; gap: var(--s-2); background: var(--surface); }
-.stockmove__desc { width: 75%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.stockmove__desc { width: 62%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .billgrid--view tr.stockmove__opening td { font-weight: 700; cursor: default; }
+.stockmove__onhand {
+  margin-left: var(--s-3);
+  padding: 0 var(--s-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.stockmove__onhand.is-negative,
+.stockmove__neg { color: var(--danger); }
+.stockmove__hint { margin: 0; }
 
 .stockmove__bottom {
   display: flex;
