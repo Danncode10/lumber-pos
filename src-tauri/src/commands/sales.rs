@@ -65,6 +65,16 @@ pub async fn sales_entries(
     to_ms: i64,
     tz_offset_min: i32,
     by_description: bool,
+    offset: usize,
+    limit: usize,
 ) -> AppResult<sales::EntryPage> {
-    sales::entries(&db, from_ms, to_ms, tz_offset_min, by_description)
+    sales::entries(
+        &db,
+        from_ms,
+        to_ms,
+        tz_offset_min,
+        by_description,
+        offset,
+        limit,
+    )
 }

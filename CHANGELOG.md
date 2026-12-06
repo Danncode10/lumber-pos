@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- View Customer Sales Entry: Monthly and Yearly open right away; the newest lines show first and
+  more load as you scroll
+
 - Newest first everywhere: View Customer Sales Entry, Stock Movement print and CSV, and the
   sales, items and expenses CSV downloads
 

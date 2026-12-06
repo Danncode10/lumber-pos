@@ -31,6 +31,29 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · View Customer Sales Entry pages while scrolling; speed rules (RULES.md §10)
+
+**What staff see:** Monthly and Yearly open without lag. The newest 200 lines show first; scrolling near the bottom
+loads the next 200 ("Showing the newest 200 of 31,348 lines (the totals count them all); scroll for more" with a
+**Show more** button). Total Cash / Credit / Cost / Profit still count every line of the range.
+**How it works:** measured on the developmental database (real size): reading a whole year took ~83 ms and its first
+200 lines ~8 ms; the lag was sending ~5,000 lines (~0.5 MB) to the screen and drawing them. Now `sales_entries` takes
+`offset` / `limit` (200 by default, at most 1,000) and returns that page plus the totals of every line; the screen
+asks for the next page when a marker under the grid comes near (IntersectionObserver), and drops an answer for an
+older Trandate (‹ › clicked quickly).
+**Rules and checks:** none new for staff.
+**Why this way:** paging newest first is the simplest fix where the time was spent; a cache wasn't needed (the query is
+already fast) and could show old totals. The owner asked for a rule so every screen is built this way: RULES.md §10
+(speed), pointed to from CLAUDE.md.
+**Where in the code:** `db/sales.rs` (`entries` offset / limit, `ENTRY_PAGE`), `commands/sales.rs`, `src/lib/api.ts`,
+`ViewSalesEntryScreen.tsx` (`loadMore`, sentinel, request counter). Rules: `docs/RULES.md` §10.
+**Tests:** `db::sales` pages continue where the last ended and keep the totals; screen: Show more appends the next
+page in order, a late answer for an older range is dropped.
+**Commits (feat/phase-1):** "perf: open a month or year of sales right away".
+**Guide:** TODO line for View Customer Sales Entry.
+**Open:** Stock Movement shows up to 5,000 lines of one item: page it the same way when the history of deliveries and
+sales is loaded into it.
+
 ## 2026-12-06 · Newest first everywhere (View Customer Sales Entry, Stock Movement print and CSV, CSV downloads)
 
 **What staff see:** View Customer Sales Entry lists the newest day first, and in a day the latest invoice first
@@ -43,7 +66,7 @@ then 0-OLD. A year shown with more than 5,000 lines now shows the newest 5,000 (
 **Where in the code:** `db/sales.rs` (`entries_with` order), `db/reports.rs` (CSV orders), `domain/stock.rs` (`csv`),
 `StockMovementScreen.tsx` (print).
 **Tests:** `db::sales` entries newest day first; `db::reports` sales CSV newest first; `domain::stock` CSV newest first.
-**Commits (feat/phase-1):** "feat: newest date at the top of every list".
+**Commits (feat/phase-1):** c4691ba "feat: newest date at the top of every list".
 **Guide:** TODO line "newest date at the top everywhere".
 **Open:** none.
 

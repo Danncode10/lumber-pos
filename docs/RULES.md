@@ -164,11 +164,38 @@ for Debian/Ubuntu). Windows 7/8/8.1 are impossible: Microsoft's WebView2 and Rus
   maintained and needed. Keep tauri/serde/rusqlite versions the same as other rust-lab
   apps (the shared build folder reuses them).
 
-## 10. Definition of done
+## 10. Speed: fast with years of data
+
+A store's database grows to hundreds of thousands of lines. Every screen must stay instant with all of it.
+
+- **Measure first, then fix the slow part.** Time the query (and `EXPLAIN QUERY PLAN`) on a database of real size,
+  then the transfer to the screen, then the drawing. Usually the database is fast and the screen is slow
+  (owner, 2026-12-06: a year of sales took 83 ms to read but lagged because 5,000 rows were sent and drawn).
+- **Never send or draw a whole table.** Lists come from the database in pages, newest first: 50–200 rows, the
+  next page when the user scrolls near the bottom (an `IntersectionObserver` on a sentinel, plus a "Show more"
+  button) or a pager. A search box asks for at most a few hundred matches. Commands that return lists take
+  `offset` / `limit` and clamp the limit.
+- **Totals, counts and sums are computed where the data is** (SQL, or one pass in Rust), sent as numbers, never
+  added up in React from rows.
+- **Filter, sort and group in SQL**, never in TypeScript on big arrays. Every `WHERE` / `ORDER BY` on a big table
+  has an index that matches it (check `EXPLAIN QUERY PLAN`: `SEARCH ... USING INDEX`, not `SCAN`); a new index
+  is a migration.
+- **No stale answers, no extra requests.** Each screen counts its loads and drops an answer that arrives after a
+  newer request (‹ › clicked quickly); typing in a search waits ~150 ms before asking.
+- **Keep the one database connection free.** Queries are short; big jobs (import, export, rebuild) run in one
+  transaction with prepared statements, in an `async` command so the window never freezes.
+- **Cache only after measuring**, and only with a clear moment when the cache is thrown away (e.g. after a sale is
+  saved). A fast query beats a cache that can show old numbers.
+- **Draw less:** stable `key`s, no work in render for every row, no state change per keystroke that redraws a
+  whole list.
+- **Test at real size:** check every new list in the developmental database (the store's real data) with its
+  widest range (Yearly, All) before calling it done; first rows on screen in well under a second.
+
+## 11. Definition of done
 
 1. `pnpm verify` passes (typecheck, build, fmt, clippy, all tests).
 2. New behavior has tests at the right layer (section 4).
-3. All five UI states are handled (section 6).
+3. All five UI states are handled (section 6), and lists stay fast with real-size data (section 10).
 4. `docs/FEATURES.md` describes it in user words. `CHANGELOG.md` has a line under Unreleased.
    `docs/WORKLOG.md` has a dated entry (newest first): what changed, how it works with an example,
    the rules and messages, why this way, where the code is, tests, commits and what is still open.

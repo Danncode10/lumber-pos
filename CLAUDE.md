@@ -4,7 +4,8 @@ Desktop app made from `~/dev/rust-lab/rust-template`: Tauri 2 (Rust) + React + V
 `template.json` says whether this folder is the template itself (`"template": true`) or an app made from it.
 
 **Read `docs/RULES.md` before changing code.** It holds the structure, error, data, test,
-security and UI rules. `docs/UPDATES.md` explains auto-updates and the client maintenance loop.
+security, UI and speed rules (§10: never send or draw a whole table; pages newest first, more on scroll;
+sums in SQL; indexes; measure on the real-size developmental database). `docs/UPDATES.md` explains auto-updates and the client maintenance loop.
 `docs/NAVIGATION.md` is the guide to every menu and screen, for staff and developers.
 `docs/WORKLOG.md` records every finished feature: what we did, how it works, why, and where the code is.
 

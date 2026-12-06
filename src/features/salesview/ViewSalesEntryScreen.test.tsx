@@ -69,6 +69,34 @@ describe("ViewSalesEntryScreen (View Customer Sales Entry)", () => {
     await waitFor(() => expect(sales.entries.mock.calls.length).toBeGreaterThan(calls));
   });
 
+  it("loads the newest lines first and the next page with Show more; the totals count every line", async () => {
+    const page1: EntryPage = { ...PAGE, rows: [row({ invNo: "N-3", description: "TEST NEWEST" })], totalRows: 3 };
+    const page2: EntryPage = { ...PAGE, rows: [row({ invNo: "N-2", description: "TEST OLDER" }), row({ invNo: "N-1", description: "TEST OLDEST" })], totalRows: 3 };
+    sales.entries.mockResolvedValueOnce(page1).mockResolvedValueOnce(page2);
+    render(<ViewSalesEntryScreen store={null} onExit={() => {}} />);
+    await screen.findByText("TEST NEWEST");
+    expect(screen.getByText(/Showing the newest 1 of 3 lines/)).toBeTruthy();
+    expect(screen.getByLabelText("Total Cash").textContent).toBe("₱825.00");
+    fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    await screen.findByText("TEST OLDEST");
+    expect(sales.entries).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), false, 1);
+    const descs = within(screen.getByRole("table", { name: "Customer sales entries" })).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[3]!.textContent);
+    expect(descs).toEqual(["TEST NEWEST", "TEST OLDER", "TEST OLDEST"]);
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+  });
+
+  it("an answer for an older Trandate that arrives late is dropped", async () => {
+    let late: (p: EntryPage) => void = () => {};
+    sales.entries.mockImplementationOnce(() => new Promise<EntryPage>((r) => (late = r)));
+    sales.entries.mockResolvedValueOnce({ ...PAGE, rows: [row({ description: "TEST NOW" })], totalRows: 1 });
+    render(<ViewSalesEntryScreen store={null} onExit={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
+    await screen.findByText("TEST NOW");
+    late({ ...PAGE, rows: [row({ description: "TEST STALE" })], totalRows: 1 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText("TEST STALE")).toBeNull();
+  });
+
   it("downloads the lines as CSV and shows where it was saved", async () => {
     reports.exportCsv.mockResolvedValue("/Users/x/Downloads/sales-entry.csv");
     render(<ViewSalesEntryScreen store={null} onExit={() => {}} />);

@@ -76,7 +76,7 @@ Tcm = Cm × Qty; Net = Tcm − Freight. A discount (on the line, or its share of
 invoice) comes off the line's Cash or Credit and off Tcm and Net; the cost stays. **Total Cash, Total
 Credit, Total Cost, Total Profit** count every line. The Unit Cost is the item's cost when it was sold. **PRINT-Summary** prints the totals; **Exit**
 goes Home. Ours also has **Download sales CSV** (the same columns and totals) and a click on a row shows
-its slip. Shows the first 5,000 lines of a long range; the CSV has them all.
+its slip. Shows the newest 200 lines and loads 200 more while scrolling (or **Show more**), so a whole year opens at once; the totals and the CSV always count every line.
 
 ## Stock Movement (Monitoring menu)
 

@@ -563,13 +563,17 @@ pub struct EntryTotals {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EntryPage {
-    /// At most [`MAX_ENTRY_ROWS`]; the totals always cover every line.
+    /// One page of lines (`offset`, at most `limit`); the totals and `total_rows` always cover every line.
     pub rows: Vec<EntryRow>,
     pub total_rows: i64,
     pub totals: EntryTotals,
 }
 
-pub const MAX_ENTRY_ROWS: usize = 5_000;
+/// Lines sent per page: the screen shows the newest first and asks for more while scrolling, so a year
+/// never crosses to the screen (or is drawn) at once.
+pub const ENTRY_PAGE: usize = 200;
+/// Most lines one request may ask for.
+pub const MAX_ENTRY_PAGE: usize = 1_000;
 const DAY_MS: i64 = 86_400_000;
 
 /// Every sale line from `from_ms` up to `to_ms`, ordered like the old screen: by day, then Inv. no
@@ -633,16 +637,24 @@ pub(crate) fn entries_with(
     Ok(totals)
 }
 
-/// View Customer Sales Entry for a Trandate range.
+/// View Customer Sales Entry for a Trandate range: the lines from `offset` (at most `limit`, 0 = [`ENTRY_PAGE`]),
+/// with the totals of every line.
 pub fn entries(
     db: &Db,
     from_ms: i64,
     to_ms: i64,
     tz_offset_min: i32,
     by_description: bool,
+    offset: usize,
+    limit: usize,
 ) -> AppResult<EntryPage> {
+    let limit = if limit == 0 {
+        ENTRY_PAGE
+    } else {
+        limit.min(MAX_ENTRY_PAGE)
+    };
     let mut rows = Vec::new();
-    let mut total_rows = 0;
+    let mut total_rows: usize = 0;
     let totals = entries_with(
         &db.conn(),
         from_ms,
@@ -650,15 +662,15 @@ pub fn entries(
         tz_offset_min,
         by_description,
         |row| {
-            total_rows += 1;
-            if rows.len() < MAX_ENTRY_ROWS {
+            if total_rows >= offset && rows.len() < limit {
                 rows.push(row);
             }
+            total_rows += 1;
         },
     )?;
     Ok(EntryPage {
         rows,
-        total_rows,
+        total_rows: i64::try_from(total_rows).unwrap_or(i64::MAX),
         totals,
     })
 }
@@ -988,7 +1000,7 @@ mod tests {
         input.id = Some(p.id);
         products::save(&db, &input).unwrap();
 
-        let page = entries(&db, now_ms() - DAY_MS, now_ms() + DAY_MS, 480, false).unwrap();
+        let page = entries(&db, now_ms() - DAY_MS, now_ms() + DAY_MS, 480, false, 0, 0).unwrap();
         let invs: Vec<&str> = page.rows.iter().map(|r| r.inv_no.as_str()).collect();
         assert_eq!(invs, ["A-1", "B-2"]);
         let b = &page.rows[1];
@@ -1011,7 +1023,7 @@ mod tests {
                 profit_cents: 19_500,
             }
         );
-        assert!(entries(&db, 10, 5, 480, false).is_err());
+        assert!(entries(&db, 10, 5, 480, false, 0, 0).is_err());
 
         // Newest day first (owner, 2026-12-06): an invoice from yesterday comes after today's, whatever its number.
         let mut yesterday = inv("0-OLD");
@@ -1023,9 +1035,45 @@ mod tests {
             "",
         )
         .unwrap();
-        let page = entries(&db, now_ms() - 2 * DAY_MS, now_ms() + DAY_MS, 480, false).unwrap();
+        let page = entries(
+            &db,
+            now_ms() - 2 * DAY_MS,
+            now_ms() + DAY_MS,
+            480,
+            false,
+            0,
+            0,
+        )
+        .unwrap();
         let order: Vec<&str> = page.rows.iter().map(|r| r.inv_no.as_str()).collect();
         assert_eq!(order, ["A-1", "B-2", "0-OLD"]);
+        // Pages: the second page starts where the first ended; the totals always count every line.
+        let first = entries(
+            &db,
+            now_ms() - 2 * DAY_MS,
+            now_ms() + DAY_MS,
+            480,
+            false,
+            0,
+            2,
+        )
+        .unwrap();
+        let rest = entries(
+            &db,
+            now_ms() - 2 * DAY_MS,
+            now_ms() + DAY_MS,
+            480,
+            false,
+            2,
+            2,
+        )
+        .unwrap();
+        assert_eq!(
+            (first.rows.len(), rest.rows.len(), first.total_rows),
+            (2, 1, 3)
+        );
+        assert_eq!(rest.rows[0].inv_no, "0-OLD");
+        assert_eq!(first.totals, rest.totals);
     }
 
     #[test]
@@ -1232,7 +1280,7 @@ mod tests {
             (26_500, 26_500, 1_500, 25_000)
         );
         // View Customer Sales Entry: profit uses what was charged.
-        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false).unwrap();
+        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false, 0, 0).unwrap();
         assert_eq!(e.totals.cash_cents, 75_000);
         assert_eq!(e.totals.profit_cents, 75_000 - 3 * 24_000);
         // Reports → Discounts given counts the line discount too.
@@ -1268,7 +1316,7 @@ mod tests {
         let shares: Vec<Cents> = s.items.iter().map(|i| i.sale_discount_cents).collect();
         assert_eq!(shares, vec![333, 667]);
         // View Customer Sales Entry: Cash is what was paid, the profit is ₱10.00 less, cost unchanged.
-        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false).unwrap();
+        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false, 0, 0).unwrap();
         assert_eq!(e.totals.cash_cents, 78_500);
         assert_eq!(e.totals.profit_cents, 78_500 - 3 * 24_000);
         assert_eq!(e.totals.cost_cents, 3 * 24_000);
@@ -1442,7 +1490,7 @@ mod tests {
             (25_000, 50_000)
         );
         // Profit uses that day's cost too: 2 × (250.00 − 230.00).
-        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false).unwrap();
+        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false, 0, 0).unwrap();
         assert_eq!(e.totals.profit_cents, 4_000);
         // The quote shows the same; the screen's grid gets that day's prices.
         let q = quote_at(
@@ -1493,7 +1541,7 @@ mod tests {
         let s = encode(&db, vec![l], inv("T0800"), "").unwrap();
         let now = products::get(&db, p.id).unwrap();
         assert_eq!((now.price_cents, now.cost_cents), (30_000, 26_000));
-        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false).unwrap();
+        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false, 0, 0).unwrap();
         assert_eq!(e.totals.profit_cents, 4_000, "profit at the new cost");
         let h = crate::db::prices::history(&db, p.id).unwrap();
         let cost = h

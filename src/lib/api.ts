@@ -256,8 +256,9 @@ export const salesApi = {
   list: (fromMs: number, toMs: number, offset = 0, limit = 50) => call<SalePage>("sales_list", { fromMs, toMs, offset, limit }),
   summary: (fromMs: number, toMs: number) => call<Summary>("sales_summary", { fromMs, toMs }),
   /** View Customer Sales Entry: lines from fromMs up to toMs, by Inv. no or by Description. */
-  entries: (fromMs: number, toMs: number, byDescription: boolean) =>
-    call<EntryPage>("sales_entries", { fromMs, toMs, tzOffsetMin: -new Date(fromMs).getTimezoneOffset(), byDescription }),
+  /** One page of lines (newest first) from `offset`; the totals cover every line of the range. */
+  entries: (fromMs: number, toMs: number, byDescription: boolean, offset = 0, limit = 200) =>
+    call<EntryPage>("sales_entries", { fromMs, toMs, tzOffsetMin: -new Date(fromMs).getTimezoneOffset(), byDescription, offset, limit }),
 };
 
 // ── Reports ─────────────────────────────────────────────────────────────────

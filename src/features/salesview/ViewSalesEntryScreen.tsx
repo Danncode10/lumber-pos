@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { reportsApi, salesApi, type EntryPage, type Period, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { dayRange, qty as showQty, today } from "../../lib/format";
@@ -47,6 +47,12 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
   const [slip, setSlip] = useState<Sale | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Next page loading (infinite scroll). */
+  const [moreBusy, setMoreBusy] = useState(false);
+  /** Counts loads: an answer for an older Trandate (‹ › clicked quickly) is dropped. */
+  const request = useRef(0);
+  const gridBox = useRef<HTMLDivElement>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
 
   const range = (f: string, t: string): [number, number] => [dayRange(f)[0], dayRange(t)[1]];
   const bad = (f: string, t: string) => !f || !t || t < f || range(f, t)[1] - range(f, t)[0] > 367 * DAY_MS;
@@ -54,19 +60,51 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
 
   const load = useCallback(async () => {
     const [start, end] = [dayRange(shown.from)[0], dayRange(shown.to)[1]];
+    const id = ++request.current;
     setLoading(true);
     try {
-      setPage(await salesApi.entries(start, end, shown.byDescription));
+      // The newest lines first; more come while scrolling (a year never loads at once).
+      const first = await salesApi.entries(start, end, shown.byDescription);
+      if (id !== request.current) return;
+      setPage(first);
       setPick(null);
       setError(null);
+      gridBox.current?.scrollTo?.({ top: 0 });
     } catch (e) {
-      setError(e as AppError);
+      if (id === request.current) setError(e as AppError);
     } finally {
-      setLoading(false);
+      if (id === request.current) setLoading(false);
     }
   }, [shown]);
 
   useEffect(() => void load(), [load]);
+
+  const loadMore = useCallback(async () => {
+    if (!page || moreBusy || loading || page.rows.length >= page.totalRows) return;
+    const id = request.current;
+    setMoreBusy(true);
+    try {
+      const next = await salesApi.entries(dayRange(shown.from)[0], dayRange(shown.to)[1], shown.byDescription, page.rows.length);
+      if (id !== request.current) return;
+      setPage((p) => (p ? { ...p, rows: [...p.rows, ...next.rows] } : p));
+    } catch (e) {
+      if (id === request.current) setError(e as AppError);
+    } finally {
+      setMoreBusy(false);
+    }
+  }, [page, moreBusy, loading, shown]);
+
+  // Near the bottom of the grid: load the next page.
+  useEffect(() => {
+    const target = sentinel.current;
+    if (!target || typeof IntersectionObserver === "undefined") return;
+    const watch = new IntersectionObserver((seen) => seen.some((s) => s.isIntersecting) && void loadMore(), {
+      root: gridBox.current,
+      rootMargin: "600px",
+    });
+    watch.observe(target);
+    return () => watch.disconnect();
+  }, [loadMore]);
 
   /** Typing a Trandate shows that range at once (when it is a right range) and greys the period buttons. */
   const typeDates = (f: string, t: string) => {
@@ -162,7 +200,7 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
       )}
       {error && <ErrorBanner error={error} onRetry={load} />}
 
-      <div className="salesview__grid">
+      <div className="salesview__grid" ref={gridBox}>
         <table className="billgrid billgrid--view" aria-label="Customer sales entries">
           <thead>
             <tr>
@@ -215,9 +253,13 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
             ))}
           </tbody>
         </table>
+        <div ref={sentinel} aria-hidden="true" />
         {page && page.totalRows > page.rows.length && (
           <p className="billing__more muted">
-            Showing the first {page.rows.length.toLocaleString("en-PH")} of {page.totalRows.toLocaleString("en-PH")} lines (the totals count them all). Download sales CSV for every line.
+            Showing the newest {page.rows.length.toLocaleString("en-PH")} of {page.totalRows.toLocaleString("en-PH")} lines (the totals count them all); scroll for more.{" "}
+            <button type="button" className="btn btn--ghost" onClick={() => void loadMore()} disabled={moreBusy}>
+              {moreBusy ? "Loading…" : "Show more"}
+            </button>
           </p>
         )}
       </div>
