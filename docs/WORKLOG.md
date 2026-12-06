@@ -31,6 +31,30 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · Developmental database rebuilt from their real data (Phase 2)
+
+**What staff see:** nothing (dev app only). Product Entry in `pnpm dev`: 5,305 items with their real codes
+(e.g. AFB26041), 68 categories (HARDWARE, PAINTS, FAUCET…), Stante (G.I STAND, FRONT003…), Stock on Hand from their
+data (2,357 in stock), "Warn when stock is at or below" set on 1,347 items (591 at or below it now), 4,722 customers.
+**How it works:** `old-system/tools/rebuild_dev_db.sh` (private; dev app closed): `build_dev_database.py` cleans
+their export (`old-system/raw/sql/stock_mstr.txt`, `category.txt`, customers and sales from `data/bigA.sqlite`) into
+`old-system/export-clean/`, then the app's own importer loads it into a fresh `developmental_database.db`, then reorder
+levels are set. Rules: active items only; one item per clean name (NEW / NEW n / OLD dropped, "1-1/2" = "1 1/2"; kept:
+has a Cash Price, then NEW n > NEW > plain > OLD, then sold most recently) with the group's stock added up; minus stock
+anywhere in a group = NaN (0 for now, listed in `nan-stock.csv`: 751 items); category from the item code's first 3
+letters when theirs is blank; category names "A&B" = "A & B"; reorder level = 14 days of the item's average sales over
+its last 90 days (e.g. 9 sold in 90 days → 2). Dates kept as they are (their clock may be off).
+**Rules and checks:** the script refuses to run with the dev app open; a backup of the old dev file goes to
+`old-system/dev-db-backup-<date>/`. Reports for the owner: `merges.csv` (354), `no-price.csv` (429), `nan-stock.csv`.
+**Why this way:** the owner's rule (CLAUDE.md): the dev database is their real data, cleaned to look final, and the same
+script later makes their real `app.db`. The stand-in (OLD-#### codes, 0 stock, "Others") made the app look wrong.
+**Where in the code:** no app code changed. CLAUDE.md (developmental database rule), PLAN.md Phase 2.
+**Tests:** none (private data); checked: no repeated names, no minus stock, integrity ok.
+**Commits (feat/phase-1):** "docs: make the dev database the store's real data, cleaned".
+**Guide:** nothing staff see.
+**Open:** NaN stock feature (marks the 751 listed items); categories that look like the same thing (BULB / BULBS,
+SCREW / SCREWS) and 49 items with no category: owner decides; 429 items with no Cash Price.
+
 ## 2026-12-06 · Developmental database cleaned, plan for cleaning the real data (Phase 2)
 
 **What staff see:** nothing (the dev app only). In `pnpm dev`: 2,162 items instead of 2,364, one per name (no
@@ -48,7 +72,7 @@ no real counts (all 0); the minus numbers came only from our practice sales.
 **Where in the code:** no app code changed; PLAN.md → Phase 2 (data path step 3, NaN stock).
 **Tests:** none (practice data, private script); checked with SQLite: no repeated names, no NEW / OLD names,
 no negative stock, integrity and foreign keys ok.
-**Commits (feat/phase-1):** "docs: plan for cleaning the store data and nan stock".
+**Commits (feat/phase-1):** 50e6f6a "docs: plan for cleaning the store data and nan stock". Replaced the same day by the entry above.
 **Guide:** nothing staff see.
 **Open:** the owner should check merges where prices differ a lot (e.g. BLIND RIVETS 5/32X1 ₱490 vs NEW ₱18:
 maybe a box and a piece). Build NaN stock (Phase 2 checklist).

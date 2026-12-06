@@ -25,8 +25,17 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
 - Schema v1 (template sample `tasks`) shipped in the first release and stays.
 - Sample data is for development only: Settings → Developer tools → **Load sample data** / **Clear all data** show only in
   `pnpm dev`, and `db/sample.rs` is not compiled into release builds. Clients always start empty.
-- `pnpm dev` keeps its own file, `developmental_database.db` (status bar says so): practice data, edited freely, never
-  sent to a store. Store apps use `app.db`. Real data reaches a store only as a cleaned export (PLAN.md → Phase 2).
+- **Developmental database (owner's rule, 2026-12-06).** `pnpm dev` keeps its own file, `developmental_database.db`
+  (status bar says so); store apps use `app.db`. It is **their real data from the old PC, cleaned**, never a
+  stand-in or made-up sample: real item codes, categories, Um, Stante, prices, cost, Stock on Hand, customers
+  (and their history once imported). Build it from the copies we already have (`old-system/data/bigA.sqlite`,
+  `old-system/raw/sql/*.txt`); don't ask for the USB unless something is really missing there.
+  Cleaning rules: one item per name (NEW / NEW 1 / OLD and "1-1/2" vs "1 1/2" merged; same name in two units keeps
+  the real one), tidy codes, categories and units, no minus stock (blank, minus or untrustworthy stock = NaN, not
+  counted yet), reorder levels set. **Dates in their data may be off** (see `old-system/notes/dates.md`): keep them
+  as they are for now; they are corrected in the real cleanup (PLAN.md → Phase 2), never guessed. It must look like the finished store data: the owner judges the app on it.
+  The cleaning script (`old-system/tools/`) is what later turns the full copy from the store into their real
+  `app.db`, so every rule goes into that script, never a one-off edit. Private: never in git, tests or docs.
 - Brand: Big A Lumber and Hardware. Logo sources in `assets/` (`logo-badge.svg`, `logo-mark.svg`, `app-icon.svg` → `app-icon-1024.png` → `pnpm tauri icon`); in the UI use `src/components/Logo.tsx`. Brand colors are `--brand-*` in tokens.css.
 
 ## Rebuild their system first (replica, then our features)

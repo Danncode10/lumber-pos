@@ -172,7 +172,7 @@ went wrong. Use the existing backup code; no network.
 **The data path (owner's decision, 2026-12-06).** Until we have all of their data, we build and test on a
 practice copy. Then, in this order:
 1. **Developmental database (now).** `pnpm dev` keeps its own file, `developmental_database.db`, and the
-   status bar says "Developmental database". It holds the stand-in data; we may edit, fix or wipe it freely.
+   status bar says "Developmental database". It holds their real data, cleaned (CLAUDE.md rule); rebuilt any time.
    It is never copied to the store. Store apps keep using `app.db`.
 2. **Get ALL the data at the store.** On the old PC, copy every table, complete, including every transaction
    from years ago (sales, deliveries, payments, returns, transfers, expenses: all years), not only the item list
@@ -189,6 +189,8 @@ practice copy. Then, in this order:
    - **No negative stock, and no guessed stock.** Stock that is blank, negative or doesn't add up comes in as
      **NaN (not counted yet)**, never as 0 or a minus number.
    - Customers the same way (one customer per name), and items with no price or cost listed for the owner.
+   - **Dates:** dates in their data may be off (private note `old-system/notes/dates.md`). Find the offset from
+     known real dates during this cleanup and correct every date by it; until then dates are kept as they are.
    Never in tests or git.
 4. **Export the cleaned data** as one file in the import format.
 5. **Fresh start at the store.** Install the app on their new PC (empty `app.db`), Import from Old System
@@ -203,7 +205,7 @@ many were skipped.
 
 **Checklist**
 - [x] Developmental database: own file name in `pnpm dev`, label in the status bar
-- [x] Developmental database cleaned: one item per name (NEW / OLD / NEW 1 merged), no negative stock, practice sales removed
+- [x] Developmental database = their real items and customers, cleaned (real codes, categories, Stante, stock, reorder levels from sales; one item per name; no minus stock), rebuilt with `old-system/tools/rebuild_dev_db.sh`
 - [ ] NaN stock: "not counted yet" state, shown and warned on every screen with Stock on Hand, cleared by a count
 - [ ] Clean-up tool for the real data: the dev script's rules plus history moved to the item that stays, merge list for the owner
 - [ ] All their data copied at the store, counts checked against their screens
