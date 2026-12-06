@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { customersApi, pricesApi, productsApi, salesApi, type DatedPrices, type Customer, type InvType, type LineAdjust, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
+import { customersApi, pricesApi, productsApi, salesApi, type DatedPrices, type Discount, type Customer, type InvType, type LineAdjust, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { qty as showQty, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -277,21 +277,21 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     }
   };
 
-  const accept = (q: number, level: PriceLevel, ov: QtyOverride | null) => {
+  const accept = (q: number, level: PriceLevel, ov: QtyOverride | null, more: { discount: Discount; belowCostOk: boolean }) => {
     if (!qtyFor) return;
     const { product, edit } = qtyFor;
-    // Override from the Qty box; a discount the line already had stays on it.
-    const adjustFor = (prev: LineAdjust | undefined): LineAdjust => ({
+    // Override and Disc from the Qty box.
+    const adjustFor = (): LineAdjust => ({
       overrideCents: ov ? ov.cents : null,
-      discount: prev?.discount ?? NO_DISC,
+      discount: more.discount,
       reason: ov ? ov.reason : "",
-      belowCostOk: ov ? ov.belowCostOk : false,
+      belowCostOk: more.belowCostOk,
       ...(ov?.newRetail ? { newRetailPrice: true } : {}),
     });
     setLines((ls) =>
       edit === undefined
-        ? [...ls, withAdjust({ product, qty: q, level }, adjustFor(undefined))]
-        : ls.map((l, i) => (i === edit ? withAdjust({ ...l, qty: q, level }, adjustFor(l.adjust)) : l)),
+        ? [...ls, withAdjust({ product, qty: q, level }, adjustFor())]
+        : ls.map((l, i) => (i === edit ? withAdjust({ ...l, qty: q, level }, adjustFor()) : l)),
     );
     setQtyFor(null);
     setSaveError(null);

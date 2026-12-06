@@ -31,6 +31,43 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · Disc in the Qty box, clearer price graph (1.2 / 1.3 follow-up)
+
+**What staff see:** the Qty box has a **Disc** box under Price (filling the empty space on the left). Type
+50 for ₱50.00 off the line or 5% for five percent; Total changes as you type. In Price history the graph
+now shows each price as its own step of the same width, the price written above it (₱350.00, ₱340.00),
+dotted lines where it changed, "before" at the left, the change dates in between and "now" at the right.
+The scale starts near the lowest price, not at ₱0.
+
+**How it works:** example: TINSNIP (sample) Retail ₱350.00 since Dec 4, changed to ₱340.00 today at
+10:22. Before, the graph spread Dec 4 → now by time, so today's change sat in the last pixel and the
+₱0–₱400 scale made ₱10 look flat. Now it is two halves: ₱350.00 on the left, ₱340.00 on the right, on a
+₱330–₱360-ish scale. Sales sit as dots inside the step they belong to. Unit Price (cost) is drawn dashed
+only when it fits that scale; otherwise the legend says "Unit Price (cost) now ₱146.00: see Price
+changes below". Qty box: Qty 2 × ₱25.00, Disc 10% → Total ₱45.00; the line gets the ₱5.00 discount.
+
+**Rules and messages:** "Disc: pesos (e.g. 50) or a whole percent (e.g. 5%).", "The discount is more than
+the line."; a discount that goes below the Unit Price (cost) needs the tick, same as in the grid (also
+checked again on SAVE).
+
+**Why this way:** owner's screenshots: the empty space under Total was the natural place for a discount,
+and "I don't get the graph… the line graph isn't visible": a time scale hides recent or small changes; a
+step per price shows every change.
+
+**Where in the code:** `QtyBox.tsx` (Disc box, `onAccept(…, { discount, belowCostOk })`),
+`BillingScreen.tsx` `accept`, `PriceHistoryDialog.tsx` `PriceChart`, `fitTicks`; styles
+`.pricechart__value`, `.pricechart__cut`.
+
+**Tests:** Qty box Disc (percent Total, wrong text refused, peso discount sent with the line); graph (a
+change a minute old is its own step in the middle, price labels, before/now, no ₱0 on a ₱340–₱375 item);
+`fitTicks`.
+
+**Commits (feat/phase-1):** "feat: discount in the qty box and a clearer price graph".
+
+**Guide:** two TODO lines.
+
+**Open:** none.
+
 ## 2026-12-06 · Prices of the Date in Customer Sales Entry (1.2 follow-up)
 
 **What staff see:** change the **Date** to an earlier day and the note under it adds "**The prices shown are
@@ -60,7 +97,7 @@ invoice dated before a change is charged the old price and cost (profit too), th
 agree, today uses today's price, New Retail Price refused on a past Date. Screen: the note, the grid at that
 day's prices, the quote sent with the Date.
 
-**Commits (feat/phase-1):** "feat: price an invoice with an earlier date at that day's prices".
+**Commits (feat/phase-1):** c2f73e8 "feat: price an invoice with an earlier date at that day's prices".
 
 **Guide:** one TODO line.
 

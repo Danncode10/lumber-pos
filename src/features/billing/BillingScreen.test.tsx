@@ -540,4 +540,28 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     expect((within(box).getByLabelText("Qty") as HTMLInputElement).value).toBe("4");
   });
 
+
+  it("the Qty box has a Disc box: pesos or percent, Total follows, and it goes on the line", async () => {
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    fireEvent.click(screen.getByText("TEST COUPLING 1"));
+    const box = await screen.findByRole("dialog", { name: "TEST COUPLING 1" });
+    fireEvent.change(within(box).getByLabelText("Qty"), { target: { value: "2" } });
+    fireEvent.change(within(box).getByLabelText("Disc"), { target: { value: "10%" } });
+    expect((within(box).getByLabelText("Total") as HTMLInputElement).value).toBe("₱45.00");
+    fireEvent.change(within(box).getByLabelText("Disc"), { target: { value: "abc" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    expect(within(box).getByRole("alert").textContent).toBe("Disc: pesos (e.g. 50) or a whole percent (e.g. 5%).");
+    fireEvent.change(within(box).getByLabelText("Disc"), { target: { value: "5" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    await waitFor(() =>
+      expect(sales.quote).toHaveBeenLastCalledWith(
+        [{ productId: 1, qty: 2, level: "retail", adjust: { overrideCents: null, discount: { kind: "amount", value: 500 }, reason: "", belowCostOk: false } }],
+        { kind: "none", value: 0 },
+        true,
+        false,
+      ),
+    );
+  });
+
 });

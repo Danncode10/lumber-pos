@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Customer Sales Entry: a Disc box in the Qty box (pesos or percent)
+
+- Price history graph: each price is its own step with the price written on it, so every change is
+  easy to see, and the scale fits the prices
+
 - Customer Sales Entry: with an earlier Date, the prices shown and charged are the item's prices on
   that day (from Price history), and the note under the Date says so
 

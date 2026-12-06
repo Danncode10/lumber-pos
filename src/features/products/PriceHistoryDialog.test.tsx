@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { PriceHistoryDialog } from "./PriceHistoryDialog";
+import { PriceHistoryDialog, fitTicks } from "./PriceHistoryDialog";
 import { pricesApi, type PriceHistory, type Product } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({ pricesApi: { history: vi.fn() } }));
@@ -51,6 +51,35 @@ describe("PriceHistoryDialog (Product Entry → Price history)", () => {
     await screen.findByRole("table", { name: "Price changes" });
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("the graph gives each price its own step with the price written on it, and fits the scale to the prices", async () => {
+    // A change made a minute ago still shows as its own step (owner: "visually see the price change").
+    const now = Date.now();
+    prices.history.mockResolvedValue({
+      ...HISTORY,
+      changes: [
+        { atMs: day(1), field: "cash", oldCents: null, newCents: 35_000, changedBy: "", note: "New item" },
+        { atMs: now - 60_000, field: "cash", oldCents: 35_000, newCents: 34_000, changedBy: "", note: "Customer Sales Entry" },
+      ],
+    });
+    render(<PriceHistoryDialog product={hammer} onClose={() => {}} />);
+    const chart = await screen.findByRole("img", { name: "Cash Price and Unit Price over time" });
+    const labels = [...chart.querySelectorAll("text")].map((t) => t.textContent);
+    expect(labels).toEqual(expect.arrayContaining(["₱350.00", "₱340.00", "before", "now"]));
+    // Two steps of equal width: the change sits in the middle of the graph.
+    const cut = chart.querySelector(".pricechart__cut")!;
+    expect(Number(cut.getAttribute("x1"))).toBeCloseTo(60 + (720 - 60 - 16) / 2, 0);
+    // The scale doesn't start at ₱0 when the prices are ₱340 to ₱375.
+    expect(labels).not.toContain("₱0");
+  });
+
+  it("fitTicks hugs the prices", () => {
+    const t = fitTicks(34_000, 37_500);
+    expect(t[0]!).toBeGreaterThan(0);
+    expect(t[0]!).toBeLessThanOrEqual(34_000);
+    expect(t[t.length - 1]!).toBeGreaterThanOrEqual(37_500);
+    expect(t.length).toBeLessThanOrEqual(8);
   });
 
   it("an item never sold says so", async () => {

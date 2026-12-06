@@ -4,7 +4,7 @@ import { toCents } from "../../lib/format";
 import { Modal } from "../../components/Modal";
 import { PriceHistoryDialog } from "../products/PriceHistoryDialog";
 import { amount } from "./format";
-import { lineMath, parseQty } from "./lineMath";
+import { lineMath, parseDisc, parseQty } from "./lineMath";
 
 /** "Select Price" in the old Qty box, in its order. Whole Sale is hidden there too. */
 export const PRICE_CHOICES: { level: PriceLevel; label: string; cents: (p: Product) => number }[] = [
@@ -28,11 +28,13 @@ type Props = {
   start?: { qty: number; level: PriceLevel; override?: QtyOverride | null; discount?: Discount };
   /** False with an earlier Date: a new Retail Price is set on today's invoices only. */
   allowNewRetail?: boolean;
-  onAccept: (qty: number, level: PriceLevel, override: QtyOverride | null) => void;
+  /** `discount`: the Disc box; `belowCostOk`: the encoder ticked "sell below the Unit Price (cost)". */
+  onAccept: (qty: number, level: PriceLevel, override: QtyOverride | null, more: { discount: Discount; belowCostOk: boolean }) => void;
   onCancel: () => void;
 };
 
 const money = (cents: number) => (cents / 100).toFixed(2);
+const discText = (d: Discount | undefined) => (!d || d.kind === "none" ? "" : d.kind === "percent" ? `${d.value}%` : money(d.value));
 
 /**
  * The old Qty box (Container2): Description, Qty, Select Price, Price, Total, Accept / Cancel.
@@ -47,11 +49,12 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
   const [priceText, setPriceText] = useState(money(start?.override?.cents ?? priceOf(product, start?.level ?? "retail")));
   const [reason, setReason] = useState(start?.override?.reason ?? "");
   const [belowOk, setBelowOk] = useState(start?.override?.belowCostOk ?? false);
+  const [discInput, setDiscInput] = useState(discText(start?.discount));
   const [newRetail, setNewRetail] = useState(allowNewRetail && (start?.override?.newRetail ?? false));
   /** Price history open on top (what was typed here stays). */
   const [history, setHistory] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setError(null), [qtyText, level, override, priceText, reason, belowOk, newRetail]);
+  useEffect(() => setError(null), [qtyText, level, override, priceText, reason, belowOk, newRetail, discInput]);
 
   const q = parseQty(qtyText);
   // A new Retail Price replaces the Retail Price, so it is compared with (and saved as) that price.
@@ -59,10 +62,14 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
   const typed = toCents(priceText);
   const price = override ? (typed ?? 0) : listCents;
   const changed = override && typed !== null && typed !== listCents;
-  const math = lineMath(price, q ?? 0, start?.discount, product.costCents, changed);
+  const disc = parseDisc(discInput);
+  const math = lineMath(price, q ?? 0, disc ?? undefined, product.costCents, changed);
 
   const accept = () => {
     if (q === null) return setError("Type the Qty.");
+    if (disc === null) return setError("Disc: pesos (e.g. 50) or a whole percent (e.g. 5%).");
+    if (math.off > math.gross) return setError("The discount is more than the line.");
+    const more = { discount: disc, belowCostOk: math.belowCost && belowOk };
     if (override) {
       if (typed === null || typed <= 0) return setError("Type the price to charge (above 0).");
       if (changed && !newRetail && !reason.trim()) return setError("Say why the price was changed (e.g. suki, damaged, bulk).");
@@ -71,10 +78,12 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
         q,
         newRetail ? "retail" : level,
         changed ? { cents: typed, reason: newRetail ? "" : reason.trim(), belowCostOk: math.belowCost && belowOk, newRetail } : null,
+        more,
       );
     }
     if (listCents <= 0) return setError("This price is not set. Choose another, use Override, or set it in Product Entry.");
-    onAccept(q, level, null);
+    if (math.belowCost && !belowOk) return setError("This sells below the Unit Price (cost). Tick the box to confirm.");
+    onAccept(q, level, null, more);
   };
 
   if (history) return <PriceHistoryDialog product={product} onClose={() => setHistory(false)} />;
@@ -123,6 +132,19 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
                 setPriceText(e.target.value);
                 setOverride(true);
               }}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="qb-disc">Disc</label>
+            <input
+              id="qb-disc"
+              className="input num"
+              inputMode="decimal"
+              placeholder="50 or 5%"
+              title="Discount on this line: pesos (50) or percent (5%)"
+              value={discInput}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => setDiscInput(e.target.value)}
             />
           </div>
           <div className="field">
