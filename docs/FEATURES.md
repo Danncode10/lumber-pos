@@ -88,8 +88,9 @@ The first line is **Beg. Bal**: the balance before From. Ours adds **Show** (All
 This week from Monday, Today, or Custom with From / To; From empty = from the first movement; picking a period
 shows it at once), a **Stock on Hand** column in the item list and beside the item's name (red below 0), the newest line on top (Beg. Bal at the
 bottom; print and CSV the same), **Table / Graph** (Avail Bal. after each movement as steps, below 0
-shaded red), a **Type** column (SALES, Dlvry, Count, Old system, Opening stock), **Download CSV**
-(every line) and **PRINT STOCK MOVEMENT**. Their screen overwrote Stock on Hand with the ledger's balance
+shaded red), a **Type** column (SALES, Dlvry, STK-- / STK-+ transfers, SRTRN / PRTRN returns, Count,
+Old system, Opening stock), **Download CSV**
+(every line; the screen shows the newest 1,000 lines, the older ones counted in Beg. Bal) and **PRINT STOCK MOVEMENT**. Their screen overwrote Stock on Hand with the ledger's balance
 each time it was opened; ours never changes stock: when the movements don't add up to Stock on Hand it says
 so and shows the difference. The blue **Stock Movement** link in Customer Sales Entry opens it on top of
 the invoice for the picked line (or the highlighted item); Exit goes back to the invoice unchanged.
@@ -162,7 +163,8 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Each sale and its slip, and the expenses, are in **Transactions** (Monitoring → View Customer Sales Entry).
 - **Download sales CSV** (one row per sale, with a "VAT applied" Yes/No column) and **Download items CSV** (one row per item sold) save to the Downloads folder, named like `sales-2026-12.csv`; an earlier file is never overwritten. They open in Excel or Google Sheets and include every sale of the period.
 - **Print / Save as PDF** prints the report with its charts (always light, on as many pages as needed); choose "Save as PDF" in the print window to keep or send a file.
-- Low stock list.
+- Low stock list: items at or below their **Warn when stock is at or below** level, the furthest below first
+  (the 100 lowest, with the real count). A level of 0 means no warning.
 
 ## Settings
 - Store name, address, TIN, phone, and the message at the bottom of the slip.

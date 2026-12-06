@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { productsApi, reportsApi, type ExportKind, type Product, type Report, type StoreSettings } from "../../lib/api";
+import { productsApi, reportsApi, type ExportKind, type LowStock, type Report, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { PAYMENT_LABELS, peso, qty } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -19,7 +19,7 @@ const TICK_EVERY = { day: 3, month: 1, year: 1 } as const;
 export function ReportsScreen({ store }: { store: StoreSettings | null }) {
   const [pick, setPick] = useState<PeriodPick>(() => todayPick());
   const [report, setReport] = useState<Report | null>(null);
-  const [low, setLow] = useState<Product[]>([]);
+  const [low, setLow] = useState<LowStock>({ items: [], total: 0 });
   const [error, setError] = useState<AppError | null>(null);
   const [exporting, setExporting] = useState<ExportKind | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -183,11 +183,13 @@ export function ReportsScreen({ store }: { store: StoreSettings | null }) {
         </>
       )}
 
-      {low.length > 0 && (
+      {low.total > 0 && (
         <div className="panel-box no-print">
-          <h2 className="panel-box__title">Low stock ({low.length})</h2>
+          <h2 className="panel-box__title">
+            Low stock ({low.total.toLocaleString("en-PH")}){low.total > low.items.length ? `: the ${low.items.length} furthest below their warn level` : ""}
+          </h2>
           <ul className="plain-list">
-            {low.map((p) => (
+            {low.items.map((p) => (
               <li key={p.id}>
                 <span>{p.name}</span>
                 <span className="is-low">

@@ -383,7 +383,7 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
           )}
           {ledger && ledger.totalRows > ledger.rows.length - 1 && (
             <p className="billing__more muted">
-              Showing the first {(ledger.rows.length - 1).toLocaleString("en-PH")} of {ledger.totalRows.toLocaleString("en-PH")} lines. Download CSV for every line.
+              Showing the newest {(ledger.rows.length - 1).toLocaleString("en-PH")} of {ledger.totalRows.toLocaleString("en-PH")} lines (the older ones are counted in Beg. Bal). Pick a shorter Show period, or Download CSV for every line.
             </p>
           )}
         </div>

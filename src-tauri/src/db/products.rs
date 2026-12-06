@@ -91,7 +91,7 @@ pub(crate) fn row_to_product(row: &Row) -> rusqlite::Result<Product> {
         reorder_level,
         lumber,
         active: row.get::<_, i64>(13)? != 0,
-        low_stock: stock <= reorder_level,
+        low_stock: is_low(stock, reorder_level),
         levels,
         typed_levels: levels.map(typed),
         location: row.get(15)?,
@@ -186,14 +186,38 @@ pub fn suggest_sku(db: &Db, category: &str) -> AppResult<String> {
     Ok(next_sku(&prefix, codes.iter().map(String::as_str)))
 }
 
-pub fn low_stock(db: &Db) -> AppResult<Vec<Product>> {
+/// Low on stock: a warn level is set (0 = no warning) and the stock is at or below it.
+pub fn is_low(stock: f64, reorder_level: f64) -> bool {
+    reorder_level > 0.0 && stock <= reorder_level
+}
+
+/// The items to reorder: the furthest below their warn level first (at most [`LOW_STOCK_ROWS`]),
+/// and how many there are in all.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LowStock {
+    pub items: Vec<Product>,
+    pub total: i64,
+}
+
+pub const LOW_STOCK_ROWS: i64 = 100;
+const LOW_WHERE: &str = "active = 1 AND reorder_level > 0 AND stock <= reorder_level";
+
+pub fn low_stock(db: &Db) -> AppResult<LowStock> {
     let conn = db.conn();
+    let total = conn.query_row(
+        &format!("SELECT COUNT(*) FROM products WHERE {LOW_WHERE}"),
+        [],
+        |r| r.get(0),
+    )?;
     let mut stmt = conn.prepare(&format!(
-        "SELECT {COLS} FROM products WHERE active = 1 AND stock <= reorder_level
-         ORDER BY (stock - reorder_level), name COLLATE NOCASE LIMIT 100"
+        "SELECT {COLS} FROM products WHERE {LOW_WHERE}
+         ORDER BY (stock - reorder_level), name COLLATE NOCASE LIMIT {LOW_STOCK_ROWS}"
     ))?;
-    let rows = stmt.query_map([], row_to_product)?;
-    Ok(rows.collect::<Result<_, _>>()?)
+    let items = stmt
+        .query_map([], row_to_product)?
+        .collect::<Result<_, _>>()?;
+    Ok(LowStock { items, total })
 }
 
 pub fn count(db: &Db) -> AppResult<i64> {
@@ -640,10 +664,20 @@ pub(crate) mod tests {
         let db = Db::in_memory().unwrap();
         let p = save(&db, &cement()).unwrap();
         change_stock(&db, p.id, StockReason::Count, 5.0, "").unwrap();
-        assert_eq!(low_stock(&db).unwrap().len(), 1);
+        let low = low_stock(&db).unwrap();
+        assert_eq!((low.items.len(), low.total), (1, 1));
+        // A warn level of 0 is "no warning", even with nothing left.
+        let mut none = cement();
+        none.sku = "CMT-0".into();
+        none.name = "TEST NO WARNING".into();
+        none.reorder_level = 0.0;
+        none.initial_stock = 0.0;
+        let n = save(&db, &none).unwrap();
+        assert!(!n.low_stock);
+        assert_eq!(low_stock(&db).unwrap().total, 1);
         set_active(&db, p.id, false).unwrap();
-        assert!(list(&db, "", false).unwrap().is_empty());
-        assert_eq!(list(&db, "", true).unwrap().len(), 1);
-        assert!(low_stock(&db).unwrap().is_empty());
+        assert_eq!(list(&db, "", false).unwrap().len(), 1);
+        assert_eq!(list(&db, "", true).unwrap().len(), 2);
+        assert_eq!(low_stock(&db).unwrap().total, 0);
     }
 }

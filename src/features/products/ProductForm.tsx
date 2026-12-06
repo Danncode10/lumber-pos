@@ -411,7 +411,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
           </div>
           <div className="field">
             <label htmlFor="p-reorder">Warn when stock is at or below</label>
-            <input id="p-reorder" className="input" inputMode="decimal" value={f.reorder} onChange={set("reorder")} placeholder="0" />
+            <input id="p-reorder" className="input" inputMode="decimal" value={f.reorder} onChange={set("reorder")} placeholder="0 = no warning" />
           </div>
         </div>
         {editing && (

@@ -16,7 +16,7 @@ pub async fn products_list(db: State<'_, Db>, filter: ProductQuery) -> AppResult
 }
 
 #[tauri::command]
-pub async fn products_low_stock(db: State<'_, Db>) -> AppResult<Vec<Product>> {
+pub async fn products_low_stock(db: State<'_, Db>) -> AppResult<products::LowStock> {
     products::low_stock(&db)
 }
 

@@ -8,8 +8,8 @@ use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, params};
 use serde::Serialize;
 
-/// Most ledger lines sent to the screen (the balances always count every line).
-pub const MAX_LEDGER_ROWS: usize = 5000;
+/// Most ledger lines sent to the screen, the newest (older ones are added into Beg. Bal; the CSV has every line).
+pub const MAX_LEDGER_ROWS: usize = 1000;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -41,7 +41,7 @@ fn moves(conn: &Connection, product_id: i64) -> AppResult<Vec<Move>> {
     let mut stmt = conn.prepare(
         "SELECT sm.id, sm.delta, sm.reason, sm.note, sm.created_at,
                 s.id, s.created_at, s.inv_ref, s.receipt_no, s.customer, s.encoded_by,
-                e.id, e.spent_at, e.note
+                e.id, e.spent_at, e.note, sm.party, sm.price_cents
            FROM stock_moves sm
            LEFT JOIN sales s ON sm.reason = 'sale' AND s.receipt_no = sm.note
            LEFT JOIN expenses e ON sm.reason = 'receive' AND sm.note LIKE 'Expense #%'
@@ -54,6 +54,8 @@ fn moves(conn: &Connection, product_id: i64) -> AppResult<Vec<Move>> {
         reason: String,
         note: String,
         saved_at: i64,
+        party: String,
+        price_cents: i64,
         sale: Option<(i64, i64, String, String, String, String)>,
         expense: Option<(i64, i64, String)>,
     }
@@ -67,6 +69,8 @@ fn moves(conn: &Connection, product_id: i64) -> AppResult<Vec<Move>> {
                 reason: r.get(2)?,
                 note: r.get(3)?,
                 saved_at: r.get(4)?,
+                party: r.get(14)?,
+                price_cents: r.get(15)?,
                 sale: match sale_id {
                     Some(id) => Some((id, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?)),
                     None => None,
@@ -135,8 +139,8 @@ fn moves(conn: &Connection, product_id: i64) -> AppResult<Vec<Move>> {
                 } else {
                     raw.note.clone()
                 },
-                party: String::new(),
-                price_cents: 0,
+                party: raw.party.clone(),
+                price_cents: raw.price_cents,
                 agent: String::new(),
                 sec_no: String::new(),
                 encoder: String::new(),
@@ -208,14 +212,16 @@ fn ledger_upto(
             .map(|m| m.delta)
             .sum(),
     );
-    let period: Vec<Move> = all
+    let mut period: Vec<Move> = all
         .into_iter()
         .filter(|m| m.at_ms >= from_ms && m.at_ms < to_ms)
         .collect();
-    let mut rows = ledger(opening, from_ms, &period);
-    let closing = rows.last().map_or(opening, |r| r.balance);
     let total_rows = period.len();
-    rows.truncate(max_rows + 1);
+    // Too many lines: keep the newest; the older ones go into Beg. Bal (years of history in one item).
+    let skip = total_rows.saturating_sub(max_rows);
+    let opening = round_qty(opening + period.drain(..skip).map(|m| m.delta).sum::<f64>());
+    let rows = ledger(opening, from_ms, &period);
+    let closing = rows.last().map_or(opening, |r| r.balance);
     Ok(StockLedger {
         difference: difference(ever, item.stock),
         item,
@@ -381,6 +387,50 @@ mod tests {
             products::get(&db, p.id).unwrap().stock,
             47.0,
             "viewing never changes stock"
+        );
+    }
+
+    #[test]
+    fn old_system_moves_show_their_supplier_price_and_kind() {
+        // Made-up rows like the store's history: a delivery and a stock transfer out.
+        let db = Db::in_memory().unwrap();
+        let id = new_cement(&db);
+        db.conn()
+            .execute_batch(&format!(
+                "INSERT INTO stock_moves (product_id, delta, reason, note, created_at, party, price_cents)
+                 VALUES ({id}, 10, 'receive', '0284', {d1}, 'SAMPLE SUPPLY', 24000),
+                        ({id}, -4, 'transfer_out', 'STK0001', {d2}, '', 0)",
+                d1 = JAN_2026 + DAY,
+                d2 = JAN_2026 + 2 * DAY
+            ))
+            .unwrap();
+        let l = item_ledger(&db, id, JAN_2026 + 1, FAR).unwrap();
+        let r = &l.rows[1];
+        assert_eq!(
+            (
+                r.reference.as_str(),
+                r.party.as_str(),
+                r.price_cents,
+                r.kind.as_str()
+            ),
+            ("0284", "SAMPLE SUPPLY", 24_000, "Dlvry")
+        );
+        assert_eq!((l.rows[2].kind.as_str(), l.closing), ("STK--", 56.0));
+    }
+
+    #[test]
+    fn too_many_lines_keep_the_newest_and_the_rest_go_into_beg_bal() {
+        let db = Db::in_memory().unwrap();
+        let id = new_cement(&db);
+        for (n, day) in [1, 2, 3].iter().enumerate() {
+            encode(&db, id, 1.0, &format!("T{n}"), JAN_2026 + day * DAY);
+        }
+        let l = ledger_upto(&db, id, JAN_2026 + 1, FAR, 2).unwrap();
+        let refs: Vec<&str> = l.rows.iter().map(|r| r.reference.as_str()).collect();
+        assert_eq!(refs, ["Beg. Bal", "T1", "T2"]);
+        assert_eq!(
+            (l.rows[0].balance, l.total_rows, l.closing),
+            (49.0, 3, 47.0)
         );
     }
 

@@ -8,7 +8,7 @@ use rusqlite::{Connection, params};
 use serde::Serialize;
 
 /// Most sales lines shown under the history (newest kept).
-pub const MAX_SOLD_ROWS: i64 = 2000;
+pub const MAX_SOLD_ROWS: i64 = 500;
 /// Most look-alike items named in the hint.
 const MAX_SIMILAR: usize = 5;
 

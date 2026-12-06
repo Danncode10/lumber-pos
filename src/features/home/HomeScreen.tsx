@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { expensesApi, productsApi, type CashFlow, type Product, type StoreSettings } from "../../lib/api";
+import { expensesApi, productsApi, type CashFlow, type LowStock, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { dayRange, peso, qty, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -18,7 +18,7 @@ const QUICK: { itemId: string; icon: IconName }[] = [
   { itemId: "sales-reports", icon: "layers" },
 ];
 
-type Data = { flow: CashFlow; low: Product[] };
+type Data = { flow: CashFlow; low: LowStock };
 
 /** The main window: today at a glance and the daily work one click away. */
 export function HomeScreen({ store, onPick }: { store: StoreSettings | null; onPick: (item: MenuItem) => void }) {
@@ -73,8 +73,8 @@ export function HomeScreen({ store, onPick }: { store: StoreSettings | null; onP
         </div>
         <div className="tile">
           <span className="tile__label">Low on stock</span>
-          <span className={`tile__value${data && data.low.length > 0 ? " is-low" : ""}`}>{data ? data.low.length : "…"}</span>
-          <span className="tile__note">{data ? (data.low.length === 0 ? "nothing to reorder" : "items to reorder") : "Loading…"}</span>
+          <span className={`tile__value${data && data.low.total > 0 ? " is-low" : ""}`}>{data ? data.low.total.toLocaleString("en-PH") : "…"}</span>
+          <span className="tile__note">{data ? (data.low.total === 0 ? "nothing to reorder" : "items to reorder") : "Loading…"}</span>
         </div>
       </div>
 
@@ -99,9 +99,11 @@ export function HomeScreen({ store, onPick }: { store: StoreSettings | null; onP
         })}
       </div>
 
-      {data && data.low.length > 0 && (
+      {data && data.low.total > 0 && (
         <>
-          <h2 className="home__title">Low on stock</h2>
+          <h2 className="home__title">
+            Low on stock{data.low.total > 8 ? ` (the 8 lowest of ${data.low.total.toLocaleString("en-PH")}; all in Reports)` : ""}
+          </h2>
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -113,7 +115,7 @@ export function HomeScreen({ store, onPick }: { store: StoreSettings | null; onP
                 </tr>
               </thead>
               <tbody>
-                {data.low.slice(0, 8).map((p) => (
+                {data.low.items.slice(0, 8).map((p) => (
                   <tr key={p.id}>
                     <td>{p.sku}</td>
                     <td>{p.name}</td>

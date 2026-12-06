@@ -189,6 +189,12 @@ const MIGRATIONS: &[&str] = &[
      WHERE id IN (SELECT (SELECT j.id FROM sale_items j WHERE j.sale_id = s.id
                           ORDER BY j.line_total_cents DESC, j.id LIMIT 1)
                   FROM sales s WHERE s.discount_cents > 0 AND s.subtotal_cents > 0);",
+    // v14: a stock change that isn't a sale or an expense in this app (an old delivery, stock transfer or return
+    // loaded from the old system) keeps its Customer / Supplier and price for Stock Movement.
+    "ALTER TABLE stock_moves ADD COLUMN party TEXT NOT NULL DEFAULT '';
+    ALTER TABLE stock_moves ADD COLUMN price_cents INTEGER NOT NULL DEFAULT 0;",
+    // v15: Price history finds an item's sales by item (years of sales: no full scan).
+    "CREATE INDEX IF NOT EXISTS sale_items_product ON sale_items(product_id);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

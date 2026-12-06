@@ -31,6 +31,36 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · Old system history in every screen; low stock fixed
+
+**What staff see:** Stock Movement lists an item's whole history from the old system: every sale (SALES), delivery
+(Dlvry, with the supplier and unit cost), stock transfer (STK-- out, STK-+ in), return (SRTRN, PRTRN) and stock count
+(Count, "Beg. Bal (counted)"). Where the old program's Stock on Hand differs from what the movements add up to, one last
+line "Stock on Hand in the old system" brings the balance to it. Purchase Entry / View Supplier Purchase Entry list the
+old deliveries as Stock purchases with their items, and the expense screens list the old expenses. Home and Reports
+count low stock right.
+**How it works:** made-up example: an item counted at 10 on 1 March, then a delivery of 20 and sales of 5 and 3 shows
+Count → 10, Dlvry +20 → 30, SALES −5 → 25, SALES −3 → 22; if the old program said 21, a last line −1 → 21. This is
+how their own Stock Movement worked (their count in BPROD, then every line since except DELETED), checked against their
+data: it matches their Stock on Hand for almost every item. Old moves keep their Customer / Supplier and price in two
+new `stock_moves` fields (v14). The screen shows the newest 1,000 lines; older ones are added into Beg. Bal (CSV has
+all). Low stock was counting items whose warn level is 0 (stock 0 ≤ 0) and stopped at 100 while saying 100: now a
+level of 0 means no warning, and the real count is shown with the 100 lowest.
+**Rules and messages:** "Showing the newest N of M lines (the older ones are counted in Beg. Bal). Pick a shorter Show
+period, or Download CSV for every line." Product Entry: the warn level box says "0 = no warning".
+**Why this way:** the owner found Stock Movement empty while View Customer Sales Entry had years of sales: the history
+had only been loaded into sales. The rule (CLAUDE.md, "Everything copied from the store is organized, loaded and shown")
+now covers every screen: each copied table is loaded where a built screen shows it. Price history now sends the newest
+500 sales (was 2,000) and finds them through an index (v15), per RULES.md §10.
+**Where in the code:** `db/migrations.rs` (v14, v15), `db/stock.rs` (party and price, newest lines kept),
+`domain/stock.rs` (kind labels), `db/products.rs` (`is_low`, `low_stock` total), `HomeScreen.tsx`, `ReportsScreen.tsx`,
+`ProductForm.tsx`, `StockMovementScreen.tsx`, `db/prices.rs`. Loading scripts are private (`old-system/tools/`).
+**Tests:** old-system moves show supplier, price and kind; too many lines keep the newest with the rest in Beg. Bal;
+level 0 is no warning and the total counts every low item; Home and Reports mocks updated.
+**Commits (feat/phase-1):** "feat: show the store's whole stock history and fix low stock".
+**Guide:** TODO line "Old system history in every screen".
+**Open:** loading customer balances, payments and suppliers waits for their screens (AR Ledger, Payment, Supplier's Entry).
+
 ## 2026-12-06 · View Customer Sales Entry pages while scrolling; speed rules (RULES.md §10)
 
 **What staff see:** Monthly and Yearly open without lag. The newest 200 lines show first; scrolling near the bottom

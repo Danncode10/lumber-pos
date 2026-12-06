@@ -26,6 +26,11 @@ pub fn kind_label(reason: &str) -> &'static str {
         "receive" => "Dlvry",
         "receive_undo" => "Dlvry deleted",
         "count" => "Count",
+        // Old system kinds (their `rm` words), loaded with the store's history.
+        "transfer_out" => "STK--",
+        "transfer_in" => "STK-+",
+        "sales_return" => "SRTRN",
+        "purchase_return" => "PRTRN",
         "import" => "Old system",
         "initial" => "Opening stock",
         _ => "Other",

@@ -533,7 +533,7 @@ mod tests {
             .query_row("SELECT MIN(created_at) FROM sales", [], |r| r.get(0))
             .unwrap();
         assert!(now_ms() - oldest > 390 * DAY_MS);
-        assert!(!products::low_stock(&db).unwrap().is_empty());
+        assert!(products::low_stock(&db).unwrap().total > 0);
         assert!(load(&db, 480).is_err());
     }
 

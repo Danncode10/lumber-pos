@@ -23,7 +23,7 @@ function report(count: number): Report {
 describe("ReportsScreen", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    products.lowStock.mockResolvedValue([]);
+    products.lowStock.mockResolvedValue({ items: [], total: 0 });
     reports.get.mockResolvedValue(report(1));
   });
 

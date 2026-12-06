@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Stock Movement shows the store's whole history from the old system: sales, deliveries, stock
+  transfers, returns and stock counts
+- Purchase Entry and the expense screens list the old system's deliveries and expenses
+- Low stock counts only items with a warn level (0 = no warning) and shows the real number
+- Price history opens faster for items sold for years
+
 - View Customer Sales Entry: Monthly and Yearly open right away; the newest lines show first and
   more load as you scroll
 

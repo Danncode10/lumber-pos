@@ -81,10 +81,13 @@ export type ProductQuery = { query?: string; includeInactive?: boolean; category
 export type ProductPage = { items: Product[]; total: number };
 export type CategoryCount = { name: string; count: number };
 
+export type LowStock = { items: Product[]; total: number };
+
 export const productsApi = {
   /** Products matching the search (and category), one page at a time, with the total for the pager. */
   list: (filter: ProductQuery) => call<ProductPage>("products_list", { filter }),
-  lowStock: () => call<Product[]>("products_low_stock"),
+  /** Items at or below their warn level (0 = no warning): the lowest 100, and how many in all. */
+  lowStock: () => call<LowStock>("products_low_stock"),
   /** Stante Locations in use, A–Z. */
   locations: () => call<string[]>("product_locations"),
   save: (input: ProductInput) => call<Product>("product_save", { input }),

@@ -22,7 +22,7 @@ describe("HomeScreen", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     expenses.cashFlow.mockResolvedValue({ salesCount: 3, salesCents: 125_000, expenseCount: 1, expenseCents: 20_000, netCents: 105_000 });
-    products.lowStock.mockResolvedValue([nails]);
+    products.lowStock.mockResolvedValue({ items: [nails], total: 1 });
   });
 
   it("shows today's totals, the low stock list, and opens daily work", async () => {
