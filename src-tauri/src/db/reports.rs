@@ -150,7 +150,7 @@ pub fn csv(db: &Db, r: &ReportRange, kind: ExportKind) -> AppResult<String> {
                         s.subtotal_cents, s.discount_cents, s.total_cents, s.vatable_cents,
                         s.vat_cents, s.tendered_cents, s.change_cents, s.with_vat
                  FROM sales s WHERE s.created_at >= ?1 AND s.created_at < ?2
-                 ORDER BY s.created_at, s.id",
+                 ORDER BY s.created_at DESC, s.id DESC",
             )?;
             let mut rows = stmt.query(params![r.from_ms, r.to_ms])?;
             while let Some(row) = rows.next()? {
@@ -196,7 +196,7 @@ pub fn csv(db: &Db, r: &ReportRange, kind: ExportKind) -> AppResult<String> {
                         i.price_cents, i.line_total_cents
                  FROM sale_items i JOIN sales s ON s.id = i.sale_id JOIN products p ON p.id = i.product_id
                  WHERE s.created_at >= ?1 AND s.created_at < ?2
-                 ORDER BY s.created_at, s.id, i.id",
+                 ORDER BY s.created_at DESC, s.id DESC, i.id",
             )?;
             let mut rows = stmt.query(params![r.from_ms, r.to_ms])?;
             while let Some(row) = rows.next()? {
@@ -270,7 +270,7 @@ pub fn csv(db: &Db, r: &ReportRange, kind: ExportKind) -> AppResult<String> {
                           WHERE i.expense_id = e.id),
                         e.amount_cents
                  FROM expenses e WHERE e.spent_at >= ?1 AND e.spent_at < ?2
-                 ORDER BY e.spent_at, e.id",
+                 ORDER BY e.spent_at DESC, e.id DESC",
             )?;
             let mut rows = stmt.query(params![r.from_ms, r.to_ms])?;
             while let Some(row) = rows.next()? {
@@ -458,14 +458,15 @@ mod tests {
         let lines: Vec<&str> = text.trim_start_matches('\u{feff}').split("\r\n").collect();
         assert_eq!(lines.len(), 4); // header, 2 sales, trailing empty
         assert!(lines[0].starts_with("Slip no,Date,Time,Customer"));
-        assert!(lines[1].starts_with("00000001,"));
-        assert!(lines[1].contains("\"Dela Cruz, Juan\",Bank transfer,REF1,1,265.00,0.00,265.00"));
-        assert!(lines[2].contains(",'=cmd,"));
+        // Newest sale first (owner, 2026-12-06).
+        assert!(lines[1].contains(",'=cmd,"));
+        assert!(lines[2].starts_with("00000001,"));
+        assert!(lines[2].contains("\"Dela Cruz, Juan\",Bank transfer,REF1,1,265.00,0.00,265.00"));
         // Every row has as many columns as the header (no quoted commas in these rows).
         let columns = |l: &str| l.replace("\"Dela Cruz, Juan\"", "x").split(',').count();
-        assert_eq!(columns(lines[1]), columns(lines[0]));
+        assert_eq!(columns(lines[2]), columns(lines[0]));
         assert!(lines[0].ends_with(",Tendered,Change,VAT applied"));
-        assert!(lines[1].ends_with(",Yes"));
+        assert!(lines[2].ends_with(",Yes"));
     }
 
     #[test]

@@ -31,6 +31,22 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · Newest first everywhere (View Customer Sales Entry, Stock Movement print and CSV, CSV downloads)
+
+**What staff see:** View Customer Sales Entry lists the newest day first, and in a day the latest invoice first
+(Display by Description: newest day first, then by Description). Stock Movement's PRINT and Download CSV now read
+newest first like the screen (Beg. Bal last). Reports → Download sales / items / expenses CSV: newest first.
+**How it works:** made-up example: invoices A-1 and B-2 today and 0-OLD yesterday show A-1 / B-2 (latest first),
+then 0-OLD. A year shown with more than 5,000 lines now shows the newest 5,000 (totals still count every line).
+**Rules and checks:** none new.
+**Why this way:** the owner reads the latest first on every list (their old screens were oldest first; Parity row updated).
+**Where in the code:** `db/sales.rs` (`entries_with` order), `db/reports.rs` (CSV orders), `domain/stock.rs` (`csv`),
+`StockMovementScreen.tsx` (print).
+**Tests:** `db::sales` entries newest day first; `db::reports` sales CSV newest first; `domain::stock` CSV newest first.
+**Commits (feat/phase-1):** "feat: newest date at the top of every list".
+**Guide:** TODO line "newest date at the top everywhere".
+**Open:** none.
+
 ## 2026-12-06 · Past sales in the developmental database; warn levels from a year of sales (Phase 2)
 
 **What staff see:** nothing (dev app only). View Customer Sales Entry in `pnpm dev` now shows their sales from 2011 to
@@ -47,7 +63,7 @@ the last 365 days of data, at least 1 if sold at all (made-up example: 52 sold i
 window left slow sellers at 0 (no warning).
 **Where in the code:** no app code changed; private scripts in `old-system/tools/`; PLAN.md Phase 2 checklist.
 **Tests:** none (private data); checked sales per year, foreign keys and integrity.
-**Commits (feat/phase-1):** "docs: past sales in the dev database".
+**Commits (feat/phase-1):** ac896d7 "docs: past sales in the dev database".
 **Guide:** nothing staff see.
 **Open:** deliveries, transfers and payments history (Stock Movement and AR Ledger still start from the import);
 View Customer Sales Entry shows the first 5,000 lines of a year (totals count all).

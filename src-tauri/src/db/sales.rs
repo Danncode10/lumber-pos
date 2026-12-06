@@ -591,10 +591,11 @@ pub(crate) fn entries_with(
             "Pick the Trandate range again (at most one year).",
         ));
     }
+    // Newest day first (owner, 2026-12-06); in a day the latest invoice first, or by Description.
     let order = if by_description {
-        "day, i.name COLLATE NOCASE, inv COLLATE NOCASE, s.id, i.id"
+        "day DESC, i.name COLLATE NOCASE, s.created_at DESC, s.id DESC, i.id"
     } else {
-        "day, inv COLLATE NOCASE, i.name COLLATE NOCASE, s.id, i.id"
+        "day DESC, s.created_at DESC, s.id DESC, i.id"
     };
     let mut stmt = conn.prepare(&format!(
         "SELECT s.id, s.created_at, CASE WHEN s.inv_ref <> '' THEN s.inv_ref ELSE s.receipt_no END AS inv,
@@ -988,8 +989,8 @@ mod tests {
         products::save(&db, &input).unwrap();
 
         let page = entries(&db, now_ms() - DAY_MS, now_ms() + DAY_MS, 480, false).unwrap();
-        let inv: Vec<&str> = page.rows.iter().map(|r| r.inv_no.as_str()).collect();
-        assert_eq!(inv, ["A-1", "B-2"]);
+        let invs: Vec<&str> = page.rows.iter().map(|r| r.inv_no.as_str()).collect();
+        assert_eq!(invs, ["A-1", "B-2"]);
         let b = &page.rows[1];
         assert_eq!(
             (
@@ -1011,6 +1012,20 @@ mod tests {
             }
         );
         assert!(entries(&db, 10, 5, 480, false).is_err());
+
+        // Newest day first (owner, 2026-12-06): an invoice from yesterday comes after today's, whatever its number.
+        let mut yesterday = inv("0-OLD");
+        yesterday.sold_at = Some(now_ms() - DAY_MS);
+        encode(
+            &db,
+            vec![line(p.id, 1.0, PriceLevel::Retail)],
+            yesterday,
+            "",
+        )
+        .unwrap();
+        let page = entries(&db, now_ms() - 2 * DAY_MS, now_ms() + DAY_MS, 480, false).unwrap();
+        let order: Vec<&str> = page.rows.iter().map(|r| r.inv_no.as_str()).collect();
+        assert_eq!(order, ["A-1", "B-2", "0-OLD"]);
     }
 
     #[test]

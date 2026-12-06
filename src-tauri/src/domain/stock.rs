@@ -123,12 +123,12 @@ pub fn difference(balance: f64, stock_on_hand: f64) -> Option<f64> {
     (d.abs() >= SAME).then_some(d)
 }
 
-/// CSV of a ledger, in the screen's column order.
+/// CSV of a ledger, in the screen's column order and the screen's order: newest line first, Beg. Bal last.
 pub fn csv(rows: &[LedgerRow], tz_offset_min: i32) -> String {
     let mut out = String::from(
         "Date,Inv. No.,Customer / Supplier,Price,Qty-in,Qty-out,Avail Bal.,Agent,Sec no.,Encoder,Type\n",
     );
-    for r in rows {
+    for r in rows.iter().rev() {
         let (date, _) = local_date_time(r.at_ms, tz_offset_min);
         let line = [
             date,
@@ -261,11 +261,12 @@ mod tests {
             lines[0]
                 .starts_with("Date,Inv. No.,Customer / Supplier,Price,Qty-in,Qty-out,Avail Bal.")
         );
-        assert_eq!(lines[1], "1970-01-01,Beg. Bal,,,0,0,5,,,,");
+        // Newest first, like the screen; Beg. Bal last.
         assert_eq!(
-            lines[2],
+            lines[1],
             "1970-01-02,R86400000,'=SAMPLE,250.50,0,2,3,,,,SALES"
         );
+        assert_eq!(lines[2], "1970-01-01,Beg. Bal,,,0,0,5,,,,");
     }
 
     #[test]

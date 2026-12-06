@@ -68,7 +68,7 @@ line keeps its share of the discount (in proportion) for View Customer Sales Ent
 
 ## View Customer Sales Entry (Monitoring menu)
 
-A copy of the old screen: **Trandate** from / to (sorted by day, Inv. no, Description) and **Display by
+A copy of the old screen: **Trandate** from / to (newest day and invoice first) and **Display by
 Description** (on / off). Picking a Trandate shows it at once (no Display button) and greys Daily / Monthly /
 Yearly until one is clicked again. One row per item sold: Trandate, Inv. no, Customer, Description, Qty, Unit
 Cost, S-Price, Cash, Credit, Net, Freight, Cm, Tcm. Cash or Credit by INV TYPE; Cm = S-Price − Unit Cost;
@@ -87,7 +87,7 @@ the purchase), Qty-in, Qty-out, **Avail Bal.** (running balance), Agent, Sec no.
 The first line is **Beg. Bal**: the balance before From. Ours adds **Show** (All, This year, This month,
 This week from Monday, Today, or Custom with From / To; From empty = from the first movement; picking a period
 shows it at once), a **Stock on Hand** column in the item list and beside the item's name (red below 0), the newest line on top (Beg. Bal at the
-bottom; print and CSV stay oldest first), **Table / Graph** (Avail Bal. after each movement as steps, below 0
+bottom; print and CSV the same), **Table / Graph** (Avail Bal. after each movement as steps, below 0
 shaded red), a **Type** column (SALES, Dlvry, Count, Old system, Opening stock), **Download CSV**
 (every line) and **PRINT STOCK MOVEMENT**. Their screen overwrote Stock on Hand with the ledger's balance
 each time it was opened; ours never changes stock: when the movements don't add up to Stock on Hand it says

@@ -192,7 +192,7 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
     ? `${shown.from ? trandate(dayRange(shown.from)[0]) : "the first movement"} to ${trandate(dayRange(shown.to)[0])}`
     : "";
   const dateOf = (atMs: number, opening: boolean) => (opening && atMs === 0 ? "" : trandate(atMs));
-  // Newest first on screen (owner, 2026-12-06); Beg. Bal ends the list. Print and CSV stay oldest first.
+  // Newest first on screen, print and CSV (owner, 2026-12-06); Beg. Bal ends the list.
   const newestFirst = ledger ? [...ledger.rows].reverse() : [];
 
   return (
@@ -427,7 +427,7 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
               </tr>
             </thead>
             <tbody>
-              {ledger.rows.map((r, i) => (
+              {newestFirst.map((r, i) => (
                 <tr key={i}>
                   <td>{dateOf(r.atMs, r.opening)}</td>
                   <td>{r.reference}</td>

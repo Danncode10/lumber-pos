@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Newest first everywhere: View Customer Sales Entry, Stock Movement print and CSV, and the
+  sales, items and expenses CSV downloads
+
 - Stock Movement: newest line on top, and a Graph of the stock over time
 
 - View Customer Sales Entry: picking a Trandate shows it right away (no Display button needed);
