@@ -68,8 +68,9 @@ line keeps its share of the discount (in proportion) for View Customer Sales Ent
 
 ## View Customer Sales Entry (Monitoring menu)
 
-A copy of the old screen: **Trandate** from / to and **Display** (sorted by day, Inv. no, Description) or
-**Display by Description**. One row per item sold: Trandate, Inv. no, Customer, Description, Qty, Unit
+A copy of the old screen: **Trandate** from / to (sorted by day, Inv. no, Description) and **Display by
+Description** (on / off). Picking a Trandate shows it at once (no Display button) and greys Daily / Monthly /
+Yearly until one is clicked again. One row per item sold: Trandate, Inv. no, Customer, Description, Qty, Unit
 Cost, S-Price, Cash, Credit, Net, Freight, Cm, Tcm. Cash or Credit by INV TYPE; Cm = S-Price − Unit Cost;
 Tcm = Cm × Qty; Net = Tcm − Freight. A discount (on the line, or its share of a discount on the whole
 invoice) comes off the line's Cash or Credit and off Tcm and Net; the cost stays. **Total Cash, Total
@@ -85,7 +86,9 @@ sale, "Expense #N" of a stock purchase), Customer / Supplier, Price (selling pri
 the purchase), Qty-in, Qty-out, **Avail Bal.** (running balance), Agent, Sec no. (our slip no.), Encoder.
 The first line is **Beg. Bal**: the balance before From. Ours adds **Show** (All, This year, This month,
 This week from Monday, Today, or Custom with From / To; From empty = from the first movement; picking a period
-shows it at once), a **Stock on Hand** column in the item list and beside the item's name (red below 0), a **Type** column (SALES, Dlvry, Count, Old system, Opening stock), **Download CSV**
+shows it at once), a **Stock on Hand** column in the item list and beside the item's name (red below 0), the newest line on top (Beg. Bal at the
+bottom; print and CSV stay oldest first), **Table / Graph** (Avail Bal. after each movement as steps, below 0
+shaded red), a **Type** column (SALES, Dlvry, Count, Old system, Opening stock), **Download CSV**
 (every line) and **PRINT STOCK MOVEMENT**. Their screen overwrote Stock on Hand with the ledger's balance
 each time it was opened; ours never changes stock: when the movements don't add up to Stock on Hand it says
 so and shows the difference. The blue **Stock Movement** link in Customer Sales Entry opens it on top of

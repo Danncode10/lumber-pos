@@ -2288,7 +2288,17 @@ dd.totals__grand {
 }
 .stockmove__onhand.is-negative,
 .stockmove__neg { color: var(--danger); }
-.stockmove__hint { margin: 0; }
+.report__pickers.is-off { opacity: 0.5; }
+.report__pickers.is-off:hover,
+.report__pickers.is-off:focus-within { opacity: 1; }
+.stockmove__hint { margin: 0; padding: var(--s-2) var(--s-3); }
+.stockmove__view { align-self: flex-start; margin: var(--s-2) var(--s-2) 0; }
+.stockmove__chart { padding: 0 var(--s-3) var(--s-3); }
+.stockchart__below { fill: var(--danger); opacity: 0.08; }
+.chart__grid line.stockchart__zero { stroke: var(--text-muted); stroke-dasharray: none; }
+.stockchart__dot { fill: var(--accent); }
+.stockchart__dot.is-negative { fill: var(--danger); }
+.stockchart__key--below::before { height: 10px; border: 0; background: var(--danger); opacity: 0.3; }
 
 .stockmove__bottom {
   display: flex;

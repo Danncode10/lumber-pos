@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Stock Movement: newest line on top, and a Graph of the stock over time
+
+- View Customer Sales Entry: picking a Trandate shows it right away (no Display button needed);
+  Daily / Monthly / Yearly grey out until clicked again; Display by Description turns on and off
+
 - Stock Movement: Show All, This year, This month, This week, Today or Custom dates, and the
   Stock on Hand of every item in the list and beside the item's name
 

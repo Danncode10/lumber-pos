@@ -5,6 +5,7 @@ import { dayRange, qty as showQty, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { amount } from "../billing/format";
 import { trandate } from "../salesview/ViewSalesEntryScreen";
+import { StockChart } from "./StockChart";
 
 /** Items shown in the list at once; typing more of the description narrows it. */
 const LIST_ROWS = 300;
@@ -77,6 +78,8 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
   const [error, setError] = useState<AppError | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
+  /** Table (newest line on top, Beg. Bal at the bottom) or Graph (Avail Bal. over time). */
+  const [view, setView] = useState<"table" | "graph">("table");
   const search = useRef<HTMLInputElement>(null);
   const listBox = useRef<HTMLDivElement>(null);
 
@@ -189,6 +192,8 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
     ? `${shown.from ? trandate(dayRange(shown.from)[0]) : "the first movement"} to ${trandate(dayRange(shown.to)[0])}`
     : "";
   const dateOf = (atMs: number, opening: boolean) => (opening && atMs === 0 ? "" : trandate(atMs));
+  // Newest first on screen (owner, 2026-12-06); Beg. Bal ends the list. Print and CSV stay oldest first.
+  const newestFirst = ledger ? [...ledger.rows].reverse() : [];
 
   return (
     <section className="stockmove" aria-labelledby="stockmove-title">
@@ -305,6 +310,21 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
               {showQty(ledger.difference)}. Stock on Hand was not changed; correct it in Product Entry if the count is wrong.
             </p>
           )}
+          <div className="segmented stockmove__view" role="group" aria-label="View">
+            {(["table", "graph"] as const).map((v) => (
+              <button key={v} type="button" className={`segmented__item${view === v ? " is-on" : ""}`} aria-pressed={view === v} onClick={() => setView(v)}>
+                {v === "table" ? "Table" : "Graph"}
+              </button>
+            ))}
+          </div>
+          {view === "graph" && ledger && ledger.totalRows > 0 && (
+            <div className="stockmove__chart">
+              <StockChart rows={ledger.rows} unit={ledger.item.unit} />
+            </div>
+          )}
+          {view === "graph" && !shown && <p className="muted stockmove__hint">Pick an item on the left, then Display Ledger.</p>}
+          {view === "graph" && ledger && ledger.totalRows === 0 && <p className="muted stockmove__hint">No movement from {periodText}.</p>}
+          {view === "table" && (
           <table className="billgrid billgrid--view" aria-label="Stock movement">
             <thead>
               <tr>
@@ -336,7 +356,7 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
                   </td>
                 </tr>
               )}
-              {ledger?.rows.map((r, i) => (
+              {newestFirst.map((r, i) => (
                 <tr key={i} className={r.opening ? "stockmove__opening" : ""}>
                   <td>{dateOf(r.atMs, r.opening)}</td>
                   <td>{r.reference}</td>
@@ -360,6 +380,7 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
               )}
             </tbody>
           </table>
+          )}
           {ledger && ledger.totalRows > ledger.rows.length - 1 && (
             <p className="billing__more muted">
               Showing the first {(ledger.rows.length - 1).toLocaleString("en-PH")} of {ledger.totalRows.toLocaleString("en-PH")} lines. Download CSV for every line.

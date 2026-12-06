@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StockMovementScreen, periodDates } from "./StockMovementScreen";
+import { stockTicks } from "./StockChart";
 import { productsApi, stockApi, type LedgerRow, type Product, type StockLedger } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
@@ -48,8 +49,10 @@ describe("StockMovementScreen (Monitoring → Stock Movement)", () => {
     expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
       "Date", "Inv. No.", "Customer / Supplier", "Price", "Qty-in", "Qty-out", "Avail Bal.", "Agent", "Sec no.", "Encoder", "Type",
     ]);
+    // Newest line on top, Beg. Bal at the bottom.
     const lines = within(grid).getAllByRole("row").slice(1);
-    expect(within(lines[0]!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["", "Beg. Bal", "", "", "", "", "10", "", "", "", ""]);
+    expect(within(lines[0]!).getAllByRole("cell")[1]!.textContent).toBe("Expense #4");
+    expect(within(lines[2]!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["", "Beg. Bal", "", "", "", "", "10", "", "", "", ""]);
     expect(within(lines[1]!).getAllByRole("cell").map((c) => c.textContent)).toEqual([
       "12/02/2026", "T-1", "Sample Builders", "₱250.00", "0", "2", "8", "", "R-0001", "ana", "SALES",
     ]);
@@ -72,6 +75,28 @@ describe("StockMovementScreen (Monitoring → Stock Movement)", () => {
     await waitFor(() => expect(stock.ledger).toHaveBeenLastCalledWith(2, new Date(now.getFullYear(), 0, 1).getTime(), expect.any(Number)));
     fireEvent.change(screen.getByLabelText("Show"), { target: { value: "day" } });
     await waitFor(() => expect(stock.ledger).toHaveBeenLastCalledWith(2, new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), expect.any(Number)));
+  });
+
+  it("Graph shows Avail Bal. over time, with below 0 shaded; Table brings the lines back", async () => {
+    stock.ledger.mockResolvedValue({ ...LEDGER, rows: [LEDGER.rows[0]!, row({ balance: -3, qtyOut: 13 }), LEDGER.rows[2]!] });
+    render(<StockMovementScreen store={null} productId={1} onExit={() => {}} />);
+    await screen.findAllByText("TEST SUPPLY");
+    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
+    const chart = screen.getByRole("img", { name: "Avail Bal. over time, in pc" });
+    const labels = [...chart.querySelectorAll("text")].map((t) => t.textContent);
+    expect(labels).toEqual(expect.arrayContaining(["Beg. Bal", "10", "-3", "13"]));
+    expect(chart.querySelector(".stockchart__below")).toBeTruthy();
+    expect(screen.queryByRole("table", { name: "Stock movement" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Table" }));
+    expect(screen.getByRole("table", { name: "Stock movement" })).toBeTruthy();
+  });
+
+  it("stockTicks covers 0 and the balances", () => {
+    const t = stockTicks(-3, 13);
+    expect(t[0]!).toBeLessThanOrEqual(-3);
+    expect(t).toContain(0);
+    expect(t[t.length - 1]!).toBeGreaterThanOrEqual(13);
+    expect(stockTicks(0, 0).length).toBeGreaterThanOrEqual(2);
   });
 
   it("periodDates: a week starts on Monday, a month on the 1st", () => {

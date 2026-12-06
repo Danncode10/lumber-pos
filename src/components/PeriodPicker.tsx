@@ -12,17 +12,18 @@ const PERIODS: { id: Period; label: string }[] = [
   { id: "year", label: "Yearly" },
 ];
 
-type Props = { pick: PeriodPick; onPick: (p: PeriodPick) => void; idPrefix: string; children?: ReactNode };
+/** `active` false: another range is shown (typed dates); the picker is greyed until it is used again. */
+type Props = { pick: PeriodPick; onPick: (p: PeriodPick) => void; idPrefix: string; active?: boolean; children?: ReactNode };
 
-export function PeriodPicker({ pick, onPick, idPrefix, children }: Props) {
+export function PeriodPicker({ pick, onPick, idPrefix, active = true, children }: Props) {
   const now = new Date();
   const next = shift(pick, 1);
   const years = Array.from({ length: 8 }, (_, i) => now.getFullYear() - i);
   return (
-    <div className="row row--wrap no-print report__pickers">
+    <div className={`row row--wrap no-print report__pickers${active ? "" : " is-off"}`}>
       <div className="segmented" role="group" aria-label="Period">
         {PERIODS.map((p) => (
-          <button key={p.id} type="button" className={`segmented__item${pick.period === p.id ? " is-on" : ""}`} aria-pressed={pick.period === p.id} onClick={() => onPick({ ...pick, period: p.id })}>
+          <button key={p.id} type="button" className={`segmented__item${active && pick.period === p.id ? " is-on" : ""}`} aria-pressed={active && pick.period === p.id} onClick={() => onPick({ ...pick, period: p.id })}>
             {p.label}
           </button>
         ))}

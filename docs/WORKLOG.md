@@ -31,6 +31,30 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · Stock Movement newest first and graph; Trandate shows at once (1.1 follow-up, View Customer Sales Entry)
+
+**What staff see:**
+- Stock Movement: the newest line is on top and **Beg. Bal** is the last line. A **Table / Graph** switch above the
+  lines; Graph draws Avail Bal. after each movement as steps, with the number on each step, the dates under it and
+  the part below 0 shaded red ("Below 0: sold before it came in").
+- View Customer Sales Entry: no **Display** button. Picking a Trandate from or to shows those days at once, and
+  Daily / Monthly / Yearly go grey (no button lit). Clicking one of them lights it up and shows that period again.
+  **Display by Description** now turns the sort on (blue) and off.
+**How it works:** a wrench with Beg. Bal 0, 3 sold on 12/04, 1 sold on 12/06: the table reads 12/06 (-4), 12/04 (-3),
+Beg. Bal (0) from the top; the graph goes 0 → -3 → -4 left to right, in the red part. The screen only reverses the
+lines it got; PRINT STOCK MOVEMENT and Download CSV stay oldest first like the old printout.
+**Rules and checks:** a wrong Trandate range ("to" before "from", more than a year) still shows the warning and loads nothing.
+**Why this way:** the owner reads the latest movement first and wanted to see the stock over time. The Display button
+did nothing that picking the dates couldn't; Display by Description is a different sort, so it stays (old screen).
+**Where in the code:** `src/features/stock/StockChart.tsx` (`StockChart`, `stockTicks`), `StockMovementScreen.tsx`,
+`src/features/salesview/ViewSalesEntryScreen.tsx` (`typeDates`, `toggleByDescription`), `PeriodPicker` `active` prop,
+`.report__pickers.is-off` and `.stockchart__*` in `app.css`.
+**Tests:** Stock Movement order and graph (labels, below-0 shading, Table back), `stockTicks`; View Customer Sales Entry
+typed dates load at once and grey Daily, Display by Description on / off, a wrong range loads nothing.
+**Commits (feat/phase-1):** "feat: newest stock movement first, a stock graph, and instant sales dates".
+**Guide:** two TODO lines (Stock Movement, View Customer Sales Entry).
+**Open:** none.
+
 ## 2026-12-06 · Stock Movement: Show period and Stock on Hand (1.1 follow-up)
 
 **What staff see:** Monitoring → Stock Movement. Next to the item's name: **Show** with All (default), This year,
@@ -47,7 +71,7 @@ seen before opening the ledger.
 **Where in the code:** `src/features/stock/StockMovementScreen.tsx` (`PERIODS`, `periodDates`), `.stockmove__onhand` in `app.css`.
 **Tests:** `StockMovementScreen.test.tsx`: Show periods call the ledger with the right start, Stock on Hand in list and
 label, `periodDates` (week from Monday, month from the 1st).
-**Commits (feat/phase-1):** "feat: show stock movement by year, month, week or day, with stock on hand".
+**Commits (feat/phase-1):** 4e72f85 "feat: show stock movement by year, month, week or day, with stock on hand".
 **Guide:** TODO line for Stock Movement.
 **Open:** none.
 
