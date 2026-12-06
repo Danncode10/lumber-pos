@@ -20,7 +20,7 @@ export const priceOf = (p: Product, level: PriceLevel) =>
  * Override chosen in the Qty box: the price to charge, why, and the "below cost" tick. `newRetail`:
  * the price is the item's new Retail Price (saved into Product Entry on SAVE; no reason needed).
  */
-export type QtyOverride = { cents: number; reason: string; belowCostOk: boolean; newRetail: boolean };
+export type QtyOverride = { cents: number; reason: string; belowCostOk: boolean; newRetail: boolean; newCostCents: number | null };
 
 type Props = {
   product: Product;
@@ -50,11 +50,12 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
   const [reason, setReason] = useState(start?.override?.reason ?? "");
   const [belowOk, setBelowOk] = useState(start?.override?.belowCostOk ?? false);
   const [discInput, setDiscInput] = useState(discText(start?.discount));
+  const [costText, setCostText] = useState(money(start?.override?.newCostCents ?? product.costCents));
   const [newRetail, setNewRetail] = useState(allowNewRetail && (start?.override?.newRetail ?? false));
   /** Price history open on top (what was typed here stays). */
   const [history, setHistory] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setError(null), [qtyText, level, override, priceText, reason, belowOk, newRetail, discInput]);
+  useEffect(() => setError(null), [qtyText, level, override, priceText, reason, belowOk, newRetail, discInput, costText]);
 
   const q = parseQty(qtyText);
   // A new Retail Price replaces the Retail Price, so it is compared with (and saved as) that price.
@@ -63,7 +64,10 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
   const price = override ? (typed ?? 0) : listCents;
   const changed = override && typed !== null && typed !== listCents;
   const disc = parseDisc(discInput);
-  const math = lineMath(price, q ?? 0, disc ?? undefined, product.costCents, changed);
+  // With a New Retail Price the Unit Price (cost) can change too; the line is costed at it.
+  const typedCost = toCents(costText);
+  const newCost = override && newRetail && typedCost !== null && typedCost !== product.costCents ? typedCost : null;
+  const math = lineMath(price, q ?? 0, disc ?? undefined, newCost ?? product.costCents, changed);
 
   const accept = () => {
     if (q === null) return setError("Type the Qty.");
@@ -72,12 +76,13 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
     const more = { discount: disc, belowCostOk: math.belowCost && belowOk };
     if (override) {
       if (typed === null || typed <= 0) return setError("Type the price to charge (above 0).");
+      if (newRetail && (typedCost === null || typedCost <= 0)) return setError("Type the Unit Price (cost) above 0.");
       if (changed && !newRetail && !reason.trim()) return setError("Say why the price was changed (e.g. suki, damaged, bulk).");
       if (math.belowCost && !belowOk) return setError("This sells below the Unit Price (cost). Tick the box to confirm.");
       return onAccept(
         q,
         newRetail ? "retail" : level,
-        changed ? { cents: typed, reason: newRetail ? "" : reason.trim(), belowCostOk: math.belowCost && belowOk, newRetail } : null,
+        changed ? { cents: typed, reason: newRetail ? "" : reason.trim(), belowCostOk: math.belowCost && belowOk, newRetail, newCostCents: newRetail ? newCost : null } : null,
         more,
       );
     }
@@ -193,6 +198,12 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
                 <input type="radio" name="qb-kind" checked={newRetail} onChange={() => setNewRetail(true)} />
                 <span>New Retail Price of this item</span>
               </label>
+              {newRetail && (
+                <label className="dialog__field qtybox__reason">
+                  New Unit Price (cost)
+                  <input className="input num" inputMode="decimal" value={costText} onFocus={(e) => e.target.select()} onChange={(e) => setCostText(e.target.value)} />
+                </label>
+              )}
               {newRetail && <small>Saved in Product Entry and Price history when you SAVE. Old sales keep their price.</small>}
             </div>
           )}

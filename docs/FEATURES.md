@@ -32,7 +32,11 @@ Credit, Terms 60 Days = Price A; **Override**: type another price in Price and O
 Retail Price in Product Entry becomes it, with a Price history row "Customer Sales Entry, INV REF NO …";
 old sales keep their price); below cost needs a tick; **Price history** at the top right shows the item's
 price changes and graph without losing what was typed; a **Disc** box under Price takes pesos (50) or a
-percent (5%) and Total follows) → Enter → back to the search. Lines in **Customer Query
+percent (5%) and Total follows; with New Retail Price a **New Unit Price (cost)** can be typed too, saved
+with the invoice). In the item list, hovering a Unit / Retail / Credit Price shows a **pencil**: it opens
+"Change … Price" and saves to Product Entry and Price history only on **Save price** (Cancel changes
+nothing; hidden while the Date is an earlier day). The Price history graph shows Retail and Unit Price as
+steps with the profit per piece shaded and written between them → Enter → back to the search. Lines in **Customer Query
 Details** (Qty, Sdesc, Uprc, Tamount, Disc); select one for **REMOVE DETAIL** or **Adjust Retail Price**.
 Quantities show as 2 or 0.5 (half and quarter quantities are allowed); money shows with ₱.
 **SAVE** asks "Are you sure all detail are correct and final", re-prices from the database in one

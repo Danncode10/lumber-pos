@@ -223,6 +223,28 @@ pub struct LineAdjust {
     /// the price history when the invoice is saved, instead of a price for this invoice only.
     #[serde(default)]
     pub new_retail_price: bool,
+    /// With a New Retail Price, the item's new Unit Price (cost) too (owner, 2026-12-06): the line's
+    /// cost and the below-cost check use it, and checkout saves it with the invoice.
+    #[serde(default)]
+    pub new_cost_cents: Option<Cents>,
+}
+
+/// The new Unit Price (cost) on a line, checked: only with a New Retail Price, above 0.
+pub fn new_cost(adj: &LineAdjust, name: &str) -> AppResult<Option<Cents>> {
+    let Some(cost) = adj.new_cost_cents else {
+        return Ok(None);
+    };
+    if !adj.new_retail_price {
+        return Err(AppError::invalid(format!(
+            "A new Unit Price (cost) for {name} is set together with its New Retail Price."
+        )));
+    }
+    if cost <= 0 || cost > MAX_CENTS {
+        return Err(AppError::invalid(format!(
+            "Type a Unit Price (cost) above 0 for {name}."
+        )));
+    }
+    Ok(Some(cost))
 }
 
 /// "New Retail Price" on a line: the override becomes the item's Cash Price (Retail Price), so the
@@ -266,6 +288,7 @@ pub fn new_retail_price(
             override_cents: None,
             reason: String::new(),
             new_retail_price: false,
+            new_cost_cents: None,
             ..adj.clone()
         },
     ))
@@ -503,7 +526,26 @@ mod tests {
             reason: reason.into(),
             below_cost_ok,
             new_retail_price: false,
+            new_cost_cents: None,
         }
+    }
+
+    #[test]
+    fn a_new_cost_comes_only_with_a_new_retail_price_and_above_0() {
+        let mut a = LineAdjust {
+            override_cents: Some(30_000),
+            new_retail_price: true,
+            new_cost_cents: Some(20_000),
+            ..LineAdjust::default()
+        };
+        assert_eq!(new_cost(&a, "X").unwrap(), Some(20_000));
+        a.new_cost_cents = Some(0);
+        assert!(new_cost(&a, "X").is_err());
+        a.new_cost_cents = Some(20_000);
+        a.new_retail_price = false;
+        let err = new_cost(&a, "X").unwrap_err().to_string();
+        assert!(err.contains("together with its New Retail Price"), "{err}");
+        assert_eq!(new_cost(&LineAdjust::default(), "X").unwrap(), None);
     }
 
     #[test]

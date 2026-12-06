@@ -12,7 +12,7 @@ use crate::domain::prices::{Change, PriceField, Prices};
 use crate::domain::products::check_qty;
 use crate::domain::sale::{
     Discount, LineAdjust, PaymentInput, PaymentMethod, Totals, check_sale_discount, line_price,
-    new_retail_price, settle, spread_discount, totals_of, unit_price,
+    new_cost, new_retail_price, settle, spread_discount, totals_of, unit_price,
 };
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -174,6 +174,10 @@ fn quote_with(
             )));
         }
         let qty = check_qty(line.qty, &p.unit)?;
+        // A new Unit Price (cost) with the New Retail Price: the line is costed at it.
+        if let Some(cost) = new_cost(&line.adjust, &p.name)? {
+            p.cost_cents = cost;
+        }
         let shelf = line.level.price(p.price_cents, p.levels, &p.name)?;
         // "New Retail Price": priced at the new price like an ordinary sale; checkout saves it.
         let (shelf, adjust) =
@@ -273,10 +277,32 @@ fn save_new_retail_prices(
     inv_ref: Option<&str>,
 ) -> AppResult<()> {
     let mut set: HashMap<i64, Cents> = HashMap::new();
+    let note = match inv_ref {
+        Some(no) => format!("Customer Sales Entry, INV REF NO {no}"),
+        None => "Customer Sales Entry".to_string(),
+    };
     for (line, p) in lines.iter().zip(products) {
         let (true, Some(price)) = (line.adjust.new_retail_price, line.adjust.override_cents) else {
             continue;
         };
+        // `products` carry the line's new cost; the item's saved prices are read again here.
+        let p = &get_product(conn, p.id)?;
+        if let Some(cost) = line.adjust.new_cost_cents.filter(|&c| c != p.cost_cents) {
+            conn.execute(
+                "UPDATE products SET cost_cents = ?1, updated_at = ?2 WHERE id = ?3",
+                params![cost, now_ms(), p.id],
+            )?;
+            super::prices::record(
+                conn,
+                p.id,
+                &[Change {
+                    field: PriceField::Cost,
+                    old: Some(p.cost_cents),
+                    new: cost,
+                }],
+                &note,
+            )?;
+        }
         match set.insert(p.id, price) {
             Some(other) if other != price => {
                 return Err(AppError::invalid(format!(
@@ -294,10 +320,6 @@ fn save_new_retail_prices(
             "UPDATE products SET price_cents = ?1, price_has_vat = 1, updated_at = ?2 WHERE id = ?3",
             params![price, now_ms(), p.id],
         )?;
-        let note = match inv_ref {
-            Some(no) => format!("Customer Sales Entry, INV REF NO {no}"),
-            None => "Customer Sales Entry".to_string(),
-        };
         super::prices::record(
             conn,
             p.id,
@@ -1439,5 +1461,39 @@ mod tests {
         past.sold_at = Some(t0 + 2 * day);
         let err = encode(&db, vec![l], past, "").unwrap_err().to_string();
         assert!(err.contains("today's invoices"), "{err}");
+    }
+
+    #[test]
+    fn a_new_cost_with_the_new_retail_price_is_saved_and_costs_the_line() {
+        use crate::domain::sale::LineAdjust;
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap(); // 265.00, cost 240.00
+        let mut l = line(p.id, 1.0, PriceLevel::Retail);
+        l.adjust = LineAdjust {
+            override_cents: Some(30_000),
+            new_retail_price: true,
+            new_cost_cents: Some(26_000),
+            ..LineAdjust::default()
+        };
+        let s = encode(&db, vec![l], inv("T0800"), "").unwrap();
+        let now = products::get(&db, p.id).unwrap();
+        assert_eq!((now.price_cents, now.cost_cents), (30_000, 26_000));
+        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false).unwrap();
+        assert_eq!(e.totals.profit_cents, 4_000, "profit at the new cost");
+        let h = crate::db::prices::history(&db, p.id).unwrap();
+        let cost = h
+            .changes
+            .iter()
+            .rev()
+            .find(|c| c.field == PriceField::Cost)
+            .unwrap();
+        assert_eq!(
+            (cost.old_cents, cost.new_cents, cost.note.as_str()),
+            (
+                Some(24_000),
+                26_000,
+                "Customer Sales Entry, INV REF NO T0800"
+            )
+        );
     }
 }

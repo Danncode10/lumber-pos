@@ -2293,6 +2293,11 @@ dd.totals__grand {
 .pricechart__sold { fill: var(--ok); opacity: 0.85; }
 .pricechart__value { fill: var(--text); font-size: 12px; font-weight: 600; }
 .pricechart__cut { stroke: var(--border); stroke-dasharray: 2 3; }
+.pricechart__value--cost { fill: var(--text-muted); }
+.pricechart__profit { fill: var(--ok); opacity: 0.12; }
+.pricechart__loss { fill: var(--danger); opacity: 0.18; }
+.pricechart__margin { fill: var(--ok); font-size: 12px; font-weight: 600; }
+.pricechart__key--profit::before { height: 10px; border: 0; background: var(--ok); opacity: 0.35; }
 .pricechart__legend { display: flex; gap: var(--s-4); flex-wrap: wrap; font-size: var(--text-xs); color: var(--text-muted); }
 .pricechart__key { display: inline-flex; align-items: center; gap: var(--s-1); }
 .pricechart__key::before { content: ""; display: inline-block; width: 18px; height: 0; border-top: 3px solid; }
@@ -2320,6 +2325,14 @@ dd.totals__grand {
 .qtybox__reason { margin-top: var(--s-2); font-size: var(--text-sm); }
 .qtybox__kind { display: grid; gap: var(--s-1); margin-top: var(--s-2); font-size: var(--text-sm); }
 .qtybox__kind small { color: var(--text-muted); }
+.billgrid__price { position: relative; }
+.billgrid__edit {
+  position: absolute; left: var(--s-1); top: 50%; transform: translateY(-50%);
+  display: inline-flex; padding: 2px; border: 0; border-radius: var(--radius-sm);
+  background: var(--surface-2); color: var(--text-muted); cursor: pointer; opacity: 0;
+}
+tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
+.billgrid__edit:hover { color: var(--text); background: var(--accent); }
 .billing__newprice { color: var(--ok); font-weight: 600; }
 .dialog__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .dialog__head .dialog__title { margin: 0; }

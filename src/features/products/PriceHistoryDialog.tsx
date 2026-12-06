@@ -39,11 +39,11 @@ export function fitTicks(lo: number, hi: number): number[] {
 }
 
 /**
- * Cash Price over time as steps (owner, 2026-12-06: "visually see the price change"). Each price
- * gets the same width, whatever how long it lasted, so a change made today shows as clearly as one
- * from last year; the price is written on its step and the dates of the changes are underneath. The
- * line starts at the left edge (the price before any change) and runs to now. Dots: each sale at
- * the price it was sold at. Unit Price (cost) is drawn dashed when it fits the scale.
+ * Retail (Cash) Price and Unit Price (cost) over time as steps, with the profit between them shaded
+ * and written on each step (owner, 2026-12-06: "visually see the price change", "both, and how much
+ * profit"). Each step (a time when either price was the same) gets the same width, however long it
+ * lasted, so a change made today shows as clearly as one from last year; the dates of the changes are
+ * underneath, "before" at the left edge and "now" at the right. Dots: each sale at its price.
  */
 function PriceChart({ history, now }: { history: PriceHistory; now: number }) {
   const series = (f: PriceField): [number, number][] => history.changes.filter((c) => c.field === f).map((c) => [c.atMs, c.newCents]);
@@ -51,9 +51,9 @@ function PriceChart({ history, now }: { history: PriceHistory; now: number }) {
   const cost = series("cost");
   if (cash.length === 0 && history.sold.length === 0) return null;
 
-  const start = Math.min(...cash.map((p) => p[0]), ...history.sold.map((s) => s.atMs), now);
-  // Moments where the Cash Price changed (after its first price): the boundaries between steps.
-  const cuts = cash.slice(1).map((p) => p[0]);
+  const start = Math.min(...cash.map((p) => p[0]), ...cost.map((p) => p[0]), ...history.sold.map((s) => s.atMs), now);
+  // Moments where either price changed (after its first price): the boundaries between steps.
+  const cuts = [...new Set([...cash.slice(1), ...cost.slice(1)].map((p) => p[0]))].sort((p, q) => p - q);
   const bounds = [start, ...cuts, Math.max(now, start + DAY)];
   const steps = bounds.length - 1;
   const slot = (W - PAD.left - PAD.right) / steps;
@@ -66,24 +66,31 @@ function PriceChart({ history, now }: { history: PriceHistory; now: number }) {
     const f = b > a ? Math.min(1, Math.max(0, (t - a) / (b - a))) : 0;
     return PAD.left + (j + f) * slot;
   };
+  /** A price during step j: its last change at or before the step's start (else its first price). */
+  const at = (pts: [number, number][], j: number): number | null => {
+    if (pts.length === 0) return null;
+    let v = pts[0]![1];
+    for (const [t, c] of pts) if (t <= bounds[j]!) v = c;
+    return v;
+  };
+  const rows = Array.from({ length: steps }, (_, j) => ({ cash: at(cash, j), cost: at(cost, j) }));
 
-  const values = [...cash.map((p) => p[1]), ...history.sold.map((s) => s.priceCents)];
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  const ticks = fitTicks(lo, hi);
+  const values = [...cash.map((p) => p[1]), ...cost.map((p) => p[1]), ...history.sold.map((s) => s.priceCents)];
+  const ticks = fitTicks(Math.min(...values), Math.max(...values));
   const bottom = ticks[0]!;
   const top = ticks[ticks.length - 1]!;
   const y = (c: number) => PAD.top + (1 - (c - bottom) / (top - bottom || 1)) * (H - PAD.top - PAD.bottom);
-  const costFits = cost.length > 0 && cost.every((p) => p[1] >= bottom && p[1] <= top);
-
-  const stepLine = (points: [number, number][]) => {
-    if (points.length === 0) return "";
-    let d = `M${PAD.left},${y(points[0]![1])}`;
-    for (const [t, c] of points.slice(1)) d += `H${x(t)}V${y(c)}`;
-    return `${d}H${W - PAD.right}`;
-  };
+  const line = (key: "cash" | "cost") =>
+    rows
+      .map((r, j) => {
+        const v = r[key];
+        if (v === null) return "";
+        const x0 = PAD.left + j * slot;
+        return `${j === 0 || rows[j - 1]![key] === null ? "M" : "L"}${x0},${y(v)}H${x0 + slot}`;
+      })
+      .join("");
   const every = Math.ceil(bounds.length / MAX_DATE_LABELS);
-  const nowCost = cost.length > 0 ? cost[cost.length - 1]![1] : null;
+  const roomy = slot >= 90;
 
   return (
     <figure className="pricechart">
@@ -98,41 +105,62 @@ function PriceChart({ history, now }: { history: PriceHistory; now: number }) {
         ))}
         {bounds.map((t, i) =>
           i % every === 0 || i === bounds.length - 1 ? (
-            <text
-              key={i}
-              className="chart__axis"
-              x={PAD.left + i * slot}
-              y={H - 6}
-              textAnchor={i === 0 ? "start" : i === bounds.length - 1 ? "end" : "middle"}
-            >
+            <text key={i} className="chart__axis" x={PAD.left + i * slot} y={H - 6} textAnchor={i === 0 ? "start" : i === bounds.length - 1 ? "end" : "middle"}>
               {i === bounds.length - 1 ? "now" : i === 0 ? "before" : trandate(t)}
             </text>
+          ) : null,
+        )}
+        {rows.map((r, j) =>
+          r.cash !== null && r.cost !== null ? (
+            <rect
+              key={j}
+              className={r.cash >= r.cost ? "pricechart__profit" : "pricechart__loss"}
+              x={PAD.left + j * slot}
+              width={slot}
+              y={y(Math.max(r.cash, r.cost))}
+              height={Math.abs(y(r.cost) - y(r.cash))}
+            />
           ) : null,
         )}
         {cuts.map((t) => (
           <line key={t} className="pricechart__cut" x1={x(t)} x2={x(t)} y1={PAD.top} y2={H - PAD.bottom} />
         ))}
-        {costFits && <path className="pricechart__cost" d={stepLine(cost)} />}
-        <path className="pricechart__cash" d={stepLine(cash)} />
-        {cash.map(([, c], i) => (
-          <text key={i} className="pricechart__value" x={PAD.left + (i + 0.5) * slot} y={y(c) - 7} textAnchor="middle">
-            {amount(c)}
-          </text>
-        ))}
+        <path className="pricechart__cost" d={line("cost")} />
+        <path className="pricechart__cash" d={line("cash")} />
+        {rows.map((r, j) => {
+          const mid = PAD.left + (j + 0.5) * slot;
+          return (
+            <g key={j}>
+              {r.cash !== null && (
+                <text className="pricechart__value" x={mid} y={y(r.cash) - 7} textAnchor="middle">
+                  {amount(r.cash)}
+                </text>
+              )}
+              {r.cost !== null && (
+                <text className="pricechart__value pricechart__value--cost" x={mid} y={y(r.cost) + 15} textAnchor="middle">
+                  {amount(r.cost)}
+                </text>
+              )}
+              {r.cash !== null && r.cost !== null && roomy && Math.abs(y(r.cost) - y(r.cash)) > 34 && (
+                <text className="pricechart__margin" x={mid} y={(y(r.cash) + y(r.cost)) / 2 + 4} textAnchor="middle">
+                  {`profit ${amount(r.cash - r.cost)}${r.cash > 0 ? ` (${Math.round(((r.cash - r.cost) / r.cash) * 100)}%)` : ""}`}
+                </text>
+              )}
+            </g>
+          );
+        })}
         {history.sold.map((s, i) => (
           <circle key={i} className="pricechart__sold" cx={x(s.atMs)} cy={y(s.priceCents)} r={4}>
-            <title>{`${trandate(s.atMs)} · sold at ${amount(s.priceCents)}`}</title>
+            <title>{`${trandate(s.atMs)} · sold at ${amount(s.priceCents)}, profit ${amount(s.priceCents - s.costCents)}`}</title>
           </circle>
         ))}
       </svg>
       <figcaption className="pricechart__legend">
-        <span className="pricechart__key pricechart__key--cash">Cash Price (each step is one price; dates are when it changed)</span>
-        {costFits ? (
-          <span className="pricechart__key pricechart__key--cost">Unit Price (cost)</span>
-        ) : (
-          nowCost !== null && <span>Unit Price (cost) now {amount(nowCost)}: see Price changes below</span>
-        )}
+        <span className="pricechart__key pricechart__key--cash">Retail (Cash) Price</span>
+        <span className="pricechart__key pricechart__key--cost">Unit Price (cost)</span>
+        <span className="pricechart__key pricechart__key--profit">Profit per piece</span>
         <span className="pricechart__key pricechart__key--sold">Sold at (each sale)</span>
+        <span>Each step is one set of prices; the dates are when a price changed.</span>
       </figcaption>
     </figure>
   );

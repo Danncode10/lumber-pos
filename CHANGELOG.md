@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Customer Sales Entry: change an item's Unit, Retail or Credit Price from the list with the pencil
+  (asks before saving)
+
+- Customer Sales Entry: a new Unit Price (cost) can be set with a New Retail Price
+
+- Price history graph: Retail and Unit Price together with the profit per piece between them
+
 - Customer Sales Entry: a Disc box in the Qty box (pesos or percent)
 
 - Price history graph: each price is its own step with the price written on it, so every change is

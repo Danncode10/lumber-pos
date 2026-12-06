@@ -131,6 +131,8 @@ export type LineAdjust = {
   belowCostOk?: boolean;
   /** The override is the item's new Retail Price: saved into Product Entry and the price history on SAVE. */
   newRetailPrice?: boolean;
+  /** With newRetailPrice: the item's new Unit Price (cost), saved with it. */
+  newCostCents?: number;
 };
 export type CartLine = { productId: number; qty: number; level?: PriceLevel; adjust?: LineAdjust };
 export type PaymentMethod = "Cash" | "GCash" | "Maya" | "Card" | "BankTransfer" | "Charge";
@@ -334,6 +336,8 @@ export const pricesApi = {
   similar: (name: string, exceptId: number | null) => call<SimilarItem[]>("products_similar", { name, exceptId }),
   /** The prices these items had at `atMs` (Customer Sales Entry with an earlier Date). */
   at: (productIds: number[], atMs: number) => call<DatedPrices[]>("products_prices_at", { productIds, atMs }),
+  /** Change one price now (Customer Sales Entry's price list, after "Save this price?"). */
+  set: (productId: number, field: "cash" | "cost" | "credit", cents: number) => call<void>("product_set_price", { productId, field, cents }),
 };
 
 // ── Export all data (Settings) ──────────────────────────────────────────────

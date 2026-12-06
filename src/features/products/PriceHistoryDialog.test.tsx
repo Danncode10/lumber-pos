@@ -60,6 +60,7 @@ describe("PriceHistoryDialog (Product Entry → Price history)", () => {
       ...HISTORY,
       changes: [
         { atMs: day(1), field: "cash", oldCents: null, newCents: 35_000, changedBy: "", note: "New item" },
+        { atMs: day(1), field: "cost", oldCents: null, newCents: 27_300, changedBy: "", note: "New item" },
         { atMs: now - 60_000, field: "cash", oldCents: 35_000, newCents: 34_000, changedBy: "", note: "Customer Sales Entry" },
       ],
     });
@@ -70,8 +71,11 @@ describe("PriceHistoryDialog (Product Entry → Price history)", () => {
     // Two steps of equal width: the change sits in the middle of the graph.
     const cut = chart.querySelector(".pricechart__cut")!;
     expect(Number(cut.getAttribute("x1"))).toBeCloseTo(60 + (720 - 60 - 16) / 2, 0);
-    // The scale doesn't start at ₱0 when the prices are ₱340 to ₱375.
+    // The scale doesn't start at ₱0; both prices are drawn with the profit between them.
     expect(labels).not.toContain("₱0");
+    expect(labels).toContain("₱273.00");
+    expect(labels).toEqual(expect.arrayContaining(["profit ₱77.00 (22%)", "profit ₱67.00 (20%)"]));
+    expect(chart.querySelectorAll(".pricechart__profit").length).toBe(2);
   });
 
   it("fitTicks hugs the prices", () => {

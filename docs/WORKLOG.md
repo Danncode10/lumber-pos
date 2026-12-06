@@ -31,6 +31,52 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · Pencil on list prices, new cost, profit in the graph (1.2 / 1.3 follow-up)
+
+**What staff see:**
+- Customer Sales Entry list: hover a row and a small **pencil** shows at the left of Unit Price, Retail
+  Price and Credit Price. Clicking it opens "Change Retail Price" (or Unit / Credit): "TINSNIP · Retail
+  Price now ₱340.00", a box with the new price, "Save price changes it in Product Entry and Price history
+  right away. Old sales keep their price.", Cancel / Save price. Clicking the row itself still opens the
+  Qty box. The pencils are hidden while the Date is an earlier day (those are old prices).
+- Qty box, New Retail Price of this item: a **New Unit Price (cost)** box, filled with today's cost.
+- Price history graph: Retail (Cash) Price and Unit Price (cost) as two step lines, the gap between them
+  shaded green (red if the price is under cost) with "profit ₱194.00 (57%)" written in it; each step is
+  one set of prices.
+
+**How it works:** example: TINSNIP (sample) Retail ₱340.00, cost ₱146.00. Pencil on Unit Price → 150 →
+Save price: Product Entry's cost becomes ₱150.00 at once and Price history gets "Unit Price ₱146.00 →
+₱150.00, Customer Sales Entry (price list)"; lines of that item in Customer Query Details are priced
+again. Qty box: Price 360, New Retail Price, New Unit Price (cost) 155, SAVE INV 1234: both prices change
+with the invoice (one transaction), the line is costed at ₱155.00, so its profit is ₱205.00.
+
+**Rules and messages:** "Type a price above 0." (Retail above 0; Unit / Credit 0 or more); "Type the Unit
+Price (cost) above 0."; a new cost without a New Retail Price is refused: "A new Unit Price (cost) for X is
+set together with its New Retail Price."; Price A / B stay in Product Entry ("That price is changed in
+Product Entry.").
+
+**Why this way:** owner's request: change prices where they are seen, but "even if they accidentally
+clicked it, nothing gets wrong", so the pencil (on hover, as they suggested) opens a box and nothing is
+saved until Save price. The graph shows both prices because the owner wants to see the profit, not only
+the price.
+
+**Where in the code:** `domain/sale.rs` `LineAdjust.new_cost_cents`, `new_cost` → `db/sales.rs`
+(`quote_with` costs the line, `save_new_retail_prices` saves the cost) → `db/prices.rs` `set_one` →
+`commands/prices.rs` `product_set_price` → `api.ts` `pricesApi.set`, `LineAdjust.newCostCents` →
+`billing/GridPriceBox.tsx`, `BillingScreen.tsx` (pencil cells, `gridEdit`), `QtyBox.tsx`;
+`PriceHistoryDialog.tsx` `PriceChart`; `components/Icon.tsx` `pencil`.
+
+**Tests:** domain `new_cost`; db: one price changed with its history, wrong prices refused; new cost saved
+with the invoice and costs the line (profit, history note). Screen: pencil asks, Cancel saves nothing,
+Save price saves and the list shows it; Qty box sends the new cost; graph has both prices and the profit
+labels.
+
+**Commits (feat/phase-1):** "feat: change list prices with a pencil and see profit in the graph".
+
+**Guide:** two TODO lines.
+
+**Open:** none.
+
 ## 2026-12-06 · Disc in the Qty box, clearer price graph (1.2 / 1.3 follow-up)
 
 **What staff see:** the Qty box has a **Disc** box under Price (filling the empty space on the left). Type
@@ -62,7 +108,7 @@ step per price shows every change.
 change a minute old is its own step in the middle, price labels, before/now, no ₱0 on a ₱340–₱375 item);
 `fitTicks`.
 
-**Commits (feat/phase-1):** "feat: discount in the qty box and a clearer price graph".
+**Commits (feat/phase-1):** 16f7ad9 "feat: discount in the qty box and a clearer price graph".
 
 **Guide:** two TODO lines.
 

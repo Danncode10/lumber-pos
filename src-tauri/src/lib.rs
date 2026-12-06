@@ -103,6 +103,7 @@ pub fn run() {
             commands::prices::price_history,
             commands::prices::products_similar,
             commands::prices::products_prices_at,
+            commands::prices::product_set_price,
             commands::stock::stock_ledger_export,
             commands::legacy::legacy_preview,
             commands::legacy::legacy_import,

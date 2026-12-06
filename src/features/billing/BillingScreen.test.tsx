@@ -8,7 +8,7 @@ vi.mock("../../lib/api", () => ({
   productsApi: { list: vi.fn() },
   salesApi: { quote: vi.fn(), checkout: vi.fn() },
   stockApi: { ledger: vi.fn(), exportCsv: vi.fn() },
-  pricesApi: { history: vi.fn(), at: vi.fn() },
+  pricesApi: { history: vi.fn(), at: vi.fn(), set: vi.fn() },
 }));
 const customers = vi.mocked(customersApi);
 const products = vi.mocked(productsApi);
@@ -557,6 +557,49 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     await waitFor(() =>
       expect(sales.quote).toHaveBeenLastCalledWith(
         [{ productId: 1, qty: 2, level: "retail", adjust: { overrideCents: null, discount: { kind: "amount", value: 500 }, reason: "", belowCostOk: false } }],
+        { kind: "none", value: 0 },
+        true,
+        false,
+      ),
+    );
+  });
+
+
+  it("the pencil on a price in the list asks first; Cancel changes nothing, Save price saves it", async () => {
+    vi.mocked(pricesApi.set).mockResolvedValue(undefined);
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    fireEvent.click(screen.getByRole("button", { name: "Change Retail Price of TEST COUPLING 1" }));
+    let box = await screen.findByRole("dialog", { name: "Change Retail Price" });
+    // The pencil doesn't open the Qty box.
+    expect(screen.queryByRole("dialog", { name: "TEST COUPLING 1" })).toBeNull();
+    expect(box.textContent).toContain("Product Entry and Price history right away");
+    fireEvent.change(within(box).getByLabelText("New Retail Price"), { target: { value: "27" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Cancel" }));
+    expect(pricesApi.set).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Change Unit Price of TEST COUPLING 1" }));
+    box = await screen.findByRole("dialog", { name: "Change Unit Price" });
+    fireEvent.change(within(box).getByLabelText("New Unit Price"), { target: { value: "9.50" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Save price" }));
+    await waitFor(() => expect(pricesApi.set).toHaveBeenCalledWith(1, "cost", 950));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Change Unit Price" })).toBeNull());
+    expect(cellsOf(screen.getByText("TEST COUPLING 1").closest("tr")!)).toContain("₱9.50");
+  });
+
+  it("with a New Retail Price the Qty box can set a new Unit Price (cost) too", async () => {
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    fireEvent.click(screen.getByText("TEST COUPLING 1"));
+    const box = await screen.findByRole("dialog", { name: "TEST COUPLING 1" });
+    fireEvent.change(within(box).getByLabelText("Qty"), { target: { value: "1" } });
+    fireEvent.change(within(box).getByLabelText("Price"), { target: { value: "30" } });
+    fireEvent.click(within(box).getByRole("radio", { name: /New Retail Price of this item/ }));
+    fireEvent.change(within(box).getByLabelText("New Unit Price (cost)"), { target: { value: "12" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    await waitFor(() =>
+      expect(sales.quote).toHaveBeenLastCalledWith(
+        [{ productId: 1, qty: 1, level: "retail", adjust: expect.objectContaining({ overrideCents: 3_000, newRetailPrice: true, newCostCents: 1_200 }) }],
         { kind: "none", value: 0 },
         true,
         false,

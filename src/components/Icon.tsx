@@ -16,6 +16,7 @@ const PATHS = {
   roof: "M2 12 12 4l10 8M5 10v10h14V10M10 20v-5h4v5",
   wrench: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z",
   tag: "M3 12V4h8l10 10-8 8L3 12Zm4.5-4.5h.01",
+  pencil: "M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4",
 } as const;
 
 export type IconName = keyof typeof PATHS;

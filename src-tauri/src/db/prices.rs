@@ -30,6 +30,57 @@ pub(crate) fn record(
     Ok(())
 }
 
+/// Change one price of an item now (Customer Sales Entry's price list, after the encoder confirmed),
+/// with its Price history row. Retail (Cash) Price above 0; Unit Price (cost) and Credit 0 or more.
+pub fn set_one(
+    db: &Db,
+    product_id: i64,
+    field: PriceField,
+    cents: Cents,
+    note: &str,
+) -> AppResult<()> {
+    let column = match field {
+        PriceField::Cash => "price_cents",
+        PriceField::Cost => "cost_cents",
+        PriceField::Credit => "credit_cents",
+        PriceField::PriceA | PriceField::PriceB => {
+            return Err(AppError::invalid("That price is changed in Product Entry."));
+        }
+    };
+    if !(0..=crate::domain::money::MAX_CENTS).contains(&cents)
+        || (field == PriceField::Cash && cents == 0)
+    {
+        return Err(AppError::invalid("Type a price above 0."));
+    }
+    let mut conn = db.conn();
+    let tx = conn.transaction()?;
+    let p = super::products::get_with(&tx, product_id)?;
+    let old = super::products::prices_of(&p).get(field);
+    if old != cents {
+        let extra = if field == PriceField::Cash {
+            ", price_has_vat = 1"
+        } else {
+            ""
+        };
+        tx.execute(
+            &format!("UPDATE products SET {column} = ?1, updated_at = ?2{extra} WHERE id = ?3"),
+            params![cents, now_ms(), product_id],
+        )?;
+        record(
+            &tx,
+            product_id,
+            &[Change {
+                field,
+                old: Some(old),
+                new: cents,
+            }],
+            note,
+        )?;
+    }
+    tx.commit()?;
+    Ok(())
+}
+
 /// One change of a price: when, from, to.
 type Step = (i64, Option<Cents>, Cents);
 
@@ -270,6 +321,42 @@ pub fn similar(db: &Db, name: &str, except_id: Option<i64>) -> AppResult<Vec<Sim
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn one_price_is_changed_with_its_history_and_wrong_prices_are_refused() {
+        let db = Db::in_memory().unwrap();
+        let p = crate::db::products::save(&db, &crate::db::products::tests::cement()).unwrap();
+        set_one(
+            &db,
+            p.id,
+            PriceField::Cash,
+            27_000,
+            "Customer Sales Entry (price list)",
+        )
+        .unwrap();
+        set_one(
+            &db,
+            p.id,
+            PriceField::Cost,
+            25_000,
+            "Customer Sales Entry (price list)",
+        )
+        .unwrap();
+        set_one(&db, p.id, PriceField::Credit, 0, "x").unwrap(); // unchanged: no row
+        let now = crate::db::products::get(&db, p.id).unwrap();
+        assert_eq!((now.price_cents, now.cost_cents), (27_000, 25_000));
+        let h = history(&db, p.id).unwrap();
+        let last = h.changes.last().unwrap();
+        assert_eq!(
+            (last.field, last.old_cents, last.new_cents),
+            (PriceField::Cost, Some(24_000), 25_000)
+        );
+        assert_eq!(last.note, "Customer Sales Entry (price list)");
+        assert!(set_one(&db, p.id, PriceField::Cash, 0, "x").is_err());
+        assert!(set_one(&db, p.id, PriceField::Cost, -1, "x").is_err());
+        assert!(set_one(&db, p.id, PriceField::PriceA, 100, "x").is_err());
+    }
+
     use super::*;
     use crate::db::products::{self, tests::cement};
     use crate::db::sales::{CartLine, CheckoutInput, checkout};

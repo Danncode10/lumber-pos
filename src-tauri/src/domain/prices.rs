@@ -6,7 +6,7 @@ use super::money::Cents;
 use serde::Serialize;
 
 /// The prices of an item that are remembered, in the old Stock Maintenance's words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PriceField {
     /// Cash Price (the selling price, VAT included).

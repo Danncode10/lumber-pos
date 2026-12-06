@@ -7,6 +7,8 @@ import { Modal } from "../../components/Modal";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
 import { QtyBox, priceOf, type QtyOverride } from "./QtyBox";
 import { PriceEditBox } from "./PriceEditBox";
+import { GridPriceBox, GRID_PRICE_LABEL, type GridPriceField } from "./GridPriceBox";
+import { Icon } from "../../components/Icon";
 import { InvoiceDiscountBox, type InvoiceDiscount } from "./InvoiceDiscountBox";
 import { StockMovementScreen } from "../stock/StockMovementScreen";
 import { amount } from "./format";
@@ -96,6 +98,8 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   /** What the box shows: the typed text, or the picked item's description (like the old screen; it doesn't re-filter). */
   const [searchText, setSearchText] = useState("");
   const [items, setItems] = useState<Product[] | null>(null);
+  /** The pencil on a price in the list: which item and price is being changed. */
+  const [gridEdit, setGridEdit] = useState<{ product: Product; field: GridPriceField } | null>(null);
   const [matches, setMatches] = useState(0);
   const [pick, setPick] = useState(0);
   const [loadError, setLoadError] = useState<AppError | null>(null);
@@ -287,6 +291,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
       reason: ov ? ov.reason : "",
       belowCostOk: more.belowCostOk,
       ...(ov?.newRetail ? { newRetailPrice: true } : {}),
+      ...(ov?.newRetail && ov.newCostCents !== null ? { newCostCents: ov.newCostCents } : {}),
     });
     setLines((ls) =>
       edit === undefined
@@ -407,6 +412,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
       reason: overridden && !newRetail ? (prev?.reason ?? "") : "",
       belowCostOk: false,
       ...(newRetail ? { newRetailPrice: true } : {}),
+      ...(newRetail && prev?.newCostCents != null ? { newCostCents: prev.newCostCents } : {}),
     };
     const needsReason = overridden && !newRetail && !next.reason?.trim();
     const m = lineMath(cents, l.qty, next.discount, l.product.costCents, overridden);
@@ -522,9 +528,25 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                 <td>{p.unit.toUpperCase()}</td>
                 <td>{p.sku}</td>
                 <td className="num">{showQty(p.stock)}</td>
-                <td className="num">{amount(p.costCents)}</td>
-                <td className="num">{amount(p.priceCents)}</td>
-                <td className="num">{amount(p.levels.creditCents)}</td>
+                {(["cost", "cash", "credit"] as const).map((f) => (
+                  <td key={f} className="num billgrid__price">
+                    {pricesAt === null && (
+                      <button
+                        type="button"
+                        className="billgrid__edit"
+                        aria-label={`Change ${GRID_PRICE_LABEL[f]} of ${p.name}`}
+                        title={`Change ${GRID_PRICE_LABEL[f]}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setGridEdit({ product: p, field: f });
+                        }}
+                      >
+                        <Icon name="pencil" size={14} />
+                      </button>
+                    )}
+                    {amount(f === "cost" ? p.costCents : f === "cash" ? p.priceCents : p.levels.creditCents)}
+                  </td>
+                ))}
                 <td className="num billgrid__plain">{amount(0)}</td>
                 <td className="billgrid__plain">{p.location}</td>
               </tr>
@@ -768,7 +790,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                     qty: l.qty,
                     level: l.level,
                     override:
-                      a?.overrideCents != null ? { cents: a.overrideCents, reason: a.reason ?? "", belowCostOk: a.belowCostOk ?? false, newRetail: a.newRetailPrice ?? false } : null,
+                      a?.overrideCents != null ? { cents: a.overrideCents, reason: a.reason ?? "", belowCostOk: a.belowCostOk ?? false, newRetail: a.newRetailPrice ?? false, newCostCents: a.newCostCents ?? null } : null,
                     ...(a?.discount ? { discount: a.discount } : {}),
                   },
                 };
@@ -849,6 +871,28 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
             setSaveError(null);
           }}
           onCancel={() => setInvDiscOpen(false)}
+        />
+      )}
+      {gridEdit && (
+        <GridPriceBox
+          product={gridEdit.product}
+          field={gridEdit.field}
+          onCancel={() => setGridEdit(null)}
+          onSaved={(cents) => {
+            const { product, field } = gridEdit;
+            const update = (p: Product): Product =>
+              p.id !== product.id
+                ? p
+                : field === "cost"
+                  ? { ...p, costCents: cents }
+                  : field === "cash"
+                    ? { ...p, priceCents: cents }
+                    : { ...p, levels: { ...p.levels, creditCents: cents } };
+            setItems((list) => list && list.map(update));
+            // Lines of this item are priced again (the database prices them on SAVE as well).
+            setLines((ls) => ls.map((l) => (l.product.id === product.id ? { ...l, product: update(l.product) } : l)));
+            setGridEdit(null);
+          }}
         />
       )}
       {ledgerOf !== null && (

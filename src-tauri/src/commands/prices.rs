@@ -2,6 +2,8 @@
 
 use crate::db::Db;
 use crate::db::prices::{self, DatedPrices, PriceHistory, SimilarItem};
+use crate::domain::money::Cents;
+use crate::domain::prices::PriceField;
 use crate::error::AppResult;
 use tauri::State;
 
@@ -19,6 +21,23 @@ pub async fn products_prices_at(
     at_ms: i64,
 ) -> AppResult<Vec<DatedPrices>> {
     prices::dated(&db, &product_ids, at_ms)
+}
+
+/// Change one price of an item from Customer Sales Entry's price list (asked to confirm first).
+#[tauri::command]
+pub async fn product_set_price(
+    db: State<'_, Db>,
+    product_id: i64,
+    field: PriceField,
+    cents: Cents,
+) -> AppResult<()> {
+    prices::set_one(
+        &db,
+        product_id,
+        field,
+        cents,
+        "Customer Sales Entry (price list)",
+    )
 }
 
 /// Items whose description looks like `name` (Product Entry's "same item?" hint).
