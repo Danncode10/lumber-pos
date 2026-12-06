@@ -49,7 +49,7 @@ Tick a phase when every box in its own checklist is ticked. Each phase below has
       categories, customers); released v1.0.23
 - [ ] Phase 1: the owner's first features (Stock Movement, price history, override and discount, export all data)
   (all built on `feat/phase-1`, 2026-12-05; only the release is left)
-- [ ] Phase 2: their real data, complete and checked
+- [ ] Phase 2: their real data: all of it copied at the store, cleaned with the owner, then a fresh database on their new PC
 - [ ] Phase 3: Setup menu
 - [ ] Phase 4: Transaction menu
 - [ ] Phase 5: Monitoring menu
@@ -169,7 +169,24 @@ went wrong. Use the existing backup code; no network.
 
 ## Phase 2: their real data, complete and checked
 
+**The data path (owner's decision, 2026-12-06).** Until we have all of their data, we build and test on a
+practice copy. Then, in this order:
+1. **Developmental database (now).** `pnpm dev` keeps its own file, `developmental_database.db`, and the
+   status bar says "Developmental database". It holds the stand-in data; we may edit, fix or wipe it freely.
+   It is never copied to the store. Store apps keep using `app.db`.
+2. **Get all the data at the store.** On the old PC, copy every table, complete (`old-system/VISIT-2-GET-THE-DATA.md`),
+   and check the counts against their screens before leaving. Clean the stick on the Mac first (USB worm).
+3. **Clean it on the Mac.** Claude lists what looks wrong (duplicate items or customers, typos, items with
+   no price or cost, impossible stock), the owner decides each one, and only then is it fixed. Never in tests or git.
+4. **Export the cleaned data** as one file in the import format.
+5. **Fresh start at the store.** Install the app on their new PC (empty `app.db`), Import from Old System
+   with the cleaned file, check samples against the old screens, then they start using it.
+
 **Checklist**
+- [x] Developmental database: own file name in `pnpm dev`, label in the status bar
+- [ ] All their data copied at the store, counts checked against their screens
+- [ ] Clean-up list (duplicates, typos, missing prices, impossible stock), each fix decided by the owner
+- [ ] Cleaned export, imported into a fresh database on their new PC
 - [x] Products, categories, customers import
 - [ ] Suppliers import (table `s1`)
 - [ ] Opening balances: customers, suppliers, PDC

@@ -9,8 +9,6 @@ pub mod error;
 use tauri::Manager;
 use tauri_plugin_log::{Target, TargetKind};
 
-const DB_FILE: &str = "app.db";
-
 /// Release builds abort on panic with no message. Write the reason to the log first,
 /// so a client's crash report (the log folder from About) says what happened.
 fn log_panics() {
@@ -58,7 +56,7 @@ pub fn run() {
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
-            let db = db::Db::open(&dir.join(DB_FILE))?;
+            let db = db::Db::open(&db::database_file(&dir)?)?;
             app.manage(db);
             log::info!(
                 "{} {} started",

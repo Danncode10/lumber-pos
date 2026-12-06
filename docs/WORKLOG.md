@@ -31,6 +31,25 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · Developmental database (Phase 2, the data path)
+
+**What staff see:** nothing. Only the developer's `pnpm dev` app changes: its status bar shows
+"Developmental database: practice data, not the store's" in amber.
+**How it works:** the dev app's file is now `developmental_database.db` (in the dev app's own data folder,
+`com.dann.lumberpos.dev`). The first time it starts, its old `app.db` (and `-wal` / `-shm`) is renamed to the new
+name, so nothing typed so far is lost. Store apps keep `app.db` and never look for the other file.
+**Rules and checks:** the rename happens once, only when the new file doesn't exist yet; a later `app.db` is never touched.
+**Why this way:** we don't have all of their data yet (the copy from the store is incomplete). We keep building on a
+practice copy we may edit freely, and the name makes it impossible to mix it up with the store's data. When all their
+data is copied and cleaned with the owner, the store starts on a fresh `app.db` from the cleaned export (PLAN.md →
+Phase 2 → The data path).
+**Where in the code:** `src-tauri/src/db/mod.rs` (`database_file`, `adopt_dev_file`), `src-tauri/src/lib.rs`,
+`src/App.tsx` (status bar), `.statusbar__dev` in `app.css`.
+**Tests:** `the_dev_app_renames_its_old_file_once_and_keeps_its_data`.
+**Commits (feat/phase-1):** "chore: keep the dev app's data in developmental_database.db".
+**Guide:** nothing staff see.
+**Open:** the next visit to the store: copy all data, check counts on their screens (`old-system/VISIT-2-GET-THE-DATA.md`).
+
 ## 2026-12-06 · Pencil on list prices, new cost, profit in the graph (1.2 / 1.3 follow-up)
 
 **What staff see:**
@@ -71,7 +90,7 @@ with the invoice and costs the line (profit, history note). Screen: pencil asks,
 Save price saves and the list shows it; Qty box sends the new cost; graph has both prices and the profit
 labels.
 
-**Commits (feat/phase-1):** "feat: change list prices with a pencil and see profit in the graph".
+**Commits (feat/phase-1):** 0f778ab "feat: change list prices with a pencil and see profit in the graph".
 
 **Guide:** two TODO lines.
 

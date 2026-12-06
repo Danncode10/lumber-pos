@@ -23,7 +23,7 @@ pub mod stock;
 
 use crate::error::AppResult;
 use rusqlite::Connection;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -34,6 +34,36 @@ pub fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
+}
+
+/// The store's database file.
+pub const STORE_FILE: &str = "app.db";
+/// The development build's database (`pnpm dev`): practice data, edited freely, never sent to a store.
+pub const DEV_FILE: &str = "developmental_database.db";
+
+/// The database file in `dir`: `app.db` in a store's app, `developmental_database.db` in `pnpm dev`.
+pub fn database_file(dir: &Path) -> std::io::Result<PathBuf> {
+    if cfg!(debug_assertions) {
+        adopt_dev_file(dir)
+    } else {
+        Ok(dir.join(STORE_FILE))
+    }
+}
+
+/// The dev app used `app.db` before it had its own name: rename it (and its WAL files) once,
+/// so what was typed so far is kept.
+fn adopt_dev_file(dir: &Path) -> std::io::Result<PathBuf> {
+    let dev = dir.join(DEV_FILE);
+    let old = dir.join(STORE_FILE);
+    if !dev.exists() && old.exists() {
+        for side in ["", "-wal", "-shm"] {
+            let from = dir.join(format!("{STORE_FILE}{side}"));
+            if from.exists() {
+                std::fs::rename(from, dir.join(format!("{DEV_FILE}{side}")))?;
+            }
+        }
+    }
+    Ok(dev)
 }
 
 #[derive(Debug)]
@@ -108,5 +138,22 @@ mod tests {
 
         Db::open(&path).unwrap();
         assert!(dir.path().join("app.db.bak-v0").exists());
+    }
+
+    #[test]
+    fn the_dev_app_renames_its_old_file_once_and_keeps_its_data() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("app.db"), b"old").unwrap();
+        std::fs::write(dir.path().join("app.db-wal"), b"wal").unwrap();
+        let path = adopt_dev_file(dir.path()).unwrap();
+        assert_eq!(path, dir.path().join("developmental_database.db"));
+        assert_eq!(std::fs::read(&path).unwrap(), b"old");
+        assert!(dir.path().join("developmental_database.db-wal").exists());
+        assert!(!dir.path().join("app.db").exists());
+        // A store file that shows up later is never touched again.
+        std::fs::write(dir.path().join("app.db"), b"store").unwrap();
+        adopt_dev_file(dir.path()).unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), b"old");
+        assert!(dir.path().join("app.db").exists());
     }
 }

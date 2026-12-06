@@ -25,6 +25,8 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
 - Schema v1 (template sample `tasks`) shipped in the first release and stays.
 - Sample data is for development only: Settings → Developer tools → **Load sample data** / **Clear all data** show only in
   `pnpm dev`, and `db/sample.rs` is not compiled into release builds. Clients always start empty.
+- `pnpm dev` keeps its own file, `developmental_database.db` (status bar says so): practice data, edited freely, never
+  sent to a store. Store apps use `app.db`. Real data reaches a store only as a cleaned export (PLAN.md → Phase 2).
 - Brand: Big A Lumber and Hardware. Logo sources in `assets/` (`logo-badge.svg`, `logo-mark.svg`, `app-icon.svg` → `app-icon-1024.png` → `pnpm tauri icon`); in the UI use `src/components/Logo.tsx`. Brand colors are `--brand-*` in tokens.css.
 
 ## Rebuild their system first (replica, then our features)

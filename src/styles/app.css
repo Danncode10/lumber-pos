@@ -333,6 +333,15 @@ p {
   background: var(--ok);
 }
 
+.statusbar__dev {
+  margin-left: auto;
+  padding: 0 var(--s-2);
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-weight: 600;
+}
+
 /* ── Controls ────────────────────────────────────────── */
 .btn {
   display: inline-flex;

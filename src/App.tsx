@@ -143,6 +143,11 @@ export default function App() {
         <span>
           {appName} v{info?.version ?? "…"} · works offline, data stays on this computer
         </span>
+        {import.meta.env.DEV && (
+          <span className="statusbar__dev" title="pnpm dev keeps its own file, developmental_database.db. Edit it freely: it never goes to the store.">
+            Developmental database: practice data, not the store's
+          </span>
+        )}
       </footer>
 
       {leaving && (
