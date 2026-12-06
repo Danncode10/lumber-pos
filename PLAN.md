@@ -57,6 +57,7 @@ Tick a phase when every box in its own checklist is ticked. Each phase below has
 - [ ] Phase 7: Utility menu and the main window
 - [ ] Phase 8: the owner's later features (log on and activity log, cashier tablet, payroll, agents)
 - [ ] Go-live at the store
+- [ ] Phase 9: insights from their data (smart reorder levels, then other insights), after go-live
 - [ ] Housekeeping: `feat/product-sort` (merge or drop), untracked `GEMINI.md` (keep, ignore or delete),
       push `main` with the next release
 
@@ -405,6 +406,26 @@ owner if they want their panel instead.
    suppliers, balances), Stock on Hand check done.
 - [ ] One week side by side with the old program; compare daily totals in View Customer Sales Entry.
 - [ ] Owner says go; the old program stays read-only for looking things up.
+
+## Phase 9: insights from their data (after go-live)
+
+Owner's idea (2026-12-06): use their years of data, with statistics or machine learning, to set the best **Warn when
+stock is at or below** and find other insights. Placed after go-live on purpose: it needs (1) the full history cleaned,
+with dates corrected (Phase 2), (2) deliveries loaded, to know how long each supplier takes to deliver, and (3) a few
+months of real use in the new app, to check the predictions against what really happened. Until then the reorder level
+is the simple rule from Phase 2 (two weeks of a year's average sales).
+
+Start with a discussion sub-phase (9.0): which data we have, which questions are worth answering, and how we'll know a
+suggestion was right. Then build only what the owner picks.
+
+**Checklist**
+- [ ] 9.0 Discuss with the owner: the questions worth answering, the data each needs, how to check it worked
+- [ ] 9.1 Smart reorder level per item: sales speed and its ups and downs (season, rainy months, holidays), supplier
+      delivery time, a safety margin; shown as a suggestion next to the current level, staff accept or change it
+- [ ] 9.2 Other insights the owner picks in 9.0 (e.g. slow movers tying up money, items often bought together, price
+      changes that hurt sales, best and worst months per category)
+- [ ] Runs on the store PC, offline, from its own data; explains each suggestion in plain words; never changes a price
+      or a level without staff accepting it
 
 ## Parity: where ours differs from theirs (keep up to date)
 
