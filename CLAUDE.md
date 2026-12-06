@@ -36,6 +36,12 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
   as they are for now; they are corrected in the real cleanup (PLAN.md → Phase 2), never guessed. It must look like the finished store data: the owner judges the app on it.
   The cleaning script (`old-system/tools/`) is what later turns the full copy from the store into their real
   `app.db`, so every rule goes into that script, never a one-off edit. Private: never in git, tests or docs.
+- **Everything copied from the store is organized, loaded and shown (owner's rule, 2026-12-06).**
+  `old-system/DATA-INVENTORY.md` lists every table we copied: what it is, rows, years, and **IN APP** (loaded into
+  the developmental database, which screen shows it) or **NOT YET**. Update it after every copy and every rebuild.
+  Load all of a table (every year, every row), not a sample. Never say "we have all the data" without saying what
+  is loaded in the app and what isn't; when a screen needs data we copied but haven't loaded, load it (or say so)
+  before showing the screen. The data itself never goes in the repo (it is public); only rules and plans do.
 - Brand: Big A Lumber and Hardware. Logo sources in `assets/` (`logo-badge.svg`, `logo-mark.svg`, `app-icon.svg` → `app-icon-1024.png` → `pnpm tauri icon`); in the UI use `src/components/Logo.tsx`. Brand colors are `--brand-*` in tokens.css.
 
 ## Rebuild their system first (replica, then our features)

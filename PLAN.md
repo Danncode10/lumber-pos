@@ -193,7 +193,14 @@ practice copy. Then, in this order:
    Never in tests or git.
 4. **Export the cleaned data** as one file in the import format.
 5. **Fresh start at the store.** Install the app on their new PC (empty `app.db`), Import from Old System
-   with the cleaned file, check samples against the old screens, then they start using it.
+   with the cleaned file (the full data: items, customers, suppliers, balances and every year of history, in the
+   same format the developmental database uses), check samples against the old screens, then they start using it.
+6. **After go-live: no more USB trips.** When the developer needs their data, staff click **Export all data**
+   (Settings, 1.4) and email the .zip to the developer. The developer loads it into the developmental database with
+   the same scripts. Make this one clear step for staff ("Send data to developer": export, then the email is ready).
+
+**What we copied and what the app shows:** `old-system/DATA-INVENTORY.md` (private). Every table there is either
+IN APP or on the checklist below.
 
 **NaN stock (not counted yet), owner's request 2026-12-06.** An item whose stock we don't know shows **NaN**
 in Stock on Hand (product list, Customer Sales Entry, Stock Movement) with a warning: "Not counted yet: count it
@@ -215,6 +222,8 @@ many were skipped.
 - [ ] Opening balances: customers, suppliers, PDC
 - [ ] Stock on Hand check screen (stored vs recalculated, owner picks)
 - [x] Sales history import (`sale01`, remark `SALES`, every year) into the developmental database (`old-system/tools/import_sales_history.py`); owner wants it
+- [ ] Load every NOT YET table of `old-system/DATA-INVENTORY.md` into the developmental database (each with its screen)
+- [ ] "Send data to developer": Export all data, then an email to the developer ready with the .zip (after go-live)
 - [ ] Deliveries, stock transfers and payments history (`sale01` Dlvry / STK, `spntry`, `stktrns`, `chpymnt`, `shpymnt`) into the developmental database, so Stock Movement and AR show the past
 - [ ] Acceptance: sample items (stock, cost, prices) and sample customer balances match theirs
 - [ ] Real data loaded on the test laptop
