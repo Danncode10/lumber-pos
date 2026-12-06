@@ -34,7 +34,7 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 ## 2026-12-06 · View Customer Sales Entry pages while scrolling; speed rules (RULES.md §10)
 
 **What staff see:** Monthly and Yearly open without lag. The newest 200 lines show first; scrolling near the bottom
-loads the next 200 ("Showing the newest 200 of 31,348 lines (the totals count them all); scroll for more" with a
+loads the next 200 ("Showing the newest 200 of N lines (the totals count them all); scroll for more" with a
 **Show more** button). Total Cash / Credit / Cost / Profit still count every line of the range.
 **How it works:** measured on the developmental database (real size): reading a whole year took ~83 ms and its first
 200 lines ~8 ms; the lag was sending ~5,000 lines (~0.5 MB) to the screen and drawing them. Now `sales_entries` takes
@@ -49,7 +49,7 @@ already fast) and could show old totals. The owner asked for a rule so every scr
 `ViewSalesEntryScreen.tsx` (`loadMore`, sentinel, request counter). Rules: `docs/RULES.md` §10.
 **Tests:** `db::sales` pages continue where the last ended and keep the totals; screen: Show more appends the next
 page in order, a late answer for an older range is dropped.
-**Commits (feat/phase-1):** "perf: open a month or year of sales right away".
+**Commits (feat/phase-1):** ed75a12 "perf: open a month or year of sales right away".
 **Guide:** TODO line for View Customer Sales Entry.
 **Open:** Stock Movement shows up to 5,000 lines of one item: page it the same way when the history of deliveries and
 sales is loaded into it.
