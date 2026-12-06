@@ -53,7 +53,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | See an item's old prices while encoding | **Transaction → Customer Sales Entry** → click the item → **Price history** (top right of the Qty box) → Close goes back to the Qty box |
 | Change the Qty of a line already added | **Transaction → Customer Sales Entry** → click the line's **Qty** in Customer Query Details → type → Enter |
 | Give a discount on the whole invoice | **Transaction → Customer Sales Entry** → add the items → click **Disc** under TOTAL DUE → type pesos or a percent (tick the box if it sells below cost) → **Accept**; TOTAL DUE shows the new amount |
-| Encode yesterday's invoices | **Transaction → Customer Sales Entry** → change the **Date** first; it stays on that date for every invoice until you change it back |
+| Encode yesterday's invoices | **Transaction → Customer Sales Entry** → change the **Date** first; it stays on that date for every invoice until you change it back, and the prices shown and charged are the ones on that day |
 | See where an item's stock went (sales, deliveries, counts) | **Monitoring → Stock Movement** → type part of the description → click the item (or ↑↓ and Enter). From Customer Sales Entry: pick the item or a line, then the blue **Stock Movement** link (the invoice stays as it is) |
 | See expenses | **Monitoring → View Expense by Description** |
 | Sales totals, charts, best sellers | **Report → Sales Summary and Charts** |

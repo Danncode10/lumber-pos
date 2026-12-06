@@ -41,8 +41,11 @@ in CUSTOMER, known customers are suggested and picking one fills ADDRESS if it i
 (other than "Cash / Walk-in") is added to the list with its ADDRESS when the invoice is saved. Like the
 old program, an encoded invoice may take stock below zero. **Encode by** is greyed ("Soon"): it fills
 itself with the logged-on user once log on is built (Phase 8).
-Date starts on today; for invoices encoded late, pick the earlier Date: a warning shows under it, the
-SAVE question says "This is for Date: …", and the Date stays for the next invoices until changed.
+Date starts on today; for invoices encoded late, pick the earlier Date: a warning shows under it ("The
+prices shown are the prices on that day"), the grid, the Qty box and SAVE use each item's prices and Unit
+Price (cost) on that day from Price history (so profit uses that day's cost), the SAVE question says "This
+is for Date: …", and the Date stays for the next invoices until changed. A New Retail Price is only set on
+today's invoices.
 CLOSE asks before losing lines, and so does leaving through a menu, Home or Settings.
 **Typing in Customer Query Details** (owner's request): click a line's **Qty**, **Uprc** or **Disc** and type;
 Enter (or leaving the cell) applies it, Esc puts it back. Disc takes pesos (50) or a percent (5%). A new

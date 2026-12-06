@@ -8,7 +8,7 @@ use crate::domain::invoice::{
 };
 use crate::domain::money::Cents;
 use crate::domain::money::line_total;
-use crate::domain::prices::{Change, PriceField};
+use crate::domain::prices::{Change, PriceField, Prices};
 use crate::domain::products::check_qty;
 use crate::domain::sale::{
     Discount, LineAdjust, PaymentInput, PaymentMethod, Totals, check_sale_discount, line_price,
@@ -135,6 +135,7 @@ fn quote_with(
     discount: Discount,
     discount_below_cost_ok: bool,
     with_vat: bool,
+    prices_at: Option<i64>,
 ) -> AppResult<(Quote, Vec<Product>)> {
     if lines.len() > MAX_LINES {
         return Err(AppError::invalid(
@@ -144,7 +145,28 @@ fn quote_with(
     let mut out = Vec::with_capacity(lines.len());
     let mut products = Vec::with_capacity(lines.len());
     for line in lines {
-        let p = get_product(conn, line.product_id)?;
+        let mut p = get_product(conn, line.product_id)?;
+        // An invoice encoded with an earlier Date is priced as the item was on that day.
+        if let Some(at) = prices_at {
+            if line.adjust.new_retail_price {
+                return Err(AppError::invalid(
+                    "A new Retail Price is set on today's invoices. The Date is not today.",
+                ));
+            }
+            let now = Prices {
+                cash: p.price_cents,
+                cost: p.cost_cents,
+                credit: p.levels.credit_cents,
+                price_a: p.levels.price_a_cents,
+                price_b: p.levels.price_b_cents,
+            };
+            let then = super::prices::prices_at(conn, p.id, at, now)?;
+            p.price_cents = then.cash;
+            p.cost_cents = then.cost;
+            p.levels.credit_cents = then.credit;
+            p.levels.price_a_cents = then.price_a;
+            p.levels.price_b_cents = then.price_b;
+        }
         if !p.active {
             return Err(AppError::invalid(format!(
                 "{} is no longer for sale.",
@@ -203,12 +225,25 @@ pub fn quote(
     discount_below_cost_ok: bool,
     with_vat: bool,
 ) -> AppResult<Quote> {
+    quote_at(db, lines, discount, discount_below_cost_ok, with_vat, None)
+}
+
+/// `quote` with the prices of an earlier day (`prices_at`), like `checkout` does for that Date.
+pub fn quote_at(
+    db: &Db,
+    lines: &[CartLine],
+    discount: Discount,
+    discount_below_cost_ok: bool,
+    with_vat: bool,
+    prices_at: Option<i64>,
+) -> AppResult<Quote> {
     Ok(quote_with(
         &db.conn(),
         lines,
         discount,
         discount_below_cost_ok,
         with_vat,
+        prices_at,
     )?
     .0)
 }
@@ -310,6 +345,7 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
         input.discount,
         input.discount_below_cost_ok,
         input.with_vat,
+        input.invoice.as_ref().and_then(|i| i.sold_at),
     )?;
 
     if let Some(i) = &inv {
@@ -1333,5 +1369,75 @@ mod tests {
         .to_string();
         assert!(err.contains("two different new Retail Prices"), "{err}");
         assert_eq!(products::get(&db, p.id).unwrap().price_cents, 26_500);
+    }
+
+    #[test]
+    fn an_invoice_with_an_earlier_date_uses_that_days_prices() {
+        use crate::domain::sale::LineAdjust;
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap(); // now: 265.00, cost 240.00
+        let day = 86_400_000;
+        let t0 = now_ms() - 10 * day;
+        {
+            // History: added at 250.00 / cost 230.00 ten days ago, raised to 265.00 / 240.00 five days ago.
+            let conn = db.conn();
+            conn.execute("DELETE FROM price_changes WHERE product_id = ?1", [p.id])
+                .unwrap();
+            for (field, at, old, new) in [
+                ("cash", t0, None, 25_000),
+                ("cost", t0, None, 23_000),
+                ("cash", t0 + 5 * day, Some(25_000), 26_500),
+                ("cost", t0 + 5 * day, Some(23_000), 24_000),
+            ] {
+                conn.execute(
+                    "INSERT INTO price_changes (product_id, field, old_cents, new_cents, changed_at, note)
+                     VALUES (?1, ?2, ?3, ?4, ?5, '')",
+                    params![p.id, field, old, new, at],
+                )
+                .unwrap();
+            }
+        }
+        let mut old_day = inv("T0700");
+        old_day.sold_at = Some(t0 + 2 * day);
+        let s = encode(&db, vec![line(p.id, 2.0, PriceLevel::Retail)], old_day, "").unwrap();
+        assert_eq!(
+            (s.items[0].price_cents, s.totals.total_cents),
+            (25_000, 50_000)
+        );
+        // Profit uses that day's cost too: 2 × (250.00 − 230.00).
+        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false).unwrap();
+        assert_eq!(e.totals.profit_cents, 4_000);
+        // The quote shows the same; the screen's grid gets that day's prices.
+        let q = quote_at(
+            &db,
+            &[line(p.id, 1.0, PriceLevel::Retail)],
+            Discount::default(),
+            false,
+            true,
+            Some(t0 + 2 * day),
+        )
+        .unwrap();
+        assert_eq!(q.lines[0].price_cents, 25_000);
+        let d = crate::db::prices::dated(&db, &[p.id], t0 + 2 * day).unwrap();
+        assert_eq!((d[0].cash_cents, d[0].cost_cents), (25_000, 23_000));
+        // Today: today's price. A new Retail Price only on today's invoices.
+        let s = encode(
+            &db,
+            vec![line(p.id, 1.0, PriceLevel::Retail)],
+            inv("T0701"),
+            "",
+        )
+        .unwrap();
+        assert_eq!(s.items[0].price_cents, 26_500);
+        let mut l = line(p.id, 1.0, PriceLevel::Retail);
+        l.adjust = LineAdjust {
+            override_cents: Some(30_000),
+            new_retail_price: true,
+            ..LineAdjust::default()
+        };
+        let mut past = inv("T0702");
+        past.sold_at = Some(t0 + 2 * day);
+        let err = encode(&db, vec![l], past, "").unwrap_err().to_string();
+        assert!(err.contains("today's invoices"), "{err}");
     }
 }

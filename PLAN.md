@@ -90,6 +90,7 @@ Tick a phase when every box in its own checklist is ticked. Each phase below has
         (typing in Price picks it); quantities shown as 2 / 0.5 (no .00), money with ₱
   - [x] Owner, 2026-12-06: Override as **New Retail Price of this item** (saved to Product Entry + Price history on
         SAVE, same transaction); **Price history** button in the Qty box
+  - [x] Owner, 2026-12-06: an earlier Date prices the invoice as on that day (Price history), grid included
   - [x] Slip shows the line discount; View Customer Sales Entry: S-Price is the charged price, Tcm and profit less the discount
   - [x] NAVIGATION, FEATURES, CHANGELOG, Parity row
 - [x] 1.4 Export all data

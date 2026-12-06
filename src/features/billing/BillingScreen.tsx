@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { customersApi, productsApi, salesApi, type Customer, type InvType, type LineAdjust, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
+import { customersApi, pricesApi, productsApi, salesApi, type DatedPrices, type Customer, type InvType, type LineAdjust, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { qty as showQty, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -131,6 +131,9 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   const [invDisc, setInvDisc] = useState<InvoiceDiscount | undefined>(undefined);
   const [invDiscOpen, setInvDiscOpen] = useState(false);
   const hasLines = lines.length > 0;
+  /** An earlier Date: prices are the ones on that day (from Price history); null = today's prices. */
+  const pricesAt = date === today() ? null : new Date(`${date}T12:00:00`).getTime();
+  const [dated, setDated] = useState<Map<number, DatedPrices> | null>(null);
   useEffect(() => onDirty?.(hasLines), [hasLines, onDirty]);
   useEffect(() => () => onDirty?.(false), [onDirty]);
 
@@ -172,6 +175,32 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     };
   }, [customer, customerEpoch]);
 
+  // With an earlier Date the grid shows each item's prices on that day.
+  useEffect(() => {
+    if (pricesAt === null || !items || items.length === 0) {
+      setDated(null);
+      return;
+    }
+    let live = true;
+    pricesApi
+      .at(
+        items.map((p) => p.id),
+        pricesAt,
+      )
+      .then((list) => live && setDated(new Map(list.map((d) => [d.productId, d]))))
+      .catch((e) => live && setLoadError(e as AppError));
+    return () => {
+      live = false;
+    };
+  }, [items, pricesAt]);
+
+  /** The item with the prices of the Date (today's when the Date is today). */
+  const shown = (p: Product): Product => {
+    const d = dated?.get(p.id);
+    if (!d) return p;
+    return { ...p, priceCents: d.cashCents, costCents: d.costCents, levels: { creditCents: d.creditCents, priceACents: d.priceACents, priceBCents: d.priceBCents } };
+  };
+
   // A "yes, below cost" for the invoice discount was for the lines it was given on: ask again after a change.
   useEffect(() => setInvDisc((d) => (d?.belowCostOk ? { ...d, belowCostOk: false } : d)), [lines]);
 
@@ -184,13 +213,13 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     }
     let live = true;
     salesApi
-      .quote(lines.map(toCart), invDisc?.discount ?? { kind: "none", value: 0 }, true, invDisc?.belowCostOk ?? false)
+      .quote(lines.map(toCart), invDisc?.discount ?? { kind: "none", value: 0 }, true, invDisc?.belowCostOk ?? false, ...(pricesAt === null ? [] : [pricesAt]))
       .then((q) => live && (setQuote(q), setQuoteError(null)))
       .catch((e) => live && setQuoteError(e as AppError));
     return () => {
       live = false;
     };
-  }, [lines, invDisc]);
+  }, [lines, invDisc, pricesAt]);
 
   // Keep the highlighted item in view while moving with the arrow keys.
   useEffect(() => {
@@ -243,7 +272,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
       const p = items[pick];
       if (p) {
         setSearchText(p.name);
-        setQtyFor({ product: p });
+        setQtyFor({ product: shown(p) });
       }
     }
   };
@@ -441,7 +470,8 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
       </div>
       {date !== today() && (
         <p className="billing__datewarn" role="note">
-          Recording for <strong>{longDate(date)}</strong>, not today. Every invoice you SAVE keeps this Date until you change it.
+          Recording for <strong>{longDate(date)}</strong>, not today. Every invoice you SAVE keeps this Date until you change it.{" "}
+          <strong>The prices shown are the prices on that day</strong> (from Price history).
         </p>
       )}
 
@@ -477,7 +507,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                 </td>
               </tr>
             )}
-            {items?.map((p, i) => (
+            {items?.map(shown).map((p, i) => (
               <tr
                 key={p.id}
                 data-row={i}
@@ -744,6 +774,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                 };
               })()
             : {})}
+          allowNewRetail={pricesAt === null}
           onAccept={accept}
           onCancel={() => {
             setQtyFor(null);
@@ -791,7 +822,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
           product={lines[priceFor]!.product}
           qty={lines[priceFor]!.qty}
           listCents={listOf(priceFor)}
-          canNewRetail={lines[priceFor]!.level === "retail"}
+          canNewRetail={lines[priceFor]!.level === "retail" && pricesAt === null}
           start={priceDraft ?? lines[priceFor]!.adjust}
           focus={priceFocus}
           onAccept={(adjust) => {

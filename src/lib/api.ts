@@ -243,8 +243,9 @@ export type EntryTotals = { cashCents: number; costCents: number; creditCents: n
 export type EntryPage = { rows: EntryRow[]; totalRows: number; totals: EntryTotals };
 
 export const salesApi = {
-  quote: (lines: CartLine[], discount: Discount, withVat: boolean, discountBelowCostOk = false) =>
-    call<Quote>("cart_quote", { lines, discount, withVat, discountBelowCostOk }),
+  /** `pricesAt`: price as on that moment (an invoice encoded with an earlier Date). */
+  quote: (lines: CartLine[], discount: Discount, withVat: boolean, discountBelowCostOk = false, pricesAt: number | null = null) =>
+    call<Quote>("cart_quote", { lines, discount, withVat, discountBelowCostOk, pricesAt }),
   /** Whether a new sale starts with VAT: the same as the last completed sale. */
   vatDefault: () => call<boolean>("sale_vat_default"),
   checkout: (input: CheckoutInput) => call<Sale>("sale_checkout", { input }),
@@ -323,12 +324,16 @@ export type PriceChange = {
 /** A sale line of the item: the price it was really sold at. */
 export type SoldAt = { atMs: number; invNo: string; customer: string; qty: number; priceCents: number; costCents: number; level: string };
 export type PriceHistory = { changes: PriceChange[]; sold: SoldAt[]; soldTotal: number };
+/** An item's prices on an earlier day (from its price history). */
+export type DatedPrices = { productId: number; cashCents: number; costCents: number; creditCents: number; priceACents: number; priceBCents: number };
 export type SimilarItem = { id: number; sku: string; name: string; priceCents: number };
 
 export const pricesApi = {
   history: (productId: number) => call<PriceHistory>("price_history", { productId }),
   /** Shown items whose description looks like `name` (the "same item?" hint). */
   similar: (name: string, exceptId: number | null) => call<SimilarItem[]>("products_similar", { name, exceptId }),
+  /** The prices these items had at `atMs` (Customer Sales Entry with an earlier Date). */
+  at: (productIds: number[], atMs: number) => call<DatedPrices[]>("products_prices_at", { productIds, atMs }),
 };
 
 // ── Export all data (Settings) ──────────────────────────────────────────────

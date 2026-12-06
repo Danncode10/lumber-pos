@@ -99,6 +99,22 @@ pub fn starting(p: &Prices) -> Vec<Change> {
         .collect()
 }
 
+/// An item's price at a moment, from the changes of one of its prices (oldest first, as
+/// `(changed_at, old, new)`): the last change on or before `at_ms`; before the first change, the
+/// price that change replaced (or, for an item added later, its first price); with no changes, the
+/// price it has now. Used for invoices encoded with an earlier Date (owner, 2026-12-06).
+pub fn value_at(changes: &[(i64, Option<Cents>, Cents)], at_ms: i64, current: Cents) -> Cents {
+    let mut last = None;
+    for &(at, old, new) in changes {
+        if at <= at_ms {
+            last = Some(new);
+        } else {
+            return last.unwrap_or(old.unwrap_or(new));
+        }
+    }
+    last.unwrap_or(current)
+}
+
 // ── "Same item?" hint ───────────────────────────────────────────────────────
 
 /// Letters of a description, upper case, without spaces or punctuation.
@@ -155,6 +171,37 @@ pub fn looks_same(a: &str, b: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn the_price_on_a_day_comes_from_the_changes() {
+        // ₱350 from day 1, ₱375 from day 20, ₱300 from day 30 (days as numbers here).
+        let ch = [
+            (1, None, 35_000),
+            (20, Some(35_000), 37_500),
+            (30, Some(37_500), 30_000),
+        ];
+        assert_eq!(value_at(&ch, 10, 30_000), 35_000);
+        assert_eq!(
+            value_at(&ch, 20, 30_000),
+            37_500,
+            "a change on that moment counts"
+        );
+        assert_eq!(value_at(&ch, 25, 30_000), 37_500);
+        assert_eq!(value_at(&ch, 40, 30_000), 30_000);
+        assert_eq!(
+            value_at(&ch, 0, 30_000),
+            35_000,
+            "before the item was added: its first price"
+        );
+        // History that starts with a change (no first price kept): before it, the replaced price.
+        assert_eq!(value_at(&[(20, Some(35_000), 37_500)], 10, 37_500), 35_000);
+        assert_eq!(
+            value_at(&[], 10, 26_500),
+            26_500,
+            "no history: today's price"
+        );
+    }
+
     use super::*;
 
     fn p(cash: Cents, cost: Cents) -> Prices {

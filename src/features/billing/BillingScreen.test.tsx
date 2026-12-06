@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { BillingScreen } from "./BillingScreen";
-import { customersApi, productsApi, salesApi, type Discount, type LineAdjust, type Product, type Quote, type Sale } from "../../lib/api";
+import { customersApi, pricesApi, productsApi, salesApi, type Discount, type LineAdjust, type Product, type Quote, type Sale } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
   customersApi: { search: vi.fn() },
   productsApi: { list: vi.fn() },
   salesApi: { quote: vi.fn(), checkout: vi.fn() },
   stockApi: { ledger: vi.fn(), exportCsv: vi.fn() },
-  pricesApi: { history: vi.fn() },
+  pricesApi: { history: vi.fn(), at: vi.fn() },
 }));
 const customers = vi.mocked(customersApi);
 const products = vi.mocked(productsApi);
@@ -80,6 +80,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     customers.search.mockResolvedValue([]);
     products.list.mockResolvedValue({ items: [coupling, elbow], total: 2 });
     sales.quote.mockImplementation(async (lines, discount) => quoteOf(lines as never, discount));
+    vi.mocked(pricesApi.at).mockResolvedValue([]);
   });
 
   it("has the old window's columns, fields and buttons", async () => {
@@ -184,11 +185,19 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     const dateBox = screen.getByLabelText("Date") as HTMLInputElement;
     const earlier = new Date(Date.now() - 86_400_000);
     const ymd = `${earlier.getFullYear()}-${String(earlier.getMonth() + 1).padStart(2, "0")}-${String(earlier.getDate()).padStart(2, "0")}`;
+    // That day the coupling was ₱20.00 (cost ₱6.00): the grid shows the prices on that day.
+    vi.mocked(pricesApi.at).mockResolvedValue([{ productId: 1, cashCents: 2_000, costCents: 600, creditCents: 2_200, priceACents: 0, priceBCents: 0 }]);
     fireEvent.change(dateBox, { target: { value: ymd } });
     expect(screen.getByRole("note").textContent).toContain("not today");
+    expect(screen.getByRole("note").textContent).toContain("The prices shown are the prices on that day");
+    const atNoon = new Date(`${ymd}T12:00:00`).getTime();
+    await waitFor(() => expect(pricesApi.at).toHaveBeenCalledWith([1, 2], atNoon));
+    await waitFor(() => expect(cellsOf(screen.getByText("TEST COUPLING 1").closest("tr")!)).toContain("₱20.00"));
+    expect(cellsOf(screen.getByText("TEST ELBOW 1").closest("tr")!)).toContain("₱18.00");
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-100" } });
     await addLine("1");
-    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱25.00"));
+    // The quote is asked at that day's prices (the database prices it, like SAVE).
+    await waitFor(() => expect(sales.quote).toHaveBeenLastCalledWith(expect.any(Array), { kind: "none", value: 0 }, true, false, atNoon));
     fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
     const ask = await screen.findByRole("dialog", { name: "Billing" });
     expect(ask.textContent).toContain("This is for Date:");

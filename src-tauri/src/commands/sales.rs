@@ -13,13 +13,15 @@ pub async fn cart_quote(
     discount: Discount,
     with_vat: bool,
     discount_below_cost_ok: Option<bool>,
+    prices_at: Option<i64>,
 ) -> AppResult<Quote> {
-    sales::quote(
+    sales::quote_at(
         &db,
         &lines,
         discount,
         discount_below_cost_ok.unwrap_or(false),
         with_vat,
+        prices_at,
     )
 }
 

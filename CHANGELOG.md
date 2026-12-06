@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Customer Sales Entry: with an earlier Date, the prices shown and charged are the item's prices on
+  that day (from Price history), and the note under the Date says so
+
 - Customer Sales Entry: a changed price can be the item's New Retail Price: saving the invoice also
   changes it in Product Entry and the price history; old sales keep their price
 

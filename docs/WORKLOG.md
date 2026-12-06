@@ -31,6 +31,42 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-06 · Prices of the Date in Customer Sales Entry (1.2 follow-up)
+
+**What staff see:** change the **Date** to an earlier day and the note under it adds "**The prices shown are
+the prices on that day** (from Price history)". Unit Price, Retail Price and Credit Price in the grid, the Qty
+box choices and TOTAL DUE use that day's prices; SAVE charges them.
+
+**How it works:** example (sample item): Retail ₱350.00 until Dec 5, then ₱300.00 (a New Retail Price on
+Dec 6). Encoding a Dec 4 invoice with Date Dec 4: the grid shows ₱350.00 and the line is charged ₱350.00;
+the Unit Price (cost) of Dec 4 is stored on the line, so View Customer Sales Entry's profit is that day's.
+Rule (`domain::prices::value_at`), per price: the last change on or before noon of the Date; before the
+first change, the price it replaced (an item added later: its first price); no history: today's price. The
+Date is sent as noon of that day (as before), so a price changed later on the same day doesn't count.
+
+**Rules and messages:** a New Retail Price on an invoice with an earlier Date is refused: "A new Retail Price
+is set on today's invoices. The Date is not today." (and the choice is hidden on screen).
+
+**Why this way:** the owner's request after New Retail Price: an invoice typed late must be charged what
+the item cost that day, not today's price. Price history (1.2) already keeps every change, so no new table.
+
+**Where in the code:** `domain/prices.rs` `value_at` → `db/prices.rs` `prices_at`, `dated` → `db/sales.rs`
+`quote_with(…, prices_at)`, `quote_at`, `checkout` (passes the invoice's Date) → `commands/sales.rs`
+`cart_quote(pricesAt)`, `commands/prices.rs` `products_prices_at` → `src/lib/api.ts` → `BillingScreen.tsx`
+(`pricesAt`, `shown`), `QtyBox.tsx` (`allowNewRetail`).
+
+**Tests:** domain: the price on a day from the changes (on the moment, before the first, no history). db: an
+invoice dated before a change is charged the old price and cost (profit too), the quote and the grid prices
+agree, today uses today's price, New Retail Price refused on a past Date. Screen: the note, the grid at that
+day's prices, the quote sent with the Date.
+
+**Commits (feat/phase-1):** "feat: price an invoice with an earlier date at that day's prices".
+
+**Guide:** one TODO line.
+
+**Open:** the stand-in data has no price history before its import, so earlier days show today's prices
+until real history builds up (or Phase 2 imports their old price lists).
+
 ## 2026-12-06 · New Retail Price from Customer Sales Entry, and Price history in the Qty box (1.2 / 1.3 follow-up)
 
 **What staff see:** in the Qty box (and the Change price box), once a different price is typed, two choices:
@@ -65,7 +101,7 @@ cost unconfirmed. db: saved with the invoice, history note, old sale keeps its p
 changes nothing; two new prices refused. Screen: choice, no reason, sent to the quote, line tag; Price
 history opens and Close keeps the Qty.
 
-**Commits (feat/phase-1):** "feat: set a new retail price while encoding an invoice".
+**Commits (feat/phase-1):** 93cc420 "feat: set a new retail price while encoding an invoice".
 
 **Guide:** two TODO lines.
 

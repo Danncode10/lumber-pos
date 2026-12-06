@@ -2,7 +2,7 @@
 
 use super::{Db, now_ms};
 use crate::domain::money::Cents;
-use crate::domain::prices::{Change, PriceField, looks_same};
+use crate::domain::prices::{Change, PriceField, Prices, looks_same, value_at};
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, params};
 use serde::Serialize;
@@ -28,6 +28,103 @@ pub(crate) fn record(
         stmt.execute(params![product_id, c.field.key(), c.old, c.new, now, note])?;
     }
     Ok(())
+}
+
+/// One change of a price: when, from, to.
+type Step = (i64, Option<Cents>, Cents);
+
+/// An item's prices at `at_ms` (see `domain::prices::value_at`); `current` is what it has now.
+pub(crate) fn prices_at(
+    conn: &Connection,
+    product_id: i64,
+    at_ms: i64,
+    current: Prices,
+) -> AppResult<Prices> {
+    let mut stmt = conn.prepare_cached(
+        "SELECT field, changed_at, old_cents, new_cents FROM price_changes
+         WHERE product_id = ?1 ORDER BY changed_at, id",
+    )?;
+    let rows = stmt.query_map([product_id], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, i64>(1)?,
+            r.get::<_, Option<Cents>>(2)?,
+            r.get::<_, Cents>(3)?,
+        ))
+    })?;
+    let mut by_field: Vec<(PriceField, Vec<Step>)> = PriceField::ALL
+        .into_iter()
+        .map(|f| (f, Vec::new()))
+        .collect();
+    for row in rows {
+        let (field, at, old, new) = row?;
+        if let Some(slot) =
+            PriceField::from_key(&field).and_then(|f| by_field.iter_mut().find(|(g, _)| *g == f))
+        {
+            slot.1.push((at, old, new));
+        }
+    }
+    let at = |f: PriceField| {
+        by_field
+            .iter()
+            .find(|(g, _)| *g == f)
+            .map_or(current.get(f), |(_, ch)| {
+                value_at(ch, at_ms, current.get(f))
+            })
+    };
+    Ok(Prices {
+        cash: at(PriceField::Cash),
+        cost: at(PriceField::Cost),
+        credit: at(PriceField::Credit),
+        price_a: at(PriceField::PriceA),
+        price_b: at(PriceField::PriceB),
+    })
+}
+
+/// The prices of a shown item on a day (Customer Sales Entry with an earlier Date).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DatedPrices {
+    pub product_id: i64,
+    pub cash_cents: Cents,
+    pub cost_cents: Cents,
+    pub credit_cents: Cents,
+    pub price_a_cents: Cents,
+    pub price_b_cents: Cents,
+}
+
+/// Most items priced in one call (the billing grid shows 200).
+const MAX_DATED: usize = 500;
+
+/// The prices of these items at `at_ms`; unknown ids are skipped.
+pub fn dated(db: &Db, product_ids: &[i64], at_ms: i64) -> AppResult<Vec<DatedPrices>> {
+    if product_ids.len() > MAX_DATED {
+        return Err(AppError::invalid("Too many items at once."));
+    }
+    let conn = db.conn();
+    let mut out = Vec::with_capacity(product_ids.len());
+    for &id in product_ids {
+        let Ok(p) = super::products::get_with(&conn, id) else {
+            continue;
+        };
+        let now = Prices {
+            cash: p.price_cents,
+            cost: p.cost_cents,
+            credit: p.levels.credit_cents,
+            price_a: p.levels.price_a_cents,
+            price_b: p.levels.price_b_cents,
+        };
+        let then = prices_at(&conn, id, at_ms, now)?;
+        out.push(DatedPrices {
+            product_id: id,
+            cash_cents: then.cash,
+            cost_cents: then.cost,
+            credit_cents: then.credit,
+            price_a_cents: then.price_a,
+            price_b_cents: then.price_b,
+        });
+    }
+    Ok(out)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

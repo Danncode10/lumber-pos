@@ -26,6 +26,8 @@ type Props = {
   product: Product;
   /** Adjust Retail Price: the line's current quantity, price choice, override and discount. */
   start?: { qty: number; level: PriceLevel; override?: QtyOverride | null; discount?: Discount };
+  /** False with an earlier Date: a new Retail Price is set on today's invoices only. */
+  allowNewRetail?: boolean;
   onAccept: (qty: number, level: PriceLevel, override: QtyOverride | null) => void;
   onCancel: () => void;
 };
@@ -38,14 +40,14 @@ const money = (cents: number) => (cents / 100).toFixed(2);
  * price, with a reason; below the
  * Unit Price (cost) asks for a tick. The database checks it all again on SAVE.
  */
-export function QtyBox({ product, start, onAccept, onCancel }: Props) {
+export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCancel }: Props) {
   const [qtyText, setQtyText] = useState(start ? String(start.qty) : "");
   const [level, setLevel] = useState<PriceLevel>(start?.level ?? "retail");
   const [override, setOverride] = useState(Boolean(start?.override));
   const [priceText, setPriceText] = useState(money(start?.override?.cents ?? priceOf(product, start?.level ?? "retail")));
   const [reason, setReason] = useState(start?.override?.reason ?? "");
   const [belowOk, setBelowOk] = useState(start?.override?.belowCostOk ?? false);
-  const [newRetail, setNewRetail] = useState(start?.override?.newRetail ?? false);
+  const [newRetail, setNewRetail] = useState(allowNewRetail && (start?.override?.newRetail ?? false));
   /** Price history open on top (what was typed here stays). */
   const [history, setHistory] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -159,7 +161,7 @@ export function QtyBox({ product, start, onAccept, onCancel }: Props) {
             <span>Override</span>
             <span className="muted">type the price</span>
           </label>
-          {changed && (
+          {changed && allowNewRetail && (
             <div className="qtybox__kind" role="radiogroup" aria-label="What is this price?">
               <label className="check">
                 <input type="radio" name="qb-kind" checked={!newRetail} onChange={() => setNewRetail(false)} />
