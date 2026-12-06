@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Customer Sales Entry: Encode by is greyed for now; it will fill itself with whoever is logged on
+  once log on is added
+
 - Customer Sales Entry: type the Qty, price (Uprc) or discount (Disc) right in Customer Query Details;
   a new price still asks why, and selling below cost still asks first
 

@@ -36,7 +36,8 @@ transaction, refuses a blank or used INV REF NO, and prints the slip. CASH is pa
 "Cash / Walk-in", or type any customer name; CHARGE needs TERMS and a CUSTOMER and is owed. As you type
 in CUSTOMER, known customers are suggested and picking one fills ADDRESS if it is empty; any new customer
 (other than "Cash / Walk-in") is added to the list with its ADDRESS when the invoice is saved. Like the
-old program, an encoded invoice may take stock below zero.
+old program, an encoded invoice may take stock below zero. **Encode by** is greyed ("Soon"): it fills
+itself with the logged-on user once log on is built (Phase 8).
 Date starts on today; for invoices encoded late, pick the earlier Date: a warning shows under it, the
 SAVE question says "This is for Date: …", and the Date stays for the next invoices until changed.
 CLOSE asks before losing lines, and so does leaving through a menu, Home or Settings.

@@ -93,6 +93,11 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     for (const label of ["INV TYPE", "INV REF NO", "TERMS", "P. O. Number", "CUSTOMER", "ADDRESS", "Encode by:", "Date"]) expect(screen.getByLabelText(label)).toBeTruthy();
     expect((screen.getByLabelText("CUSTOMER") as HTMLInputElement).value).toBe("Cash / Walk-in");
     expect((screen.getByLabelText("TERMS") as HTMLSelectElement).disabled).toBe(true);
+    // Encode by waits for log on (Phase 8): greyed, with a note saying so.
+    const encode = screen.getByLabelText("Encode by:") as HTMLInputElement;
+    expect(encode.disabled).toBe(true);
+    expect(encode.placeholder).toBe("Soon");
+    expect(screen.getByText(/filled in by itself with whoever is logged on \(Phase 8\)/)).toBeTruthy();
     // Starts on INV REF NO; Enter moves to the search like the old screen.
     expect(document.activeElement).toBe(screen.getByLabelText("INV REF NO"));
     fireEvent.keyDown(screen.getByLabelText("INV REF NO"), { key: "Enter" });

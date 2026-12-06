@@ -113,7 +113,6 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [customerEpoch, setCustomerEpoch] = useState(0);
   const [address, setAddress] = useState("");
-  const [encodedBy, setEncodedBy] = useState("");
   const [date, setDate] = useState(today());
 
   const [qtyFor, setQtyFor] = useState<{ product: Product; edit?: number } | null>(null);
@@ -312,7 +311,8 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
           terms,
           poNumber,
           address,
-          encodedBy,
+          // Encode by comes from the logged-on user with log on (PLAN 8.1); until then it stays empty.
+          encodedBy: "",
           soldAt: date === today() ? null : new Date(`${date}T12:00:00`).getTime(),
         },
       });
@@ -691,7 +691,20 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
             <label htmlFor="bill-encode" className="strong">
               Encode by:
             </label>
-            <input id="bill-encode" className="input billing__encode" value={encodedBy} maxLength={40} onChange={(e) => setEncodedBy(e.target.value)} />
+            <div className="billing__encode-row">
+              <input
+                id="bill-encode"
+                className="input billing__encode"
+                value=""
+                placeholder="Soon"
+                disabled
+                aria-describedby="bill-encode-note"
+                title="Filled in by itself with log on (Phase 8)"
+              />
+              <span id="bill-encode-note" className="billing__encode-note">
+                Soon: filled in by itself with whoever is logged on (Phase 8). The owner sees it in the activity log.
+              </span>
+            </div>
           </div>
           <datalist id="bill-customers">
             {customers.map((c) => (

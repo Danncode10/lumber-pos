@@ -2052,6 +2052,8 @@ dd.totals__grand {
 .billing__form > label { font-size: var(--text-sm); }
 .billing__wide { grid-column: 2 / -1; }
 .billing__encode { max-width: 160px; }
+.billing__encode-row { display: flex; align-items: center; gap: var(--s-2); grid-column: span 3; }
+.billing__encode-note { color: var(--text-muted); font-size: var(--text-sm); line-height: 1.3; }
 
 /* The old Qty box (Container2) */
 .qtybox {

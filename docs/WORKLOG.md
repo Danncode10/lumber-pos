@@ -63,8 +63,9 @@ Unit Price (cost). Tick the box to confirm."
 **Why this way:** the owner (via the encoder, 2026-12-06) wants Customer Query Details editable and the
 Qty box's Override usable, typed where the eye already is. Theirs has Override only for a supervisor; that
 waits for log on (8.1). The reason and the below-cost tick stay, so a typed price never slips through
-without them. "Encode by" stays a typed box for now; with log on (8.1) it fills itself from the logged-on
-user and the admin sees it in the activity log (PLAN 8.1).
+without them. "Encode by" is greyed ("Soon", with a note naming Phase 8) instead of a box anyone can type
+any name in: with log on (8.1) it fills itself from the logged-on user and the admin sees it in the
+activity log. Until then new invoices save it empty (older ones keep what was typed).
 
 **Where in the code:** `src/features/billing/lineMath.ts` (preview math, parse Qty / Disc) →
 `QtyBox.tsx` (Override) → `PriceEditBox.tsx` (focus on Reason) → `BillingScreen.tsx` (`CellInput`,
@@ -76,7 +77,7 @@ straight in, Disc 10%, SAVE sends it; Esc puts a cell back; a too-big discount; 
 typing in Price picks Override (reason, tick, sent to the quote); Adjust Retail Price reopens on Override.
 Other screens' tests updated for ₱ and 2 / 0.5.
 
-**Commits (feat/phase-1):** see the commit "feat: type qty, price and discount in customer query details".
+**Commits (feat/phase-1):** 32c3d28 type qty, price and discount · the next commit greys out Encode by.
 
 **Guide:** three TODO lines (typing in the grid, Override in the Qty box, ₱ and quantities).
 
