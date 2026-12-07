@@ -156,6 +156,16 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## AR Ledger - Customer / - Supplier (Monitoring menu)
+- Like their **Customer AR Ledger**: the list (Customer, Code) with a find box on the left; click a name → **Display
+  Ledger** (or double-click / Enter) → its ledger: Date, Inv. No., Description, Debit, Credit, **Avail Bal.** after each
+  line, and a payment's M O P, Bank, Check No., Check Date, OR No. **CREDIT LIMIT** and **Total PDC** at the bottom.
+- Lines: Beg. Bal, each CHARGE invoice (debit), each payment line (credit), Adjustment + / −, Sales Return (credit).
+  Example: T0001 ₱1,060.00 CHARGE → Avail Bal. 1,060.00; Payment OR-1 ₱600.00 → 460.00. The newest line's Avail
+  Bal. is the balance Payment and Customer's Entry show.
+- Newest first, 100 lines at a time, more while scrolling. **AR Ledger - Supplier** is the same for suppliers
+  (CHARGE deliveries, payments to them, adjustments, Purchase Returns).
+
 ## Expense Entry: Voucher (Transaction menu)
 - Like their **Voucher**: **New** unlocks the boxes: Transaction Date, Ref. no., Expense for (their Expense Description
   list), Received by (names from earlier vouchers), Amount, M O P (Cash or Check: Check no., Check Date, Bank) and

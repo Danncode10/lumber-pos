@@ -15,7 +15,7 @@ export type Go =
   | { screen: "party"; party: "customer" | "supplier" }
   | { screen: "invoiceControl" | "editSales" | "purchase" | "editPurchase" | "editTransfer" | "salesReturn" | "editSalesReturn" | "purchaseReturn" | "editPurchaseReturn" | "voucher" }
   | { screen: "transfer"; direction: "in" | "out" }
-  | { screen: "payment" | "editPayment" | "editAdjust"; party: "customer" | "supplier" }
+  | { screen: "payment" | "editPayment" | "editAdjust" | "arLedger"; party: "customer" | "supplier" }
   | { screen: "adjust"; party: "customer" | "supplier"; kind: "plus" | "minus" }
   | { screen: "setupList"; which: "bank_supplier" | "bank_customer" | "location" | "expense" }
   | { screen: "transactions"; start?: TxStart }
@@ -145,8 +145,8 @@ export const MENUS: Menu[] = [
     key: "m",
     groups: [
       [{ id: "stock-movement", label: "Stock Movement", go: { screen: "stockMovement" } }],
-      [soon("ar-customer", "AR Ledger - Customer")],
-      [soon("ar-supplier", "AR Ledger - Supplier")],
+      [{ id: "ar-customer", label: "AR Ledger - Customer", go: { screen: "arLedger", party: "customer" } }],
+      [{ id: "ar-supplier", label: "AR Ledger - Supplier", go: { screen: "arLedger", party: "supplier" } }],
       [
         { id: "view-sales", label: "View Customer Sales Entry", go: { screen: "salesView" } },
         { id: "sales-per-item", label: "View Sales Per Item", go: { screen: "reports" }, hint: "Best sellers in Reports" },

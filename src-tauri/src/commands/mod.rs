@@ -14,6 +14,7 @@ pub mod dev;
 pub mod expenses;
 pub mod export;
 pub mod invoice_control;
+pub mod ledger;
 pub mod legacy;
 pub mod parties;
 pub mod payment_edit;

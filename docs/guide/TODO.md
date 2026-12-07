@@ -137,3 +137,12 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - [ ] 2026-12-08 · Transaction → Sales Return, Edit Delete Sales Return; Edit/Delete Cust. Sales Entry (returned items) · new screens; returns lower the invoice's balance · guide: new section "Returns", update "Fixing a sale" · log: Sales Return and Edit Delete Sales Return · feat/phase-4
 - [ ] 2026-12-08 · Transaction → Purchase Return, Edit Delete Purchase Return; Edit/Delete Purchase Entry (returned items) · new screens; returns lower what is owed to the supplier · guide: section "Returns", update "Fixing a delivery" · log: Purchase Return and Edit Delete Purchase Return · feat/phase-4
 - [ ] 2026-12-08 · Transaction → Expense Entry (Voucher) · replaces the expense form · guide: rewrite "Recording an expense" · log: Expense Entry: their Voucher · feat/phase-4
+
+### Phase 5: the Monitoring menu
+
+**How to get around.**
+- **Monitoring → AR Ledger - Customer** (or **- Supplier**): type part of the name in the box above the list, click the
+  name → **Display Ledger** (or double-click it). The newest line's **Avail Bal.** is what they owe now; scroll down for
+  older lines. **Total PDC** = post-dated checks not yet due.
+
+- [ ] 2026-12-08 · Monitoring → AR Ledger - Customer / - Supplier · new screens · guide: new section "Checking what a customer owes" · log: AR Ledger - Customer and - Supplier · feat/phase-5

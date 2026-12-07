@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Monitoring → AR Ledger - Customer and - Supplier: every charge, payment, adjustment and return
+  of one customer or supplier, with the balance after each line
 - Transaction → Expense Entry is now the Voucher, like the old program: Ref. no., Expense for,
   Received by, Amount, Cash or Check, and Particulars
 - Transaction → Purchase Return and Edit Delete Purchase Return: items sent back to a supplier

@@ -331,9 +331,9 @@ Inspirations: `screens/03-monitoring/`. Views: dates on top, Display / Display b
 blue total boxes, PRINT and Exit; ours adds CSV and a click on a row for its slip.
 
 **Checklist**
-- [ ] Stock Movement (done in 1.1)
-- [ ] AR Ledger - Customer (`s1.scx`: customer list left, Display Ledger, CREDIT LIMIT, Total PDC)
-- [ ] AR Ledger - Supplier (`slgr1.scx`)
+- [x] Stock Movement (done in 1.1)
+- [x] AR Ledger - Customer (`s1.scx`: customer list left, Display Ledger, CREDIT LIMIT, Total PDC)
+- [x] AR Ledger - Supplier (`slgr1.scx`)
 - [x] View Customer Sales Entry
 - [ ] View Sales Per Item (`vhsale7.scx`; today our Reports)
 - [ ] View Supplier Purchase Entry (`vhsale1.scx`)
@@ -446,6 +446,7 @@ suggestion was right. Then build only what the owner picks.
 
 | Their screen | Ours | Difference |
 |---|---|---|
+| Customer AR Ledger, Supplier - AR Ledger | copy (Phase 5) | Modern look; same list left (Customer, Code, find box), Display Ledger, name label, CREDIT LIMIT and Total PDC; the ledger's columns are ours from their data (Date, Inv. No., Description, Debit, Credit, Avail Bal., M O P, Bank, Check No., Check Date, OR No.) because their grid's headings are set while running; newest first with more while scrolling (theirs: oldest first, all at once); double-click or Enter also displays; returns and adjustments show as their own lines |
 | Main window (Check Issue panel) | Home + the same menus | Home is ours; Check Issue list after Phase 4 |
 | (none: their program has no help) | Guide (top bar) | Ours, asked for 2026-12-05: the staff guide (`docs/guide/`) with pictures, built into the app; a button next to Settings, the menus are unchanged |
 | Customer Query & Billing Window | Customer Sales Entry (copy) | Modern look; one transaction; confirm before CLOSE or leaving through a menu loses lines; customers added on SAVE (owner); warning when Date is not today. Stock Movement link opens it on top. Added (owner): Disc column at the end of Customer Query Details; Qty, Uprc and Disc are typed right in the grid (a new price without a reason, or below cost, opens Change price for the reason / the tick); Override in the Qty box is open to everyone and typing in Price picks it (theirs: supervisor only); no supervisor needed until log on (8.1). Override can be marked "New Retail Price of this item" (Product Entry changes on SAVE; theirs changes prices only in Stock Maintenance / Update Pricelist); Price history button at the top right of the Qty box and a Disc box under Price (theirs has neither). A pencil on the list's Unit / Retail / Credit Price changes it after "Save price" (theirs changes prices only in Stock Maintenance). Quantities show without .00 (2, 0.5) and money with ₱ (theirs: 2.00, no sign). Encode by is greyed with "Soon: filled in by itself with whoever is logged on (Phase 8)" until log on (8.1) fills it. Added (owner): **Disc** under TOTAL DUE for a discount on the whole invoice (₱ or %, Subtotal shown beside it, tick when below cost); their screen has none. Added (owner, 2026-12-07): a **MODE OF PAYMENT** / **REF NO.** row under Encode by (theirs asks how it was paid only in Payment Entry); View Customer Sales Entry gets the two columns at the end. Coming: Invoice Control, Freight, log on |

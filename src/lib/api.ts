@@ -637,6 +637,27 @@ export const vouchersApi = {
   receivedNames: () => call<string[]>("voucher_received_names"),
 };
 
+// ── Monitoring → AR Ledger ──────────────────────────────────────────────────
+export type ArLedgerRow = {
+  at: number;
+  invNo: string;
+  description: string;
+  debitCents: number;
+  creditCents: number;
+  /** Avail Bal. after this line. */
+  balanceCents: number;
+  mode: string;
+  bank: string;
+  checkNo: string;
+  checkDate: number | null;
+  orNo: string;
+};
+export type ArLedger = { name: string; address: string; creditLimitCents: number; pdcCents: number; balanceCents: number; items: ArLedgerRow[]; total: number };
+export const ledgerApi = {
+  /** One page of a customer's / supplier's ledger, newest first. */
+  page: (party: Party, partyId: number, offset: number, limit: number) => call<ArLedger>("ledger_page", { party, partyId, offset, limit }),
+};
+
 export const reportsApi = {
   get: (range: ReportRange) => call<Report>("report_get", { range }),
   /** Saves a CSV in Downloads; returns the full path of the file. */

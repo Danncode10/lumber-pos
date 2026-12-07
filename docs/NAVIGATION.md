@@ -122,8 +122,8 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Item | Opens |
 |---|---|
 | Stock Movement | **Stock Movement**, like the old one: search box and the item list (Description, Code, plus Stock on Hand) on the left, **Display Ledger** and the item's name on top, its movement on the right, newest on top (Date, Inv. No., Customer / Supplier, Price, Qty-in, Qty-out, Avail Bal., Agent, Sec no., Encoder), first line **Beg. Bal**; PRINT STOCK MOVEMENT, Exit; plus **Show** (All, This year, This month, This week, Today, Custom with From / To), Stock on Hand beside the item's name, a Type column, **Table / Graph** (Avail Bal. over time) and Download CSV. Also opens from the blue **Stock Movement** link in Customer Sales Entry |
-| AR Ledger - Customer | Soon |
-| AR Ledger - Supplier | Soon |
+| AR Ledger - Customer | **Customer AR Ledger**, like theirs: find box and the customer list (Customer, Code) on the left; click one → **Display Ledger** (or double-click / Enter) → its ledger on the right: Date, Inv. No., Description (Beg. Bal, CHARGE, Payment, Adjustment +/-, Sales Return), Debit, Credit, **Avail Bal.** after each line, and a payment's M O P, Bank, Check No., Check Date, OR No.; newest first, more while scrolling. **CREDIT LIMIT** and **Total PDC** at the bottom; **Exit** |
+| AR Ledger - Supplier | **Supplier AR Ledger**: the same for a supplier: CHARGE deliveries, payments to them, adjustments and Purchase Returns, with Total PDC |
 | View Customer Sales Entry | **View Customer Sales Entry**, like the old one: Trandate from / to (shows as soon as a date is picked; Daily / Monthly / Yearly then grey out), Display by Description (on / off sort), plus Daily / Monthly / Yearly with ‹ › and Today; one row per item, newest first (Trandate, Inv. no, Customer, Description, Qty, Unit Cost, S-Price, Cash, Credit, Net, Freight, Cm, Tcm); Total Cash, Total Credit, Total Cost, Total Profit; PRINT-Summary, Exit; plus Download sales CSV |
 | View Sales Per Item | **Reports** (best sellers) |
 | View Supplier Purchase Entry | **Transactions → Expenses** |

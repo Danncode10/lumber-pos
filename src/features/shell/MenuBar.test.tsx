@@ -45,7 +45,7 @@ describe("MenuBar", () => {
     const onPick = vi.fn();
     render(<MenuBar current={null} onPick={onPick} />);
     fireEvent.click(screen.getByRole("menuitem", { name: "Monitoring" }));
-    const ledger = screen.getByRole("menuitem", { name: /AR Ledger - Customer/ }) as HTMLButtonElement;
+    const ledger = screen.getByRole("menuitem", { name: /View Supplier's DueDate/ }) as HTMLButtonElement;
     expect(ledger.disabled).toBe(true);
     expect(ledger.textContent).toContain("Soon");
     fireEvent.click(ledger);

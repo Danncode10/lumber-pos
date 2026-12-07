@@ -31,6 +31,29 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · AR Ledger - Customer and - Supplier (Phase 5)
+
+**What staff see:** Monitoring → AR Ledger - Customer / - Supplier, like their Customer AR Ledger: the list on the left,
+Display Ledger, the ledger on the right, CREDIT LIMIT and Total PDC at the bottom.
+**How it works:** made-up example: SAMPLE BUILDERS has CHARGE T0001 ₱1,060.00 and T0002 ₱530.00, then pays ₱600.00 on
+T0001 (OR-1) and gets an Adjustment − ₱10.00 "Rounding". Display Ledger shows, newest first: Adjustment -: Rounding
+credit 10.00 → Avail Bal. 980.00; Payment T0001 OR-1 credit 600.00 → 990.00; CHARGE T0002 530.00 → 1,590.00; CHARGE
+T0001 1,060.00 → 1,060.00.
+**Rules and messages:** "Click a customer in the list first." (Display Ledger with nobody picked); "Nothing on this
+ledger yet: no CHARGE invoice, payment or adjustment."; Beg. Bal shows only when it isn't ₱0.
+**Why this way:** their ledger reads `bcbal` (Beg. Bal), `csntry` (charges) and `chpymnt` (payments); ours reads the
+same things from our tables (opening_balances, CHARGE sales / deliveries, payment lines, adjustments, returns) with
+the running balance worked out in SQL (a window sum), so the last line always equals the balance on every other
+screen. Sent a page at a time (RULES §10); on the developmental database the biggest customer (441 CHARGE invoices)
+takes 8 ms.
+**Where in the code:** `db/ledger.rs`; `commands/ledger.rs`; `ledgerApi`; `src/features/ledger/ArLedgerScreen.tsx`;
+menu in `menus.ts`.
+**Tests:** charge → payment → adjustment runs to the balance, payments carry their OR and mode, pages; a supplier
+ledger with a delivery and a return; screen: pick → Display Ledger → lines, CREDIT LIMIT, Total PDC; nobody picked.
+**Commits (feat/phase-5):** "feat: AR ledgers for customers and suppliers".
+**Guide:** line in docs/guide/TODO.md (Phase 5).
+**Open:** PRINT of the ledger comes with Phase 6 (Statement of Account).
+
 ## 2026-12-08 · Expense Entry: their Voucher (Phase 4)
 
 **What staff see:** Transaction → Expense Entry opens the **Voucher**, like theirs, instead of our expense form.
