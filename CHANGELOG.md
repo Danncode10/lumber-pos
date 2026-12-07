@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Settings → Stock on Hand check: for items whose old stock didn't match their history, keep
+  the old number or use the history's
+
 - Settings → Send data to developer: saves all data, opens the folder with the file and a ready
   email to the developer
 

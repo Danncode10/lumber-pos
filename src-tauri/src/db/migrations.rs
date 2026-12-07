@@ -230,6 +230,10 @@ const MIGRATIONS: &[&str] = &[
         posted_at     INTEGER NOT NULL,
         UNIQUE (party, party_id)
     );",
+    // v19: Stock on Hand check (Settings): finds the closing lines the old-data load wrote where their stored stock
+    // differed from the history, without reading every stock move.
+    "CREATE INDEX stock_moves_old_closing ON stock_moves(product_id)
+       WHERE reason = 'import' AND note = 'Stock on Hand in the old system';",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

@@ -110,6 +110,8 @@ pub fn run() {
             commands::prices::products_prices_at,
             commands::prices::product_set_price,
             commands::stock::stock_ledger_export,
+            commands::stock::stock_check_list,
+            commands::stock::stock_check_decide,
             commands::legacy::legacy_preview,
             commands::legacy::legacy_import,
             commands::dev::dev_load_sample_data,

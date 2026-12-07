@@ -31,6 +31,28 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Stock on Hand check (Phase 2)
+
+**What staff see:** Settings has a **Stock on Hand check** panel when the old data left items to check: "265 items to
+check, biggest difference first", a table (Item code, Description, Um, Theirs, From history, Difference) and two
+buttons per row, **Keep theirs** and **Use history**. When all are done the panel disappears.
+**How it works:** made-up example: TEST HAMMER's history (last count + deliveries − sales ± transfers) adds up to 12, but
+the old program said 10 (editing or deleting a sale there never gave stock back). Loading the data kept their 10 and wrote
+a closing line −2 "Stock on Hand in the old system". **Keep theirs**: stock stays 10, the line is marked "(checked)".
+**Use history**: a Count +2 "Stock on Hand check: the history's number kept" is logged, stock becomes 12, the line is
+marked checked. NaN items (not counted yet) are never listed.
+**Rules and messages:** each line is decided once; deciding it again (two windows) says "That item was already checked.
+Press Try again to see the list now."
+**Why this way:** PLAN Phase 2: their stored stock drifts, so the owner picks per item; their number stays until they do.
+**Where in the code:** v19 index in `db/migrations.rs`; `db/stock_check.rs` (`list`, `decide`); `commands/stock.rs`;
+`src/features/settings/StockCheck.tsx`. Measured on the developmental database: 265 items, the list in under 5 ms.
+**Tests:** list shows theirs and the history's, keeping changes nothing, deciding twice is refused; using the history is
+a logged count and stock still equals its moves; NaN items not listed; the panel hides when empty, a pick removes the
+row, Show more, already-checked error with Try again.
+**Commits (feat/phase-2):** "feat: stock on hand check after loading the old data".
+**Guide:** line in docs/guide/TODO.md.
+**Open:** the owner decides at go-live with the full copy; until then it shows the developmental database's 265.
+
 ## 2026-12-07 · Send data to developer (Phase 2)
 
 **What staff see:** Settings → Export all data has a new first button, **Send data to developer**. It saves the same

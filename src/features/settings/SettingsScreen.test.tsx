@@ -7,6 +7,8 @@ vi.mock("../../lib/api", () => ({
   storeApi: { set: vi.fn() },
   devApi: { loadSampleData: vi.fn(), clearData: vi.fn() },
   exportApi: { allData: vi.fn(), sendToDeveloper: vi.fn() },
+  // Stock on Hand check: nothing to check (the panel hides itself).
+  stockApi: { checkList: vi.fn(async () => ({ items: [], total: 0 })), checkDecide: vi.fn() },
 }));
 
 const dev = vi.mocked(devApi);

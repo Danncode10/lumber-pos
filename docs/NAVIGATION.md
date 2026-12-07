@@ -47,6 +47,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Just add stock that arrived | **Transaction → Stock Transfer - Delivery Item In** → **Add stock** on the item |
 | Correct the stock after counting | **Utility → Post Beg. Inventory** → **Edit** the item → type the Stock on Hand you counted |
 | Count an item whose Stock on Hand is NaN (not counted yet) | Home → **Open Product Entry** (or **Setup → Product Entry**) → **Edit** the item → type the count in Stock on Hand → **Save** |
+| Decide the items whose old Stock on Hand didn't match their history (after loading the old data) | **Utility → Maintenance** (Settings) → **Stock on Hand check** → **Keep theirs** or **Use history** on each |
 | Record a bill, rent, wages… | **Transaction → Expense Entry** |
 | See the day's sales, cost and profit (or any dates) | **Monitoring → View Customer Sales Entry** → Trandate from / to → **Display** (click a row to see its slip; **Download sales CSV** for Excel) |
 | Give a customer another price or a discount on an item | **Transaction → Customer Sales Entry** → in the Qty box type the price in **Price** (Override is picked) and the reason; or after adding it, type in the line's **Uprc** or **Disc** in Customer Query Details (pesos, or a percent like 5%) → Enter; a new price asks for the reason |

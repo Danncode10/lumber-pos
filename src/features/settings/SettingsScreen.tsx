@@ -4,6 +4,7 @@ import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { LogoBadge } from "../../components/Logo";
 import { LegacyImport } from "./LegacyImport";
+import { StockCheck } from "./StockCheck";
 import { THEME_CHOICES, applyTheme, savedTheme, type ThemeChoice } from "../../lib/theme";
 
 /** `focusImport`: scroll to "Import from old system" (Utility → Import from Old System). */
@@ -105,6 +106,7 @@ export function SettingsScreen({ store, onSaved, focusImport = false }: Props) {
       <div ref={importRef}>
         <LegacyImport />
       </div>
+      <StockCheck />
       <ExportAllData />
       {import.meta.env.DEV && <DevTools />}
     </section>

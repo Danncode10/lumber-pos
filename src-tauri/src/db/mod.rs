@@ -21,6 +21,7 @@ pub mod sales;
 pub mod sample;
 pub mod settings;
 pub mod stock;
+pub mod stock_check;
 
 use crate::error::AppResult;
 use rusqlite::Connection;

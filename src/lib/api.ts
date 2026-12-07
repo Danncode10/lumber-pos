@@ -395,7 +395,23 @@ export const stockApi = {
   /** Saves the ledger as a CSV in Downloads; returns the full path of the file. */
   exportCsv: (productId: number, fromMs: number, toMs: number, tzOffsetMin: number) =>
     call<string>("stock_ledger_export", { productId, fromMs, toMs, tzOffsetMin }),
+  /** Stock on Hand check: items whose stored stock differed from their history, biggest difference first. */
+  checkList: (offset: number, limit: number) => call<StockCheckPage>("stock_check_list", { offset, limit }),
+  /** Keep their figure (false) or use the history's number (true, a logged count). */
+  checkDecide: (moveId: number, useHistory: boolean) => call<void>("stock_check_decide", { moveId, useHistory }),
 };
+
+/** One item of the Stock on Hand check: their figure vs what the history adds up to. */
+export type StockCheckRow = {
+  moveId: number;
+  productId: number;
+  sku: string;
+  name: string;
+  unit: string;
+  stock: number;
+  fromHistory: number;
+};
+export type StockCheckPage = { items: StockCheckRow[]; total: number };
 
 // ── Import from the old system ──────────────────────────────────────────────
 /** Text of the files exported from the old system: products (stock_mstr) and the category list. */

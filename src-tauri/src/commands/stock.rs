@@ -35,3 +35,23 @@ pub async fn stock_ledger_export(
         &csv(&l.rows, tz_offset_min),
     )
 }
+
+/// Settings → Stock on Hand check: items whose stored stock differed from their history.
+#[tauri::command]
+pub async fn stock_check_list(
+    db: State<'_, Db>,
+    offset: i64,
+    limit: i64,
+) -> AppResult<crate::db::stock_check::CheckPage> {
+    crate::db::stock_check::list(&db, offset, limit)
+}
+
+/// Settings → Stock on Hand check: keep their figure, or use the history's.
+#[tauri::command]
+pub async fn stock_check_decide(
+    db: State<'_, Db>,
+    move_id: i64,
+    use_history: bool,
+) -> AppResult<()> {
+    crate::db::stock_check::decide(&db, move_id, use_history)
+}

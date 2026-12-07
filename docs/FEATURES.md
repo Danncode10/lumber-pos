@@ -194,6 +194,11 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - **Send data to developer** (beside it): the same .zip, then the folder with the file opens and an email to the
   developer opens with a subject and a note ("…drag the file from the folder that opened into this email"). The
   developer's email is typed in **Store details** ("Developer's email"); without it the button says to type it first.
+- **Stock on Hand check** (only when there is something to check, after loading the old system's data): the items
+  whose old Stock on Hand differed from what their history adds up to, biggest difference first, 50 at a time
+  (**Show more**). Columns: Item code, Description, Um, Theirs, From history, Difference. **Keep theirs** leaves the
+  stock; **Use history** sets it to the history's number, logged in Stock Movement as a Count ("Stock on Hand check:
+  the history's number kept"). Either way the item leaves the list.
 
 ## Updates
 - The app checks for a new version when it opens, every few hours, and when the internet comes back.

@@ -230,7 +230,8 @@ many were skipped.
 - [x] Opening balances: customers, suppliers (v18 `opening_balances`, one per party, posting again replaces it;
       their `bcbal` / `bsbal` loaded into the developmental database). Screens: Phase 7 (Post Customer / Supplier
       Balance, Forward Balance). PDC on hand comes with Payment (Phase 4), from their `cuschk`
-- [ ] Stock on Hand check screen (stored vs recalculated, owner picks)
+- [x] Stock on Hand check screen (stored vs recalculated, owner picks): Settings → **Stock on Hand check**, one
+      row per closing line the data load wrote; Keep theirs / Use history (a logged count)
 - [x] Sales history import (`sale01`, remark `SALES`, every year) into the developmental database (`old-system/tools/import_sales_history.py`); owner wants it
 - [ ] Load every NOT YET table of `old-system/DATA-INVENTORY.md` into the developmental database (each with its screen)
 - [x] "Send data to developer": Export all data, then an email to the developer ready with the .zip (after go-live)
