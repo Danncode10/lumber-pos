@@ -12,6 +12,7 @@ pub mod customers;
 pub mod dev;
 pub mod expenses;
 pub mod export;
+pub mod invoice_control;
 pub mod legacy;
 pub mod parties;
 pub mod prices;

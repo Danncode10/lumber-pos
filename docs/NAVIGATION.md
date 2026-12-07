@@ -81,7 +81,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Bank Name - Supplier | **BANK NAME ENTRY**: the store's banks with their **Starting Bank Account No.**; Start, Save, Edit, Update, Delete, Cancel, Exit |
 | Bank Name - Customer | **CUSTOMER BANK NAME ENTRY**: customers' banks with the **Starting Check Account No.**; same buttons |
 | Setup Location | **Setup Location** in three parts: **Stante Location** (the shelf list), **Category** (Start → Save adds one; Edit / Delete Soon) and **Unit Measurement** (the fixed Um list, view only) |
-| Invoice Control | Soon |
+| Invoice Control | **Invoice Control**, like the old one: **Start** → Control No., Start, End → **Go** lists the booklets of 50 (No of Booklet) → **Remove** any you don't want → **Save**; Cancel, Exit. Ours also lists the saved booklets. Customer Sales Entry's save dialog then names the booklet of the INV REF NO |
 | Update Description | Soon |
 | Expense Description | **Expense Header**: the list of expense descriptions (Description box, grid Expense); Start, Save, Edit, Update, **Remove**, Cancel, Exit |
 

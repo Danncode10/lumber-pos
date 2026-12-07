@@ -140,6 +140,18 @@ export const setupListsApi = {
   hide: (kind: ListKind, id: number) => call<void>("setup_list_hide", { kind, id }),
 };
 
+// ── Setup → Invoice Control: paper invoice booklets ─────────────────────────
+export type Booklet = { controlNo: number; startNo: number; endNo: number };
+/** The booklet of an INV REF NO; `outside` = booklets are kept and this number is in none of them. */
+export type BookletOf = { controlNo: number | null; outside: boolean };
+export const bookletsApi = {
+  /** Go: the booklets of 50 from Start to End, Control No. counting up (nothing saved). */
+  plan: (controlNo: number, startNo: number, endNo: number) => call<Booklet[]>("booklets_plan", { controlNo, startNo, endNo }),
+  save: (booklets: Booklet[]) => call<number>("booklets_save", { booklets }),
+  list: (offset: number, limit: number) => call<{ items: Booklet[]; total: number }>("booklets_list", { offset, limit }),
+  of: (invRef: string) => call<BookletOf>("booklet_of", { invRef }),
+};
+
 // ── Customers ───────────────────────────────────────────────────────────────
 export type Customer = { name: string; address: string };
 

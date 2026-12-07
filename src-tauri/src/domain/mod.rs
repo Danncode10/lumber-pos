@@ -6,6 +6,7 @@ pub mod customers;
 pub mod expenses;
 pub mod export;
 pub mod invoice;
+pub mod invoice_control;
 pub mod legacy;
 pub mod lumber;
 pub mod money;

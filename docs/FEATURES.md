@@ -156,6 +156,17 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Invoice Control (Setup menu)
+- Like the old screen: **Start**, then **Control No.**, **Start** and **End** (the first and last INV REF NO) → **Go**
+  lists booklets of 50 numbers, Control No. counting up (Start 20601, End 20750, Control No. 13 → 13: 20601–20650,
+  14: 20651–20700, 15: 20701–20750; No of Booklet 3). Click one and **Remove** to leave it out; **Save** asks "Are you
+  sure you want to Save this Control number?" and saves them all, or none if one clashes with a saved booklet.
+  **Cancel**; **Exit** asks first. Below: the saved booklets, newest first, 50 a page.
+- Messages: "Type the Control No., Start and End as numbers."; "Start to End must be whole booklets of 50 (e.g. 20601
+  to 20650): this is 40 numbers."; "End must be after Start."; "Control No. 20 (…) clashes with saved Control No. 14 (…)."
+- **Customer Sales Entry**: the save dialog shows "INV REF NO 20605 (Booklet 13)". When booklets are kept and an
+  all-digit INV REF NO is in none, it says so in red ("…is not in any invoice booklet…"); the sale can still be saved.
+
 ## Products (Setup → Product Entry)
 - Called **Product Entry**, like the old system's Stock Maintenance screen. The list has its columns: **Code, Description, Um, Stock on Hand,
   Unit Price** (cost), **Cash Price, Credit, Price A, Price B, Stante**, with the category under the description. A price not set shows "—".

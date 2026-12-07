@@ -248,6 +248,16 @@ const MIGRATIONS: &[&str] = &[
     CREATE UNIQUE INDEX setup_lists_name ON setup_lists(list, name COLLATE NOCASE);
     INSERT OR IGNORE INTO setup_lists (list, name, created_at)
       SELECT DISTINCT 'location', trim(location), 0 FROM products WHERE trim(location) <> '';",
+    // v21: Invoice Control (their ICTRNO): booklets of paper invoices, each a Control No. and its first and last
+    // INV REF NO. Customer Sales Entry shows the booklet of the typed number.
+    "CREATE TABLE invoice_booklets (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        control_no  INTEGER NOT NULL UNIQUE,
+        start_no    INTEGER NOT NULL,
+        end_no      INTEGER NOT NULL CHECK (end_no >= start_no),
+        created_at  INTEGER NOT NULL
+    );
+    CREATE INDEX invoice_booklets_range ON invoice_booklets(start_no, end_no);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

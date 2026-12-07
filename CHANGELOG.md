@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Setup → Invoice Control: record paper invoice booklets; Customer Sales Entry names the
+  booklet of the INV REF NO and warns when it is in none
+
 - Setup menu: Bank Name - Supplier, Bank Name - Customer, Setup Location and Expense
   Description, like the old screens
 

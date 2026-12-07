@@ -10,6 +10,7 @@ pub mod categories;
 pub mod customers;
 pub mod expenses;
 pub mod export;
+pub mod invoice_control;
 pub mod legacy;
 mod migrations;
 pub mod parties;

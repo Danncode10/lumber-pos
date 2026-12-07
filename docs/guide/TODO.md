@@ -84,6 +84,9 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - **Setup → Bank Name - Supplier / Bank Name - Customer / Setup Location / Expense Description**: **Start** empties the
   boxes for a new one → type → **Save**. Click a row → **Edit** → change → **Update**. **Delete** (Remove in Expense
   Header) takes it off the list. Setup Location has three lists side by side: Stante Location, Category, Unit Measurement.
+- **Setup → Invoice Control**: **Start** → Control No., Start, End of the new invoice pads → **Go** → **Save**. When saving
+  an invoice in Customer Sales Entry, the Yes / No box now says which booklet the INV REF NO is in.
 
 - [ ] 2026-12-07 · Setup → Supplier, Setup → Customer · new screens Supplier's Entry and Customer's Entry (Credit Limit) · guide: new section "Suppliers and customers" · log: Supplier's Entry and Customer's Entry · feat/phase-3
 - [ ] 2026-12-07 · Setup → Bank Name - Supplier / - Customer, Setup Location, Expense Description · new list screens · guide: new section "Setup lists" · log: Bank Name, Setup Location, Expense Description · feat/phase-3
+- [ ] 2026-12-07 · Setup → Invoice Control; Customer Sales Entry save dialog · new screen; the save dialog names the booklet / warns · guide: new section "Invoice booklets", update "Customer Sales Entry" (saving) · log: Invoice Control · feat/phase-3

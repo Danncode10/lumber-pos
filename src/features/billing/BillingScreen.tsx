@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { customersApi, pricesApi, productsApi, salesApi, type DatedPrices, type Discount, type Customer, type InvType, type LineAdjust, type PaymentMethod, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
+import { bookletsApi, customersApi, pricesApi, productsApi, salesApi, type DatedPrices, type Discount, type BookletOf, type Customer, type InvType, type LineAdjust, type PaymentMethod, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { NOT_COUNTED_HINT, PAYMENT_LABELS, qty as showQty, stockText, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -113,6 +113,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
 
   const [invType, setInvType] = useState<InvType>("CASH");
   const [invRef, setInvRef] = useState("");
+  const [booklet, setBooklet] = useState<BookletOf | null>(null);
   const [terms, setTerms] = useState("CASH");
   const [poNumber, setPoNumber] = useState("");
   const [customer, setCustomer] = useState(WALK_IN);
@@ -393,6 +394,12 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
       return;
     }
     setAsking("save");
+    // Which invoice booklet this number is in (Setup → Invoice Control); only shown, never blocks the sale.
+    setBooklet(null);
+    bookletsApi
+      .of(invRef)
+      .then(setBooklet)
+      .catch(() => setBooklet(null));
   };
 
   /** The line's price before any override: the chosen price level, from the database. */
@@ -872,10 +879,16 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
             {date === today() ? " (today)" : " (not today)"}. If wrong, press No and adjust the Date.
           </p>
           <p className="muted">
-            INV REF NO {invRef.trim()} · {invType}
+            INV REF NO {invRef.trim()}
+            {booklet?.controlNo ? ` (Booklet ${booklet.controlNo})` : ""} · {invType}
             {invType === "CASH" && ` · ${PAYMENT_LABELS[mop]}${mop !== "Cash" ? ` Ref No. ${refNo.trim()}` : ""}`}
             {invDiscCents > 0 && ` · Subtotal ${amount(subtotal)} less Disc ${amount(invDiscCents)}`} · TOTAL DUE {amount(total)}
           </p>
+          {booklet?.outside && (
+            <p className="billing__askdate is-past" role="note">
+              INV REF NO {invRef.trim()} is not in any invoice booklet (Setup → Invoice Control). Check the number.
+            </p>
+          )}
           <div className="dialog__actions">
             <button className="btn" onClick={() => setAsking(null)}>
               No

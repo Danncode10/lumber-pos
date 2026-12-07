@@ -262,7 +262,8 @@ many were skipped.
 - [x] Bank Name - Supplier
 - [x] Bank Name - Customer
 - [x] Setup Location (Stante list; Category adds only, Unit Measurement view only)
-- [ ] Invoice Control (booklets; INV REF NO checked against them)
+- [x] Invoice Control (booklets of 50; the save dialog of Customer Sales Entry names the booklet and warns when a
+      numeric INV REF NO is in none: a warning, not a refusal; ask the owner if theirs refused)
 - [x] Expense Description (Expense Header; used by Expense Entry in Phase 4)
 - [ ] Employee (with 8.1)
 - [ ] Menus, NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
@@ -455,6 +456,7 @@ suggestion was right. Then build only what the owner picks.
 | Bank Name Entry / Customer Bank Name Entry | copy (Phase 3) | Modern look; Find box; Delete hides (cheques that name the bank keep it) and saving the name again brings it back |
 | Setup Location | copy (Phase 3) | Theirs fails to open (database error); ours works. Category: Start / Save only (renaming or deleting a category would change products: Soon). Unit Measurement: view only (our Um list is fixed in the app) |
 | Expense Header | copy (Phase 3) | Modern look; Find box; Remove hides, like theirs (`actv` N) |
+| Invoice Control | copy (Phase 3) | Modern look; saved booklets listed below (theirs shows only the ones being added); a booklet that clashes with a saved one is refused. Customer Sales Entry: the save dialog names the booklet and warns (doesn't refuse) when a numeric INV REF NO is in no booklet; most of their invoice numbers predate their booklets, so theirs can't have refused (owner to confirm) |
 | Expense Entry (Voucher) | our expense form | TO DO: their Voucher (Phase 4) |
 | Product Delivery Entry | our stock purchase expense | TO DO: their screen (Phase 4) |
 | Edit / delete screens | not yet | Ours gives stock back on edit and delete |

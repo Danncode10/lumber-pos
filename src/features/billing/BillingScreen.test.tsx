@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { BillingScreen } from "./BillingScreen";
-import { customersApi, pricesApi, productsApi, salesApi, type Discount, type LineAdjust, type Product, type Quote, type Sale } from "../../lib/api";
+import { bookletsApi, customersApi, pricesApi, productsApi, salesApi, type Discount, type LineAdjust, type Product, type Quote, type Sale } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
   customersApi: { search: vi.fn() },
@@ -9,6 +9,7 @@ vi.mock("../../lib/api", () => ({
   salesApi: { quote: vi.fn(), checkout: vi.fn() },
   stockApi: { ledger: vi.fn(), exportCsv: vi.fn() },
   pricesApi: { history: vi.fn(), at: vi.fn(), set: vi.fn() },
+  bookletsApi: { of: vi.fn() },
 }));
 const customers = vi.mocked(customersApi);
 const products = vi.mocked(productsApi);
@@ -78,6 +79,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     customers.search.mockResolvedValue([]);
+    vi.mocked(bookletsApi).of.mockResolvedValue({ controlNo: null, outside: false });
     products.list.mockResolvedValue({ items: [coupling, elbow], total: 2 });
     sales.quote.mockImplementation(async (lines, discount) => quoteOf(lines as never, discount));
     vi.mocked(pricesApi.at).mockResolvedValue([]);
@@ -176,6 +178,24 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next invoice" }));
     expect(screen.queryAllByRole("row").some((r) => r.textContent?.includes("Terms 30 Days"))).toBe(false);
     expect((screen.getByLabelText("INV REF NO") as HTMLInputElement).value).toBe("");
+  });
+
+  it("the save dialog names the invoice booklet, and warns when the number is in none", async () => {
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    await addLine("3", /Terms 30 Days/);
+    vi.mocked(bookletsApi).of.mockResolvedValueOnce({ controlNo: 13, outside: false });
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "20605" } });
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    const ask = await screen.findByRole("dialog", { name: "Billing" });
+    await waitFor(() => expect(ask.textContent).toContain("INV REF NO 20605 (Booklet 13)"));
+    expect(vi.mocked(bookletsApi).of).toHaveBeenCalledWith("20605");
+    fireEvent.click(within(ask).getByRole("button", { name: "No" }));
+
+    vi.mocked(bookletsApi).of.mockResolvedValueOnce({ controlNo: null, outside: true });
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "99999" } });
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    expect((await screen.findByRole("note")).textContent).toContain("INV REF NO 99999 is not in any invoice booklet");
   });
 
   it("Mode of Payment: GCash needs its Ref No., the confirm says it, SAVE sends it; CHARGE is paid later", async () => {

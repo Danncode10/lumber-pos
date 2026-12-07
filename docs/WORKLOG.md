@@ -31,6 +31,30 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Invoice Control (Phase 3)
+
+**What staff see:** Setup → Invoice Control opens a copy of the old screen (Control No., Start, End, No of Booklet; Start,
+Go, Save, Remove, Cancel, Exit) with the saved booklets listed below. Customer Sales Entry's save dialog says which
+booklet the INV REF NO is in, and warns in red when it is in none.
+**How it works:** made-up example: Start → Control No. 13, Start 20601, End 20750 → Go: three booklets of 50 (13:
+20601–20650, 14: 20651–20700, 15: 20701–20750), No of Booklet 3. Remove 15 → Save → Yes: "Saved 2 booklets." Later, an
+invoice with INV REF NO 20605 shows "INV REF NO 20605 (Booklet 13)" when saving; 99999 shows "INV REF NO 99999 is not in
+any invoice booklet (Setup → Invoice Control). Check the number." and can still be saved. Refs with letters (T0001dr)
+are never checked. With no booklets saved, nothing is shown.
+**Rules and messages:** whole booklets of 50 only, at most 500 per Go; Save is all or nothing and refuses a Control No.
+or numbers already saved ("…clashes with saved Control No. 14 (20651 to 20700)."). See FEATURES for every message.
+**Why this way:** their sales screen looks the booklet up, but they have 88 booklets and 221,254 invoice numbers, so it
+can't have refused numbers outside a booklet: a warning keeps the check without blocking a sale. Question for the owner.
+**Where in the code:** v21 in `db/migrations.rs`; `domain/invoice_control.rs` (`plan`, `booklet_count`, `ref_number`),
+`db/invoice_control.rs` (`save`, `list`, `booklet_of`), `commands/invoice_control.rs`;
+`src/features/setup/InvoiceControlScreen.tsx`, `BillingScreen.tsx` (save dialog).
+**Tests:** Go's booklets, whole booklets only, all-digit refs; save, newest first, clashes refused and nothing kept;
+booklet of a number, outside, letters; screen: Start / Go / Remove / Save, number checks, Exit guard; Customer Sales
+Entry: booklet named, warning shown.
+**Commits (feat/phase-3):** "feat: invoice control for paper invoice booklets".
+**Guide:** line in docs/guide/TODO.md.
+**Open:** did their program refuse an INV REF NO outside the booklets? (owner)
+
 ## 2026-12-07 · Bank Name, Setup Location, Expense Description (Phase 3)
 
 **What staff see:** four Setup items that were Soon now open copies of the old screens: BANK NAME ENTRY, CUSTOMER BANK
