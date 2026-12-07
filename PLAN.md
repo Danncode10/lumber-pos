@@ -347,7 +347,7 @@ blue total boxes, PRINT and Exit; ours adds CSV and a click on a row for its sli
 - [ ] View Customer Sales-Agent (`vhsale002`: SALES AGENT, ENCODER): waits for sales agents (Phase 8)
 - [x] View Expense by Description (`expdsc`)
 - [x] View Supplier's DueDate (`vsdue1`)
-- [ ] NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
+- [x] Menus, NAVIGATION, FEATURES, CHANGELOG, Parity rows (release waits for the owner's OK to push main)
 
 ## Phase 6: Report menu
 
