@@ -15,8 +15,9 @@ is not ticked, and say which one in one line.
 - Read `CLAUDE.md`, `docs/RULES.md`, and the phase in `PLAN.md` ("How to work on this plan" first).
 - On the phase branch `feat/phase-$ARGUMENTS` (make it from an up-to-date `main` if missing). Never push `main`.
 - For every screen: look at the old one first: `old-system/inspirations/` (README → INDEX →
-  `screens/<menu>/<screen>/screen.md` + frames) and `old-system/extracted/text/<screen>.scx.txt`; use REA
-  where it applies. Ours looks like theirs; owner features add to it without moving what is there.
+  `screens/<menu>/<screen>/screen.md` + frames) and `old-system/extracted/text/<screen>.scx.txt`; use the
+  `rebuild-bridge` skill (REA + the Craft Anything app) where it applies, and its parity check before
+  calling a screen done. Ours looks like theirs; owner features add to it without moving what is there.
 
 ## 2. Do the phase
 

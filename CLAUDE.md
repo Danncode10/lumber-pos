@@ -55,7 +55,7 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
   control positions in its `.scx` (Top / Left / Width / Height; see `old-system/tools/`), plus any photo
   in `old-system/photos/`. **How each screen looks and opens on their PC:** `old-system/inspirations/`
   (start with its `README.md` → `INDEX.md` → `screens/<menu>/<screen>/screen.md` + frames; `NAVIGATION.md`
-  for menus, look and flows). Check it before building or changing any screen, and in every REA task.
+  for menus, look and flows). Check it before building or changing any screen, and in every reverse-engineering task.
 - Allowed differences: the modern look (colors, fonts, spacing from `tokens.css`), correctness fixes
   (one transaction, no lost stock on edit, exact centavos) and safety (confirm before losing work).
   Write every intended difference in the screen's row of `PLAN.md` → **Parity**.
@@ -75,11 +75,23 @@ We are replacing Big A's old back-office program. What it does: `docs/OLD-SYSTEM
 - **This repo is public.** The copied program, its data, photos and private notes live in `old-system/`
   (ignored by git) and never leave it: no client data, no details of their computers (names, logins,
   versions, security problems), no employee or payroll data in commits, tests or docs.
-- **Use the REA skill / MCP (global, `morluto/rea`, skill `reverse-engineer-anything`) for every
-  reverse-engineering task it supports:** native binaries, .NET, JavaScript/Electron, Java, websites,
-  recorded runtime. Installed with `pnpm add -g rea-agents` + `rea setup --client claude-code` (CLI at
-  `~/Library/pnpm/bin/rea`, needs Node ≥ 26.12). If it is missing, say so and give the user the setup
-  command (`! pnpm dlx rea-agents@latest setup`); don't guess its tools.
+- **Every reverse-engineering or rebuild task starts with the `rebuild-bridge` skill** (global). It drives
+  two engines together, each with its own skill for the tool details:
+  - **REA** (`morluto/rea`, skill `reverse-engineer-anything`, MCP `rea`): deep evidence: native binaries,
+    .NET, JavaScript/Electron, Java, websites, recorded runtime. Installed with `pnpm add -g rea-agents` +
+    `rea setup --client claude-code` (CLI at `~/Library/pnpm/bin/rea`, needs Node ≥ 26.12).
+  - **Craft Anything** (the installed **Craft Anything app**, skill `craft-anything`, MCP `craft-anything`):
+    the study's memory (brief, plan, hypotheses, findings with evidence ids, handoff), screenshot likeness
+    and the guided study → build → check loop. Claude Code's MCP server runs the app's own CLI, so Claude
+    and the app share Settings and the same study. It stays in **clean room** (Deep mode off): never turn
+    Deep mode on for the old program without the owner's yes.
+  - `rebuild-bridge` also brings the parity check (old screen vs ours: labels, buttons, columns in order;
+    allowed differences = `PLAN.md` → Parity) and runs `update_tools.sh` at the start of a task.
+  If an engine is missing, say so and give the user the setup command (`! pnpm dlx rea-agents@latest setup`,
+  or `update_tools.sh --install` for Craft Anything); don't guess their tools.
+- **Craft Anything keeps its study in the repo root** (`craft.json`, `feed.json`, `investigation.cany/`,
+  `inbox/`, `capture/`, `agent-session.jsonl`, `usage.json`). It can hold client material, so it is
+  git-ignored: never commit it.
 - **The old program (`server9.exe`) is Visual FoxPro**, which REA can't read past the Windows launcher.
   Method that works: REA's PE tools for the launcher (`inspect-artifact`, `inspect-pe-imports`), then
   unpack the appended FoxPro app with `old-system/tools/vfpapp.py` and read its screens / print layouts

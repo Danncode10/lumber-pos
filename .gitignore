@@ -24,5 +24,14 @@ target/
 # Old system copied from the store: real client data, never commit
 old-system/
 
+# Craft Anything app: its study of the old program lives in the project folder (may hold client material)
+craft.json
+feed.json
+usage.json
+agent-session.jsonl
+investigation.cany/
+inbox/
+capture/
+
 # Staff guide: raw screenshots (only the annotated pictures are kept)
 docs/guide/img/raw/

@@ -12,8 +12,10 @@ their real data loaded, plus the features the owner asked for. How the old progr
      and its frames. `NAVIGATION.md` has the menus, the look (colors, grids, button rows) and the flows.
    - Exact labels, control positions and the SQL behind each button: `old-system/extracted/text/<screen>.scx.txt`
      and the `.scx` itself (`old-system/tools/scx.py`).
-2. **Use REA** (skill `reverse-engineer-anything`, `morluto/rea`) for every reverse-engineering step it
-   supports, as `CLAUDE.md` says (the FoxPro part is read with the `old-system/tools/` scripts).
+2. **Use the `rebuild-bridge` skill** for every reverse-engineering step, as `CLAUDE.md` says: it drives
+   REA (skill `reverse-engineer-anything`) and the Craft Anything app (skill `craft-anything`) together and
+   checks each screen against the old one (`parity_check.py`). The FoxPro part is read with the
+   `old-system/tools/` scripts.
 3. **It should look like their screen, but it does not have to be identical.** Keep their screen name,
    field labels, column order, layout and keys as the base, so staff feel at home. Where an owner's
    feature (Phase 1, Phase 8) or a correctness fix needs more, add it **without moving what is already
