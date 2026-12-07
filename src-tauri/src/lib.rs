@@ -165,6 +165,8 @@ pub fn run() {
             commands::views::view_export,
             commands::expenses::expense_cash_return,
             commands::inventory_list::inventory_list_page,
+            commands::statement::statement_compute,
+            commands::statement::statement_history,
             commands::vouchers::voucher_received_names,
             commands::purchase_edit::purchase_edit_find,
             commands::purchase_edit::purchase_edit_line,

@@ -31,6 +31,21 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Fix: Statement of Account could not load (never released)
+
+**What staff see:** Report → Statement of Account showed an error instead of computing the statement or the payment
+history. It was found before any release, so no client saw it.
+**How it works now:** the two commands behind the screen (`statement_compute`, `statement_history`) are registered in
+the app's command list, so Select all / Add / Compute and the Payment History tab work.
+**Why it happened:** the commands were written and tested in Rust, and the screen was tested with a stand-in API, but
+the step that adds them to `lib.rs` never ran. Neither test layer looks at that list.
+**Guard:** a new test (`src/lib/commands.test.ts`) reads `src/lib/api.ts` and `src-tauri/src/lib.rs` and fails when a
+command the screens call isn't registered. It failed on exactly these two before the fix.
+**Where in the code:** `src-tauri/src/lib.rs`; `src/lib/commands.test.ts`.
+**Commits (feat/phase-7):** "fix: statement of account loads again".
+**Guide:** nothing to change.
+**Open:** none.
+
 ## 2026-12-08 · Statement of Account - Customer (Phase 6)
 
 **What staff see:** Report → Statement of Account (was Soon) opens their Statement of Account - Customer: customers on
