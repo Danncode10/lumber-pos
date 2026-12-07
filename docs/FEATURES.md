@@ -156,6 +156,15 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Expense Entry: Voucher (Transaction menu)
+- Like their **Voucher**: **New** unlocks the boxes: Transaction Date, Ref. no., Expense for (their Expense Description
+  list), Received by (names from earlier vouchers), Amount, M O P (Cash or Check: Check no., Check Date, Bank) and
+  Particulars (max 254 characters, with how many are left). **Save** → "Save this Voucher?" → "Successfully Save:
+  Ref. no. V-0001, LIGHT BILL, ₱1,500.00 received by TEST CLERK."
+- Ref. no. is required and never used twice ("Ref. no. V-0001 Already Exist."). An Expense for that was removed from
+  the list can't be used. The Transaction Date can't be in the future.
+- Saved as an expense: the Expense lists, View Expense by Description and Print Daily Expense show it.
+
 ## Purchase Return (Transaction menu)
 - Like their **Purchase Return**: type the delivery's **Inv. Ref. No.** → its Supplier and items (Qty delivered,
   Returned, Price = its cost). Click an item → Qty and Price → Accept. Date, Reason, REF. NO (PRT1), TOTAL DUE;

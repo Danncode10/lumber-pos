@@ -159,6 +159,8 @@ pub fn run() {
             commands::purchase_returns::purchase_return_delete_line,
             commands::purchase_returns::purchase_return_delete_all,
             commands::purchase_returns::purchase_return_header,
+            commands::vouchers::voucher_save,
+            commands::vouchers::voucher_received_names,
             commands::purchase_edit::purchase_edit_find,
             commands::purchase_edit::purchase_edit_line,
             commands::purchase_edit::purchase_edit_delete_line,

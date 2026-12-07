@@ -416,6 +416,16 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX purchase_return_items_return ON purchase_return_items(return_id);
     CREATE INDEX purchase_return_items_line ON purchase_return_items(purchase_item_id);",
+    // v28: Expense Entry (their Voucher, hsxpns): the voucher's Ref. no, Received by, M O P and check on an expense.
+    // Old rows keep '' (their Ref. no is checked unique by the screen, not by an index: old data may repeat it).
+    "ALTER TABLE expenses ADD COLUMN ref_no TEXT NOT NULL DEFAULT '';
+    ALTER TABLE expenses ADD COLUMN received_by TEXT NOT NULL DEFAULT '';
+    ALTER TABLE expenses ADD COLUMN mode TEXT NOT NULL DEFAULT 'Cash';
+    ALTER TABLE expenses ADD COLUMN check_no TEXT NOT NULL DEFAULT '';
+    ALTER TABLE expenses ADD COLUMN check_date INTEGER;
+    ALTER TABLE expenses ADD COLUMN bank TEXT NOT NULL DEFAULT '';
+    CREATE INDEX expenses_ref ON expenses(ref_no COLLATE NOCASE);
+    CREATE INDEX expenses_received_by ON expenses(received_by COLLATE NOCASE);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Transaction → Expense Entry is now the Voucher, like the old program: Ref. no., Expense for,
+  Received by, Amount, Cash or Check, and Particulars
 - Transaction → Purchase Return and Edit Delete Purchase Return: items sent back to a supplier
   leave stock and come off what the store owes
 - Transaction → Sales Return and Edit Delete Sales Return: items a customer brings back go into

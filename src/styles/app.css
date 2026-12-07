@@ -2733,3 +2733,13 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 }
 .ret__reason { grid-column: span 3; }
 .retbox { display: grid; grid-template-columns: auto minmax(8rem, 12rem); gap: var(--s-2); align-items: center; }
+
+/* Expense Entry (their Voucher): two columns of label + box, Particulars under them. */
+.voucher__grid {
+  display: grid;
+  grid-template-columns: auto minmax(10rem, 16rem) auto minmax(10rem, 14rem);
+  gap: var(--s-2) var(--s-3);
+  align-items: center;
+}
+.voucher__particulars { display: flex; gap: var(--s-3); align-items: baseline; margin-top: var(--s-3); }
+.voucher__text { width: 100%; max-width: 44rem; resize: vertical; }

@@ -34,6 +34,7 @@ pub mod setup_lists;
 pub mod stock;
 pub mod stock_check;
 pub mod transfers;
+pub mod vouchers;
 
 use crate::error::AppResult;
 use rusqlite::Connection;

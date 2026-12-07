@@ -30,3 +30,4 @@ pub mod setup_lists;
 pub mod stock;
 pub mod store;
 pub mod transfers;
+pub mod vouchers;

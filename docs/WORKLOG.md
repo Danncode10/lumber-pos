@@ -31,6 +31,32 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Expense Entry: their Voucher (Phase 4)
+
+**What staff see:** Transaction → Expense Entry opens the **Voucher**, like theirs, instead of our expense form.
+**How it works:** made-up example: New → Ref. no. V-0001, Expense for LIGHT BILL, Received by TEST CLERK, Amount
+1500, M O P Check, Check no. 000123, Bank TEST BANK, Particulars "November" → Save → Yes: "Successfully Save: Ref.
+no. V-0001, LIGHT BILL, ₱1,500.00 received by TEST CLERK." The ₱1,500 shows in the Expense lists for that day.
+**Rules and messages:** "Type the Ref. no. of the voucher."; "Ref. no. X Already Exist."; "Choose what the expense is
+for (Expense for)."; "X is not in the Expense Description list: add it first (Setup ▸ Expense Description).";
+"Type who received the money (Received by)."; "Type the Amount (more than ₱0)."; "Type the Check no."; "Pick the
+Check Date."; "The Transaction Date can't be in the future."; "Particulars: maximum of 254 characters only
+including space."
+**Why this way:** a voucher is an expense (theirs writes `hsxpns`, which every expense report reads), so v28 adds the
+voucher's boxes to `expenses` instead of a new table: the lists and reports keep working and old expenses keep their
+place. Ref. no. is checked by the screen, not a unique index, because their old refs repeat. The old program's
+expenses now load the same way (Expense for = their description), so View Expense by Description will group like
+theirs.
+**Where in the code:** v28 in `db/migrations.rs`; `domain/vouchers.rs`; `db/vouchers.rs`; `commands/vouchers.rs`;
+`vouchersApi`; `src/features/vouchers/VoucherScreen.tsx`; menu in `menus.ts`.
+**Tests:** boxes tidied and check boxes dropped for Cash; each missing box's message; a check keeps its check;
+saved as an expense with its boxes; Ref. no. used once; Expense for must be an active description; screen: locked
+until New → messages → Save asks → saved.
+**Commits (feat/phase-4):** "feat: expense entry is now the voucher, like the old program".
+**Guide:** line in docs/guide/TODO.md (Phase 4).
+**Open:** amount in words and printing the voucher (Phase 6 Print); Employee list for Received by (8.1); our old
+expense form (stock purchase with items) is parked, its rows stay.
+
 ## 2026-12-08 · Purchase Return and Edit Delete Purchase Return (Phase 4)
 
 **What staff see:** Transaction → Purchase Return and Edit Delete Purchase Return: the same screens as Sales Return,

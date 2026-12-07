@@ -299,7 +299,7 @@ green text** below, buttons **Add New, Cancel, Save, Edit, Update, Delete, Exit*
 - [x] Edit /Delete Stock Transfer
 - [x] Sales Return + Edit Delete Sales Return
 - [x] Purchase Return + Edit Delete Purchase Return
-- [ ] Expense Entry (Voucher), replacing our expense form
+- [x] Expense Entry (Voucher), replacing our expense form
 - [x] Payment submenus (▸) in `menus.ts` (they open under their item)
 - [ ] NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
 
@@ -467,7 +467,7 @@ suggestion was right. Then build only what the owner picks.
 | Edit / Delete Customer / Supplier Payment | copy (Phase 4) | Modern look; grid newest first, 50 a page (theirs: everything by date), Search also matches OR and check number; Remarks shows PDC; the customer / supplier and invoice can't be changed (delete the row and pay again: balances stay right); Trandate, Mode, Bank, Check and O.R. No. are shared by every invoice of the same Payment ID (theirs too when it was a check); Amount can't be more than the invoice's balance; Update and Delete ask first; their "Check Number Already Exist" also applies in Payment Entry |
 | Edit Delete Purchase Entry | copy (Phase 4) | Modern look; white grid Stock Code, Description, Um, Qty, Unit Price, Freight, Amount; stock follows (Dlvry edited / Dlvry deleted) and taking back stock that was already sold is refused; an edit doesn't change the item's saved Cost / Retail Price; Add Item and Change Desc (theirs) not yet; Remarks / Balance Soon (Payment ▸ Supplier) |
 | Edit Delete Sales Entry | copy (Phase 4) | Modern look; white grid shows Stock Code, Description, Um, Qty, Unit Price (S-Price) and Amount (theirs: Price - Cash, Price - Credit, Freight); stock always follows an edit or delete (theirs doesn't), each with a Stock Movement line (SALES edited / SALES deleted); totals, VAT and the invoice discount's shares are worked out again; Delete Item refuses the only item (Delete All instead); a deleted invoice's slip number is never given again. Soon: Add Item, SALES AGENT, Remarks (PD/UP) and Balance (with Payment ▸ Customer) |
-| Expense Entry (Voucher) | our expense form | TO DO: their Voucher (Phase 4) |
+| Expense Entry (Voucher) | copy (Phase 4) | Modern look; same boxes and New / Cancel / Save / Exit (boxes locked until New); saved as an expense, so the Expense lists and reports read it; Expense for from Setup ▸ Expense Description; Ref. no required and never used twice (theirs: "Already Exist"); Received by picks from names on earlier vouchers (their Employee list and "Save new Employee's Name?" come with 8.1); their second check box is labelled Bank (their `bnk`); the amount in words and the printed voucher come with Print (Phase 6); Cancel asks before clearing typed boxes. Our old expense form (stock purchase with items) is parked: Purchase Entry does that now |
 | Product Delivery Entry | our stock purchase expense | TO DO: their screen (Phase 4) |
 | Edit / delete screens | not yet | Ours gives stock back on edit and delete |
 

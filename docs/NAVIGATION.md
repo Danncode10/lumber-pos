@@ -115,7 +115,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Edit Delete Sales Return | **Edit Delete Sales Return**: type the REF. NO (SRT…) or the sale's Inv. Ref. No. in **Ref. Invoice Number** → **Find**; click an item → **Edit** → Qty, U-Price → **Update**; **Delete Item**; **Delete All**; **Edit Header** → Date, Reason → **Update Header**. Stock and the balance follow |
 | Purchase Return | **Purchase Return**, like theirs: type the delivery's **Inv. Ref. No.** (Enter) → its Supplier and items (Qty delivered, Returned, Price = its cost); click an item → **Qty**, **Price** → **Accept**; Date, Reason; REF. NO given (PRT…); **TOTAL DUE**; **SAVE** (asks) takes the items out of stock (PRTRN) and lowers what the store owes on that delivery. REFRESH, REMOVE DETAIL, CLOSE, and a link to Edit Delete Purchase Return |
 | Edit Delete Purchase Return | **Edit Delete Purchase Return**: type the REF. NO (PRT…) or the delivery's Inv. Ref. No. in **Ref. Invoice Number** → **Find**; click an item → **Edit** → Qty, U-Price → **Update**; **Delete Item**; **Delete All**; **Edit Header** → Date, Reason → **Update Header**. Stock and what is owed follow |
-| Expense Entry | **Transactions → Expenses**, with **Add expense** open |
+| Expense Entry | **Voucher**, like theirs: **New** → Transaction Date, **Ref. no.** (never used twice), **Expense for** (from Setup ▸ Expense Description), **Received by**, **Amount**, **M O P** (Cash / Check: Check no., Check Date, Bank), **Particulars** (up to 254 characters) → **Save** ("Save this Voucher?") → "Successfully Save". **Cancel** clears, **Exit** closes. It shows in the Expense lists and Print Daily Expense |
 
 #### Monitoring
 

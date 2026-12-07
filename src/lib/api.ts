@@ -617,6 +617,26 @@ export const expensesApi = {
   cashFlow: (fromMs: number, toMs: number) => call<CashFlow>("cash_flow", { fromMs, toMs }),
 };
 
+// ── Transaction → Expense Entry (their Voucher) ─────────────────────────────
+export type VoucherInput = {
+  at: number | null;
+  refNo: string;
+  expenseFor: string;
+  receivedBy: string;
+  amountCents: number;
+  mode: "Cash" | "Check";
+  checkNo: string;
+  checkDate: number | null;
+  bank: string;
+  particulars: string;
+};
+export type Voucher = { id: number; at: number; refNo: string; expenseFor: string; receivedBy: string; amountCents: number; mode: string };
+export const vouchersApi = {
+  save: (input: VoucherInput) => call<Voucher>("voucher_save", { input }),
+  /** Received by's choices: names on earlier vouchers. */
+  receivedNames: () => call<string[]>("voucher_received_names"),
+};
+
 export const reportsApi = {
   get: (range: ReportRange) => call<Report>("report_get", { range }),
   /** Saves a CSV in Downloads; returns the full path of the file. */
