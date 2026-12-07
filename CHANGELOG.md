@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Import from old system also brings in their suppliers (dbo.s1.txt), and customers keep their
+  Cust. no, Contact no and Credit Limit
+
 - Stock on Hand nobody knows yet shows NaN (not counted yet) with a reminder to count it; Home
   says how many; typing a count in Product Entry → Edit makes it known
 

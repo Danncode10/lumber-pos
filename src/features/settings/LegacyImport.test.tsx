@@ -16,6 +16,7 @@ const preview = (over: Partial<LegacyPreview> = {}): LegacyPreview => ({
   withStock: 1203,
   notCounted: 0,
   customers: 0,
+  suppliers: 0,
   categories: ["TOOLS", "PAINTS"],
   sample: [
     { line: 1, sku: "TOO25661", name: "CLAW HAMMER", category: "TOOLS", unit: "pc", priceCents: 25050, costCents: 18000, stock: 12, active: true, levels: { creditCents: 0, priceACents: 0, priceBCents: 0 }, location: "FRONT001", stockCounted: true },
@@ -37,12 +38,14 @@ describe("sortFiles", () => {
   it("finds the products export and the category list by name", () => {
     const s = file("STOCK_MSTR.txt");
     const c = file("category.txt");
-    expect(sortFiles([c, s])).toEqual({ stock: s, categories: c, customers: null });
-    expect(sortFiles([c])).toEqual({ stock: null, categories: c, customers: null });
+    expect(sortFiles([c, s])).toEqual({ stock: s, categories: c, customers: null, suppliers: null });
+    expect(sortFiles([c])).toEqual({ stock: null, categories: c, customers: null, suppliers: null });
     const cust = file("dbo.c1.txt");
-    expect(sortFiles([cust, c, s])).toEqual({ stock: s, categories: c, customers: cust });
+    expect(sortFiles([cust, c, s])).toEqual({ stock: s, categories: c, customers: cust, suppliers: null });
+    const sup = file("dbo.s1.txt");
+    expect(sortFiles([sup, cust, s])).toEqual({ stock: s, categories: null, customers: cust, suppliers: sup });
     const one = file("products.txt");
-    expect(sortFiles([one])).toEqual({ stock: one, categories: null, customers: null });
+    expect(sortFiles([one])).toEqual({ stock: one, categories: null, customers: null, suppliers: null });
   });
 });
 
@@ -51,7 +54,7 @@ describe("LegacyImport", () => {
 
   it("brings in the customers too when dbo.c1.txt is chosen", async () => {
     api.preview.mockResolvedValue(preview({ customers: 4 }));
-    api.import.mockResolvedValue({ products: 2377, hidden: 12, categories: 40, customers: 4 });
+    api.import.mockResolvedValue({ products: 2377, hidden: 12, categories: 40, customers: 4, suppliers: 0 });
     render(<LegacyImport />);
     choose(file("stock_mstr.txt"), file("dbo.c1.txt", "1|~|SAMPLE BUILDERS|~|0|~||~||~||~|0|~|0|~||~|Y|~~|"));
     expect(await screen.findByText(/4 customers for the CUSTOMER box/)).toBeTruthy();
@@ -60,9 +63,20 @@ describe("LegacyImport", () => {
     expect(await screen.findByText(/and 4 customers/)).toBeTruthy();
   });
 
+  it("brings in the suppliers when dbo.s1.txt is chosen", async () => {
+    api.preview.mockResolvedValue(preview({ suppliers: 3 }));
+    api.import.mockResolvedValue({ products: 2377, hidden: 12, categories: 40, customers: 0, suppliers: 3 });
+    render(<LegacyImport />);
+    choose(file("stock_mstr.txt"), file("dbo.s1.txt", "S01|~|TEST STEEL SUPPLY|~|0|~||~||~||~|0|~|0|~||~|Y|~~|"));
+    expect(await screen.findByText(/; 3 suppliers/)).toBeTruthy();
+    expect(api.preview).toHaveBeenCalledWith(expect.objectContaining({ suppliers: expect.stringContaining("TEST STEEL SUPPLY") }));
+    fireEvent.click(screen.getByRole("button", { name: /^Import/ }));
+    expect(await screen.findByText(/and 3 suppliers/)).toBeTruthy();
+  });
+
   it("previews first, then imports the same files and says what was added", async () => {
     api.preview.mockResolvedValue(preview());
-    api.import.mockResolvedValue({ products: 2377, hidden: 12, categories: 40, customers: 0 });
+    api.import.mockResolvedValue({ products: 2377, hidden: 12, categories: 40, customers: 0, suppliers: 0 });
     render(<LegacyImport />);
     choose(file("stock_mstr.txt"), file("category.txt", "TOO|TOOLS\n"));
 
@@ -74,7 +88,7 @@ describe("LegacyImport", () => {
     expect(screen.getByText("TOO25661")).toBeTruthy();
     expect(screen.getByText("FRONT001")).toBeTruthy();
     expect(screen.getByText("Showing the first 1 of 41.")).toBeTruthy();
-    expect(api.preview).toHaveBeenCalledWith({ stock: "A1|ITEM|TOO|PCS|1|1|2|0|0|0|0||Y\n", categories: "TOO|TOOLS\n", customers: null });
+    expect(api.preview).toHaveBeenCalledWith({ stock: "A1|ITEM|TOO|PCS|1|1|2|0|0|0|0||Y\n", categories: "TOO|TOOLS\n", customers: null, suppliers: null });
     expect(api.import).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Import 2,377 products" }));

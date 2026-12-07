@@ -63,5 +63,8 @@ Changes that staff never see (refactors, tests, build) don't go here.
 **How to get around.**
 - **Home** says how many items have Stock on Hand **NaN** (not counted yet); **Open Product Entry** goes to the list,
   where NaN shows in red. Count the item in the shop, then **Edit** it and type the count in **Stock on Hand**.
+- **Settings → Import from old system** (only into an empty store): choose stock_mstr.txt, category.txt, dbo.c1.txt
+  (customers) and dbo.s1.txt (suppliers) together; read the preview, then **Import**.
 
 - [ ] 2026-12-07 · Product Entry, Customer Sales Entry, Stock Movement, Home · Stock on Hand NaN = not counted yet (red, with a hint); Home says how many and opens Product Entry; Edit → type the count to make it known; NaN items can still be sold · guide: new section "Stock on Hand NaN (not counted yet)", update "Product Entry" (counting) · log: Stock on Hand NaN: not counted yet · feat/phase-2
+- [ ] 2026-12-07 · Settings → Import from old system · also takes dbo.s1.txt (suppliers); customers keep Cust. no, Contact no, Credit Limit · guide: update "Import from old system" · log: Suppliers and customer details from the old program · feat/phase-2

@@ -31,6 +31,31 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Suppliers and customer details from the old program (Phase 2)
+
+**What staff see:** Settings → Import from old system also takes **dbo.s1.txt** (their supplier table). The preview
+says "…; 3 suppliers" and the done note "…, and 3 suppliers". Customers now come in with their Cust. no, Contact no and
+Credit Limit too. Nothing else changes on screen yet: Supplier's Entry and Customer's Entry (Phase 3) will show them.
+**How it works:** the old `c1` (customers) and `s1` (suppliers) tables have the same ten columns (code, company,
+amount, contact person, address, contact no, credit limit, …, active). One reader handles both: only active rows
+(`actv` = Y), names squeezed, the same name twice kept once. Made-up example: `C1|SAMPLE BUILDERS|…|0917|2500|…|Y`
+becomes customer "SAMPLE BUILDERS", Cust. no C1, Contact no 0917, Credit Limit ₱2,500.00. A credit limit that can't
+be read is set to 0 and listed in Check these first ("Credit Limit "abc" can't be read: set to 0.").
+Every sale now also records which customer it was for (`sales.customer_id`); sales saved before this update are linked
+by name when the app updates. Walk-in sales have none.
+**Rules and checks:** suppliers have no credit limit. Codes are kept up to 20 characters, contact numbers up to 60.
+**Why this way:** the AR Ledger, payments and Statement of Account (Phases 4–6) need each sale tied to a customer
+record, not just a typed name, and Purchase Entry needs a supplier list like theirs.
+**Where in the code:** v17 in `db/migrations.rs` (`suppliers`, customer columns, `sales.customer_id` + backfill);
+`domain/legacy.rs` (`add_suppliers`, `parties`), `db/legacy.rs`, `commands/legacy.rs`, `db/customers.rs` (`ensure`
+returns the id), `db/sales.rs`; `src/features/settings/LegacyImport.tsx`.
+**Tests:** customers keep code, contact and limit; suppliers from s1 without a limit; the import saves both; a charge
+sale points at its customer; v17 links older sales by name.
+**Commits (feat/phase-2):** "feat: import suppliers and customer details from the old program".
+**Guide:** line in docs/guide/TODO.md.
+**Open:** an old sale whose name differs from the customer list (extra spaces, typos) stays unlinked until the
+real cleanup merges customers (Phase 2 step 3).
+
 ## 2026-12-07 · Stock on Hand NaN: not counted yet (Phase 2)
 
 **What staff see:** an item whose stock nobody knows shows **NaN** in red as its Stock on Hand in Product Entry,

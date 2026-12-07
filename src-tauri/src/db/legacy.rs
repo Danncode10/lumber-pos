@@ -15,6 +15,7 @@ pub struct ImportSummary {
     pub hidden: i64,
     pub categories: i64,
     pub customers: i64,
+    pub suppliers: i64,
 }
 
 /// Note on the `stock_moves` row of every imported quantity.
@@ -102,11 +103,31 @@ pub fn import(db: &Db, plan: &ImportPlan) -> AppResult<ImportSummary> {
     let mut customers = 0;
     {
         let mut insert = tx.prepare(
-            "INSERT OR IGNORE INTO customers (name, address, created_at) VALUES (?1, ?2, ?3)",
+            "INSERT OR IGNORE INTO customers (code, name, address, contact, credit_limit_cents, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         )?;
         for c in &plan.customers {
-            customers +=
-                i64::try_from(insert.execute(params![c.name, c.address, now])?).unwrap_or(0);
+            customers += i64::try_from(insert.execute(params![
+                c.code,
+                c.name,
+                c.address,
+                c.contact,
+                c.credit_limit_cents,
+                now
+            ])?)
+            .unwrap_or(0);
+        }
+    }
+    let mut suppliers = 0;
+    {
+        let mut insert = tx.prepare(
+            "INSERT OR IGNORE INTO suppliers (code, name, address, contact, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+        )?;
+        for s in &plan.suppliers {
+            suppliers +=
+                i64::try_from(insert.execute(params![s.code, s.name, s.address, s.contact, now])?)
+                    .unwrap_or(0);
         }
     }
     tx.commit()?;
@@ -119,6 +140,7 @@ pub fn import(db: &Db, plan: &ImportPlan) -> AppResult<ImportSummary> {
         hidden,
         categories: after - before,
         customers,
+        suppliers,
     })
 }
 
@@ -138,10 +160,22 @@ mod tests {
         let mut p = plan(EXPORT, Some(CATS)).unwrap();
         add_customers(
             &mut p,
-            "1|~|SAMPLE BUILDERS|~|0|~||~|12 Test St.|~||~|0|~|0|~||~|Y|~~|\r\n",
+            "C1|~|SAMPLE BUILDERS|~|0|~||~|12 Test St.|~|0917|~|2500|~|0|~||~|Y|~~|\r\n",
         )
         .unwrap();
         assert_eq!(import(&db, &p).unwrap().customers, 1);
+        let (code, contact, limit): (String, String, i64) = db
+            .conn()
+            .query_row(
+                "SELECT code, contact, credit_limit_cents FROM customers",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            (code.as_str(), contact.as_str(), limit),
+            ("C1", "0917", 250_000)
+        );
         let found = crate::db::customers::search(&db, "sample", 10).unwrap();
         assert_eq!(
             (found[0].name.as_str(), found[0].address.as_str()),
@@ -160,6 +194,7 @@ mod tests {
                 hidden: 1,
                 categories: 1,
                 customers: 0,
+                suppliers: 0,
             }
         );
 

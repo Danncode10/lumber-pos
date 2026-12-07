@@ -413,7 +413,7 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
     )?;
 
     let s = settle(quote.totals.total_cents, &payment)?;
-    let customer = super::customers::ensure(
+    let (customer_id, customer) = super::customers::ensure(
         &tx,
         &customer,
         inv.as_ref().map_or("", |i| i.address.as_str()),
@@ -427,8 +427,8 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
     tx.execute(
         "INSERT INTO sales (receipt_no, created_at, customer, subtotal_cents, discount_cents, total_cents,
            vatable_cents, vat_cents, payment_method, tendered_cents, change_cents, reference, with_vat,
-           inv_ref, inv_type, terms, po_number, address, encoded_by)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
+           inv_ref, inv_type, terms, po_number, address, encoded_by, customer_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)",
         params![
             receipt_no, inv.as_ref().map_or(now, |i| i.sold_at), customer, t.subtotal_cents, t.discount_cents, t.total_cents,
             t.vatable_cents, t.vat_cents, payment.method.as_str(), s.tendered_cents, s.change_cents, s.reference,
@@ -439,6 +439,7 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
             inv.as_ref().map_or("", |i| i.po_number.as_str()),
             inv.as_ref().map_or("", |i| i.address.as_str()),
             inv.as_ref().map_or("", |i| i.encoded_by.as_str()),
+            customer_id,
         ],
     )?;
     let sale_id = tx.last_insert_rowid();
@@ -1023,6 +1024,17 @@ mod tests {
             ),
             ("Charge", 0, "30 DAYS")
         );
+        // The sale points at its customer (for the AR Ledger and payments).
+        let (customer_id, named): (Option<i64>, i64) = db
+            .conn()
+            .query_row(
+                "SELECT s.customer_id, c.id FROM sales s JOIN customers c ON c.name = 'Sample Builders'
+                  WHERE s.id = ?1",
+                [s.id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(customer_id, Some(named));
         // A charge can't be rung up on the counter screen (no invoice).
         let mut counter = cash(0);
         counter.method = PaymentMethod::Charge;

@@ -396,7 +396,7 @@ export const stockApi = {
 
 // ── Import from the old system ──────────────────────────────────────────────
 /** Text of the files exported from the old system: products (stock_mstr) and the category list. */
-export type LegacyFiles = { stock: string; categories: string | null; customers?: string | null };
+export type LegacyFiles = { stock: string; categories: string | null; customers?: string | null; suppliers?: string | null };
 export type ImportProduct = {
   line: number;
   sku: string;
@@ -426,6 +426,8 @@ export type LegacyPreview = {
   notCounted: number;
   /** Customers that would be added (0 without the c1 file). */
   customers: number;
+  /** Suppliers that would be added (0 without the s1 file). */
+  suppliers: number;
   categories: string[];
   sample: ImportProduct[];
   issueCounts: { kind: IssueKind; count: number }[];
@@ -436,7 +438,7 @@ export type LegacyPreview = {
   storeProducts: number;
   storeSales: number;
 };
-export type ImportSummary = { products: number; hidden: number; categories: number; customers: number };
+export type ImportSummary = { products: number; hidden: number; categories: number; customers: number; suppliers: number };
 
 export const legacyApi = {
   preview: (files: LegacyFiles) => call<LegacyPreview>("legacy_preview", { files }),

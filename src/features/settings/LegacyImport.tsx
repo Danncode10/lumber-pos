@@ -15,14 +15,18 @@ export const ISSUE_LABELS: Record<IssueKind, string> = {
   noPrice: "No Cash Price yet",
 };
 
-/** Which chosen file is which: the products export (stock_mstr), the category list and the customer table (c1). */
-export function sortFiles(files: File[]): { stock: File | null; categories: File | null; customers: File | null } {
+type Sorted = { stock: File | null; categories: File | null; customers: File | null; suppliers: File | null };
+
+/** Which chosen file is which: the products export (stock_mstr), the category list, the customer table (c1) and the supplier table (s1). */
+export function sortFiles(files: File[]): Sorted {
   let stock = files.find((f) => /stock_mstr/i.test(f.name)) ?? null;
   const categories = files.find((f) => /categ/i.test(f.name) && f !== stock) ?? null;
   const customers = files.find((f) => f !== stock && f !== categories && /(^|[._-])c1\.txt$|custom/i.test(f.name)) ?? null;
+  const suppliers =
+    files.find((f) => f !== stock && f !== categories && f !== customers && /(^|[._-])s1\.txt$|suppl/i.test(f.name)) ?? null;
   // One file with another name: take it as the products export.
-  if (!stock && files.length === 1 && !categories && !customers) stock = files[0] ?? null;
-  return { stock, categories, customers };
+  if (!stock && files.length === 1 && !categories && !customers && !suppliers) stock = files[0] ?? null;
+  return { stock, categories, customers, suppliers };
 }
 
 /** The export's text. bcp writes the Windows code page, not UTF-8: fall back to it (keeps Ñ). */
@@ -85,18 +89,19 @@ export function LegacyImport() {
     if (picked.length === 0) return;
     reset();
     setDone(null);
-    const { stock, categories, customers } = sortFiles(picked);
+    const { stock, categories, customers, suppliers } = sortFiles(picked);
     if (!stock) {
       setProblem("Choose stock_mstr.txt too: it is the products file of the export.");
       return;
     }
-    setNames([stock.name, ...(categories ? [categories.name] : []), ...(customers ? [customers.name] : [])]);
+    setNames([stock, categories, customers, suppliers].flatMap((f) => (f ? [f.name] : [])));
     setPhase("reading");
     try {
       const chosen = {
         stock: await readText(stock),
         categories: categories ? await readText(categories) : null,
         customers: customers ? await readText(customers) : null,
+        suppliers: suppliers ? await readText(suppliers) : null,
       };
       setFiles(chosen);
       await runPreview(chosen);
@@ -131,7 +136,8 @@ export function LegacyImport() {
       <p className="form__hint">
         Brings in the products of the old back-office program: item code, description, category, Um, Stock on Hand, Cash
         Price and Unit Price (cost). Choose <strong>stock_mstr.txt</strong> from its export, and <strong>category.txt</strong>{" "}
-        to get the category names, and <strong>dbo.c1.txt</strong> (in the export's trhata folder) to bring in their customers. You see everything first; nothing is saved until you press Import. It only goes into an empty
+        to get the category names, <strong>dbo.c1.txt</strong> (in the export's trhata folder) to bring in their customers, and{" "}
+        <strong>dbo.s1.txt</strong> for their suppliers. You see everything first; nothing is saved until you press Import. It only goes into an empty
         store.
       </p>
       <input
@@ -156,7 +162,8 @@ export function LegacyImport() {
           <span>
             Imported {n(done.products)} products{done.hidden > 0 ? ` (${n(done.hidden)} hidden)` : ""}
             {done.categories > 0 ? ` and ${n(done.categories)} new categories` : ""}
-            {done.customers > 0 ? `, and ${n(done.customers)} customers` : ""}. Open Products to see them.
+            {done.customers > 0 ? `, and ${n(done.customers)} customers` : ""}
+            {done.suppliers > 0 ? `, and ${n(done.suppliers)} suppliers` : ""}. Open Products to see them.
           </span>
         </div>
       )}
@@ -176,7 +183,8 @@ export function LegacyImport() {
             {preview.hidden > 0 ? `, ${n(preview.hidden)} of them hidden (not active in the old system)` : ""};{" "}
             {n(preview.withStock)} have stock
             {preview.notCounted > 0 ? `, ${n(preview.notCounted)} come in as NaN (not counted yet)` : ""}; {n(preview.categories.length)} categories
-            {preview.customers > 0 ? `; ${n(preview.customers)} customers for the CUSTOMER box` : ""}.
+            {preview.customers > 0 ? `; ${n(preview.customers)} customers for the CUSTOMER box` : ""}
+            {preview.suppliers > 0 ? `; ${n(preview.suppliers)} suppliers` : ""}.
           </p>
 
           {!storeIsEmpty && (

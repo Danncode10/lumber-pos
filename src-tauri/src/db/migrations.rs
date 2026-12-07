@@ -199,6 +199,26 @@ const MIGRATIONS: &[&str] = &[
     // adding up in the old data). Shown as NaN until a count is entered; every older item counts as counted.
     "ALTER TABLE products ADD COLUMN stock_counted INTEGER NOT NULL DEFAULT 1;
     CREATE INDEX products_not_counted ON products(stock_counted) WHERE stock_counted = 0;",
+    // v17: suppliers (Setup → Supplier, the old `s1`) and the old Customer's Entry fields (`c1`): Cust. no, Contact
+    // no, Credit Limit, active. Each sale points at its customer (AR Ledger, Payment), filled for older sales by name.
+    "CREATE TABLE suppliers (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        code        TEXT    NOT NULL DEFAULT '',
+        name        TEXT    NOT NULL,
+        address     TEXT    NOT NULL DEFAULT '',
+        contact     TEXT    NOT NULL DEFAULT '',
+        active      INTEGER NOT NULL DEFAULT 1,
+        created_at  INTEGER NOT NULL
+    );
+    CREATE UNIQUE INDEX suppliers_name ON suppliers(name COLLATE NOCASE);
+    ALTER TABLE customers ADD COLUMN code TEXT NOT NULL DEFAULT '';
+    ALTER TABLE customers ADD COLUMN contact TEXT NOT NULL DEFAULT '';
+    ALTER TABLE customers ADD COLUMN credit_limit_cents INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE customers ADD COLUMN active INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE sales ADD COLUMN customer_id INTEGER REFERENCES customers(id);
+    UPDATE sales SET customer_id = (SELECT c.id FROM customers c WHERE c.name = sales.customer COLLATE NOCASE)
+     WHERE customer <> '';
+    CREATE INDEX sales_customer ON sales(customer_id, created_at) WHERE customer_id IS NOT NULL;",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
@@ -299,6 +319,34 @@ mod tests {
             .unwrap();
         // 3,333 and 6,666, the leftover centavo on the biggest line.
         assert_eq!(shares, vec![3_333, 6_667, 0]);
+    }
+
+    #[test]
+    fn v17_points_older_sales_at_their_customer_by_name() {
+        let conn = Connection::open_in_memory().unwrap();
+        for sql in &MIGRATIONS[..16] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 16).unwrap();
+        conn.execute_batch(
+            "INSERT INTO customers (id, name, address, created_at) VALUES (7, 'Sample Builders', '', 0);
+             INSERT INTO sales (id, receipt_no, created_at, subtotal_cents, discount_cents, total_cents,
+               vatable_cents, vat_cents, payment_method, tendered_cents, change_cents, customer)
+               VALUES (1, '00000001', 0, 100, 0, 100, 0, 0, 'Charge', 0, 0, 'SAMPLE  BUILDERS'),
+                      (2, '00000002', 0, 100, 0, 100, 0, 0, 'Cash', 100, 0, 'sample builders'),
+                      (3, '00000003', 0, 100, 0, 100, 0, 0, 'Cash', 100, 0, '');",
+        )
+        .unwrap();
+        migrate(&conn).unwrap();
+        let ids: Vec<Option<i64>> = conn
+            .prepare("SELECT customer_id FROM sales ORDER BY id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        // Names are stored squeezed, so a double space in an old sale doesn't match: left for the cleanup.
+        assert_eq!(ids, vec![None, Some(7), None]);
     }
 
     #[test]

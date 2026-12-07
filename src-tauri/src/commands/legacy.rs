@@ -5,7 +5,9 @@
 
 use crate::db::Db;
 use crate::db::legacy::{self, ImportSummary};
-use crate::domain::legacy::{ImportPlan, ImportPreview, add_customers, plan, preview};
+use crate::domain::legacy::{
+    ImportPlan, ImportPreview, add_customers, add_suppliers, plan, preview,
+};
 use crate::error::AppResult;
 use serde::{Deserialize, Serialize};
 use tauri::State;
@@ -19,12 +21,18 @@ pub struct LegacyFiles {
     /// The customer table `c1` export (optional).
     #[serde(default)]
     pub customers: Option<String>,
+    /// The supplier table `s1` export (optional).
+    #[serde(default)]
+    pub suppliers: Option<String>,
 }
 
 fn plan_of(files: &LegacyFiles) -> AppResult<ImportPlan> {
     let mut p = plan(&files.stock, files.categories.as_deref())?;
     if let Some(c) = &files.customers {
         add_customers(&mut p, c)?;
+    }
+    if let Some(s) = &files.suppliers {
+        add_suppliers(&mut p, s)?;
     }
     Ok(p)
 }

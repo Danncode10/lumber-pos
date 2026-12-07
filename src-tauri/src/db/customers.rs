@@ -18,30 +18,33 @@ const DEFAULT_LIMIT: i64 = 20;
 const MAX_LIMIT: i64 = 100;
 
 /// Add `raw_name` (with `address`) inside a sale's transaction when it is not walk-in/blank and
-/// not yet in the list. Returns the stored spelling (existing or newly added), or the cleaned
-/// walk-in/blank name without adding a row.
+/// not yet in the list. Returns the customer's id and stored spelling (existing or newly added), or
+/// no id and the cleaned walk-in/blank name without adding a row.
 pub(crate) fn ensure(
     conn: &Connection,
     raw_name: &str,
     address: &str,
     now_ms: i64,
-) -> AppResult<String> {
+) -> AppResult<(Option<i64>, String)> {
     let name = clean_name(raw_name)?;
     if is_walk_in(&name) {
-        return Ok(name);
+        return Ok((None, name));
     }
     conn.execute(
         "INSERT OR IGNORE INTO customers (name, address, created_at) VALUES (?1, ?2, ?3)",
         params![name, address, now_ms],
     )?;
-    let stored: Option<String> = conn
+    let stored: Option<(i64, String)> = conn
         .query_row(
-            "SELECT name FROM customers WHERE name = ?1 COLLATE NOCASE",
+            "SELECT id, name FROM customers WHERE name = ?1 COLLATE NOCASE",
             [&name],
-            |r| r.get(0),
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;
-    Ok(stored.unwrap_or(name))
+    Ok(match stored {
+        Some((id, stored)) => (Some(id), stored),
+        None => (None, name),
+    })
 }
 
 /// Customers whose name contains `query` (any case, spaces squeezed in the query), A–Z.

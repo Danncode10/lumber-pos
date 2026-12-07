@@ -225,7 +225,8 @@ many were skipped.
 - [ ] Clean-up list (duplicates, typos, missing prices, impossible stock), each fix decided by the owner
 - [ ] Cleaned export, imported into a fresh database on their new PC
 - [x] Products, categories, customers import
-- [ ] Suppliers import (table `s1`)
+- [x] Suppliers import (table `s1`), with Cust. no / Contact no / Credit Limit for customers and each sale linked
+      to its customer (v17); the Supplier's Entry and Customer's Entry screens come in Phase 3
 - [ ] Opening balances: customers, suppliers, PDC
 - [ ] Stock on Hand check screen (stored vs recalculated, owner picks)
 - [x] Sales history import (`sale01`, remark `SALES`, every year) into the developmental database (`old-system/tools/import_sales_history.py`); owner wants it

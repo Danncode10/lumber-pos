@@ -35,10 +35,14 @@ pub const STOCK_COLUMNS: &[&str] = &[
 /// Column order of the category export.
 pub const CATEGORY_COLUMNS: &[&str] = &["catcode", "catdesc"];
 
-/// Column order of the customer table `c1` (Customer's Entry), as its full export writes it.
+/// Column order of the customer table `c1` (Customer's Entry), as its full export writes it. The
+/// supplier table `s1` (Supplier's Entry) has the same columns, with `sid` first.
 pub const CUSTOMER_COLUMNS: &[&str] = &[
     "cid", "cpy", "camt", "cnm", "ad", "ctc", "cl", "ptot", "lc", "actv",
 ];
+/// Longest Cust. no / supplier code and Contact no kept.
+const MAX_PARTY_CODE: usize = 20;
+const MAX_PARTY_CONTACT: usize = 60;
 /// Longest customer name and address kept (the same limits as Customer Sales Entry).
 const MAX_CUSTOMER_NAME: usize = 80;
 const MAX_CUSTOMER_ADDRESS: usize = 120;
@@ -116,6 +120,8 @@ pub struct ImportPlan {
     pub products: Vec<ImportProduct>,
     /// Active customers from `c1` (optional file), for the CUSTOMER suggestions.
     pub customers: Vec<ImportCustomer>,
+    /// Suppliers from the old `s1` table (Supplier's Entry), when that file was chosen.
+    pub suppliers: Vec<ImportCustomer>,
     /// Categories the products use, in first-seen order.
     pub categories: Vec<String>,
     pub issues: Vec<ImportIssue>,
@@ -495,8 +501,30 @@ pub fn plan(stock_text: &str, categories_text: Option<&str>) -> AppResult<Import
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportCustomer {
+    /// Cust. no (`cid`), or the supplier's code (`sid`).
+    pub code: String,
     pub name: String,
     pub address: String,
+    /// Contact no (`ctc`).
+    pub contact: String,
+    /// Credit Limit (`cl`), customers only; 0 = none.
+    pub credit_limit_cents: Cents,
+}
+
+/// Which old table a party file is: Customer's Entry (`c1`) or Supplier's Entry (`s1`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PartyKind {
+    Customer,
+    Supplier,
+}
+
+impl PartyKind {
+    fn word(self) -> &'static str {
+        match self {
+            Self::Customer => "customer",
+            Self::Supplier => "supplier",
+        }
+    }
 }
 
 /// Lines of the customer export: the table dump (fields `|~|`, rows end in `|~~|`, as EXPORT.BAT
@@ -514,35 +542,53 @@ fn customer_rows(text: &str) -> AppResult<Vec<(usize, Vec<String>)>> {
         out.push((i + 1, row.split("|~|").map(str::to_string).collect()));
         if out.len() > MAX_LINES {
             return Err(AppError::invalid(format!(
-                "That file has more than {MAX_LINES} customers. Choose the c1 export."
+                "That file has more than {MAX_LINES} lines. Choose the c1 or s1 export."
             )));
         }
     }
     Ok(out)
 }
 
-/// Add the customers of the old `c1` table to the plan: the company name (`cpy`) and address.
-/// Inactive customers (`actv` not Y) are left out, like the old screen's list; the same name twice
-/// is kept once. Every change is listed as an issue.
+/// Add the customers of the old `c1` table to the plan: Cust. no, company name (`cpy`), address,
+/// Contact no and Credit Limit. Inactive customers (`actv` not Y) are left out, like the old screen's
+/// list; the same name twice is kept once. Every change is listed as an issue.
 pub fn add_customers(plan: &mut ImportPlan, text: &str) -> AppResult<()> {
+    plan.customers = parties(&mut plan.issues, text, PartyKind::Customer)?;
+    Ok(())
+}
+
+/// The same for the suppliers of the old `s1` table (Supplier's Entry); they have no credit limit.
+pub fn add_suppliers(plan: &mut ImportPlan, text: &str) -> AppResult<()> {
+    plan.suppliers = parties(&mut plan.issues, text, PartyKind::Supplier)?;
+    Ok(())
+}
+
+fn parties(
+    issues: &mut Vec<ImportIssue>,
+    text: &str,
+    kind: PartyKind,
+) -> AppResult<Vec<ImportCustomer>> {
+    let word = kind.word();
     let lines = customer_rows(text)?;
     if lines.is_empty() {
-        return Err(AppError::invalid(
-            "That customer file has no customers in it.",
-        ));
+        return Err(AppError::invalid(format!(
+            "That {word} file has no {word}s in it."
+        )));
     }
+    let mut out = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
     let mut inactive = 0;
     for (line, f) in lines {
         let raw_name = f.get(1).map_or("", String::as_str);
         let item = squeeze(raw_name);
         if f.len() != CUSTOMER_COLUMNS.len() {
-            plan.issues.push(ImportIssue {
+            issues.push(ImportIssue {
                 line,
                 kind: IssueKind::Skipped,
                 item,
                 message: format!(
-                    "Customer line has {} columns instead of {}; left out.",
+                    "{} line has {} columns instead of {}; left out.",
+                    capital(word),
                     f.len(),
                     CUSTOMER_COLUMNS.len()
                 ),
@@ -554,26 +600,29 @@ pub fn add_customers(plan: &mut ImportPlan, text: &str) -> AppResult<()> {
             continue;
         }
         if item.is_empty() {
-            plan.issues.push(ImportIssue {
+            issues.push(ImportIssue {
                 line,
                 kind: IssueKind::Skipped,
                 item: f[0].trim().to_string(),
-                message: "Customer without a name; left out.".into(),
+                message: format!("{} without a name; left out.", capital(word)),
             });
             continue;
         }
         let (name, cut) = shorten(&item, MAX_CUSTOMER_NAME);
         if cut {
-            plan.issues.push(ImportIssue {
+            issues.push(ImportIssue {
                 line,
                 kind: IssueKind::Shortened,
                 item: item.clone(),
-                message: format!("Customer name shortened to {MAX_CUSTOMER_NAME} characters."),
+                message: format!(
+                    "{} name shortened to {MAX_CUSTOMER_NAME} characters.",
+                    capital(word)
+                ),
             });
         }
         let (address, cut) = shorten(&squeeze(&f[4]), MAX_CUSTOMER_ADDRESS);
         if cut {
-            plan.issues.push(ImportIssue {
+            issues.push(ImportIssue {
                 line,
                 kind: IssueKind::Shortened,
                 item: name.clone(),
@@ -581,20 +630,50 @@ pub fn add_customers(plan: &mut ImportPlan, text: &str) -> AppResult<()> {
             });
         }
         if !seen.insert(name.to_lowercase()) {
-            plan.issues.push(ImportIssue {
+            issues.push(ImportIssue {
                 line,
                 kind: IssueKind::Skipped,
                 item: name,
-                message: "Same customer name again; kept the first.".into(),
+                message: format!("Same {word} name again; kept the first."),
             });
             continue;
         }
-        plan.customers.push(ImportCustomer { name, address });
+        let code = shorten(&squeeze(&f[0]), MAX_PARTY_CODE).0;
+        let contact = shorten(&squeeze(&f[5]), MAX_PARTY_CONTACT).0;
+        let credit_limit_cents = match (kind, f[6].trim()) {
+            (PartyKind::Supplier, _) | (PartyKind::Customer, "") => 0,
+            (PartyKind::Customer, raw) => match parse_pesos(raw) {
+                Some(c) if (0..=MAX_CENTS).contains(&c) => c,
+                _ => {
+                    issues.push(ImportIssue {
+                        line,
+                        kind: IssueKind::BadNumber,
+                        item: name.clone(),
+                        message: format!("Credit Limit \"{raw}\" can't be read: set to 0."),
+                    });
+                    0
+                }
+            },
+        };
+        out.push(ImportCustomer {
+            code,
+            name,
+            address,
+            contact,
+            credit_limit_cents,
+        });
     }
     if inactive > 0 {
-        log::info!("customer import: {inactive} inactive customers left out");
+        log::info!("{word} import: {inactive} inactive {word}s left out");
     }
-    Ok(())
+    Ok(out)
+}
+
+fn capital(word: &str) -> String {
+    let mut c = word.chars();
+    c.next()
+        .map(|f| f.to_uppercase().collect::<String>() + c.as_str())
+        .unwrap_or_default()
 }
 
 /// Most issues sent to the screen (the counts always cover all of them).
@@ -620,6 +699,8 @@ pub struct ImportPreview {
     pub not_counted: usize,
     /// Customers that would be added (0 when no customer file was chosen).
     pub customers: usize,
+    /// Suppliers that would be added (0 when no supplier file was chosen).
+    pub suppliers: usize,
     pub categories: Vec<String>,
     pub sample: Vec<ImportProduct>,
     /// Per kind, in the order of `IssueKind`, only kinds that occur.
@@ -653,6 +734,7 @@ pub fn preview(plan: &ImportPlan) -> ImportPreview {
         with_stock: plan.products.iter().filter(|p| p.stock != 0.0).count(),
         not_counted: plan.products.iter().filter(|p| !p.stock_counted).count(),
         customers: plan.customers.len(),
+        suppliers: plan.suppliers.len(),
         categories: plan.categories.clone(),
         sample: plan.products.iter().take(SAMPLE_SIZE).cloned().collect(),
         issue_counts,
@@ -950,12 +1032,18 @@ mod tests {
             p.customers,
             vec![
                 ImportCustomer {
+                    code: "1".into(),
                     name: "SAMPLE BUILDERS".into(),
-                    address: "12 Test St.".into()
+                    address: "12 Test St.".into(),
+                    contact: "0917".into(),
+                    credit_limit_cents: 500_000,
                 },
                 ImportCustomer {
+                    code: "5".into(),
                     name: "TEST HARDWARE".into(),
-                    address: String::new()
+                    address: String::new(),
+                    contact: String::new(),
+                    credit_limit_cents: 0,
                 },
             ]
         );
@@ -978,5 +1066,33 @@ mod tests {
         .unwrap();
         assert_eq!(plain.customers.len(), 1);
         assert!(add_customers(&mut ImportPlan::default(), " \n").is_err());
+    }
+
+    #[test]
+    fn suppliers_come_from_the_s1_dump_with_code_and_contact_but_no_credit_limit() {
+        // sid|~|cpy|~|camt|~|cnm|~|ad|~|ctc|~|cl|~|ptot|~|lc|~|actv (made-up names).
+        let dump = [
+            "S01|~|TEST STEEL SUPPLY|~|0|~||~|Port Area|~|8123-4567|~|9999|~|0|~||~|Y|~~|\r\n",
+            "S02|~|Closed Supplier|~|0|~||~||~||~|0|~|0|~||~|N|~~|\r\n",
+        ]
+        .concat();
+        let mut p = ImportPlan::default();
+        add_suppliers(&mut p, &dump).unwrap();
+        assert_eq!(
+            p.suppliers,
+            vec![ImportCustomer {
+                code: "S01".into(),
+                name: "TEST STEEL SUPPLY".into(),
+                address: "Port Area".into(),
+                contact: "8123-4567".into(),
+                credit_limit_cents: 0,
+            }]
+        );
+        assert!(p.customers.is_empty());
+        assert_eq!(preview(&p).suppliers, 1);
+        let err = add_suppliers(&mut ImportPlan::default(), "\n")
+            .unwrap_err()
+            .user_message();
+        assert!(err.contains("no suppliers"), "{err}");
     }
 }
