@@ -349,8 +349,7 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
     // The payment must match the INV TYPE: CASH is paid in full now, CHARGE is owed.
     let mut payment = input.payment.clone();
     match inv.as_ref().map(|i| i.inv_type) {
-        Some(InvType::Cash) => payment.method = PaymentMethod::Cash,
-        Some(InvType::Charge) => payment.method = PaymentMethod::Charge,
+        Some(t) => payment.method = invoice::payment_method(t, payment.method)?,
         None if payment.method == PaymentMethod::Charge => {
             return Err(AppError::invalid(
                 "A charge sale is entered in Customer Sales Entry.",
@@ -549,6 +548,10 @@ pub struct EntryRow {
     pub freight_cents: Cents,
     #[serde(flatten)]
     pub figures: EntryFigures,
+    /// Mode of Payment (`sales.payment_method`: Cash, GCash, MariBank, BankTransfer, Cheque, Charge…).
+    pub payment_method: String,
+    /// Its Ref No. (GCash / bank reference, cheque number); empty for cash.
+    pub reference: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
@@ -604,7 +607,7 @@ pub(crate) fn entries_with(
     let mut stmt = conn.prepare(&format!(
         "SELECT s.id, s.created_at, CASE WHEN s.inv_ref <> '' THEN s.inv_ref ELSE s.receipt_no END AS inv,
                 s.customer, i.name, i.qty, i.cost_cents, i.price_cents, i.line_total_cents - i.sale_discount_cents,
-                s.payment_method = 'Charge', (s.created_at + ?3) / {DAY_MS} AS day
+                s.payment_method = 'Charge', (s.created_at + ?3) / {DAY_MS} AS day, s.payment_method, s.reference
          FROM sale_items i JOIN sales s ON s.id = i.sale_id
          WHERE s.created_at >= ?1 AND s.created_at < ?2
          ORDER BY {order}"
@@ -632,6 +635,8 @@ pub(crate) fn entries_with(
             price_cents: price,
             freight_cents: 0,
             figures,
+            payment_method: r.get(11)?,
+            reference: r.get(12)?,
         });
     }
     Ok(totals)
@@ -906,6 +911,50 @@ mod tests {
                 ""
             )
             .is_err()
+        );
+    }
+
+    #[test]
+    fn a_cash_invoice_keeps_its_mode_of_payment_and_ref_no() {
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap();
+        let paid = |no: &str, method: PaymentMethod, reference: &str| {
+            checkout(
+                &db,
+                &CheckoutInput {
+                    discount_below_cost_ok: false,
+                    lines: vec![line(p.id, 1.0, PriceLevel::Retail)],
+                    discount: Discount::default(),
+                    payment: PaymentInput {
+                        method,
+                        tendered_cents: 0,
+                        reference: reference.into(),
+                    },
+                    customer: String::new(),
+                    with_vat: true,
+                    invoice: Some(inv(no)),
+                },
+            )
+        };
+        // A GCash or cheque payment needs its number; nothing is saved without it.
+        assert!(paid("G-1", PaymentMethod::GCash, " ").is_err());
+        assert!(paid("G-1", PaymentMethod::Cheque, "").is_err());
+        let s = paid("G-1", PaymentMethod::MariBank, " MB-7781 ").unwrap();
+        assert_eq!(
+            (
+                s.payment_method.as_str(),
+                s.reference.as_str(),
+                s.tendered_cents,
+                s.change_cents
+            ),
+            ("MariBank", "MB-7781", s.totals.total_cents, 0)
+        );
+        let c = paid("G-2", PaymentMethod::Cheque, "004512").unwrap();
+        assert_eq!(get(&db, c.id).unwrap().payment_method, "Cheque");
+        let cash = paid("G-3", PaymentMethod::Cash, "").unwrap();
+        assert_eq!(
+            (cash.payment_method.as_str(), cash.tendered_cents),
+            ("Cash", cash.totals.total_cents)
         );
     }
 

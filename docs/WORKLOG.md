@@ -31,6 +31,38 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Mode of Payment and Ref No. in Customer Sales Entry (1.3, owner's request)
+
+**What staff see:** Transaction → Customer Sales Entry has a new row at the bottom of the form, under Encode by:
+**MODE OF PAYMENT** (Cash, GCash, MariBank, Bank transfer, Cheque) and **REF NO.** For Cheque the label reads
+"REF NO. (Cheque no.)". With INV TYPE CHARGE the mode shows "Paid later (CHARGE)" and both are greyed. The Billing
+question adds e.g. "· GCash Ref No. 1029384756", the slip prints the mode and "Ref. no.", and Monitoring → View
+Customer Sales Entry (and its CSV) has **Mode of Payment** and **Ref No.** as the last two columns.
+**How it works:** made-up example: INV REF NO 1201, one bag of cement ₱265.00, MODE OF PAYMENT GCash, REF NO.
+1029384756 → saved with `payment_method` "GCash", `reference` "1029384756", paid ₱265.00, change ₱0.00. It still
+counts as **Cash** (paid now) in View Customer Sales Entry: only CHARGE goes to Credit. The columns already existed
+in `sales` (the counter screen used them), so no migration.
+**Rules and checks:** every mode but Cash needs its number. The screen asks first ("Type the Ref No. of the GCash
+payment." / "Type the cheque number in Ref No.") and the database checks again (`settle`: "Enter the reference
+number of the payment." / "Type the cheque number in Ref No."). A CHARGE invoice is always saved as Charge whatever
+was picked; a CASH invoice sent as Charge is refused ("A CASH invoice is paid now: pick its Mode of Payment.").
+After SAVE (Next invoice) the mode goes back to Cash and REF NO. empties.
+**Why this way:** the old billing window had no payment mode (they recorded it only in Payment Entry for charges);
+the owner wants to know how each cash invoice was paid. Added as a row at the end so nothing on their screen moves
+(PLAN → Parity). Cheque uses the same Ref No. box rather than a separate Bank / Check Date: those belong to Payment
+▸ Customer (Phase 4), where a dated cheque becomes a PDC.
+**Where in the code:** `domain/sale.rs` (`MariBank`, `Cheque`, `needs_reference`, `label_of`), `domain/invoice.rs`
+(`payment_method`), `db/sales.rs` (checkout, `EntryRow.payment_method` / `reference`), `db/reports.rs` (CSV columns),
+`src/features/billing/BillingScreen.tsx` (`MODES_OF_PAYMENT`), `src/features/salesview/ViewSalesEntryScreen.tsx`,
+`src/lib/format.ts` (`PAYMENT_LABELS`).
+**Tests:** MariBank and Cheque need their number; CASH keeps the picked mode and CHARGE is owed; a GCash or cheque
+invoice is refused without it and saved with it (db); the screen lists the five modes, refuses a blank Ref No.,
+shows it in the confirm, sends it, resets after Next invoice and greys it on CHARGE; the view and CSV show both.
+**Commits (feat/phase-1):** "feat: mode of payment and ref no. in customer sales entry".
+**Guide:** line in docs/guide/TODO.md.
+**Open:** whether a cheque on a CASH invoice should also ask the bank and cheque date (comes with Payment ▸ Customer,
+Phase 4).
+
 ## 2026-12-06 · Old system history in every screen; low stock fixed
 
 **What staff see:** Stock Movement lists an item's whole history from the old system: every sale (SALES), delivery

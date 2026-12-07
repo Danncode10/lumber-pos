@@ -178,6 +178,48 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     expect((screen.getByLabelText("INV REF NO") as HTMLInputElement).value).toBe("");
   });
 
+  it("Mode of Payment: GCash needs its Ref No., the confirm says it, SAVE sends it; CHARGE is paid later", async () => {
+    sales.checkout.mockResolvedValue(saved());
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    const mop = screen.getByLabelText("MODE OF PAYMENT") as HTMLSelectElement;
+    expect(Array.from(mop.options).map((o) => o.text)).toEqual(["Cash", "GCash", "MariBank", "Bank transfer", "Cheque"]);
+    expect((screen.getByLabelText("REF NO.") as HTMLInputElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-300" } });
+    await addLine("1");
+    await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱25.00"));
+    fireEvent.change(mop, { target: { value: "GCash" } });
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Ref No. of the GCash payment");
+    expect(sales.checkout).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("REF NO."), { target: { value: "1029384756" } });
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    const ask = await screen.findByRole("dialog", { name: "Billing" });
+    expect(ask.textContent).toContain("GCash Ref No. 1029384756");
+    fireEvent.click(within(ask).getByRole("button", { name: "Yes" }));
+    await waitFor(() => expect(sales.checkout).toHaveBeenCalled());
+    expect(sales.checkout.mock.calls[0]![0].payment).toEqual({ method: "GCash", tenderedCents: 0, reference: "1029384756" });
+    fireEvent.click(await screen.findByRole("button", { name: "Next invoice" }));
+    expect((screen.getByLabelText("MODE OF PAYMENT") as HTMLSelectElement).value).toBe("Cash");
+    expect((screen.getByLabelText("REF NO.") as HTMLInputElement).value).toBe("");
+
+    fireEvent.change(screen.getByLabelText("INV TYPE"), { target: { value: "CHARGE" } });
+    const charged = screen.getByLabelText("MODE OF PAYMENT") as HTMLSelectElement;
+    expect(charged.disabled).toBe(true);
+    expect(charged.options[0]!.text).toBe("Paid later (CHARGE)");
+  });
+
+  it("Cheque asks for the cheque number", async () => {
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-301" } });
+    await addLine("1");
+    fireEvent.change(screen.getByLabelText("MODE OF PAYMENT"), { target: { value: "Cheque" } });
+    expect(screen.getByLabelText("REF NO. (Cheque no.)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("cheque number");
+  });
+
   it("an earlier Date is warned about, asked in the confirm, and kept for the next invoice", async () => {
     sales.checkout.mockResolvedValue(saved());
     render(<BillingScreen store={null} onClose={() => {}} />);

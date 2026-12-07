@@ -65,13 +65,20 @@ percent (taken off after the line discounts). TOTAL DUE shows the new amount wit
 below the Unit Price (cost) of the whole invoice needs a tick (asked again after the lines change). SAVE
 checks it again; the slip shows Subtotal, Discount and TOTAL, VAT is on the discounted total, and each
 line keeps its share of the discount (in proportion) for View Customer Sales Entry and the reports.
+**Mode of Payment and Ref No.** (owner's request): a new row at the bottom of the form. A CASH invoice is
+paid now by **Cash** (default), **GCash**, **MariBank**, **Bank transfer** or **Cheque**; every mode but Cash
+needs its **REF NO.** (the GCash / bank reference, or the cheque number: the label says "Cheque no."). SAVE
+refuses it blank ("Type the Ref No. of the GCash payment." / "Type the cheque number in Ref No."), the
+Billing question shows the mode and Ref No., and the slip prints them. A CHARGE invoice shows "Paid later
+(CHARGE)": it is paid later in Payment ▸ Customer. Both go back to Cash and empty after each invoice.
 
 ## View Customer Sales Entry (Monitoring menu)
 
 A copy of the old screen: **Trandate** from / to (newest day and invoice first) and **Display by
 Description** (on / off). Picking a Trandate shows it at once (no Display button) and greys Daily / Monthly /
 Yearly until one is clicked again. One row per item sold: Trandate, Inv. no, Customer, Description, Qty, Unit
-Cost, S-Price, Cash, Credit, Net, Freight, Cm, Tcm. Cash or Credit by INV TYPE; Cm = S-Price − Unit Cost;
+Cost, S-Price, Cash, Credit, Net, Freight, Cm, Tcm, and ours adds **Mode of Payment** and **Ref No.** at
+the end (also in the CSV). Cash or Credit by INV TYPE; Cm = S-Price − Unit Cost;
 Tcm = Cm × Qty; Net = Tcm − Freight. A discount (on the line, or its share of a discount on the whole
 invoice) comes off the line's Cash or Credit and off Tcm and Net; the cost stays. **Total Cash, Total
 Credit, Total Cost, Total Profit** count every line. The Unit Cost is the item's cost when it was sold. **PRINT-Summary** prints the totals; **Exit**

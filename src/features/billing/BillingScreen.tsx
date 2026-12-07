@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { customersApi, pricesApi, productsApi, salesApi, type DatedPrices, type Discount, type Customer, type InvType, type LineAdjust, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
+import { customersApi, pricesApi, productsApi, salesApi, type DatedPrices, type Discount, type Customer, type InvType, type LineAdjust, type PaymentMethod, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
-import { qty as showQty, toCents, today } from "../../lib/format";
+import { PAYMENT_LABELS, qty as showQty, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
@@ -23,6 +23,8 @@ export function longDate(date: string): string {
 const ROWS = 200;
 const WALK_IN = "Cash / Walk-in";
 /** TERMS for a CHARGE invoice: the old TERMS table, in its order (CASH is the CASH invoice's own). */
+/** Mode of Payment of a CASH invoice (owner, 2026-12-07), in the owner's order. A CHARGE invoice is paid later. */
+export const MODES_OF_PAYMENT: PaymentMethod[] = ["Cash", "GCash", "MariBank", "BankTransfer", "Cheque"];
 export const CHARGE_TERMS = ["DATED_CHK", "7_DAYS", "15_DAYS", "30_DAYS", "45_DAYS", "60_DAYS", "65_DAYS", "75_DAYS", "90_DAYS", "100_DAYS", "120_DAYS", "150_DAYS"];
 
 /** A line of Customer Query Details; `adjust` = override / discount typed in its Uprc or Disc (or Override in the Qty box). */
@@ -118,6 +120,9 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   const [customerEpoch, setCustomerEpoch] = useState(0);
   const [address, setAddress] = useState("");
   const [date, setDate] = useState(today());
+  /** Mode of Payment and its Ref No. (GCash / bank reference, cheque number); CASH invoices only. */
+  const [mop, setMop] = useState<PaymentMethod>("Cash");
+  const [refNo, setRefNo] = useState("");
 
   const [qtyFor, setQtyFor] = useState<{ product: Product; edit?: number } | null>(null);
   const [asking, setAsking] = useState<"save" | "close" | null>(null);
@@ -144,6 +149,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   const searchRef = useRef<HTMLInputElement>(null);
   const invRefRef = useRef<HTMLInputElement>(null);
   const customerRef = useRef<HTMLInputElement>(null);
+  const refNoRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLTableSectionElement>(null);
 
   const load = useCallback(async () => {
@@ -238,6 +244,8 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     } else {
       setTerms("");
       setCustomer("");
+      setMop("Cash");
+      setRefNo("");
     }
     setSaveError(null);
     invRefRef.current?.focus();
@@ -321,6 +329,8 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     setCustomer(WALK_IN);
     setCustomerEpoch((n) => n + 1);
     setAddress("");
+    setMop("Cash");
+    setRefNo("");
     setSaveError(null);
     setSearch("");
     setSearchText("");
@@ -337,7 +347,8 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
         lines: lines.map(toCart),
         discount: invDisc?.discount ?? { kind: "none", value: 0 },
         discountBelowCostOk: invDisc?.belowCostOk ?? false,
-        payment: { method: "Cash", tenderedCents: 0, reference: "" },
+        // A CASH invoice is paid now by its Mode of Payment; a CHARGE invoice is owed (the database decides).
+        payment: { method: invType === "CASH" ? mop : "Charge", tenderedCents: 0, reference: invType === "CASH" && mop !== "Cash" ? refNo : "" },
         customer: invType === "CASH" ? (customer.trim() || WALK_IN) : customer,
         withVat: true,
         invoice: {
@@ -374,6 +385,11 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     if (invType === "CHARGE" && (!customer.trim() || customer.trim().replace(/\s+/g, " ").toLowerCase() === WALK_IN.toLowerCase())) {
       setSaveError({ kind: "invalid", message: "A CHARGE invoice needs the CUSTOMER." });
       customerRef.current?.focus();
+      return;
+    }
+    if (invType === "CASH" && mop !== "Cash" && !refNo.trim()) {
+      setSaveError({ kind: "invalid", message: mop === "Cheque" ? "Type the cheque number in Ref No." : `Type the Ref No. of the ${PAYMENT_LABELS[mop]} payment.` });
+      refNoRef.current?.focus();
       return;
     }
     setAsking("save");
@@ -767,6 +783,47 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                 Soon: filled in by itself with whoever is logged on (Phase 8). The owner sees it in the activity log.
               </span>
             </div>
+
+            <label htmlFor="bill-mop" className="strong">
+              MODE OF PAYMENT
+            </label>
+            <select
+              id="bill-mop"
+              className="input"
+              value={invType === "CASH" ? mop : ""}
+              disabled={invType === "CHARGE"}
+              title={invType === "CHARGE" ? "A CHARGE invoice is paid later (Payment ▸ Customer)" : undefined}
+              onChange={(e) => {
+                const m = e.target.value as PaymentMethod;
+                setMop(m);
+                if (m === "Cash") setRefNo("");
+                setSaveError(null);
+              }}
+            >
+              {invType === "CHARGE" ? (
+                <option value="">Paid later (CHARGE)</option>
+              ) : (
+                MODES_OF_PAYMENT.map((m) => (
+                  <option key={m} value={m}>
+                    {PAYMENT_LABELS[m]}
+                  </option>
+                ))
+              )}
+            </select>
+            <label htmlFor="bill-refno">{mop === "Cheque" ? "REF NO. (Cheque no.)" : "REF NO."}</label>
+            <input
+              id="bill-refno"
+              ref={refNoRef}
+              className="input"
+              value={refNo}
+              maxLength={60}
+              disabled={invType === "CHARGE" || mop === "Cash"}
+              placeholder={invType === "CASH" && mop !== "Cash" ? "Required" : undefined}
+              onChange={(e) => {
+                setRefNo(e.target.value);
+                setSaveError(null);
+              }}
+            />
           </div>
           <datalist id="bill-customers">
             {customers.map((c) => (
@@ -814,6 +871,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
           </p>
           <p className="muted">
             INV REF NO {invRef.trim()} · {invType}
+            {invType === "CASH" && ` · ${PAYMENT_LABELS[mop]}${mop !== "Cash" ? ` Ref No. ${refNo.trim()}` : ""}`}
             {invDiscCents > 0 && ` · Subtotal ${amount(subtotal)} less Disc ${amount(invDiscCents)}`} · TOTAL DUE {amount(total)}
           </p>
           <div className="dialog__actions">

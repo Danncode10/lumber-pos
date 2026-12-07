@@ -32,6 +32,10 @@ pub enum PaymentMethod {
     BankTransfer,
     /// CHARGE invoice: nothing paid now; the customer owes the total.
     Charge,
+    /// MariBank transfer (owner's Mode of Payment list, 2026-12-07).
+    MariBank,
+    /// A cheque; its number is the reference.
+    Cheque,
 }
 
 impl PaymentMethod {
@@ -43,7 +47,25 @@ impl PaymentMethod {
             Self::Card => "Card",
             Self::BankTransfer => "BankTransfer",
             Self::Charge => "Charge",
+            Self::MariBank => "MariBank",
+            Self::Cheque => "Cheque",
         }
+    }
+
+    /// How staff call a stored `payment_method` ("BankTransfer" → "Bank transfer"); unknown text as it is.
+    pub fn label_of(stored: &str) -> &str {
+        match stored {
+            "BankTransfer" => "Bank transfer",
+            other => other,
+        }
+    }
+
+    /// Paid with a transfer or a cheque: the payment's reference (or cheque) number is required.
+    pub fn needs_reference(self) -> bool {
+        matches!(
+            self,
+            Self::GCash | Self::Maya | Self::BankTransfer | Self::MariBank | Self::Cheque
+        )
     }
 }
 
@@ -373,13 +395,12 @@ pub fn settle(total: Cents, payment: &PaymentInput) -> AppResult<Settlement> {
             change_cents: 0,
             reference,
         }),
-        PaymentMethod::GCash | PaymentMethod::Maya | PaymentMethod::BankTransfer
-            if reference.is_empty() =>
-        {
-            Err(AppError::invalid(
-                "Enter the reference number of the payment.",
-            ))
+        PaymentMethod::Cheque if reference.is_empty() => {
+            Err(AppError::invalid("Type the cheque number in Ref No."))
         }
+        m if m.needs_reference() && reference.is_empty() => Err(AppError::invalid(
+            "Enter the reference number of the payment.",
+        )),
         _ => Ok(Settlement {
             tendered_cents: total,
             change_cents: 0,
@@ -499,6 +520,29 @@ mod tests {
             reference: String::new(),
         };
         assert!(settle(74_250, &p).is_err());
+    }
+
+    #[test]
+    fn stored_payment_methods_have_staff_labels() {
+        assert_eq!(PaymentMethod::label_of("BankTransfer"), "Bank transfer");
+        assert_eq!(PaymentMethod::label_of("MariBank"), "MariBank");
+        assert_eq!(PaymentMethod::label_of("Cheque"), "Cheque");
+    }
+
+    #[test]
+    fn maribank_and_cheque_need_their_number() {
+        for method in [PaymentMethod::MariBank, PaymentMethod::Cheque] {
+            let mut p = PaymentInput {
+                method,
+                tendered_cents: 0,
+                reference: "  ".into(),
+            };
+            assert!(settle(50_000, &p).is_err());
+            p.reference = " 004512 ".into();
+            let s = settle(50_000, &p).unwrap();
+            assert_eq!((s.tendered_cents, s.change_cents), (50_000, 0));
+            assert_eq!(s.reference, "004512");
+        }
     }
 
     #[test]

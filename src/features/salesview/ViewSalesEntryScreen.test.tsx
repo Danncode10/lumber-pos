@@ -14,10 +14,10 @@ const reports = vi.mocked(reportsApi);
 const row = (over: Partial<EntryRow>): EntryRow => ({
   saleId: 1, soldAt: new Date(2026, 11, 4, 9).getTime(), invNo: "T-1", customer: "Cash / Walk-in", description: "TEST ADHESIVE",
   qty: 3, unitCostCents: 24_500, priceCents: 27_500, cashCents: 82_500, creditCents: 0, netCents: 9_000, freightCents: 0,
-  cmCents: 3_000, tcmCents: 9_000, costCents: 73_500, ...over,
+  cmCents: 3_000, tcmCents: 9_000, costCents: 73_500, paymentMethod: "Cash", reference: "", ...over,
 });
 const PAGE: EntryPage = {
-  rows: [row({}), row({ saleId: 2, invNo: "T-2", customer: "Sample Builders", description: "TEST GROUT", qty: 1, unitCostCents: 6_205, priceCents: 12_500, cashCents: 0, creditCents: 12_500, netCents: 6_295, cmCents: 6_295, tcmCents: 6_295, costCents: 6_205 })],
+  rows: [row({}), row({ saleId: 2, invNo: "T-2", customer: "Sample Builders", description: "TEST GROUT", qty: 1, unitCostCents: 6_205, priceCents: 12_500, cashCents: 0, creditCents: 12_500, netCents: 6_295, cmCents: 6_295, tcmCents: 6_295, costCents: 6_205, paymentMethod: "BankTransfer", reference: "BT-55" })],
   totalRows: 2,
   totals: { cashCents: 82_500, costCents: 79_705, creditCents: 12_500, profitCents: 15_295 },
 };
@@ -32,12 +32,14 @@ describe("ViewSalesEntryScreen (View Customer Sales Entry)", () => {
     render(<ViewSalesEntryScreen store={null} onExit={() => {}} />);
     await screen.findByText("TEST GROUT");
     expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
-      "Trandate", "Inv. no", "Customer", "Description", "Qty", "Unit Cost", "S-Price", "Cash", "Credit", "Net", "Freight", "Cm", "Tcm",
+      "Trandate", "Inv. no", "Customer", "Description", "Qty", "Unit Cost", "S-Price", "Cash", "Credit", "Net", "Freight", "Cm", "Tcm", "Mode of Payment", "Ref No.",
     ]);
     const first = screen.getByText("TEST ADHESIVE").closest("tr")!;
     expect(within(first).getAllByRole("cell").map((c) => c.textContent)).toEqual([
-      "12/04/2026", "T-1", "Cash / Walk-in", "TEST ADHESIVE", "3", "₱245.00", "₱275.00", "₱825.00", "₱0.00", "₱90.00", "₱0.00", "₱30.00", "₱90.00",
+      "12/04/2026", "T-1", "Cash / Walk-in", "TEST ADHESIVE", "3", "₱245.00", "₱275.00", "₱825.00", "₱0.00", "₱90.00", "₱0.00", "₱30.00", "₱90.00", "Cash", "",
     ]);
+    const second = screen.getByText("TEST GROUT").closest("tr")!;
+    expect(within(second).getAllByRole("cell").slice(-2).map((c) => c.textContent)).toEqual(["Bank transfer", "BT-55"]);
     expect(screen.getByLabelText("Total Cash").textContent).toBe("₱825.00");
     expect(screen.getByLabelText("Total Credit").textContent).toBe("₱125.00");
     expect(screen.getByLabelText("Total Cost").textContent).toBe("₱797.05");

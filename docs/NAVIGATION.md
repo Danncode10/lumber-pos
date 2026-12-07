@@ -38,7 +38,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 
 | I want to… | Go to |
 |---|---|
-| Encode an invoice and print the sales slip | **Transaction → Customer Sales Entry**: type the INV REF NO, Enter, type part of the description, click the item (or ↑↓ and Enter), Qty, choose the price, Accept; SAVE |
+| Encode an invoice and print the sales slip | **Transaction → Customer Sales Entry**: type the INV REF NO, Enter, type part of the description, click the item (or ↑↓ and Enter), Qty, choose the price, Accept; pick the **MODE OF PAYMENT** (GCash, MariBank, Bank transfer, Cheque: type its **REF NO.**); SAVE |
 | Add a new item | **Utility → New Item** (or Product Entry → **New Item**) |
 | Change a price, the Stante or the description | **Setup → Product Entry** → find the item → **Edit** |
 | See an item's old prices and what it was sold at | **Setup → Product Entry** → find the item → **Price history** |

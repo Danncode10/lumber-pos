@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reportsApi, salesApi, type EntryPage, type Period, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
-import { dayRange, qty as showQty, today } from "../../lib/format";
+import { PAYMENT_LABELS, dayRange, qty as showQty, today } from "../../lib/format";
 import { daysIn, isoDay, todayPick, type PeriodPick } from "../../lib/period";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { PeriodPicker } from "../../components/PeriodPicker";
@@ -217,19 +217,21 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
               <th className="num">Freight</th>
               <th className="num">Cm</th>
               <th className="num">Tcm</th>
+              <th>Mode of Payment</th>
+              <th>Ref No.</th>
             </tr>
           </thead>
           <tbody>
             {page === null && !error && (
               <tr>
-                <td colSpan={13} className="muted" role="status">
+                <td colSpan={15} className="muted" role="status">
                   Loading…
                 </td>
               </tr>
             )}
             {page?.rows.length === 0 && (
               <tr>
-                <td colSpan={13} className="muted">
+                <td colSpan={15} className="muted">
                   No sales on {rangeText}. Encode them in Transaction → Customer Sales Entry.
                 </td>
               </tr>
@@ -249,6 +251,8 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
                 <td className="num">{amount(r.freightCents)}</td>
                 <td className="num">{amount(r.cmCents)}</td>
                 <td className="num">{amount(r.tcmCents)}</td>
+                <td>{PAYMENT_LABELS[r.paymentMethod as keyof typeof PAYMENT_LABELS] ?? r.paymentMethod}</td>
+                <td>{r.reference}</td>
               </tr>
             ))}
           </tbody>

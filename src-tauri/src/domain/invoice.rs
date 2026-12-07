@@ -4,6 +4,7 @@
 
 use super::money::Cents;
 use super::products::PriceLevels;
+use super::sale::PaymentMethod;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 
@@ -134,6 +135,19 @@ fn tidy(raw: &str, max: usize, what: &str) -> AppResult<String> {
     Ok(text)
 }
 
+/// The Mode of Payment an invoice is saved with (owner's request, 2026-12-07). A CASH invoice is paid
+/// now, by the mode staff pick (Cash, GCash, MariBank, Bank Transfer, Cheque); a CHARGE invoice is paid
+/// later (Payment ▸ Customer), so it is always saved as Charge whatever was picked.
+pub fn payment_method(inv_type: InvType, picked: PaymentMethod) -> AppResult<PaymentMethod> {
+    match (inv_type, picked) {
+        (InvType::Charge, _) => Ok(PaymentMethod::Charge),
+        (InvType::Cash, PaymentMethod::Charge) => Err(AppError::invalid(
+            "A CASH invoice is paid now: pick its Mode of Payment.",
+        )),
+        (InvType::Cash, m) => Ok(m),
+    }
+}
+
 /// Check the invoice details like the old screen did ("Empty Field Blank"), plus the date.
 /// `customer` is the CUSTOMER box (already tidied by the caller).
 pub fn clean(input: &InvoiceInput, customer: &str, now_ms: i64) -> AppResult<CleanInvoice> {
@@ -215,6 +229,24 @@ pub fn entry_figures(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_cash_invoice_keeps_its_mode_of_payment_and_a_charge_is_owed() {
+        for m in [
+            PaymentMethod::Cash,
+            PaymentMethod::GCash,
+            PaymentMethod::MariBank,
+            PaymentMethod::BankTransfer,
+            PaymentMethod::Cheque,
+        ] {
+            assert_eq!(payment_method(InvType::Cash, m).unwrap(), m);
+            assert_eq!(
+                payment_method(InvType::Charge, m).unwrap(),
+                PaymentMethod::Charge
+            );
+        }
+        assert!(payment_method(InvType::Cash, PaymentMethod::Charge).is_err());
+    }
 
     const NOW: i64 = 1_796_000_000_000;
 

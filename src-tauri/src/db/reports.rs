@@ -8,6 +8,7 @@ use crate::domain::report::{
     Bucket, ExportKind, ReportRange, check_range, csv_money, csv_qty, csv_text, fill_buckets,
     local_date_time,
 };
+use crate::domain::sale::PaymentMethod;
 use crate::error::AppResult;
 use rusqlite::{Connection, params};
 use serde::Serialize;
@@ -231,6 +232,8 @@ pub fn csv(db: &Db, r: &ReportRange, kind: ExportKind) -> AppResult<String> {
                     "Freight",
                     "Cm",
                     "Tcm",
+                    "Mode of Payment",
+                    "Ref No.",
                 ]
                 .map(String::from),
             );
@@ -249,6 +252,8 @@ pub fn csv(db: &Db, r: &ReportRange, kind: ExportKind) -> AppResult<String> {
                     csv_money(e.freight_cents),
                     csv_money(e.figures.cm_cents),
                     csv_money(e.figures.tcm_cents),
+                    csv_text(PaymentMethod::label_of(&e.payment_method)),
+                    csv_text(&e.reference),
                 ]);
             })?;
             line(&[String::new()]);
@@ -425,7 +430,7 @@ mod tests {
         let lines: Vec<&str> = text.trim_start_matches('\u{feff}').split("\r\n").collect();
         assert_eq!(
             lines[0],
-            "Trandate,Inv. no,Customer,Description,Qty,Unit Cost,S-Price,Cash,Credit,Net,Freight,Cm,Tcm"
+            "Trandate,Inv. no,Customer,Description,Qty,Unit Cost,S-Price,Cash,Credit,Net,Freight,Cm,Tcm,Mode of Payment,Ref No."
         );
         assert!(
             lines[1].contains(",00000001,\"Dela Cruz, Juan\","),
@@ -433,7 +438,9 @@ mod tests {
             lines[1]
         );
         assert!(
-            lines[1].ends_with(",2,240.00,265.00,530.00,0.00,50.00,0.00,25.00,50.00"),
+            lines[1].ends_with(
+                ",2,240.00,265.00,530.00,0.00,50.00,0.00,25.00,50.00,Bank transfer,REF1"
+            ),
             "{}",
             lines[1]
         );

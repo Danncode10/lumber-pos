@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Customer Sales Entry: Mode of Payment (Cash, GCash, MariBank, Bank transfer, Cheque) with its
+  Ref No.; View Customer Sales Entry and its CSV show both
+
 - Stock Movement shows the store's whole history from the old system: sales, deliveries, stock
   transfers, returns and stock counts
 - Purchase Entry and the expense screens list the old system's deliveries and expenses

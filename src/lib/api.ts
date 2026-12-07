@@ -138,7 +138,7 @@ export type LineAdjust = {
   newCostCents?: number;
 };
 export type CartLine = { productId: number; qty: number; level?: PriceLevel; adjust?: LineAdjust };
-export type PaymentMethod = "Cash" | "GCash" | "Maya" | "Card" | "BankTransfer" | "Charge";
+export type PaymentMethod = "Cash" | "GCash" | "Maya" | "Card" | "BankTransfer" | "Charge" | "MariBank" | "Cheque";
 export type Payment = { method: PaymentMethod; tenderedCents: number; reference: string };
 
 export type Totals = {
@@ -242,6 +242,9 @@ export type EntryRow = {
   cmCents: number;
   tcmCents: number;
   costCents: number;
+  /** Mode of Payment as stored (Cash, GCash, MariBank, BankTransfer, Cheque, Charge…) and its Ref No. */
+  paymentMethod: string;
+  reference: string;
 };
 export type EntryTotals = { cashCents: number; costCents: number; creditCents: number; profitCents: number };
 /** rows: at most 5,000; totals cover every line (totalRows). */

@@ -45,4 +45,6 @@ export const PAYMENT_LABELS = {
   Card: "Card",
   BankTransfer: "Bank transfer",
   Charge: "Charge",
+  MariBank: "MariBank",
+  Cheque: "Cheque",
 } as const;
