@@ -273,7 +273,7 @@ pub fn csv(db: &Db, r: &ReportRange, kind: ExportKind) -> AppResult<String> {
                         (SELECT GROUP_CONCAT(p.name || ' x' || i.qty, '; ')
                            FROM expense_items i JOIN products p ON p.id = i.product_id
                           WHERE i.expense_id = e.id),
-                        e.amount_cents
+                        e.amount_cents - e.cash_return_cents
                  FROM expenses e WHERE e.spent_at >= ?1 AND e.spent_at < ?2
                  ORDER BY e.spent_at DESC, e.id DESC",
             )?;

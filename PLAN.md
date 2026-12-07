@@ -354,11 +354,11 @@ blue total boxes, PRINT and Exit; ours adds CSV and a click on a row for its sli
 Inspirations: `screens/04-report/`. Print layouts are their `.frx` files (read with the tools).
 
 **Checklist**
-- [ ] Collected Cheque (yellow grid: Date Issue / Check Date / Due Date filters, customer, check, bank, O.R. no., remarks)
+- [x] Collected Cheque (yellow grid: Date Issue / Check Date / Due Date filters, customer, check, bank, O.R. no., remarks)
 - [ ] Statement of Account - Customer (`cstoac01`)
 - [ ] Print Inventory by Location (`pdfinv1`: location, Display, Reset, Print Short / Print Long)
 - [ ] Print Inv. Master List (`pmlist1`)
-- [ ] Print Daily Expense (`sumxpns1`: Date From / To, Total Expense)
+- [x] Print Daily Expense (`sumxpns1`: Date From / To, Total Expense)
 - [ ] Print layouts from their `.frx` files, plain paper on their printers
 - [ ] NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
 
@@ -446,6 +446,7 @@ suggestion was right. Then build only what the owner picks.
 
 | Their screen | Ours | Difference |
 |---|---|---|
+| Expense Header (Print Daily Expense), Collected Cheque | copy (Phase 6), on the View screen | Modern look (Collected Cheque isn't yellow); their dates, Display buttons, tabs and blue total; newest first, more while scrolling, totals of the whole range from SQL. Expense Header: Edit asks only the Cash Return (their Expense Details' Amount Received is the voucher's Amount; change the rest by deleting and entering the voucher again), Delete asks first; Print = their Summary of Daily Expense (`pxpns1.frx`) on plain paper; their Lock by Administrator, DCR Exp no. and Validated wait for log on (Phase 8). Collected Cheque: Name of Customer picks one customer; Remarks are the payment's (not shown: ours has none per check yet); a click shows the sale's slip. Both add Download CSV |
 | View Supplier Delivery Entry, View Sales Per Item, View Stock Delivery / Transfer Entry, View Sales Return, View Purchase Return, View Expense Description, View Supplier Due Date, View Paid unpaid Invoice (+ Supplier), History of Customer / Suppliers Purchases Summary | copy (Phase 5), one shared screen | Modern look; their Trandate From / To, Display buttons, Select… boxes, tabs (UNPAID / PAID, Due Date / Date Issue, Display Purchase Entry / Display Purchase item Entry) and blue totals; columns from their SELECTs in our words; newest first and more while scrolling (theirs: one order, all at once), totals of the whole range from SQL; typed dates show at once; ours adds Download CSV and a click on a sale's line shows its slip. Their Edit / Update / Delete boxes on these views stay out (Edit Delete screens do that). History's Display Ledger: use Monitoring → AR Ledger. Paid / Unpaid counts returns as paid, like Payment |
 | Customer AR Ledger, Supplier - AR Ledger | copy (Phase 5) | Modern look; same list left (Customer, Code, find box), Display Ledger, name label, CREDIT LIMIT and Total PDC; the ledger's columns are ours from their data (Date, Inv. No., Description, Debit, Credit, Avail Bal., M O P, Bank, Check No., Check Date, OR No.) because their grid's headings are set while running; newest first with more while scrolling (theirs: oldest first, all at once); double-click or Enter also displays; returns and adjustments show as their own lines |
 | Main window (Check Issue panel) | Home + the same menus | Home is ours; Check Issue list after Phase 4 |

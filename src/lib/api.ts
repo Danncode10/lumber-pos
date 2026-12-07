@@ -615,6 +615,8 @@ export const expensesApi = {
   /** Delete one entered by mistake. A stock purchase takes its products back out of stock. */
   remove: (id: number) => call<void>("expense_delete", { id }),
   cashFlow: (fromMs: number, toMs: number) => call<CashFlow>("cash_flow", { fromMs, toMs }),
+  /** Print Daily Expense → Edit: what the employee brought back of the Cash Out. */
+  cashReturn: (id: number, cashReturnCents: number) => call<Expense>("expense_cash_return", { id, cashReturnCents }),
 };
 
 // ── Transaction → Expense Entry (their Voucher) ─────────────────────────────
@@ -675,13 +677,18 @@ export type ViewKind =
   | "historyCustomer"
   | "historyCustomerItems"
   | "historySupplier"
-  | "historySupplierItems";
+  | "historySupplierItems"
+  | "dailyExpense"
+  | "checksByIssue"
+  | "checksByCheckDate"
+  | "checksByDueDate";
 export type ViewSort = "date" | "description" | "ref";
 export type ViewQuery = { kind: ViewKind; fromMs: number; toMs: number; sort: ViewSort; filter: string | null };
 export type ViewColKind = "date" | "text" | "cents" | "qty" | "int";
+export type ViewRow = { link: number | null; cells: (string | number | null)[] };
 export type ViewPage = {
   columns: { label: string; kind: ViewColKind }[];
-  rows: { link: number | null; cells: (string | number | null)[] }[];
+  rows: ViewRow[];
   totalRows: number;
   totals: { label: string; kind: ViewColKind; value: number }[];
 };

@@ -151,3 +151,14 @@ Changes that staff never see (refactors, tests, build) don't go here.
 
 - [ ] 2026-12-08 · Monitoring → AR Ledger - Customer / - Supplier · new screens · guide: new section "Checking what a customer owes" · log: AR Ledger - Customer and - Supplier · feat/phase-5
 - [ ] 2026-12-08 · Monitoring → View Supplier Purchase Entry, Sales Per Item, Stock Delivery / Transfer, Paid and Unpaid (+ Supplier), History Customer / Supplier Purchases, Sales Return, Purchase Return, Expense by Description, Supplier's DueDate · new screens · guide: new section "Looking things up (Monitoring)" · log: The Monitoring View screens · feat/phase-5
+
+### Phase 6: the Report menu
+
+**How to get around.**
+- **Report → Print Daily Expense**: today's expenses. Change the dates and press **Display**. To record change the
+  employee brought back: click the line → **Edit** → type the **Cash Return** → **Update**. **Print** prints the Summary
+  of Daily Expense.
+- **Report → Collected Cheque**: pick **Date Issue**, **Check Date** or **Due Date**, set the dates; **Name of Customer**
+  shows one customer's checks. **Print** prints the list.
+
+- [ ] 2026-12-08 · Report → Print Daily Expense (Expense Header: Cash Return, Edit, Delete, Print) and Collected Cheque · new screens · guide: new section "Daily expenses and collected checks" · log: Print Daily Expense and Collected Cheque · feat/phase-6

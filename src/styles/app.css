@@ -2753,3 +2753,25 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .view__pick .btn { width: 100%; justify-content: flex-start; text-align: left; }
 .view__chip { display: inline-flex; align-items: center; gap: var(--s-1); padding: 0 var(--s-2); border: 1px solid var(--border); border-radius: var(--radius); }
 .view__total { display: contents; }
+
+/* PrintList: a report printed over many pages (Print Daily Expense, Inventory by Location, Statement…). */
+.printlist { display: none; }
+
+@media print {
+  body.print-list * { visibility: hidden; }
+  body.print-list .shell,
+  body.print-list .content { display: block; height: auto; overflow: visible; }
+  body.print-list .printlist { display: block; visibility: visible; position: absolute; inset: 0 auto auto 0; width: 100%; color: var(--ink); font-size: 10pt; }
+  body.print-list .printlist * { visibility: visible; }
+  body.print-list .printlist h2 { margin: 0; font-size: 13pt; text-align: center; }
+  body.print-list .printlist p { margin: 0; text-align: center; }
+  body.print-list .printlist table { width: 100%; border-collapse: collapse; margin-top: 4mm; }
+  body.print-list .printlist th { text-align: left; border-bottom: 1px solid var(--ink); }
+  body.print-list .printlist th.num,
+  body.print-list .printlist td.num { text-align: right; }
+  body.print-list .printlist td { padding: 0.5mm 1mm; }
+  body.print-list .printlist tr { break-inside: avoid; }
+  body.print-list .printlist thead { display: table-header-group; }
+  body.print-list .printlist__totals { width: auto; margin-left: auto; font-weight: bold; }
+  body.print-list .printlist__foot { margin-top: 8mm; white-space: pre-line; }
+}

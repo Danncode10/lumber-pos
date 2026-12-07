@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { ViewScreen } from "./ViewScreen";
 import { VIEWS } from "./configs";
-import { partiesApi, salesApi, viewsApi, type ViewPage } from "../../lib/api";
+import { expensesApi, partiesApi, salesApi, viewsApi, type ViewPage } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
   viewsApi: { page: vi.fn(), exportCsv: vi.fn() },
+  expensesApi: { cashReturn: vi.fn(), remove: vi.fn() },
   salesApi: { get: vi.fn() },
   partiesApi: { list: vi.fn() },
   productsApi: { list: vi.fn() },
@@ -83,5 +84,66 @@ describe("View Supplier Due Date", () => {
     await screen.findByText(/Nothing due/);
     const to = new Date((screen.getByLabelText("To") as HTMLInputElement).value + "T12:00:00").getTime();
     expect(Math.round((to - Date.now()) / 86_400_000)).toBe(30);
+  });
+});
+
+// Made-up expense (never real store data).
+const expensePage: ViewPage = {
+  columns: [
+    { label: "Date", kind: "date" },
+    { label: "Ref. no.", kind: "text" },
+    { label: "Description Expense", kind: "text" },
+    { label: "Cash Out", kind: "cents" },
+    { label: "Cash Return", kind: "cents" },
+    { label: "Actual Exp", kind: "cents" },
+    { label: "Name of Employee", kind: "text" },
+    { label: "Particulars", kind: "text" },
+  ],
+  rows: [{ link: 4, cells: [at, "V-1", "GASOLINE", 150_000, 0, 150_000, "SAMPLE DRIVER", "Delivery truck"] }],
+  totalRows: 1,
+  totals: [{ label: "Total Expense", kind: "cents", value: 150_000 }],
+};
+
+describe("Print Daily Expense (Expense Header)", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(viewsApi.page).mockResolvedValue(expensePage);
+  });
+
+  it("Edit sets the Cash Return; more than the Cash Out is refused", async () => {
+    vi.mocked(expensesApi.cashReturn).mockResolvedValue({} as never);
+    render(<ViewScreen config={VIEWS.dailyExpense} store={null} onExit={() => {}} />);
+    expect(screen.getByRole("button", { name: "Edit" })).toHaveProperty("disabled", true);
+    fireEvent.click(await screen.findByText("GASOLINE"));
+    expect(salesApi.get).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const box = screen.getByLabelText("Cash Return");
+    fireEvent.change(box, { target: { value: "1600" } });
+    expect(screen.getByRole("alert").textContent).toContain("₱0.00 to ₱1,500.00");
+    expect(screen.getByRole("button", { name: "Update" })).toHaveProperty("disabled", true);
+    fireEvent.change(box, { target: { value: "200" } });
+    expect(screen.getByLabelText("Actual Expense").textContent).toBe("₱1,300.00");
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    expect(expensesApi.cashReturn).toHaveBeenCalledWith(4, 20_000);
+    await vi.waitFor(() => expect(viewsApi.page).toHaveBeenCalledTimes(2));
+  });
+
+  it("Delete asks first, then deletes the picked expense", async () => {
+    vi.mocked(expensesApi.remove).mockResolvedValue(undefined);
+    render(<ViewScreen config={VIEWS.dailyExpense} store={null} onExit={() => {}} />);
+    fireEvent.click(await screen.findByText("GASOLINE"));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    const ask = screen.getByRole("dialog", { name: "Delete this expense?" });
+    fireEvent.click(within(ask).getByRole("button", { name: "Delete" }));
+    expect(expensesApi.remove).toHaveBeenCalledWith(4);
+  });
+
+  it("Print prints their Summary of Daily Expense with every line", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    render(<ViewScreen config={VIEWS.dailyExpense} store={{ storeName: "Sample Store", address: "Sample Town", tin: "", phone: "", receiptFooter: "", developerEmail: "" }} onExit={() => {}} />);
+    await screen.findByText("GASOLINE");
+    fireEvent.click(screen.getByRole("button", { name: "Print" }));
+    await vi.waitFor(() => expect(print).toHaveBeenCalled());
+    print.mockRestore();
   });
 });

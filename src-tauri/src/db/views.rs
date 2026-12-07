@@ -39,6 +39,12 @@ pub enum ViewKind {
     HistoryCustomerItems,
     HistorySupplier,
     HistorySupplierItems,
+    /// Report → Print Daily Expense (their Expense Header): `link` is the expense.
+    DailyExpense,
+    /// Report → Collected Cheque, by Date Issue / Check Date / Due Date.
+    ChecksByIssue,
+    ChecksByCheckDate,
+    ChecksByDueDate,
 }
 
 /// Display (by date), Display by Description, Display by Refno.
@@ -322,6 +328,58 @@ fn spec(kind: ViewKind) -> Spec {
             by_ref: "c1 COLLATE NOCASE",
             totals: &[("Total ===>", C, "SUM(c5)")],
         },
+        ViewKind::DailyExpense => Spec {
+            slug: "daily-expense",
+            columns: &[("Date", D), ("Ref. no.", T), ("Description Expense", T), ("Cash Out", C), ("Cash Return", C), ("Actual Exp", C), ("Name of Employee", T), ("Particulars", T)],
+            base: "SELECT e.spent_at AS at, e.id AS link, e.category AS fk, e.spent_at AS c0, e.ref_no AS c1, e.category AS c2,
+                          e.amount_cents AS c3, e.cash_return_cents AS c4, e.amount_cents - e.cash_return_cents AS c5,
+                          e.received_by AS c6, e.note AS c7, e.id AS ord
+                     FROM expenses e
+                    WHERE NOT EXISTS (SELECT 1 FROM expense_items x WHERE x.expense_id = e.id)",
+            by_date: "at DESC, ord DESC",
+            by_desc: "c2 COLLATE NOCASE, at DESC",
+            by_ref: "c1 COLLATE NOCASE, at DESC",
+            totals: &[("Total Expense", C, "SUM(c5)")],
+        },
+        ViewKind::ChecksByIssue => Spec {
+            slug: "checks-by-date-issue",
+            columns: &[("Date", D), ("Customer", T), ("Inv no", T), ("Check Amount", C), ("Check No", T), ("Check Date", D), ("Bank Name", T), ("O.R. no", T), ("Due Date", D)],
+            base: "SELECT p.paid_at AS at, s.id AS link, CAST(p.party_id AS TEXT) AS fk, p.paid_at AS c0, p.party_name AS c1,
+                          s.inv_ref AS c2, l.amount_cents AS c3, p.check_no AS c4, p.check_date AS c5, p.bank AS c6,
+                          p.or_no AS c7, s.created_at + CAST(s.terms AS INTEGER) * 86400000 AS c8, l.id AS ord
+                     FROM payment_lines l JOIN payments p ON p.id = l.payment_id JOIN sales s ON s.id = l.sale_id
+                    WHERE p.party = 'customer' AND p.mode = 'Check'",
+            by_date: "at DESC, ord DESC",
+            by_desc: "c1 COLLATE NOCASE, at DESC",
+            by_ref: "c4 COLLATE NOCASE",
+            totals: &[("Total Check Amount ===>", C, "SUM(c3)")],
+        },
+        ViewKind::ChecksByCheckDate => Spec {
+            slug: "checks-by-check-date",
+            columns: &[("Date", D), ("Customer", T), ("Inv no", T), ("Check Amount", C), ("Check No", T), ("Check Date", D), ("Bank Name", T), ("O.R. no", T), ("Due Date", D)],
+            base: "SELECT p.check_date AS at, s.id AS link, CAST(p.party_id AS TEXT) AS fk, p.paid_at AS c0, p.party_name AS c1,
+                          s.inv_ref AS c2, l.amount_cents AS c3, p.check_no AS c4, p.check_date AS c5, p.bank AS c6,
+                          p.or_no AS c7, s.created_at + CAST(s.terms AS INTEGER) * 86400000 AS c8, l.id AS ord
+                     FROM payment_lines l JOIN payments p ON p.id = l.payment_id JOIN sales s ON s.id = l.sale_id
+                    WHERE p.party = 'customer' AND p.mode = 'Check'",
+            by_date: "at DESC, ord DESC",
+            by_desc: "c1 COLLATE NOCASE, at DESC",
+            by_ref: "c4 COLLATE NOCASE",
+            totals: &[("Total Check Amount ===>", C, "SUM(c3)")],
+        },
+        ViewKind::ChecksByDueDate => Spec {
+            slug: "checks-by-due-date",
+            columns: &[("Date", D), ("Customer", T), ("Inv no", T), ("Check Amount", C), ("Check No", T), ("Check Date", D), ("Bank Name", T), ("O.R. no", T), ("Due Date", D)],
+            base: "SELECT s.created_at + CAST(s.terms AS INTEGER) * 86400000 AS at, s.id AS link, CAST(p.party_id AS TEXT) AS fk, p.paid_at AS c0, p.party_name AS c1,
+                          s.inv_ref AS c2, l.amount_cents AS c3, p.check_no AS c4, p.check_date AS c5, p.bank AS c6,
+                          p.or_no AS c7, s.created_at + CAST(s.terms AS INTEGER) * 86400000 AS c8, l.id AS ord
+                     FROM payment_lines l JOIN payments p ON p.id = l.payment_id JOIN sales s ON s.id = l.sale_id
+                    WHERE p.party = 'customer' AND p.mode = 'Check'",
+            by_date: "at DESC, ord DESC",
+            by_desc: "c1 COLLATE NOCASE, at DESC",
+            by_ref: "c4 COLLATE NOCASE",
+            totals: &[("Total Check Amount ===>", C, "SUM(c3)")],
+        },
         ViewKind::HistorySupplierItems => Spec {
             slug: "supplier-purchased-items",
             columns: &[("Trandate", D), ("Inv. no", T), ("Supplier", T), ("Description", T), ("Um", T), ("Qty", Q), ("Unit Cost", C), ("Amount", C)],
@@ -519,7 +577,11 @@ mod tests {
     };
     use crate::domain::parties::Party;
 
-    const ALL: [ViewKind; 16] = [
+    const ALL: [ViewKind; 20] = [
+        ViewKind::DailyExpense,
+        ViewKind::ChecksByIssue,
+        ViewKind::ChecksByCheckDate,
+        ViewKind::ChecksByDueDate,
         ViewKind::SupplierPurchases,
         ViewKind::SalesPerItem,
         ViewKind::Transfers,

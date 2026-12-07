@@ -426,6 +426,9 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE expenses ADD COLUMN bank TEXT NOT NULL DEFAULT '';
     CREATE INDEX expenses_ref ON expenses(ref_no COLLATE NOCASE);
     CREATE INDEX expenses_received_by ON expenses(received_by COLLATE NOCASE);",
+    // v29: Print Daily Expense (their Expense Header, hsxpns dr / bl): Cash Return, what the employee brought back of
+    // the Cash Out. The Actual Exp is amount_cents - cash_return_cents, and every expense total uses it.
+    "ALTER TABLE expenses ADD COLUMN cash_return_cents INTEGER NOT NULL DEFAULT 0 CHECK (cash_return_cents >= 0);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

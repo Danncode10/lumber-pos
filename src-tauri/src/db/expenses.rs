@@ -42,7 +42,8 @@ pub struct ExpensePage {
     pub total_cents: Cents,
 }
 
-const COLS: &str = "id, spent_at, category, note, amount_cents";
+/// `amount_cents` is the Actual Exp: Cash Out less Cash Return.
+const COLS: &str = "id, spent_at, category, note, amount_cents - cash_return_cents";
 
 fn row_to_expense(r: &Row) -> rusqlite::Result<Expense> {
     Ok(Expense {
@@ -172,10 +173,41 @@ pub fn cash_flow(db: &Db, from_ms: i64, to_ms: i64) -> AppResult<CashFlow> {
 /// How many expenses and how much in all, between two moments.
 pub(crate) fn totals_with(conn: &Connection, from_ms: i64, to_ms: i64) -> AppResult<(i64, Cents)> {
     Ok(conn.query_row(
-        "SELECT COUNT(*), COALESCE(SUM(amount_cents), 0) FROM expenses WHERE spent_at >= ?1 AND spent_at < ?2",
+        "SELECT COUNT(*), COALESCE(SUM(amount_cents - cash_return_cents), 0) FROM expenses WHERE spent_at >= ?1 AND spent_at < ?2",
         [from_ms, to_ms],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?)
+}
+
+/// Print Daily Expense's Edit → Update: what the employee brought back of the Cash Out (0 to the Cash Out). Not for a
+/// stock purchase (its amount is its products).
+pub fn set_cash_return(db: &Db, id: i64, cash_return_cents: Cents) -> AppResult<Expense> {
+    let mut conn = db.conn();
+    let tx = conn.transaction()?;
+    let e = get_with(&tx, id)?;
+    if !e.items.is_empty() {
+        return Err(AppError::invalid(
+            "A stock purchase has no Cash Return: its amount is what its products cost.",
+        ));
+    }
+    let cash_out: Cents = tx.query_row(
+        "SELECT amount_cents FROM expenses WHERE id = ?1",
+        [id],
+        |r| r.get(0),
+    )?;
+    if !(0..=cash_out).contains(&cash_return_cents) {
+        return Err(AppError::invalid(format!(
+            "The Cash Return must be from ₱0.00 to the Cash Out (₱{}).",
+            crate::domain::money::pesos(cash_out)
+        )));
+    }
+    tx.execute(
+        "UPDATE expenses SET cash_return_cents = ?2 WHERE id = ?1",
+        params![id, cash_return_cents],
+    )?;
+    let e = get_with(&tx, id)?;
+    tx.commit()?;
+    Ok(e)
 }
 
 /// Delete an expense entered by mistake. A stock purchase takes its products back out of
@@ -339,5 +371,23 @@ mod tests {
         products::change_stock(&db, p.id, products::StockReason::Count, 2.0, "").unwrap();
         assert!(delete(&db, e.id).is_err());
         assert_eq!(products::get(&db, p.id).unwrap().stock, 2.0);
+    }
+
+    #[test]
+    fn a_cash_return_lowers_the_actual_expense_and_its_totals() {
+        let db = Db::in_memory().unwrap();
+        let e = add(&db, &bill(150_000)).unwrap();
+        let e = set_cash_return(&db, e.id, 20_000).unwrap();
+        assert_eq!(
+            e.amount_cents, 130_000,
+            "Actual Exp = Cash Out - Cash Return"
+        );
+        let (_, total) = totals_with(&db.conn(), 0, i64::MAX).unwrap();
+        assert_eq!(total, 130_000);
+        let err = set_cash_return(&db, e.id, 150_001)
+            .unwrap_err()
+            .user_message();
+        assert!(err.contains("to the Cash Out (₱1,500.00)"), "{err}");
+        assert!(set_cash_return(&db, e.id, -1).is_err());
     }
 }

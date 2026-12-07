@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { salesApi, viewsApi, type Sale, type StoreSettings, type ViewColKind, type ViewKind, type ViewPage, type ViewQuery, type ViewSort } from "../../lib/api";
+import { expensesApi, salesApi, viewsApi, type Sale, type StoreSettings, type ViewColKind, type ViewKind, type ViewPage, type ViewQuery, type ViewSort } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { dayRange, qty as showQty, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
+import { PrintList, type PrintJob } from "../../components/PrintList";
+import { CashReturnDialog } from "./CashReturnDialog";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
 import { amount } from "../billing/format";
 import { trandate } from "../salesview/ViewSalesEntryScreen";
@@ -11,6 +13,8 @@ import { trandate } from "../salesview/ViewSalesEntryScreen";
 const LINES = 200;
 const MAX_DAYS = 3_700;
 const DAY_MS = 86_400_000;
+/** A printed list stops here; more = choose fewer days or Download CSV. */
+const PRINT_MAX = 5_000;
 
 export type Choice = { value: string; label: string };
 
@@ -28,6 +32,12 @@ export type ViewConfig = {
   /** To starts this many days after today (due dates ahead); 0 = today. */
   ahead?: number;
   empty: string;
+  /** A click on a line shows its sale slip (default), or only picks it (for Edit / Delete). */
+  onRow?: "slip" | "pick";
+  /** Print Daily Expense: Edit (the Cash Return) and Delete of the picked expense. */
+  expenseEdit?: boolean;
+  /** Their printed list (`.frx`) in place of PRINT-Summary: its button, title, and which columns it prints. */
+  print?: { button: string; title: string; cols: number[]; footer?: string };
 };
 
 function cellText(v: string | number | null, kind: ViewColKind): string {
@@ -116,6 +126,10 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
   const [busy, setBusy] = useState(false);
   const [slip, setSlip] = useState<Sale | null>(null);
   const [pick, setPick] = useState<number | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [job, setJob] = useState<PrintJob | null>(null);
+  const endPrint = useCallback(() => setJob(null), []);
   const request = useRef(0);
   const box = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -175,8 +189,55 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
     }
   };
 
+  const printLines = async () => {
+    if (!page || !config.print) return;
+    if (page.totalRows > PRINT_MAX) {
+      setError({ kind: "invalid", message: `Too many lines to print (${page.totalRows.toLocaleString("en-PH")}). Choose fewer days, or use Download CSV.` });
+      return;
+    }
+    setBusy(true);
+    try {
+      const rows = [...page.rows];
+      while (rows.length < page.totalRows) {
+        const next = await viewsApi.page(query(), rows.length, 500);
+        if (next.rows.length === 0) break;
+        rows.push(...next.rows);
+      }
+      const p = config.print;
+      setError(null);
+      setJob({
+        heading: [store?.storeName ?? "Store", store?.address ?? "", p.title, `From ${trandate(dayRange(from)[0])} to ${trandate(dayRange(to)[0])}${filter ? ` · ${filter.label}` : ""}`].filter(Boolean),
+        columns: p.cols.map((c) => ({ label: cols[c]?.label ?? "", num: cols[c]?.kind === "cents" || cols[c]?.kind === "qty" })),
+        rows: rows.map((r) => p.cols.map((c) => cellText(r.cells[c] ?? null, cols[c]?.kind ?? "text"))),
+        totals: page.totals.map((t) => [t.label.replace(/=+>$/, "").trim(), t.kind === "qty" ? showQty(t.value) : amount(Math.round(t.value))]),
+        footer: p.footer,
+      });
+    } catch (e) {
+      setError(e as AppError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removePicked = async () => {
+    const link = pick === null ? null : page?.rows[pick]?.link;
+    if (link == null) return;
+    setBusy(true);
+    try {
+      await expensesApi.remove(link);
+      setConfirmDelete(false);
+      await load();
+    } catch (e) {
+      setConfirmDelete(false);
+      setError(e as AppError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openSlip = async (i: number) => {
     setPick(i);
+    if (config.onRow === "pick") return;
     const link = page?.rows[i]?.link;
     if (link == null) return;
     try {
@@ -271,7 +332,7 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
             )}
             {!loading &&
               page?.rows.map((r, i) => (
-                <tr key={i} className={i === pick ? "is-pick" : ""} aria-selected={i === pick} onClick={() => void openSlip(i)} title={r.link != null ? "Show the slip" : undefined}>
+                <tr key={i} className={i === pick ? "is-pick" : ""} aria-selected={i === pick} onClick={() => void openSlip(i)} title={r.link != null && config.onRow !== "pick" ? "Show the slip" : undefined}>
                   {r.cells.map((v, j) => (
                     <td key={j} className={cols[j]?.kind === "cents" || cols[j]?.kind === "qty" ? "num" : undefined}>
                       {cellText(v, cols[j]?.kind ?? "text")}
@@ -302,16 +363,58 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
           ))}
         </dl>
         <div className="salesview__buttons">
-          <button type="button" className="btn" onClick={() => window.print()} disabled={!page}>
-            PRINT-Summary
-          </button>
+          {config.print ? (
+            <button type="button" className="btn" onClick={() => void printLines()} disabled={busy || !page || page.totalRows === 0}>
+              {config.print.button}
+            </button>
+          ) : (
+            <button type="button" className="btn" onClick={() => window.print()} disabled={!page}>
+              PRINT-Summary
+            </button>
+          )}
+          {config.expenseEdit && (
+            <>
+              <button type="button" className="btn" disabled={pick === null || busy} onClick={() => setEditing(true)}>
+                Edit
+              </button>
+              <button type="button" className="btn btn--danger" disabled={pick === null || busy} onClick={() => setConfirmDelete(true)}>
+                Delete
+              </button>
+            </>
+          )}
           <button type="button" className="btn" onClick={onExit}>
             Exit
           </button>
         </div>
       </div>
 
-      {!slip && (
+      {job && <PrintList job={job} onDone={endPrint} />}
+      {editing && pick !== null && page?.rows[pick] && (
+        <CashReturnDialog
+          row={page.rows[pick]}
+          onClose={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
+            void load();
+          }}
+        />
+      )}
+      {confirmDelete && pick !== null && page?.rows[pick] && (
+        <Modal title="Delete this expense?" onClose={() => setConfirmDelete(false)} locked={busy}>
+          <p>
+            {String(page.rows[pick].cells[2] ?? "")} · Ref. no. {String(page.rows[pick].cells[1] || "none")} · {cellText(page.rows[pick].cells[3] ?? null, "cents")}. It can't be undone.
+          </p>
+          <div className="row">
+            <button type="button" className="btn btn--danger" disabled={busy} onClick={() => void removePicked()}>
+              {busy ? "Deleting…" : "Delete"}
+            </button>
+            <button type="button" className="btn" disabled={busy} onClick={() => setConfirmDelete(false)}>
+              Cancel
+            </button>
+          </div>
+        </Modal>
+      )}
+      {!slip && !job && (
         <div className="print-area print-only salesview__print">
           <h2>{store?.storeName ?? "Store"}</h2>
           <p>

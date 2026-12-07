@@ -115,6 +115,30 @@ export const VIEWS = {
     empty: "No purchases",
     start: "month",
   },
+  dailyExpense: {
+    title: "Expense Header",
+    kinds: [{ kind: "dailyExpense", label: "Expenses" }],
+    sorts: [byDate, byDesc, { sort: "ref", label: "Display by Ref. no." }],
+    filter: { button: "Select Description", title: "Select Description", search: expenses },
+    empty: "No expenses",
+    start: "today",
+    onRow: "pick",
+    expenseEdit: true,
+    print: { button: "Print", title: "Summary of Daily Expense", cols: [1, 5, 2, 7, 6], footer: "Prepared by: ____________________" },
+  },
+  collectedCheque: {
+    title: "Collected Cheque",
+    kinds: [
+      { kind: "checksByIssue", label: "Date Issue" },
+      { kind: "checksByCheckDate", label: "Check Date" },
+      { kind: "checksByDueDate", label: "Due Date" },
+    ],
+    sorts: [byDate, { sort: "description", label: "Display by Customer" }, { sort: "ref", label: "Display by Check No" }],
+    filter: { button: "Name of Customer", title: "Name of Customer", search: parties("customer") },
+    empty: "No checks collected",
+    start: "month",
+    print: { button: "Print", title: "Collected Cheque", cols: [0, 1, 2, 3, 4, 5, 6, 7] },
+  },
 } satisfies Record<string, ViewConfig>;
 
 export type ViewId = keyof typeof VIEWS;

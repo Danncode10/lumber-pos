@@ -31,6 +31,37 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Print Daily Expense and Collected Cheque (Phase 6)
+
+**What staff see:** Report → Print Daily Expense opens their Expense Header (it used to open Transactions → Expenses):
+today's expenses with Cash Out, Cash Return, Actual Exp, Name of Employee and Particulars, and Total Expense; Edit,
+Delete, Print, Download CSV, Exit. Report → Collected Cheque (was Soon) lists the checks customers paid with.
+**How it works:** made-up example: the driver gets ₱1,500.00 for GASOLINE (voucher V-1) and brings back ₱200.00. Print
+Daily Expense → click the line → Edit → Cash Return 200 → Update: Actual Exp ₱1,300.00 and Total Expense ₱1,300.00;
+Home, Reports and the cash flow now count ₱1,300.00 too. Print → Summary of Daily Expense: V-1, 1,300.00, GASOLINE,
+the particulars, the driver; Totals; Prepared by. Collected Cheque → Check Date tab, this month: every check with its
+customer, invoice, amount, bank and O.R. no; Total Check Amount.
+**Rules and messages:** "The Cash Return must be from ₱0.00 to the Cash Out (₱1,500.00)."; "A stock purchase has no
+Cash Return: its amount is what its products cost."; Delete asks "Delete this expense?"; a print of more than 5,000
+lines: "Too many lines to print (N). Choose fewer days, or use Download CSV."
+**Why this way:** their hsxpns keeps cr (cash out), dr (cash return) and bl (actual) per expense, and the Update button
+of the Expense Header writes the cash return. We keep the Cash Out in `amount_cents` and add `cash_return_cents`
+(schema v29), so every total (`db::expenses` list and totals, Reports CSV, the Daily Expense view) uses Cash Out −
+Cash Return. Both screens are the View engine with a config (one Spec each in `db/views.rs`), so they page and sum in
+SQL like the Monitoring views. Printing goes through a new shared `PrintList` (heading, lines, totals, footer, many
+pages, short or long bond) that the next reports use too.
+**Where in the code:** `db/migrations.rs` (v29); `db/expenses.rs::set_cash_return`; `commands/expenses.rs`
+(`expense_cash_return`); `db/views.rs` (DailyExpense, ChecksByIssue / CheckDate / DueDate);
+`src/components/PrintList.tsx`; `src/features/views/CashReturnDialog.tsx`, `ViewScreen.tsx` (onRow, expenseEdit,
+print), `configs.ts` (dailyExpense, collectedCheque); `menus.ts`.
+**Tests:** a cash return lowers the actual expense and the totals, too much or below zero refused; the new views run in
+every order with filters and CSV; screen: Edit refuses more than the Cash Out and saves 20,000 centavos, Delete asks
+then deletes, Print prints.
+**Commits (feat/phase-6):** "feat: print daily expense and collected cheque reports".
+**Guide:** line in docs/guide/TODO.md (Phase 6).
+**Open:** their Lock by Administrator / Validated wait for log on (Phase 8). Their copied expenses have no cash
+return (it is 0 on every row), so the import has nothing to add.
+
 ## 2026-12-08 · The Monitoring View screens (Phase 5)
 
 **What staff see:** eleven Monitoring items open their View screens (View Supplier Purchase Entry, Sales Per Item,

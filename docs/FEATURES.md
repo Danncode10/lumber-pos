@@ -14,8 +14,7 @@ What Lumber POS can do, in user words. Update this with every feature.
 - What opens what today:
   - **Customer Sales Entry**: Sell. **Product Entry**, **Stock Transfer - Delivery Item In**, **Post Beg. Inventory**: Products. **New Item**: Products with Add product open.
   - **Purchase Entry**: Transactions with a **Stock purchase** ready. **Expense Entry**: Transactions with Add expense open.
-  - **View Customer Sales Entry**: Transactions → Sales. **View Supplier Purchase Entry**, **View Expense by Description**, **Print Daily Expense**: Transactions → Expenses.
-  - **View Sales Per Item**, **Sales Summary and Charts**: Reports. **Maintenance**, **Import from Old System**: Settings. **About and Updates**: About.
+  - Every menu item and the screen it opens: `docs/NAVIGATION.md` → **Every menu item**.
 - A line under the top bar shows where you are (Home › Transaction › Purchase Entry); click **Home** or the logo to go back.
 
 ## Home
@@ -155,6 +154,20 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   products), **Category** (Start → Save adds a category; Edit / Delete Soon) and **Unit Measurement** (view only).
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
+
+## Print Daily Expense and Collected Cheque (Report menu)
+- **Print Daily Expense** opens their **Expense Header**: today's expenses (any From / to), Display by date, Description or
+  Ref. no., Select Description. Each line shows the **Cash Out**, the **Cash Return** (what the employee brought back)
+  and the **Actual Exp**; **Total Expense** is the Actual Exp of the whole range.
+- Click a line → **Edit** → type the Cash Return → **Update**: the Actual Exp, Total Expense, Home, Reports and cash flow
+  all count the new amount. Not more than the Cash Out; a stock purchase has none (its amount is its products).
+  **Delete** asks first (a stock purchase still takes its products back out of stock).
+- **Print** prints their **Summary of Daily Expense** on as many pages as it needs: Ref. No., Actual Exp., Expense
+  Heading, Particular, Received by, the total and "Prepared by:".
+- **Collected Cheque** lists every check customers paid with, by **Date Issue** (the payment date), **Check Date** or
+  **Due Date** (of the invoice): customer, Inv no, amount, check no., check date, bank, O.R. no; Total Check Amount;
+  Name of Customer picks one customer. **Print** prints the list.
+- Example: GASOLINE, Cash Out ₱1,500.00 → Edit → Cash Return 200 → Actual Exp ₱1,300.00, Total Expense ₱1,300.00.
 
 ## The View screens (Monitoring menu)
 - **View Supplier Purchase Entry**, **View Sales Per Item**, **View Stock Delivery / Stock Transfer**, **View Paid and
