@@ -174,5 +174,8 @@ Changes that staff never see (refactors, tests, build) don't go here.
 **How to get around.**
 - **Utility → Post Customer Balance** (or **Post Supplier Balance**): set the **Date**, click a name, type what they
   owed then (minus = paid ahead), **Add**. Do the others, then **Post Beg. Balance**.
+- **Utility → Post Beg. Inventory**: pick the **Stante Location**, **Display**, click an item, type what you
+  **Counted**, **Add**. Do the others, then **Post**.
 
 - [ ] 2026-12-08 · Utility → Post Customer Balance / Post Supplier Balance · new screens · guide: new section "Starting balances" · log: Post Customer / Supplier Balance · feat/phase-7
+- [ ] 2026-12-08 · Utility → Post Beg. Inventory (was Products → Edit) · changed menu item, new screen · guide: section on counting stock is out of date · log: Post Beg. Inventory · feat/phase-7

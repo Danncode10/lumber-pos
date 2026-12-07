@@ -31,6 +31,32 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Post Beg. Inventory (Phase 7)
+
+**What staff see:** Utility → Post Beg. Inventory opens their Post inventory by location (it used to open Products,
+where each item is edited one at a time): Stante Location, Display, Reset, date; the items; a Counted box with Add;
+the list to post; Cancel, Remove, Post, Exit.
+**How it works:** made-up example: RACK1 → Display → SAMPLE CEMENT (Qty 50) → Counted 42 → Add; SAMPLE NAILS (Qty
+blank, not counted yet) → 3.75 → Add; Post → "Post Beg. Inventory? 2 items get their Stock on Hand set to what was
+counted (dated 12/08/2026)." → Post → "POSTING SUCCESSFUL: 2 items." The grid shows 42 and 3.75; Stock Movement shows
+SAMPLE CEMENT −8 "Beg. Inventory 12/08/2026", and SAMPLE NAILS is counted from now on.
+**Rules and messages:** "Type the quantity counted (0 or more)."; a whole-unit item refuses a fraction with the item's
+name in front ("SAMPLE CEMENT: Stock on hand: …") and then nothing is posted; "Nothing to post: add an item with its
+count first."; "At most 2,000 items at a time. Post these in parts."; Exit with lines: "Leave without posting?".
+**Why this way:** their Post writes the count into BPROD and stock_mstr.stock_qty. Ours uses the same count rule as
+Products → Edit → Stock on Hand (`products::apply_count`: whole units, the first count of a not-counted item, a
+`stock_moves` count line), so a count looks the same wherever it was typed, and every count of one Post is in one
+transaction. The Date goes in the note, since a stock move is dated when it is posted.
+**Where in the code:** `db/beg_inventory.rs`; `db/products.rs` (`apply_count` now `pub(crate)`);
+`commands/beg_inventory.rs`; `begInventoryApi`; `src/features/invprint/PostInventoryScreen.tsx`; menus in `menus.ts`;
+route in `App.tsx`.
+**Tests:** posting sets the counted stock and logs −8 "count" "Beg. Inventory 12/08/2026"; one wrong count posts none;
+nothing / unknown item refused. Screen: two counts posted with the right numbers and the grid shown again; a minus
+count can't be added; a refusal keeps the list.
+**Commits (feat/phase-7):** "feat: post beginning inventory by location".
+**Guide:** line in docs/guide/TODO.md (Phase 7).
+**Open:** none.
+
 ## 2026-12-08 · Post Customer / Supplier Balance (Phase 7)
 
 **What staff see:** Utility → Post Customer Balance and Post Supplier Balance (both were Soon) open their Post

@@ -403,7 +403,12 @@ pub fn change_stock(
 }
 
 /// Set the stock to what was counted (0 allowed; whole numbers for pieces, sacks…), logged as a count.
-fn apply_count(conn: &Connection, product: &Product, counted: f64, note: &str) -> AppResult<()> {
+pub(crate) fn apply_count(
+    conn: &Connection,
+    product: &Product,
+    counted: f64,
+    note: &str,
+) -> AppResult<()> {
     let counted = if counted == 0.0 {
         0.0
     } else {

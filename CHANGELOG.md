@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Utility: Post Beg. Inventory, to post counted stock by location, all at once
 - Utility: Post Customer Balance and Post Supplier Balance, to enter what each one owed before
   the app
 - Report: Statement of Account - Customer: pick the unpaid invoices, see what to pay, print the

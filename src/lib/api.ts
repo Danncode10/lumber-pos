@@ -644,6 +644,10 @@ export const statementApi = {
 export type InvListQuery = { location: string | null; ids: number[] | null };
 export type InvLine = { id: number; code: string; description: string; um: string; qty: number | null; priceCents: number; totalCents: number };
 export type InvListPage = { items: InvLine[]; total: number; totalCents: number };
+export const begInventoryApi = {
+  /** Utility → Post Beg. Inventory: set each item's Stock on Hand to what was counted, at once. */
+  post: (dateLabel: string, entries: { productId: number; qty: number }[]) => call<number>("beg_inventory_post", { dateLabel, entries }),
+};
 export const inventoryListApi = {
   /** One page of a Stante Location's items (or the picked ones), by description, with the count and grand Total. */
   page: (query: InvListQuery, offset: number, limit: number) => call<InvListPage>("inventory_list_page", { query, offset, limit }),

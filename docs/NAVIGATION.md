@@ -45,7 +45,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Find what is on a shelf | **Setup → Product Entry** → type the Stante (e.g. FRONT003) in the search box |
 | Record a delivery from a supplier, with what we paid | **Transaction → Purchase Entry** (adds the stock too) |
 | Just add stock that arrived | **Transaction → Stock Transfer - Delivery Item In** → **Add stock** on the item |
-| Correct the stock after counting | **Utility → Post Beg. Inventory** → **Edit** the item → type the Stock on Hand you counted |
+| Correct the stock after counting | **Utility → Post Beg. Inventory** → Stante Location → **Display** → click the item → type what you **Counted** → **Add** → **Post** (or **Product Entry** → **Edit** the item → Stock on Hand) |
 | Count an item whose Stock on Hand is NaN (not counted yet) | Home → **Open Product Entry** (or **Setup → Product Entry**) → **Edit** the item → type the count in Stock on Hand → **Save** |
 | Decide the items whose old Stock on Hand didn't match their history (after loading the old data) | **Utility → Maintenance** (Settings) → **Stock on Hand check** → **Keep theirs** or **Use history** on each |
 | Record a bill, rent, wages… | **Transaction → Expense Entry** |
@@ -158,7 +158,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Post Supplier Balance | **Post Supplier Beginning Balance**: the same for suppliers (Supplier \| Code \| Supplier Balance) |
 | Forward Balance - Customer | Soon |
 | Forward Balance - Supplier | Soon |
-| Post Beg. Inventory | **Product Entry**: **Edit** an item and type its counted Stock on Hand |
+| Post Beg. Inventory | **Post inventory by location**: **Stante Location** (or All locations), **Display**, **Reset**, the date → the items (Code, Description, Um, Qty = Stock on Hand now, more while scrolling). Click one, type what was **Counted**, **Add** (Enter) → the list to post; **Remove** / **Cancel** take lines off; **Post** asks "Post Beg. Inventory?", then sets every item's Stock on Hand at once (logged as counts). **Exit** asks first when lines aren't posted |
 | Update Pricelist | Soon |
 | Maintenance | **Settings**: store details, appearance, import |
 | View Deleted Items | Soon (for now, Product Entry → **Show hidden**) |

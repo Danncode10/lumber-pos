@@ -11,10 +11,7 @@ What Lumber POS can do, in user words. Update this with every feature.
 - The top bar has the old back-office program's menus, in its words and order: **Setup · Transaction · Monitoring · Report · Utility**.
   Click one, or press **Alt** + its underlined letter; arrows move, Enter opens, Esc closes.
 - Every old menu item is there. Items not built yet show greyed with **Soon**, so staff find everything where it always was.
-- What opens what today:
-  - **Customer Sales Entry**: Sell. **Product Entry**, **Stock Transfer - Delivery Item In**, **Post Beg. Inventory**: Products. **New Item**: Products with Add product open.
-  - **Purchase Entry**: Transactions with a **Stock purchase** ready. **Expense Entry**: Transactions with Add expense open.
-  - Every menu item and the screen it opens: `docs/NAVIGATION.md` → **Every menu item**.
+- Every menu item and the screen it opens: `docs/NAVIGATION.md` → **Every menu item**.
 - A line under the top bar shows where you are (Home › Transaction › Purchase Entry); click **Home** or the logo to go back.
 
 ## Home
@@ -154,6 +151,14 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   products), **Category** (Start → Save adds a category; Edit / Delete Soon) and **Unit Measurement** (view only).
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
+
+## Post Beg. Inventory (Utility menu)
+- Their **Post inventory by location**: pick a **Stante Location** (or All), **Display**; click an item, type what was
+  **Counted**, **Add** (Enter). Do the others, then **Post**: each item's Stock on Hand becomes what was counted, all at
+  once (none if one is wrong, e.g. half a sack), each logged in Stock Movement as a count "Beg. Inventory <date>".
+- An item not counted yet (blank Qty) is counted from now on. Products → Edit → Stock on Hand still works for one item.
+- Example: RACK1 → Display → Portland cement 40kg (Qty 50) → Counted 42 → Add → Post → "POSTING SUCCESSFUL: 1 item."
+  Qty shows 42; Stock Movement shows −8 "Beg. Inventory 12/08/2026".
 
 ## Post Customer / Supplier Balance (Utility menu)
 - The beginning balance of each customer (or supplier): what they owed on the **Date**, before the first invoice in

@@ -27,6 +27,8 @@ export type Go =
   | { screen: "statement" }
   /** Utility → Post Customer / Supplier Balance. */
   | { screen: "postBalance"; party: "customer" | "supplier" }
+  /** Utility → Post Beg. Inventory. */
+  | { screen: "begInventory" }
   | { screen: "about" };
 
 export type MenuItem = {
@@ -208,7 +210,7 @@ export const MENUS: Menu[] = [
       [
         soon("forward-customer", "Forward Balance - Customer"),
         soon("forward-supplier", "Forward Balance - Supplier"),
-        { id: "beg-inventory", label: "Post Beg. Inventory", go: { screen: "products" }, hint: "Edit a product to set its counted stock" },
+        { id: "beg-inventory", label: "Post Beg. Inventory", go: { screen: "begInventory" } },
         soon("update-pricelist", "Update Pricelist"),
         { id: "maintenance", label: "Maintenance", go: { screen: "settings" }, hint: "Store details, appearance, import" },
         soon("deleted-items", "View Deleted Items"),

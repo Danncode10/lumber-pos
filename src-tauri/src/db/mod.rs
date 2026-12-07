@@ -7,6 +7,7 @@
 
 pub mod adjustments;
 pub mod balances;
+pub mod beg_inventory;
 pub mod categories;
 pub mod customers;
 pub mod expenses;
