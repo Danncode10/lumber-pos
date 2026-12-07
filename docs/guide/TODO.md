@@ -65,6 +65,9 @@ Changes that staff never see (refactors, tests, build) don't go here.
   where NaN shows in red. Count the item in the shop, then **Edit** it and type the count in **Stock on Hand**.
 - **Settings → Import from old system** (only into an empty store): choose stock_mstr.txt, category.txt, dbo.c1.txt
   (customers) and dbo.s1.txt (suppliers) together; read the preview, then **Import**.
+- **Settings → Send data to developer**: saves everything, opens the folder with the .zip and an email to the developer;
+  drag the file into the email and press Send. Type the **Developer's email** once in Store details (Save).
 
 - [ ] 2026-12-07 · Product Entry, Customer Sales Entry, Stock Movement, Home · Stock on Hand NaN = not counted yet (red, with a hint); Home says how many and opens Product Entry; Edit → type the count to make it known; NaN items can still be sold · guide: new section "Stock on Hand NaN (not counted yet)", update "Product Entry" (counting) · log: Stock on Hand NaN: not counted yet · feat/phase-2
 - [ ] 2026-12-07 · Settings → Import from old system · also takes dbo.s1.txt (suppliers); customers keep Cust. no, Contact no, Credit Limit · guide: update "Import from old system" · log: Suppliers and customer details from the old program · feat/phase-2
+- [ ] 2026-12-07 · Settings · Send data to developer button; Developer's email in Store details · guide: update "Settings" (Export all data) · log: Send data to developer · feat/phase-2

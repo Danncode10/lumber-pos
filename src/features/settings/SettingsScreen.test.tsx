@@ -6,11 +6,11 @@ import { devApi, exportApi } from "../../lib/api";
 vi.mock("../../lib/api", () => ({
   storeApi: { set: vi.fn() },
   devApi: { loadSampleData: vi.fn(), clearData: vi.fn() },
-  exportApi: { allData: vi.fn() },
+  exportApi: { allData: vi.fn(), sendToDeveloper: vi.fn() },
 }));
 
 const dev = vi.mocked(devApi);
-const store = { storeName: "Big A", address: "", tin: "", phone: "", receiptFooter: "" };
+const store = { storeName: "Big A", address: "", tin: "", phone: "", receiptFooter: "", developerEmail: "" };
 
 describe("SettingsScreen developer tools (dev app)", () => {
   beforeEach(() => vi.resetAllMocks());
@@ -49,6 +49,26 @@ describe("SettingsScreen export all data", () => {
     expect(await screen.findByText("Couldn't write the file.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect((await screen.findByText(/Saved 12 tables/)).textContent).toContain("4,321 rows) to /Downloads/lumber-pos-data-2026-12-04-1530.zip");
+  });
+});
+
+describe("SettingsScreen send data to developer", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("says to type the email first, then saves the zip and says the email is open", async () => {
+    const exp = vi.mocked(exportApi);
+    exp.sendToDeveloper.mockRejectedValueOnce({
+      kind: "invalid",
+      message: "Type the developer's email in Store details above and press Save, then try again.",
+    });
+    exp.sendToDeveloper.mockResolvedValue({ path: "/Downloads/x.zip", tables: 12, rows: 10, email: "dev@example.com" });
+    render(<SettingsScreen store={store} onSaved={() => {}} />);
+    expect(screen.getByLabelText("Developer's email (for Send data to developer)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Send data to developer" }));
+    expect(await screen.findByText(/Type the developer's email/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect((await screen.findByText(/Saved 12 tables/)).textContent).toContain("The email to dev@example.com is open: attach that file");
+    expect(exp.allData).not.toHaveBeenCalled();
   });
 });
 

@@ -24,6 +24,35 @@ pub fn csv_cell(c: &Cell) -> String {
 }
 
 /// `lumber-pos-data-2026-12-04-1530.zip` (local time).
+/// The `mailto:` link of Send data to developer: to the developer, with a subject and a body that
+/// tell staff to attach the .zip (a mail link can't attach a file by itself).
+pub fn developer_mail(to: &str, store: &str, file_name: &str) -> String {
+    let subject = format!("{store}: data for the developer");
+    let body = format!(
+        "Hello,\r\n\r\nThe store's data is attached: {file_name}\r\n(If it is not attached yet: \
+         drag the file from the folder that opened into this email.)\r\n\r\nWhat happened:\r\n\r\n"
+    );
+    format!(
+        "mailto:{}?subject={}&body={}",
+        encode(to),
+        encode(&subject),
+        encode(&body)
+    )
+}
+
+/// Percent-encode everything but letters, digits and `-_.~@` (RFC 3986 unreserved, plus @ for the address).
+fn encode(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for b in text.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~' | b'@') {
+            out.push(char::from(b));
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
 pub fn zip_name(now_ms: i64, tz_offset_min: i32) -> String {
     let (date, time) = local_date_time(now_ms, tz_offset_min);
     format!("lumber-pos-data-{date}-{}.zip", time.replace(':', ""))
@@ -52,6 +81,18 @@ pub fn info_text(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_developer_mail_link_is_encoded_and_names_the_file() {
+        let link = developer_mail(
+            "dev@example.com",
+            "Test & Sons",
+            "lumber-pos-data-2026-12-07-0930.zip",
+        );
+        assert!(link.starts_with("mailto:dev@example.com?subject=Test%20%26%20Sons%3A%20data%20for%20the%20developer&body=Hello%2C%0D%0A"), "{link}");
+        assert!(link.contains("lumber-pos-data-2026-12-07-0930.zip"));
+        assert!(!link.contains(' ') && !link.contains('\n'));
+    }
 
     #[test]
     fn cells_are_plain_csv_and_formulas_are_disarmed() {

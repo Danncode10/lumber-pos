@@ -191,6 +191,9 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - **Export all data** (for support): one `lumber-pos-data-<date>-<time>.zip` in Downloads with a copy of the
   database, every table as CSV and `info.txt` (app version, database version, row counts). The store sends
   it to the developer when something looks wrong; nothing is sent by itself and it never overwrites a file.
+- **Send data to developer** (beside it): the same .zip, then the folder with the file opens and an email to the
+  developer opens with a subject and a note ("…drag the file from the folder that opened into this email"). The
+  developer's email is typed in **Store details** ("Developer's email"); without it the button says to type it first.
 
 ## Updates
 - The app checks for a new version when it opens, every few hours, and when the internet comes back.

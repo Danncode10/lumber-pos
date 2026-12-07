@@ -77,6 +77,18 @@ export function SettingsScreen({ store, onSaved, focusImport = false }: Props) {
           <label htmlFor="st-footer">Message at the bottom of the slip</label>
           <input id="st-footer" className="input" value={f.receiptFooter} onChange={set("receiptFooter")} maxLength={200} />
         </div>
+        <div className="field">
+          <label htmlFor="st-dev-email">Developer's email (for Send data to developer)</label>
+          <input
+            id="st-dev-email"
+            className="input"
+            type="email"
+            value={f.developerEmail}
+            onChange={set("developerEmail")}
+            maxLength={120}
+            placeholder="name@example.com"
+          />
+        </div>
         {error && <ErrorBanner error={error} />}
         <div className="row">
           <button className="btn btn--primary" type="submit" disabled={busy}>
@@ -101,19 +113,19 @@ export function SettingsScreen({ store, onSaved, focusImport = false }: Props) {
 
 /** For support: everything in one .zip in Downloads, to send to the developer when something looks wrong. */
 function ExportAllData() {
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<ExportSummary | null>(null);
-  const [error, setError] = useState<AppError | null>(null);
-  const run = async () => {
-    setBusy(true);
+  const [busy, setBusy] = useState<"export" | "send" | null>(null);
+  const [done, setDone] = useState<(ExportSummary & { email?: string }) | null>(null);
+  const [error, setError] = useState<{ error: AppError; retry: () => void } | null>(null);
+  const run = async (what: "export" | "send") => {
+    setBusy(what);
     setError(null);
     setDone(null);
     try {
-      setDone(await exportApi.allData());
+      setDone(what === "send" ? await exportApi.sendToDeveloper() : await exportApi.allData());
     } catch (e) {
-      setError(e as AppError);
+      setError({ error: e as AppError, retry: () => void run(what) });
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
   return (
@@ -122,16 +134,22 @@ function ExportAllData() {
       <p className="form__hint">
         Saves everything (products, sales, stock, prices, customers…) in one .zip file in your Downloads folder. Send that file to the
         software developer when something looks wrong. Nothing is sent by itself; the file has the store's data, so give it only to the developer.
+        <strong> Send data to developer</strong> saves it, opens the folder with the file and an email to the developer: drag the file
+        into the email and press Send.
       </p>
-      <div>
-        <button type="button" className="btn" onClick={() => void run()} disabled={busy}>
-          {busy ? "Saving…" : "Export all data"}
+      <div className="row row--wrap">
+        <button type="button" className="btn btn--primary" onClick={() => void run("send")} disabled={busy !== null}>
+          {busy === "send" ? "Saving…" : "Send data to developer"}
+        </button>
+        <button type="button" className="btn" onClick={() => void run("export")} disabled={busy !== null}>
+          {busy === "export" ? "Saving…" : "Export all data"}
         </button>
       </div>
-      {error && <ErrorBanner error={error} onRetry={() => void run()} />}
+      {error && <ErrorBanner error={error.error} onRetry={error.retry} />}
       {done && (
         <p className="banner banner--ok" role="status">
           Saved {done.tables} tables ({done.rows.toLocaleString("en-PH")} rows) to {done.path}
+          {done.email ? `. The email to ${done.email} is open: attach that file and press Send.` : ""}
         </p>
       )}
     </div>

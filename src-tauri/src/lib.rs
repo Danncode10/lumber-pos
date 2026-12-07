@@ -53,6 +53,12 @@ pub fn run() {
         )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        // Used from Rust only (Send data to developer): no JS permission, links in the page stay inert.
+        .plugin(
+            tauri_plugin_opener::Builder::new()
+                .open_js_links_on_click(false)
+                .build(),
+        )
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
@@ -98,6 +104,7 @@ pub fn run() {
             commands::reports::report_export,
             commands::stock::stock_ledger,
             commands::export::export_all_data,
+            commands::export::send_to_developer,
             commands::prices::price_history,
             commands::prices::products_similar,
             commands::prices::products_prices_at,

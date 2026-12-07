@@ -355,6 +355,9 @@ export type ExportSummary = { path: string; tables: number; rows: number };
 export const exportApi = {
   /** One .zip in Downloads: a copy of the database and every table as CSV, for the developer. */
   allData: () => call<ExportSummary>("export_all_data", { tzOffsetMin: -new Date().getTimezoneOffset() }),
+  /** Export all data, show the .zip in its folder and open an email to the developer (staff attach it and send). */
+  sendToDeveloper: () =>
+    call<ExportSummary & { email: string }>("send_to_developer", { tzOffsetMin: -new Date().getTimezoneOffset() }),
 };
 
 // ── Stock Movement (Monitoring → Stock Movement) ────────────────────────────
@@ -461,6 +464,8 @@ export type StoreSettings = {
   tin: string;
   phone: string;
   receiptFooter: string;
+  /** Where Send data to developer addresses the email; blank = not set. */
+  developerEmail: string;
 };
 
 export const storeApi = {

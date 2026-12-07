@@ -31,6 +31,29 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Send data to developer (Phase 2)
+
+**What staff see:** Settings → Export all data has a new first button, **Send data to developer**. It saves the same
+.zip in Downloads, opens the folder with the file selected, and opens their email app with a new email to the developer
+(subject "Big A Lumber and Hardware: data for the developer", a note naming the file). Staff drag the file in and press
+Send. Store details has a new box, **Developer's email (for Send data to developer)**.
+**How it works:** made-up example: the email is dev@example.com. Pressing the button at 9:30 on 7 Dec saves
+lumber-pos-data-2026-12-07-0930.zip, shows it in Downloads, and opens a `mailto:` link to dev@example.com. A mail link
+can't attach a file, so the email's text says to drag it in. The green note says "…The email to dev@example.com is
+open: attach that file and press Send."
+**Rules and messages:** no email typed: "Type the developer's email in Store details above and press Save, then try
+again." A wrong one is refused on Save ("Developer's email doesn't look right (like name@example.com)."). No email app:
+"The file is saved (…), but no email app opened. Email it to … yourself."
+**Why this way:** after go-live there are no USB trips (PLAN Phase 2 step 6). The repo is public, so the developer's
+email is typed at install, never in the code. The opener plugin is used from Rust only: the page gets no new permission.
+**Where in the code:** `domain/store.rs` (`developer_email`), `domain/export.rs` (`developer_mail`),
+`commands/export.rs` (`send_to_developer`), `lib.rs` (opener plugin), `SettingsScreen.tsx`; RULES §5.
+**Tests:** the email check; the mail link is encoded and names the file; the screen asks for the email first, then says
+the email is open.
+**Commits (feat/phase-2):** "feat: send data to the developer from settings".
+**Guide:** line in docs/guide/TODO.md.
+**Open:** nothing.
+
 ## 2026-12-07 · Opening balances kept per customer and supplier (Phase 2)
 
 **What staff see:** nothing yet. This is the base for Utility → Post Customer / Supplier Balance and Forward Balance

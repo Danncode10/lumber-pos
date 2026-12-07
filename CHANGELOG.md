@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Settings → Send data to developer: saves all data, opens the folder with the file and a ready
+  email to the developer
+
 - Import from old system also brings in their suppliers (dbo.s1.txt), and customers keep their
   Cust. no, Contact no and Credit Limit
 

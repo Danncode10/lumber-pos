@@ -81,6 +81,9 @@ docs/             RULES.md (this), UPDATES.md, FEATURES.md
     the system print dialog; it gives no file or network access.
   - This app adds `core:window:allow-set-theme`: Settings → Appearance (Light / Dark) also
     colors the window's title bar to match. It only changes the window's light/dark look.
+  - This app registers the `opener` plugin **with no permission in this file**: only Rust calls it, for
+    Settings → **Send data to developer** (show the exported .zip in its folder, open a `mailto:` email to the
+    developer). JS links are not opened by it (`open_js_links_on_click(false)`), and the page can't call it.
 - Keep the strict CSP in `tauri.conf.json`. Never set `"csp": null`
   (Dann Printing Cost had this). No remote scripts, no inline scripts.
 - Never load a remote website into a window that has Tauri permissions.

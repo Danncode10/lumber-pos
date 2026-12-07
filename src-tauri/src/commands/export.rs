@@ -3,9 +3,11 @@
 use super::reports::downloads_file;
 use crate::db::export::{self, ExportSummary};
 use crate::db::{Db, now_ms};
-use crate::domain::export::zip_name;
-use crate::error::AppResult;
+use crate::domain::export::{developer_mail, zip_name};
+use crate::error::{AppError, AppResult};
+use serde::Serialize;
 use tauri::{AppHandle, State};
+use tauri_plugin_opener::OpenerExt;
 
 /// Save every table and a copy of the database in one `.zip` in Downloads (for the developer).
 #[tauri::command]
@@ -20,4 +22,53 @@ pub async fn export_all_data(
     let summary = export::write_zip(&db, &path, &version, now, tz_offset_min)?;
     log::info!("all data exported ({} tables)", summary.tables);
     Ok(summary)
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SentToDeveloper {
+    #[serde(flatten)]
+    pub summary: ExportSummary,
+    pub email: String,
+}
+
+/// Settings → Send data to developer: Export all data, show the .zip in its folder, and open a
+/// ready email to the developer (staff attach the file and press Send).
+#[tauri::command]
+pub async fn send_to_developer(
+    app: AppHandle,
+    db: State<'_, Db>,
+    tz_offset_min: i32,
+) -> AppResult<SentToDeveloper> {
+    let store = crate::db::settings::get(&db)?;
+    if store.developer_email.is_empty() {
+        return Err(AppError::invalid(
+            "Type the developer's email in Store details above and press Save, then try again.",
+        ));
+    }
+    let now = now_ms();
+    let name = zip_name(now, tz_offset_min);
+    let path = downloads_file(&app, &name)?;
+    let version = app.package_info().version.to_string();
+    let summary = export::write_zip(&db, &path, &version, now, tz_offset_min)?;
+    let opener = app.opener();
+    if let Err(e) = opener.reveal_item_in_dir(&path) {
+        log::warn!("could not show the export in its folder: {e}");
+    }
+    let mail = developer_mail(&store.developer_email, &store.store_name, &name);
+    opener.open_url(mail, None::<&str>).map_err(|e| {
+        log::warn!("could not open the email app: {e}");
+        AppError::invalid(format!(
+            "The file is saved ({}), but no email app opened. Email it to {} yourself.",
+            summary.path, store.developer_email
+        ))
+    })?;
+    log::info!(
+        "data exported for the developer ({} tables)",
+        summary.tables
+    );
+    Ok(SentToDeveloper {
+        summary,
+        email: store.developer_email,
+    })
 }
