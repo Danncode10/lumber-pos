@@ -23,6 +23,8 @@ export type Go =
   | { screen: "view"; view: ViewId }
   /** Report → Print Inventory by Location (masterList false) / Print Inv. Master List (true). */
   | { screen: "invPrint"; masterList: boolean }
+  /** Report → Statement of Account - Customer. */
+  | { screen: "statement" }
   | { screen: "about" };
 
 export type MenuItem = {
@@ -183,7 +185,7 @@ export const MENUS: Menu[] = [
     groups: [
       [
         { id: "collected-cheque", label: "Collected Cheque", go: { screen: "view", view: "collectedCheque" } },
-        soon("statement", "Statement of Account"),
+        { id: "statement", label: "Statement of Account", go: { screen: "statement" } },
         { id: "inventory-location", label: "Print Inventory by Location", go: { screen: "invPrint", masterList: false } },
         { id: "master-list", label: "Print Inv. Master List", go: { screen: "invPrint", masterList: true } },
         { id: "daily-expense", label: "Print Daily Expense", go: { screen: "view", view: "dailyExpense" } },

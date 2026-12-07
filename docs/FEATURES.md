@@ -155,6 +155,18 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Statement of Account - Customer (Report menu)
+- Click a customer: their unpaid CHARGE invoices (Customers Unpaid Inv) with amount, balance and due date; From starts
+  on the oldest one and to on today. Customer - Invoice Payment History shows the payments (and returns) of the
+  clicked invoice with the balance left after each.
+- **Select all** puts the unpaid invoices dated From–to on the statement; **Add** puts the clicked one. Each line:
+  Amount, Payment (payments and returns), Balance, Due Date and **Avail Bal.** (running from the oldest);
+  **PLEASE PAY THE AMOUNT OF** = the sum of the balances. Worked out in the database (Compute does it again).
+- **Print** asks first, then prints their Statement of Account: store, Tel. No., Date Period, the customer, Tran Date,
+  Ref. Inv. No., Ref. Amount, Balance, PLEASE PAY…, the two notes and "Received Unpaid Original Copies by".
+- Example: T0001 ₱1,060.00 paid ₱600.00 → Balance 460.00; T0002 ₱265.00 unpaid → Balance 265.00, Avail Bal. 725.00;
+  PLEASE PAY THE AMOUNT OF 725.00.
+
 ## Print Inventory by Location and Print Inv. Master List (Report menu)
 - Pick a **Stante Location** (or All locations) and **Display**: its active items by description, with Code, Um and
   Stock on Hand (blank = not counted yet). The **master list** adds Price, Total (Qty × Price) and the grand Total.

@@ -162,6 +162,9 @@ Changes that staff never see (refactors, tests, build) don't go here.
   shows one customer's checks. **Print** prints the list.
 - **Report → Print Inventory by Location** (or **Print Inv. Master List** for prices and totals): pick the **Stante
   Location**, **Display**, then **Select all** (or click an item and **Add**), then **Print Short** or **Print Long**.
+- **Report → Statement of Account**: click the customer, set **From** / **to**, **Select all** (or click an invoice and
+  **Add**), check **PLEASE PAY THE AMOUNT OF**, then **Print** for the customer to sign.
 
 - [ ] 2026-12-08 · Report → Print Daily Expense (Expense Header: Cash Return, Edit, Delete, Print) and Collected Cheque · new screens · guide: new section "Daily expenses and collected checks" · log: Print Daily Expense and Collected Cheque · feat/phase-6
 - [ ] 2026-12-08 · Report → Print Inventory by Location and Print Inv. Master List · new screens · guide: new section "Printing the inventory" · log: Print Inventory by Location and Print Inv. Master List · feat/phase-6
+- [ ] 2026-12-08 · Report → Statement of Account - Customer · new screen · guide: new section "Sending a customer their statement" · log: Statement of Account - Customer · feat/phase-6

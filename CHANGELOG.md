@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Report: Statement of Account - Customer: pick the unpaid invoices, see what to pay, print the
+  statement for the customer to sign
 - Report: Print Inventory by Location and Print Inv. Master List, on short or long bond
 - Report: Print Daily Expense (Expense Header) with Cash Return, Edit, Delete and their printed
   Summary of Daily Expense; Collected Cheque by Date Issue, Check Date or Due Date, with Print

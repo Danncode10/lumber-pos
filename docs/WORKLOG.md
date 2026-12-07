@@ -31,6 +31,33 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Statement of Account - Customer (Phase 6)
+
+**What staff see:** Report → Statement of Account (was Soon) opens their Statement of Account - Customer: customers on
+the left; Company, From / to, Customers Unpaid Inv and Customer - Invoice Payment History on the right; Select all /
+Add; the statement with PLEASE PAY THE AMOUNT OF; Cancel, Remove, Compute, Print, Exit.
+**How it works:** made-up example: SAMPLE BUILDERS owes on T0001 (₱1,060.00, paid ₱600.00) and T0002 (₱265.00). Click
+the name: both show, From = T0001's date, to = today. Select all → the statement: T0001 Amount 1,060.00, Payment
+600.00, Balance 460.00, Avail Bal. 460.00; T0002 265.00, 0.00, 265.00, Avail Bal. 725.00; PLEASE PAY THE AMOUNT OF
+725.00. Print → "Print this statement?" → Print: their layout with the store, the customer, both lines, PLEASE PAY
+₱725.00, the notes and the line to sign. Click T0001, then the Payment History tab: OR-1 ₱600.00, Balance 460.00.
+**Rules and messages:** "Inv no T0002 is already on the statement."; "No unpaid invoices from the From date to the to
+date."; more than 500 invoices: "A statement takes at most 500 invoices. Pick fewer."
+**Why this way:** their printed PLEASE PAY is a sum of the Balance column (`stoact1.frx`, total type Sum), so ours is
+the sum of the picked invoices' balances, worked out in Rust from the same paid = payments + returns rule as Payment
+and the AR Ledger (`payments::invoices_with`, so the two never disagree). The statement is computed from the database
+each time it changes, instead of copying lines into a table like their stoact1, so it can't go stale. Their Update
+Balance types a balance over the invoice's; ours never stores a balance, so it stays out (Adjustment does that job).
+**Where in the code:** `db/statement.rs` (`compute`, `history`); `db/payments.rs` (`invoices_with`);
+`commands/statement.rs`; `statementApi`; `src/features/statement/StatementScreen.tsx`; menus in `menus.ts`; route in
+`App.tsx`.
+**Tests:** the statement sums the picked invoices' balances, oldest first, with the running Avail Bal.; a CASH or
+missing invoice is left out, too many refused, unknown customer refused; the history shows each payment with the
+balance left. Screen: Select all → compute → PLEASE PAY → Print; Add, already-on message, Remove; payment history.
+**Commits (feat/phase-6):** "feat: statement of account for customers".
+**Guide:** line in docs/guide/TODO.md (Phase 6).
+**Open:** none.
+
 ## 2026-12-08 · Print Inventory by Location and Print Inv. Master List (Phase 6)
 
 **What staff see:** Report → Print Inventory by Location and Print Inv. Master List (both were Soon) open their screens:

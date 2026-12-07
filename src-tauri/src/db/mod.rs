@@ -33,6 +33,7 @@ pub mod sales_returns;
 pub mod sample;
 pub mod settings;
 pub mod setup_lists;
+pub mod statement;
 pub mod stock;
 pub mod stock_check;
 pub mod transfers;

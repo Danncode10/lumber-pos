@@ -619,6 +619,17 @@ export const expensesApi = {
   cashReturn: (id: number, cashReturnCents: number) => call<Expense>("expense_cash_return", { id, cashReturnCents }),
 };
 
+// ── Report → Statement of Account - Customer ───────────────────────────────
+export type StatementLine = { saleId: number; at: number; invRef: string; dueAt: number; amountCents: number; paidCents: number; balanceCents: number; runningCents: number };
+export type Statement = { name: string; address: string; lines: StatementLine[]; totalCents: number };
+export type PaidLine = { at: number; invRef: string; amountCents: number; balanceCents: number; mode: string; paymentId: string; bank: string; checkNo: string; checkDate: number | null; orNo: string };
+export const statementApi = {
+  /** Compute: the statement of the picked invoices (oldest first) and PLEASE PAY THE AMOUNT OF. */
+  compute: (customerId: number, saleIds: number[]) => call<Statement>("statement_compute", { customerId, saleIds }),
+  /** Customer - Invoice Payment History of one invoice. */
+  history: (saleId: number) => call<PaidLine[]>("statement_history", { saleId }),
+};
+
 // ── Report → Print Inventory by Location / Print Inv. Master List ──────────
 export type InvListQuery = { location: string | null; ids: number[] | null };
 export type InvLine = { id: number; code: string; description: string; um: string; qty: number | null; priceCents: number; totalCents: number };

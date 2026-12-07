@@ -64,6 +64,9 @@ pub fn terms_days(terms: &str) -> i64 {
     digits.parse().unwrap_or(0)
 }
 
+/// The most lines one Statement of Account takes (the same as the unpaid list).
+pub(crate) const MAX_OPEN_LINES: usize = 500;
+
 fn open_sql(party: Party) -> &'static str {
     match party {
         Party::Customer => {
@@ -121,6 +124,32 @@ fn unpaid_with(conn: &Connection, party: Party, party_id: i64) -> AppResult<Vec<
     let rows = conn
         .prepare(&sql)?
         .query_map([party_id], open_row(party))?
+        .collect::<Result<_, _>>()?;
+    Ok(rows)
+}
+
+/// Some of one party's CHARGE invoices (paid or not), oldest first: a Statement of Account's lines.
+pub(crate) fn invoices_with(
+    conn: &Connection,
+    party: Party,
+    party_id: i64,
+    ids: &[i64],
+) -> AppResult<Vec<OpenInvoice>> {
+    let alias = match party {
+        Party::Customer => "s",
+        Party::Supplier => "p",
+    };
+    let list = format!(
+        "[{}]",
+        ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",")
+    );
+    let sql = format!(
+        "{} AND {alias}.id IN (SELECT value FROM json_each(?2)) ORDER BY 3, 1 LIMIT {MAX_OPEN}",
+        open_sql(party)
+    );
+    let rows = conn
+        .prepare(&sql)?
+        .query_map(params![party_id, list], open_row(party))?
         .collect::<Result<_, _>>()?;
     Ok(rows)
 }
