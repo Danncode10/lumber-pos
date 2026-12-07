@@ -2619,3 +2619,57 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .purchase__msgs { grid-column: 1 / -1; }
 .purchase__buttons { grid-column: 1 / -1; }
 .edsales__item.edpur__item { grid-template-columns: 9rem minmax(14rem, 2fr) 5rem 7rem 8rem 7rem 9rem; }
+
+/* Submenus (▸ in the old program) open just under their item, indented. */
+.menu__item--parent .menu__arrow { margin-left: auto; color: var(--text-muted); }
+.menu__subitems { display: grid; padding-left: var(--s-4); border-left: 2px solid var(--border); margin-left: var(--s-3); }
+
+/* Transaction → Payment ▸ Customer / Supplier (their Payment Entry): list left, invoices right, red band. */
+.payment {
+  display: grid;
+  grid-template-columns: minmax(22rem, 1fr) minmax(26rem, 1.2fr);
+  gap: var(--s-4);
+  height: 100%;
+  min-height: 0;
+  padding: var(--s-3);
+}
+.payment__left,
+.payment__right { display: flex; flex-direction: column; gap: var(--s-2); min-height: 0; }
+.payment__list { flex: 1 1 0; min-height: 10rem; overflow: auto; }
+.payment__band { border: 2px solid var(--bill-hd-stock); border-radius: var(--radius); overflow: hidden; }
+.payment__band-title {
+  margin: 0;
+  padding: var(--s-1) var(--s-2);
+  background: var(--bill-hd-stock);
+  color: var(--bill-hd-text);
+  font-size: var(--text-lg);
+  text-align: center;
+}
+.payment__fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-1) var(--s-2);
+  padding: var(--s-2);
+}
+.payment__fields label { font-size: var(--text-sm); color: var(--text-muted); }
+.payment__pdc { align-self: center; }
+.payment__totals {
+  display: grid;
+  grid-template-columns: auto minmax(10rem, 14rem);
+  gap: var(--s-1) var(--s-2);
+  justify-content: end;
+  align-items: center;
+  padding: 0 var(--s-2) var(--s-2);
+}
+.payment__total {
+  padding: var(--s-1) var(--s-2);
+  background: var(--bill-hd-stock);
+  color: var(--bill-hd-text);
+  font-weight: 700;
+  text-align: right;
+  border-radius: var(--radius);
+}
+.payment__company { margin: 0; }
+.payment__head { margin: 0; font-size: var(--text-md); text-align: center; }
+.payment__open,
+.payment__added { flex: 1 1 0; min-height: 8rem; overflow: auto; }

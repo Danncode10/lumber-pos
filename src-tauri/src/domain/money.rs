@@ -27,8 +27,30 @@ pub fn line_total(price: Cents, qty: f64) -> Cents {
     total
 }
 
+/// Pesos for a message: 1234567 → "12,345.67".
+pub fn pesos(cents: Cents) -> String {
+    let sign = if cents < 0 { "-" } else { "" };
+    let c = cents.unsigned_abs();
+    let whole = (c / 100).to_string();
+    let mut grouped = String::with_capacity(whole.len() + whole.len() / 3);
+    for (i, ch) in whole.chars().enumerate() {
+        if i > 0 && (whole.len() - i).is_multiple_of(3) {
+            grouped.push(',');
+        }
+        grouped.push(ch);
+    }
+    format!("{sign}{grouped}.{:02}", c % 100)
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn pesos_groups_thousands() {
+        assert_eq!(super::pesos(1_234_567), "12,345.67");
+        assert_eq!(super::pesos(5), "0.05");
+        assert_eq!(super::pesos(-100_000), "-1,000.00");
+    }
+
     use super::*;
 
     #[test]

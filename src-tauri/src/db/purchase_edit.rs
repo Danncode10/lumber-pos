@@ -7,7 +7,8 @@
 use super::purchases::{Purchase, get_with};
 use super::{Db, now_ms};
 use crate::domain::invoice::InvType;
-use crate::domain::money::Cents;
+use crate::domain::money::{Cents, pesos};
+use crate::domain::parties::Party;
 use crate::domain::purchase::{DAY_MS, MAX_TERMS_DAYS, PurchaseLineInput, line, totals};
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, params};
@@ -86,6 +87,13 @@ fn retotal(conn: &Connection, purchase_id: i64) -> AppResult<()> {
         .query_map([purchase_id], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<Result<_, _>>()?;
     let (due, fr) = totals(&figures)?;
+    let paid = super::payments::paid_on(conn, Party::Supplier, purchase_id)?;
+    if due < paid {
+        return Err(AppError::invalid(format!(
+            "This delivery has ₱{} in payments, so its total can't go below that. Delete the payment first (Edit/Delete Payment ▸ Supplier).",
+            pesos(paid)
+        )));
+    }
     conn.execute(
         "UPDATE purchases SET total_cents = ?2, freight_cents = ?3 WHERE id = ?1",
         params![purchase_id, due, fr],
@@ -204,23 +212,11 @@ pub fn delete_all(db: &Db, purchase_id: i64) -> AppResult<String> {
     let mut conn = db.conn();
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let p = get_with(&tx, purchase_id)?;
-    let paid: i64 = tx.query_row(
-        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'payment_lines'",
-        [],
-        |r| r.get(0),
-    )?;
-    if paid > 0 {
-        let lines: i64 = tx.query_row(
-            "SELECT COUNT(*) FROM payment_lines WHERE purchase_id = ?1",
-            [purchase_id],
-            |r| r.get(0),
-        )?;
-        if lines > 0 {
-            return Err(AppError::invalid(format!(
-                "INV REF NO {} has payments: delete them first (Edit/Delete Payment ▸ Supplier).",
-                p.inv_ref
-            )));
-        }
+    if super::payments::paid_on(&tx, Party::Supplier, purchase_id)? > 0 {
+        return Err(AppError::invalid(format!(
+            "INV REF NO {} has payments: delete them first (Edit/Delete Payment ▸ Supplier).",
+            p.inv_ref
+        )));
     }
     let note = format!("{} deleted", p.inv_ref);
     for i in &p.items {
@@ -264,7 +260,7 @@ pub fn update_header(db: &Db, h: &PurchaseHeader) -> AppResult<Purchase> {
     let name = h.supplier.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut conn = db.conn();
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-    get_with(&tx, h.purchase_id)?;
+    let before = get_with(&tx, h.purchase_id)?;
     let (supplier_id, supplier, address): (i64, String, String) = tx
         .query_row(
             "SELECT id, name, address FROM suppliers WHERE name = ?1 COLLATE NOCASE AND active = 1",
@@ -277,6 +273,13 @@ pub fn update_header(db: &Db, h: &PurchaseHeader) -> AppResult<Purchase> {
                 "{name} is not in the supplier list: pick one from the list."
             ))
         })?;
+    if super::payments::paid_on(&tx, Party::Supplier, h.purchase_id)? > 0
+        && (h.inv_type == InvType::Cash || supplier_id != before.supplier_id)
+    {
+        return Err(AppError::invalid(
+            "This delivery has payments: its supplier and CHARGE stay. Delete the payment first (Edit/Delete Payment ▸ Supplier).",
+        ));
+    }
     tx.execute(
         "UPDATE purchases SET purchased_at = ?2, supplier_id = ?3, supplier = ?4, address = ?5, inv_type = ?6,
                 terms_days = ?7, due_at = ?2 + ?7 * ?8

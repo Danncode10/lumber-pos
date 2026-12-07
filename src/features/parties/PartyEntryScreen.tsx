@@ -253,8 +253,8 @@ export function PartyEntryScreen({ party, onExit, onDirty }: { party: Party; onE
                 <td>{r.address}</td>
                 {isCustomer ? (
                   <>
-                    <td className="num billgrid__plain">—</td>
-                    <td className="num billgrid__plain">—</td>
+                    <td className="num">{r.balanceCents ? peso(r.balanceCents) : ""}</td>
+                    <td className="num">{r.pdcCents ? peso(r.pdcCents) : ""}</td>
                     <td className="num">{r.creditLimitCents ? peso(r.creditLimitCents) : ""}</td>
                   </>
                 ) : (

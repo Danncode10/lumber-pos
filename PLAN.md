@@ -257,7 +257,7 @@ many were skipped.
 
 **Checklist**
 - [x] Supplier's Entry (Setup → Supplier)
-- [x] Customer's Entry (Setup → Customer), with credit limit; balance and PDC show — until Payment (Phase 4)
+- [x] Customer's Entry (Setup → Customer), with credit limit; Avail. Balance and PDC filled since Payment (Phase 4)
 - [x] Stock Maintenance layout for Product Entry
 - [x] Bank Name - Supplier
 - [x] Bank Name - Customer
@@ -290,8 +290,8 @@ green text** below, buttons **Add New, Cancel, Save, Edit, Update, Delete, Exit*
 - [x] Purchase Entry (Product Delivery Entry), replacing our purchase expense (the old Stock purchase expenses stay
       as they are; the menu now opens Product Delivery Entry)
 - [x] Edit/Delete Purchase
-- [ ] Payment ▸ Customer
-- [ ] Payment ▸ Supplier (next check no. per bank)
+- [x] Payment ▸ Customer
+- [x] Payment ▸ Supplier (next check no. per bank)
 - [ ] Edit/Delete Payment ▸ Customer / Supplier
 - [ ] Payment Adjustment ▸ Customer / Supplier (Adjustment + / - / Edit/Delete)
 - [ ] Stock Transfer - Delivery Item In
@@ -300,7 +300,7 @@ green text** below, buttons **Add New, Cancel, Save, Edit, Update, Delete, Exit*
 - [ ] Sales Return + Edit Delete Sales Return
 - [ ] Purchase Return + Edit Delete Purchase Return
 - [ ] Expense Entry (Voucher), replacing our expense form
-- [ ] Payment submenus (▸) in `menus.ts`
+- [x] Payment submenus (▸) in `menus.ts` (they open under their item)
 - [ ] NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
 
 Inspirations: `screens/02-transaction/`. Entry screens with lines share: item grid on top, entry fields,
@@ -453,12 +453,13 @@ suggestion was right. Then build only what the owner picks.
 | View Customer Sales Entry | copy | Modern look; no Display button: a typed Trandate shows at once and greys Daily / Monthly / Yearly; Display by Description is an on / off sort; newest day first (theirs oldest first); Download CSV; click a row for its slip; Daily / Monthly / Yearly; newest 200 lines first, more while scrolling; Total Cost = Cash + Credit − Profit (matches theirs) |
 | Stock Movement | copy (1.1) | Modern look; never overwrites stock when viewed, shows the difference instead; Show (All / year / month / week / today / Custom From-To); Stock on Hand column and beside the name; newest line on top on screen, print and CSV (Beg. Bal at the bottom); Table / Graph of Avail Bal.; Type column; Download CSV; newest 1,000 lines on screen (older ones in Beg. Bal); opens on top of Customer Sales Entry from its link; Agent stays empty until sales agents (8.4) |
 | Supplier's Entry | copy (Phase 3) | Modern look; a **Find** box over the grid and 50 rows a page; Delete hides (old purchases keep the name), and adding a hidden name again brings it back; the same name twice is refused |
-| Customer's Entry | copy (Phase 3) | As Supplier's Entry; Avail. Balance and PDC show — until Payment (Phase 4); Credit Limit can't be below zero. Their hidden Location / Address Grp boxes are left out (hidden in theirs too) |
+| Customer's Entry | copy (Phase 3) | As Supplier's Entry; Avail. Balance = what the customer owes now (opening balance + CHARGE invoices − payments), PDC = their checks dated later than today; Credit Limit can't be below zero. Their hidden Location / Address Grp boxes are left out (hidden in theirs too) |
 | Bank Name Entry / Customer Bank Name Entry | copy (Phase 3) | Modern look; Find box; Delete hides (cheques that name the bank keep it) and saving the name again brings it back |
 | Setup Location | copy (Phase 3) | Theirs fails to open (database error); ours works. Category: Start / Save only (renaming or deleting a category would change products: Soon). Unit Measurement: view only (our Um list is fixed in the app) |
 | Expense Header | copy (Phase 3) | Modern look; Find box; Remove hides, like theirs (`actv` N) |
 | Invoice Control | copy (Phase 3) | Modern look; saved booklets listed below (theirs shows only the ones being added); a booklet that clashes with a saved one is refused. Customer Sales Entry: the save dialog names the booklet and warns (doesn't refuse) when a numeric INV REF NO is in no booklet; most of their invoice numbers predate their booklets, so theirs can't have refused (owner to confirm) |
 | Product Delivery Entry | Purchase Entry (copy, Phase 4) | Modern look; the Qty box (Qty, Price, Selling Price, Freight, Total) sets the Retail Price for every line, so **Adjust Retail Price** (theirs: a supervisor log on, then a box) isn't a separate button yet (comes with log on, 8.1); SUPPLIER must be one of Setup → Supplier (typed with suggestions); INV REF NO checked as soon as it is typed ("Already Exist"); every price change goes into price history; one transaction. Our earlier "Stock purchase" expenses stay as they were |
+| Payment Entry - Customer / Supplier | copy (Phase 4) | Modern look; the list on the left also shows each one's Balance; Due column in the invoices (red when past due); TOTAL PAYMENT starts at the TOTAL AMOUNT; Save stays grey until Compute (like theirs) and asks first; OR Number required for customers and never used twice; Mode of Payment Cash / Check only, like theirs (GCash etc. if the owner wants); a check dated later than the payment is marked PDC. Their supervisor log on and 'delete this invoice number' warning come with log on (8.1). Submenus open under their item in the dropdown (theirs fly out to the side) |
 | Edit Delete Purchase Entry | copy (Phase 4) | Modern look; white grid Stock Code, Description, Um, Qty, Unit Price, Freight, Amount; stock follows (Dlvry edited / Dlvry deleted) and taking back stock that was already sold is refused; an edit doesn't change the item's saved Cost / Retail Price; Add Item and Change Desc (theirs) not yet; Remarks / Balance Soon (Payment ▸ Supplier) |
 | Edit Delete Sales Entry | copy (Phase 4) | Modern look; white grid shows Stock Code, Description, Um, Qty, Unit Price (S-Price) and Amount (theirs: Price - Cash, Price - Credit, Freight); stock always follows an edit or delete (theirs doesn't), each with a Stock Movement line (SALES edited / SALES deleted); totals, VAT and the invoice discount's shares are worked out again; Delete Item refuses the only item (Delete All instead); a deleted invoice's slip number is never given again. Soon: Add Item, SALES AGENT, Remarks (PD/UP) and Balance (with Payment ▸ Customer) |
 | Expense Entry (Voucher) | our expense form | TO DO: their Voucher (Phase 4) |

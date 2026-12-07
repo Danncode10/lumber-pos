@@ -93,9 +93,21 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Edit/Delete Cust. Sales Entry | **Edit Delete Sales Entry**: type the **Ref. Invoice Number** (INV REF NO) and press Enter. Click an item → **Edit** → change Qty / S-Price → **Update**, or **Delete Item**. The invoice row (Date, Inv No., Customer, Total Amount, Inv. Type, Terms) has its own **Edit** / **Update**; **Delete All** deletes the invoice. Stock always follows (theirs doesn't). Add Item, SALES AGENT, Remarks and Balance are Soon |
 | Purchase Entry | **Product Delivery Entry**, like theirs: the stock list on top (Description, Code, Um, Cost Price, Retail Price in red, Stock on Hand, Location); **Search Stock Description**; click an item (or Enter) → Qty box (Qty, Price, Selling Price, Freight, Total → **Accept**); Date, INV TYPE, INV REF NO, P. O. Number, TERMS Day(s), Due date, SUPPLIER (from Setup → Supplier), ADDRESS; the lines on the right with **TOTAL DUE** and **TOTAL FR**; **REFRESH**, **REMOVE DETAIL**, **SAVE**, **CLOSE**. SAVE adds the stock and sets each item's Cost and Retail Price |
 | Edit/Delete Purchase | **Edit Delete Purchase Entry**: type the supplier's INV REF NO in **Ref. Invoice Number**, Enter. Click an item → **Edit** → Qty / U-Price / Freight → **Update**, or **Delete Item**; the delivery row (Date, Inv No., Supplier, Total Amount, Inv. Type, Terms) has its own **Edit** / **Update**; **Delete All** deletes the delivery. Stock follows; taking back what was already sold is refused. Remarks and Balance are Soon. (Old Stock purchase expenses are still deleted from the Expenses list.) |
-| Payment | Soon |
-| Edit/Delete Payment | Soon |
-| Payment Adjustment | Soon |
+| Payment | A submenu (▸): click it (or → ) to show Customer and Supplier under it |
+| Payment ▸ Customer | **Payment Entry - Customer**, like theirs: customers on the left (Customer, Code, Balance) with a Find box; click one → their unpaid CHARGE invoices on the right (Inv no., Date, Due in red when past, Inv. Total, Balance); tick them or **Select all** → **Add**; in the red **Customer - Payment Entry** band type Date of Payment, Mode of Payment (Cash / Check), Bank, Check Number, Check Date (later than the payment = PDC), **OR Number** (required), see the next Payment ID and **TOTAL AMOUNT**; type **TOTAL PAYMENT** → **Compute** (oldest invoice first) → **Save**. Cancel, Remove (a line), Exit |
+| Payment ▸ Supplier | **Payment Entry - Supplier**: the same for suppliers' unpaid CHARGE deliveries; picking a Bank fills its next Check Number (Setup → Bank Name - Supplier), which moves on after Save; OR Number is optional |
+| Edit/Delete Payment | A submenu (▸) with Customer and Supplier |
+| Edit/Delete Payment ▸ Customer | Soon |
+| Edit/Delete Payment ▸ Supplier | Soon |
+| Payment Adjustment | A submenu (▸) with Customer and Supplier |
+| Payment Adjustment ▸ Customer | A submenu (▸): Adjustment +, Adjustment -, Edit/Delete |
+| Payment Adjustment ▸ Customer ▸ Adjustment + | Soon |
+| Payment Adjustment ▸ Customer ▸ Adjustment - | Soon |
+| Payment Adjustment ▸ Customer ▸ Edit/Delete | Soon |
+| Payment Adjustment ▸ Supplier | A submenu (▸): Adjustment +, Adjustment -, Edit/Delete |
+| Payment Adjustment ▸ Supplier ▸ Adjustment + | Soon |
+| Payment Adjustment ▸ Supplier ▸ Adjustment - | Soon |
+| Payment Adjustment ▸ Supplier ▸ Edit/Delete | Soon |
 | Stock Transfer - Delivery Item In | **Product Entry**: use **Add stock** on the item |
 | Stock Transfer - Item Out | Soon |
 | Edit /Delete Stock Transfer | Soon |

@@ -15,6 +15,7 @@ pub mod export;
 pub mod invoice_control;
 pub mod legacy;
 pub mod parties;
+pub mod payments;
 pub mod prices;
 pub mod purchase_edit;
 pub mod purchases;

@@ -31,6 +31,42 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Payment ▸ Customer / Supplier, and submenus (Phase 4)
+
+**What staff see:** Transaction → Payment ▸ Customer (or Supplier) opens their Payment Entry: the list on the left, the
+unpaid invoices on the right with Select all / Add, the invoices to pay with Compute / Cancel / Remove / Save, and the
+red "Customer - Payment Entry" band. Payment, Edit/Delete Payment and Payment Adjustment in the Transaction menu are
+submenus that open under their item. Setup → Customer now fills Avail. Balance and PDC.
+**How it works:** made-up example: SAMPLE BUILDERS has CHARGE T0001 ₱530 (Nov 1) and T0002 ₱1,060 (Nov 5). Click them →
+Select all → Add: TOTAL AMOUNT ₱1,590.00. TOTAL PAYMENT 800 → Compute: T0001 ₱530, T0002 ₱270. Mode Cash, OR Number OR-55
+→ Save → Yes: "Payment ID 7 saved: ₱800.00 from SAMPLE BUILDERS." T0002 now shows Balance ₱790, and their Avail.
+Balance is ₱790. A supplier paid by check: pick Test Bank → Check Number 000120 fills in; dated next month → saved as a
+PDC, and the bank's next number becomes 000121.
+**Rules and messages:** "Pick the unpaid invoices first (tick them, or Select all), then Add."; "Type the TOTAL
+PAYMENT."; "Type the OR Number (the receipt given to the customer)." (customers only); "OR Number … is already used
+(Payment ID N)."; "Choose the Bank of the check.", "Type the Check Number.", "Type the Check Date.", "The Check Date must
+be within a year of the Date of Payment."; "The TOTAL PAYMENT ₱… is more than the TOTAL AMOUNT of the invoices picked
+(₱…)."; "An invoice picked is already paid or no longer this one's: pick the invoices again."; no future Date of
+Payment. Edits: "This invoice has ₱800.00 in payments, so its total can't go below that…", "INV REF NO … has
+payments: delete them first…", and a paid invoice keeps its customer / supplier and CHARGE.
+**Why this way:** their chpymnt applies a payment to chosen invoices and keeps each invoice's balance; we store the
+payment once and its share per invoice (payment_lines), so a balance is always total − payments and can't drift.
+Oldest first matches their Compute. OR Number unique per customer side (PLAN). Cash / Check only, like their list.
+**Where in the code:** v23 in `db/migrations.rs` (payments, payment_lines); `domain/payments.rs` (`clean`, `spread`,
+`is_pdc`, `next_check_no`), `domain/money.rs` (`pesos`); `db/payments.rs` (`unpaid`, `save`, `owed_with`, `paid_on`,
+`next_check`, `next_id`); guards in `db/sale_edit.rs`, `db/purchase_edit.rs`; balances in `db/parties.rs`;
+`commands/payments.rs`; `src/features/payments/PaymentScreen.tsx`; submenus in `menus.ts` (`items`, `itemsOf`) and
+`MenuBar.tsx`.
+**Tests:** clean (OR for customers, check boxes, PDC, future date), spread oldest first and too much, next check number
+keeps zeros; unpaid with due dates, a payment spread and balances follow, OR once / paid / too much refused with
+nothing saved, supplier check moves the bank number and counts as PDC; edits refused below payments; screens: Select
+all → Add → Compute → Save, too much, supplier check number; menus: submenu opens and picks, every item and path has a
+NAVIGATION row.
+**Commits (feat/phase-4):** "feat: payments from customers and to suppliers".
+**Guide:** line in docs/guide/TODO.md (Phase 4).
+**Open:** old payments from their program aren't loaded yet in the developmental database (their csntry / chpymnt):
+until then old CHARGE invoices look unpaid there. Their supervisor log on in Payment Entry comes with 8.1.
+
 ## 2026-12-07 · Edit/Delete Purchase (Phase 4)
 
 **What staff see:** Transaction → Edit/Delete Purchase opens their Edit Delete Purchase Entry: Ref. Invoice Number, the

@@ -14,6 +14,7 @@ export type Go =
   | { screen: "products"; startNew?: boolean }
   | { screen: "party"; party: "customer" | "supplier" }
   | { screen: "invoiceControl" | "editSales" | "purchase" | "editPurchase" }
+  | { screen: "payment"; party: "customer" | "supplier" }
   | { screen: "setupList"; which: "bank_supplier" | "bank_customer" | "location" | "expense" }
   | { screen: "transactions"; start?: TxStart }
   | { screen: "about" };
@@ -26,6 +27,8 @@ export type MenuItem = {
   go?: Go;
   /** One line under the label: what our screen does, when it differs from the old one. */
   hint?: string;
+  /** A submenu (▸ in the old program), e.g. Payment ▸ Customer / Supplier. */
+  items?: MenuItem[];
 };
 
 export type Menu = {
@@ -78,7 +81,37 @@ export const MENUS: Menu[] = [
         },
         { id: "edit-purchase", label: "Edit/Delete Purchase", go: { screen: "editPurchase" } },
       ],
-      [soon("payment", "Payment"), soon("edit-payment", "Edit/Delete Payment"), soon("payment-adjustment", "Payment Adjustment")],
+      [
+        {
+          id: "payment",
+          label: "Payment",
+          items: [
+            { id: "payment-customer", label: "Customer", go: { screen: "payment", party: "customer" } },
+            { id: "payment-supplier", label: "Supplier", go: { screen: "payment", party: "supplier" } },
+          ],
+        },
+        {
+          id: "edit-payment",
+          label: "Edit/Delete Payment",
+          items: [soon("edit-payment-customer", "Customer"), soon("edit-payment-supplier", "Supplier")],
+        },
+        {
+          id: "payment-adjustment",
+          label: "Payment Adjustment",
+          items: [
+            {
+              id: "adjust-customer",
+              label: "Customer",
+              items: [soon("adjust-customer-plus", "Adjustment +"), soon("adjust-customer-minus", "Adjustment -"), soon("adjust-customer-edit", "Edit/Delete")],
+            },
+            {
+              id: "adjust-supplier",
+              label: "Supplier",
+              items: [soon("adjust-supplier-plus", "Adjustment +"), soon("adjust-supplier-minus", "Adjustment -"), soon("adjust-supplier-edit", "Edit/Delete")],
+            },
+          ],
+        },
+      ],
       [
         { id: "delivery-in", label: "Stock Transfer - Delivery Item In", go: { screen: "products" }, hint: "Add stock to a product" },
         soon("item-out", "Stock Transfer - Item Out"),
@@ -160,12 +193,24 @@ export const MENUS: Menu[] = [
 ];
 
 /** Every item that opens something, for the breadcrumb: screen → "Menu › Item". */
+/** Every item of a menu, submenu items too, each with its path ("Payment ▸ Customer"). */
+export function itemsOf(menu: Menu): { item: MenuItem; path: string }[] {
+  const out: { item: MenuItem; path: string }[] = [];
+  const walk = (items: MenuItem[], prefix: string) => {
+    for (const item of items) {
+      const path = prefix ? `${prefix} ▸ ${item.label}` : item.label;
+      out.push({ item, path });
+      if (item.items) walk(item.items, path);
+    }
+  };
+  walk(menu.groups.flat(), "");
+  return out;
+}
+
 export function menuOf(itemId: string): { menu: Menu; item: MenuItem } | null {
   for (const menu of MENUS) {
-    for (const group of menu.groups) {
-      const item = group.find((i) => i.id === itemId);
-      if (item) return { menu, item };
-    }
+    const found = itemsOf(menu).find((x) => x.item.id === itemId);
+    if (found) return { menu, item: found.item };
   }
   return null;
 }

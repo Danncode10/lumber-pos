@@ -295,6 +295,38 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX purchase_items_purchase ON purchase_items(purchase_id);
     CREATE INDEX purchase_items_product ON purchase_items(product_id);",
+    // v23: Payment ▸ Customer / Supplier (their chpymnt / supplier payments): one payment (Cash or Check, with bank,
+    // check number and date, OR Number) paid on one or more CHARGE invoices or deliveries (payment_lines). An
+    // invoice's balance is its total less its payment lines. A check dated after the payment day is a PDC.
+    "CREATE TABLE payments (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        party         TEXT    NOT NULL CHECK (party IN ('customer', 'supplier')),
+        party_id      INTEGER NOT NULL,
+        party_name    TEXT    NOT NULL,
+        paid_at       INTEGER NOT NULL,
+        mode          TEXT    NOT NULL CHECK (mode IN ('Cash', 'Check')),
+        bank          TEXT    NOT NULL DEFAULT '',
+        check_no      TEXT    NOT NULL DEFAULT '',
+        check_date    INTEGER,
+        or_no         TEXT    NOT NULL DEFAULT '',
+        amount_cents  INTEGER NOT NULL CHECK (amount_cents > 0),
+        created_at    INTEGER NOT NULL
+    );
+    CREATE UNIQUE INDEX payments_or ON payments(party, or_no COLLATE NOCASE) WHERE or_no <> '';
+    CREATE INDEX payments_party ON payments(party, party_id, paid_at);
+    CREATE INDEX payments_check ON payments(party, check_date) WHERE check_date IS NOT NULL;
+    CREATE TABLE payment_lines (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        payment_id    INTEGER NOT NULL REFERENCES payments(id),
+        sale_id       INTEGER REFERENCES sales(id),
+        purchase_id   INTEGER REFERENCES purchases(id),
+        amount_cents  INTEGER NOT NULL CHECK (amount_cents > 0),
+        CHECK ((sale_id IS NULL) <> (purchase_id IS NULL))
+    );
+    CREATE INDEX payment_lines_payment ON payment_lines(payment_id);
+    CREATE INDEX payment_lines_sale ON payment_lines(sale_id) WHERE sale_id IS NOT NULL;
+    CREATE INDEX payment_lines_purchase ON payment_lines(purchase_id) WHERE purchase_id IS NOT NULL;
+    CREATE INDEX sales_charge ON sales(customer_id, created_at) WHERE inv_type = 'CHARGE';",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

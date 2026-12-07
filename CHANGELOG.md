@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Transaction → Payment ▸ Customer / Supplier: record payments on unpaid CHARGE invoices and
+  deliveries (cash or check, PDC); Customer's Entry now shows each balance and PDC
+- Menus: Payment, Edit/Delete Payment and Payment Adjustment are submenus (▸) like before
+
 - Transaction → Edit/Delete Purchase: fix or delete a saved delivery; stock follows
 
 - Transaction → Purchase Entry is now their Product Delivery Entry: pick items, type the

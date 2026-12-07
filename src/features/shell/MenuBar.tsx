@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { MENUS, type Menu, type MenuItem } from "./menus";
+import { MENUS, itemsOf, type Menu, type MenuItem } from "./menus";
 
 type Props = {
   /** The item whose screen is showing: its menu is highlighted. */
@@ -20,16 +20,85 @@ function AccessLabel({ label, accessKey }: { label: string; accessKey: string })
   );
 }
 
+/** Items of one group or submenu. A submenu item (▸) opens its items just under it. */
+function Items({ items, depth, current, expanded, onToggle, onPick }: {
+  items: MenuItem[];
+  depth: number;
+  current: string | null;
+  expanded: Set<string>;
+  onToggle: (id: string, open?: boolean) => void;
+  onPick: (item: MenuItem) => void;
+}) {
+  return (
+    <>
+      {items.map((item) => {
+        const isSub = Boolean(item.items);
+        const isOpen = isSub && expanded.has(item.id);
+        return (
+          <div key={item.id} className={depth > 0 ? "menu__sub" : undefined}>
+            <button
+              type="button"
+              role="menuitem"
+              className={`menu__item${item.id === current ? " is-on" : ""}${isSub ? " menu__item--parent" : ""}`}
+              disabled={item.soon}
+              aria-disabled={item.soon || undefined}
+              aria-haspopup={isSub ? "menu" : undefined}
+              aria-expanded={isSub ? isOpen : undefined}
+              onClick={() => (isSub ? onToggle(item.id) : onPick(item))}
+              onKeyDown={(e) => {
+                if (!isSub) return;
+                if (e.key === "ArrowRight" && !isOpen) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onToggle(item.id, true);
+                } else if (e.key === "ArrowLeft" && isOpen) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onToggle(item.id, false);
+                }
+              }}
+            >
+              <span className="menu__label">
+                {item.label}
+                {item.hint && <small>{item.hint}</small>}
+              </span>
+              {item.soon && <span className="menu__soon">Soon</span>}
+              {isSub && (
+                <span className="menu__arrow" aria-hidden="true">
+                  {isOpen ? "▾" : "▸"}
+                </span>
+              )}
+            </button>
+            {isOpen && item.items && (
+              <div role="menu" aria-label={item.label} className="menu__subitems">
+                <Items items={item.items} depth={depth + 1} current={current} expanded={expanded} onToggle={onToggle} onPick={onPick} />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 /**
  * The old program's menu bar, modern look: click a menu (or Alt + its letter), hover to switch
  * while one is open, arrows to move, Enter to open an item, Esc to close.
  */
 export function MenuBar({ current, onPick }: Props) {
   const [open, setOpen] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const bar = useRef<HTMLDivElement>(null);
   const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
   const panel = useRef<HTMLDivElement>(null);
-  const currentMenu = MENUS.find((m) => m.groups.some((g) => g.some((i) => i.id === current)))?.id ?? null;
+  const currentMenu = MENUS.find((m) => itemsOf(m).some((x) => x.item.id === current))?.id ?? null;
+  const toggle = (id: string, to?: boolean) =>
+    setExpanded((e) => {
+      const n = new Set(e);
+      if (to ?? !n.has(id)) n.add(id);
+      else n.delete(id);
+      return n;
+    });
 
   const focusItem = (which: "first" | "last" | 1 | -1) => {
     const items = Array.from(panel.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []);
@@ -42,6 +111,7 @@ export function MenuBar({ current, onPick }: Props) {
 
   const openMenu = (id: string, focus: "first" | null) => {
     setOpen(id);
+    setExpanded(new Set());
     if (focus) requestAnimationFrame(() => focusItem("first"));
   };
 
@@ -128,26 +198,17 @@ export function MenuBar({ current, onPick }: Props) {
               <div className="menu" role="menu" aria-label={menu.label} ref={panel}>
                 {menu.groups.map((group, g) => (
                   <div key={g} className="menu__group" role="group">
-                    {group.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="menuitem"
-                        className={`menu__item${item.id === current ? " is-on" : ""}`}
-                        disabled={item.soon}
-                        aria-disabled={item.soon || undefined}
-                        onClick={() => {
-                          setOpen(null);
-                          onPick(item);
-                        }}
-                      >
-                        <span className="menu__label">
-                          {item.label}
-                          {item.hint && <small>{item.hint}</small>}
-                        </span>
-                        {item.soon && <span className="menu__soon">Soon</span>}
-                      </button>
-                    ))}
+                    <Items
+                      items={group}
+                      depth={0}
+                      current={current}
+                      expanded={expanded}
+                      onToggle={toggle}
+                      onPick={(item) => {
+                        setOpen(null);
+                        onPick(item);
+                      }}
+                    />
                   </div>
                 ))}
               </div>

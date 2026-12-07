@@ -7,8 +7,8 @@ vi.mock("../../lib/api", () => ({ partiesApi: { list: vi.fn(), save: vi.fn(), hi
 const api = vi.mocked(partiesApi);
 
 // Made-up names (never real store data).
-const steel: PartyRow = { id: 1, code: "359", name: "TEST STEEL SUPPLY", address: "Port Area", contact: "8123-4567", creditLimitCents: 0 };
-const builders: PartyRow = { id: 2, code: "12", name: "SAMPLE BUILDERS", address: "Test St.", contact: "0917", creditLimitCents: 500_000 };
+const steel: PartyRow = { id: 1, code: "359", name: "TEST STEEL SUPPLY", address: "Port Area", contact: "8123-4567", creditLimitCents: 0, balanceCents: 0, pdcCents: 0 };
+const builders: PartyRow = { id: 2, code: "12", name: "SAMPLE BUILDERS", address: "Test St.", contact: "0917", creditLimitCents: 500_000, balanceCents: 123_450, pdcCents: 50_000 };
 
 describe("PartyEntryScreen (Setup → Supplier / Customer)", () => {
   beforeEach(() => {
@@ -55,6 +55,8 @@ describe("PartyEntryScreen (Setup → Supplier / Customer)", () => {
       "Customer", "Code", "Address", "Avail. Balance", "PDC", "Credit Limit",
     ]);
     fireEvent.click(await within(grid).findByText("SAMPLE BUILDERS"));
+    const row = within(grid).getByRole("row", { name: /SAMPLE BUILDERS/ });
+    expect(within(row).getAllByRole("cell").map((c) => c.textContent).slice(3)).toEqual(["₱1,234.50", "₱500.00", "₱5,000.00"]);
     expect((screen.getByLabelText("Credit Limit") as HTMLInputElement).value).toBe("5000.00");
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Credit Limit"), { target: { value: "7,500" } });

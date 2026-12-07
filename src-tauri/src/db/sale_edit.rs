@@ -6,7 +6,8 @@
 
 use super::{Db, now_ms};
 use crate::domain::invoice::{self, InvType, InvoiceInput};
-use crate::domain::money::Cents;
+use crate::domain::money::{Cents, pesos};
+use crate::domain::parties::Party;
 use crate::domain::sale::PaymentMethod;
 use crate::domain::sale_edit::{line_amount, retotal};
 use crate::error::{AppError, AppResult};
@@ -160,6 +161,13 @@ fn retotal_sale(conn: &Connection, sale_id: i64) -> AppResult<()> {
         .collect::<Result<_, _>>()?;
     let amounts: Vec<Cents> = lines.iter().map(|l| l.1).collect();
     let (t, shares) = retotal(&amounts, discount, with_vat)?;
+    let paid = super::payments::paid_on(conn, Party::Customer, sale_id)?;
+    if t.total_cents < paid {
+        return Err(AppError::invalid(format!(
+            "This invoice has ₱{} in payments, so its total can't go below that. Delete the payment first (Edit/Delete Payment ▸ Customer).",
+            pesos(paid)
+        )));
+    }
     for ((id, _), share) in lines.iter().zip(shares) {
         conn.execute(
             "UPDATE sale_items SET sale_discount_cents = ?2 WHERE id = ?1",
@@ -291,6 +299,12 @@ pub fn delete_invoice(db: &Db, sale_id: i64) -> AppResult<String> {
     let mut conn = db.conn();
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let inv = load(&tx, sale_id)?;
+    if super::payments::paid_on(&tx, Party::Customer, sale_id)? > 0 {
+        return Err(AppError::invalid(format!(
+            "INV REF NO {} has payments: delete them first (Edit/Delete Payment ▸ Customer).",
+            inv.inv_ref
+        )));
+    }
     let note = format!("INV REF NO {} deleted", inv.inv_ref);
     for l in &inv.lines {
         move_stock(
@@ -331,6 +345,14 @@ pub fn update_header(db: &Db, input: &HeaderInput) -> AppResult<EditInvoice> {
         now,
     )?;
     let (customer_id, customer) = super::customers::ensure(&tx, &customer, &before.address, now)?;
+    let paid = super::payments::paid_on(&tx, Party::Customer, input.sale_id)?;
+    if paid > 0
+        && (clean.inv_type == InvType::Cash || !customer.eq_ignore_ascii_case(&before.customer))
+    {
+        return Err(AppError::invalid(
+            "This invoice has payments: its customer and CHARGE stay. Delete the payment first (Edit/Delete Payment ▸ Customer).",
+        ));
+    }
     // CASH ↔ CHARGE: a CASH invoice keeps its Mode of Payment, one made CASH here was paid in cash.
     let method: String = tx.query_row(
         "SELECT payment_method FROM sales WHERE id = ?1",
@@ -547,6 +569,56 @@ mod tests {
         // The number can be encoded again; the slip number of the deleted one is never given again.
         let again = encode(&db, "T0004dr", InvType::Cash, "", &[(c, 1.0)], 0);
         assert_ne!(again, id);
+    }
+
+    #[test]
+    fn a_paid_invoice_keeps_its_payments() {
+        let (db, c, _) = store();
+        let id = encode(
+            &db,
+            "T0006dr",
+            InvType::Charge,
+            "Sample Builders",
+            &[(c, 4.0)],
+            0,
+        ); // 1,060
+        let cid: i64 = db
+            .conn()
+            .query_row("SELECT customer_id FROM sales WHERE id = ?1", [id], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        crate::db::payments::save(
+            &db,
+            &crate::db::payments::tests::pay(Party::Customer, cid, 80_000, vec![id], "OR-9"),
+        )
+        .unwrap();
+        let line = find(&db, "T0006dr").unwrap().lines[0].id;
+        let err = update_line(&db, line, 2.0, 26_500)
+            .unwrap_err()
+            .user_message();
+        assert!(err.contains("₱800.00 in payments"), "{err}");
+        update_line(&db, line, 3.5, 26_500).unwrap(); // 927.50 is still above 800
+        assert!(
+            delete_invoice(&db, id)
+                .unwrap_err()
+                .user_message()
+                .contains("has payments")
+        );
+        let at = find(&db, "T0006dr").unwrap().sold_at;
+        let h = HeaderInput {
+            sale_id: id,
+            sold_at: at,
+            customer: String::new(),
+            inv_type: InvType::Cash,
+            terms: String::new(),
+        };
+        assert!(
+            update_header(&db, &h)
+                .unwrap_err()
+                .user_message()
+                .contains("has payments")
+        );
     }
 
     #[test]

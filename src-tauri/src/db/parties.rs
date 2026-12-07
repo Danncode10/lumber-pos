@@ -20,6 +20,10 @@ pub struct PartyRow {
     pub address: String,
     pub contact: String,
     pub credit_limit_cents: Cents,
+    /// What they owe (customers) or are owed (suppliers) now: Customer's Entry's Avail. Balance.
+    pub balance_cents: Cents,
+    /// Post-dated checks not yet due (PDC).
+    pub pdc_cents: Cents,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -46,6 +50,8 @@ fn row_of(r: &rusqlite::Row<'_>) -> rusqlite::Result<PartyRow> {
         address: r.get(3)?,
         contact: r.get(4)?,
         credit_limit_cents: r.get(5)?,
+        balance_cents: 0,
+        pdc_cents: 0,
     })
 }
 
@@ -84,12 +90,18 @@ pub fn list(db: &Db, party: Party, query: &str, offset: i64, limit: i64) -> AppR
           ORDER BY name COLLATE NOCASE, id LIMIT ?2 OFFSET ?3",
         credit_col(party)
     ))?;
-    let items = stmt
+    let mut items: Vec<PartyRow> = stmt
         .query_map(
             params![pattern, limit.clamp(1, MAX_PAGE), offset.max(0)],
             row_of,
         )?
         .collect::<Result<_, _>>()?;
+    let now = super::now_ms();
+    for row in &mut items {
+        let o = super::payments::owed_with(&conn, party, row.id, now)?;
+        row.balance_cents = o.balance_cents;
+        row.pdc_cents = o.pdc_cents;
+    }
     Ok(PartyPage { items, total })
 }
 

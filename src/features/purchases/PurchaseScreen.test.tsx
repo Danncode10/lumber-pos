@@ -18,7 +18,7 @@ const cement: Product = {
   id: 1, sku: "CEM-40", name: "TEST CEMENT", category: "Cement", unit: "BAG", priceCents: 26_500, priceHasVat: true, typedPriceCents: 26_500,
   costCents: 24_000, stock: 50, reorderLevel: 0, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "FRONT001", stockCounted: true,
 };
-const steel = { id: 3, code: "360", name: "Test Steel", address: "Test Ave.", contact: "", creditLimitCents: 0 };
+const steel = { id: 3, code: "360", name: "Test Steel", address: "Test Ave.", contact: "", creditLimitCents: 0, balanceCents: 0, pdcCents: 0 };
 
 async function addCement(qty: string, price?: string, selling?: string, freight?: string) {
   fireEvent.click(await within(screen.getByRole("table", { name: "Stock list" })).findByText("TEST CEMENT"));

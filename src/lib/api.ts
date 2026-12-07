@@ -116,7 +116,8 @@ export const categoriesApi = {
 // ── Setup → Customer / Supplier (Customer's Entry, Supplier's Entry) ────────
 export type Party = "customer" | "supplier";
 /** One row of the grid. */
-export type PartyRow = { id: number; code: string; name: string; address: string; contact: string; creditLimitCents: number };
+/** `balanceCents`: what they owe (customer) or are owed (supplier) now; `pdcCents`: post-dated checks not yet due. */
+export type PartyRow = { id: number; code: string; name: string; address: string; contact: string; creditLimitCents: number; balanceCents: number; pdcCents: number };
 export type PartyInput = { id: number | null; name: string; address: string; contact: string; creditLimitCents: number };
 export const partiesApi = {
   /** Active ones A–Z whose Company or Cust. no contains the query, one page at a time. */
@@ -224,6 +225,48 @@ export const purchaseEditApi = {
   deleteLine: (lineId: number) => call<Purchase>("purchase_edit_delete_line", { lineId }),
   deleteAll: (purchaseId: number) => call<string>("purchase_edit_delete_all", { purchaseId }),
   updateHeader: (input: PurchaseHeader) => call<Purchase>("purchase_edit_header", { input }),
+};
+
+// ── Transaction → Payment ▸ Customer / Supplier ─────────────────────────────
+export type PayMode = "Cash" | "Check";
+export type OpenInvoice = { id: number; invRef: string; at: number; dueAt: number; totalCents: number; paidCents: number; balanceCents: number };
+export type PaymentLine = { id: number; invoiceId: number; invRef: string; amountCents: number };
+/** A payment from a customer or to a supplier (Payment ▸ Customer / Supplier). */
+export type PartyPayment = {
+  id: number;
+  party: Party;
+  partyId: number;
+  partyName: string;
+  paidAt: number;
+  mode: string;
+  bank: string;
+  checkNo: string;
+  checkDate: number | null;
+  orNo: string;
+  amountCents: number;
+  pdc: boolean;
+  lines: PaymentLine[];
+};
+export type PaymentInput = {
+  party: Party;
+  partyId: number;
+  paidAt: number | null;
+  mode: PayMode;
+  bank: string;
+  checkNo: string;
+  checkDate: number | null;
+  orNo: string;
+  amountCents: number;
+  invoices: number[];
+};
+export const paymentsApi = {
+  /** Unpaid CHARGE invoices (customer) or deliveries (supplier), oldest first. */
+  unpaid: (party: Party, partyId: number) => call<OpenInvoice[]>("payments_unpaid", { party, partyId }),
+  /** Save: spread over the picked invoices oldest first, all or nothing. */
+  save: (input: PaymentInput) => call<PartyPayment>("payment_save", { input }),
+  nextId: () => call<number>("payment_next_id"),
+  /** A supplier bank's next Check Number (Setup → Bank Name - Supplier). */
+  nextCheck: (bank: string) => call<string>("payment_next_check", { bank }),
 };
 
 // ── Customers ───────────────────────────────────────────────────────────────

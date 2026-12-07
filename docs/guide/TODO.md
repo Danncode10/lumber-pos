@@ -107,7 +107,13 @@ Changes that staff never see (refactors, tests, build) don't go here.
   SUPPLIER → **SAVE** → Yes. Stock goes up and the prices change.
 - **Transaction → Edit/Delete Purchase**: works like Edit/Delete Cust. Sales Entry, for deliveries: type the supplier's
   INV REF NO, fix an item (Edit → Update), take one off (Delete Item), or delete the delivery (Delete All).
+- **Submenus**: in Transaction, **Payment**, **Edit/Delete Payment** and **Payment Adjustment** have a ▸. Click one (or
+  press →) and its choices open just under it; click again (or ←) to close.
+- **Transaction → Payment ▸ Customer** (or Supplier): click the customer on the left → tick their invoices on the right
+  (or **Select all**) → **Add** → type the **TOTAL PAYMENT** → **Compute** → Mode of Payment, OR Number (and Bank, Check
+  Number, Check Date for a check) → **Save** → Yes. The customer's Balance goes down; Setup → Customer shows it.
 
 - [ ] 2026-12-07 · Transaction → Edit/Delete Cust. Sales Entry · new screen: find an invoice, edit or delete items, change its date / customer / type, delete it; stock follows · guide: new section "Fixing a saved invoice" · log: Edit/Delete Cust. Sales Entry · feat/phase-4
 - [ ] 2026-12-07 · Transaction → Purchase Entry · now their Product Delivery Entry (was the Expenses screen's Stock purchase form): Qty box with Price / Selling Price / Freight, TOTAL DUE / TOTAL FR, SAVE adds stock and sets prices · guide: new section "Receiving a delivery" (replace any Stock purchase steps) · log: Purchase Entry (Product Delivery Entry) · feat/phase-4
 - [ ] 2026-12-07 · Transaction → Edit/Delete Purchase · new screen: fix or delete a saved delivery; stock follows, sold stock can't be taken back · guide: new section "Fixing a saved delivery" · log: Edit/Delete Purchase · feat/phase-4
+- [ ] 2026-12-07 · Transaction → Payment ▸ Customer / Supplier; Transaction menu; Setup → Customer · new payment screens; Payment / Edit/Delete Payment / Payment Adjustment are submenus; Customer's Entry shows Avail. Balance and PDC · guide: new section "Receiving and making payments", update "Menus" (submenus) and "Customers" (balance columns) · log: Payment ▸ Customer / Supplier, and submenus · feat/phase-4

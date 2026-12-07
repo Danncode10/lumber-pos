@@ -156,6 +156,25 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Payment ▸ Customer / Supplier (Transaction menu)
+- **Payment** is a submenu (▸) like theirs: click it to show **Customer** and **Supplier** under it. Edit/Delete Payment
+  and Payment Adjustment are submenus too (their items still Soon).
+- Like their **Payment Entry**: customers (or suppliers) on the left with Code and Balance, and a Find box. Click one →
+  their unpaid CHARGE invoices (deliveries for suppliers) on the right, oldest first: Inv no., Date, Due (red when
+  past), Inv. Total, Balance. Tick them or **Select all** → **Add**.
+- The red **Customer - Payment Entry** band: Date of Payment, Mode of Payment (Cash / Check), Bank (Setup → Bank Name),
+  Check Number, Check Date (later than the payment = **PDC**), OR Number, the next **Payment ID**, **TOTAL AMOUNT** (the
+  invoices' balances) and **TOTAL PAYMENT** (starts at the TOTAL AMOUNT; type less for a part payment).
+- **Compute** spreads the TOTAL PAYMENT over the invoices, oldest first (example: ₱800 on ₱530 + ₱1,060 → ₱530 and ₱270;
+  the second keeps ₱790 to pay). **Save** (only after Compute) asks "Are you sure all detail are correct and final?".
+  **Remove** drops a line, **Cancel** empties the list, **Exit** asks while there is work.
+- Customers need the **OR Number**, never used twice ("OR Number OR-55 is already used (Payment ID 7)."). A check needs
+  its bank, number and date (within a year). For suppliers, picking a Bank fills its next Check Number, which moves on
+  after Save. More than the invoices picked is refused.
+- Setup → Customer's **Avail. Balance** and **PDC** columns are now filled: opening balance + CHARGE invoices −
+  payments, and checks dated after today. Edit/Delete Cust. Sales Entry and Edit/Delete Purchase refuse to delete a
+  paid invoice or bring its total below what was paid.
+
 ## Purchase Entry (Transaction menu)
 - Like the old **Product Delivery Entry**: the stock list on top with their columns (Description, Code, Um, **Cost Price**
   and **Retail Price** in red, Stock on Hand, Location), 50 a page; **Search Stock Description** below it.
