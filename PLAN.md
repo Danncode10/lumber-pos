@@ -221,9 +221,10 @@ many were skipped.
       (v16 `products.stock_counted`; Home note with the count until log on (8.1) shows it there; reports with stock
       totals come in Phase 6 and skip NaN items, saying how many)
 - [ ] Clean-up tool for the real data: the dev script's rules plus history moved to the item that stays, merge list for the owner
-- [ ] All their data copied at the store, counts checked against their screens
-- [ ] Clean-up list (duplicates, typos, missing prices, impossible stock), each fix decided by the owner
-- [ ] Cleaned export, imported into a fresh database on their new PC
+      (the developmental build already does this: merges.csv, nan-stock.csv, no-price.csv; run on the full copy at go-live)
+- [ ] All their data copied at the store, counts checked against their screens (store visit)
+- [ ] Clean-up list (duplicates, typos, missing prices, impossible stock), each fix decided by the owner (owner)
+- [ ] Cleaned export, imported into a fresh database on their new PC (go-live)
 - [x] Products, categories, customers import
 - [x] Suppliers import (table `s1`), with Cust. no / Contact no / Credit Limit for customers and each sale linked
       to its customer (v17); the Supplier's Entry and Customer's Entry screens come in Phase 3
@@ -233,7 +234,8 @@ many were skipped.
 - [x] Stock on Hand check screen (stored vs recalculated, owner picks): Settings → **Stock on Hand check**, one
       row per closing line the data load wrote; Keep theirs / Use history (a logged count)
 - [x] Sales history import (`sale01`, remark `SALES`, every year) into the developmental database (`old-system/tools/import_sales_history.py`); owner wants it
-- [ ] Load every NOT YET table of `old-system/DATA-INVENTORY.md` into the developmental database (each with its screen)
+- [ ] Load every NOT YET table of `old-system/DATA-INVENTORY.md` into the developmental database (each with its screen:
+      done for suppliers and opening balances; the rest arrive with their screens in Phases 3–7)
 - [x] "Send data to developer": Export all data, then an email to the developer ready with the .zip (after go-live)
       (Settings; the developer's email is typed in Store details at install, never in the code)
 - [ ] Deliveries, stock transfers and payments history (`sale01` Dlvry / STK, `spntry`, `stktrns`, `chpymnt`, `shpymnt`) into the developmental database, so Stock Movement and AR show the past
