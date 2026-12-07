@@ -78,12 +78,12 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Supplier | **Supplier's Entry**, like the old one: Cust. no., Company, Address, Contact no. on top; the grid (Supplier, Code, Address, Contact No.) below with a **Find** box; Add New, Cancel, Save, Edit, Update, Delete, Exit. Delete hides the supplier (old purchases keep it) |
 | Customer | **Customer's Entry**, like the old one, plus **Credit Limit**; grid Customer, Code, Address, Avail. Balance, PDC (both shown as — until Payment is built), Credit Limit; same buttons. Delete hides the customer |
 | Product Entry | **Product Entry**: the item list (Code, Description, Um, Stock on Hand, Unit Price, Cash Price, Credit, Price A, Price B, Stante); **Price history** on each item |
-| Bank Name - Supplier | Soon |
-| Bank Name - Customer | Soon |
-| Setup Location | Soon (for now, type the Stante in the item form; it suggests the ones in use) |
+| Bank Name - Supplier | **BANK NAME ENTRY**: the store's banks with their **Starting Bank Account No.**; Start, Save, Edit, Update, Delete, Cancel, Exit |
+| Bank Name - Customer | **CUSTOMER BANK NAME ENTRY**: customers' banks with the **Starting Check Account No.**; same buttons |
+| Setup Location | **Setup Location** in three parts: **Stante Location** (the shelf list), **Category** (Start → Save adds one; Edit / Delete Soon) and **Unit Measurement** (the fixed Um list, view only) |
 | Invoice Control | Soon |
 | Update Description | Soon |
-| Expense Description | Soon |
+| Expense Description | **Expense Header**: the list of expense descriptions (Description box, grid Expense); Start, Save, Edit, Update, **Remove**, Cancel, Exit |
 
 #### Transaction
 

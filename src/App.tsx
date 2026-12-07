@@ -7,6 +7,7 @@ import { SellScreen } from "./features/sell/SellScreen";
 import { BillingScreen } from "./features/billing/BillingScreen";
 import { ViewSalesEntryScreen } from "./features/salesview/ViewSalesEntryScreen";
 import { StockMovementScreen } from "./features/stock/StockMovementScreen";
+import { SetupListScreen } from "./features/setup/SetupListScreen";
 import { PartyEntryScreen } from "./features/parties/PartyEntryScreen";
 import { ProductsScreen } from "./features/products/ProductsScreen";
 import { ReportsScreen } from "./features/reports/ReportsScreen";
@@ -133,6 +134,9 @@ export default function App() {
         {go.screen === "salesView" && <ViewSalesEntryScreen store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "stockMovement" && <StockMovementScreen store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "products" && <ProductsScreen startNew={go.startNew ?? false} />}
+        {go.screen === "setupList" && (
+          <SetupListScreen key={go.which} which={go.which} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
+        )}
         {go.screen === "party" && (
           <PartyEntryScreen key={go.party} party={go.party} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}

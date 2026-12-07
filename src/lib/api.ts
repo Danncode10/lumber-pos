@@ -128,6 +128,18 @@ export const partiesApi = {
   hide: (party: Party, id: number) => call<void>("parties_hide", { party, id }),
 };
 
+// ── Setup lists: Bank Name - Supplier / - Customer, Stante Location, Expense Description ──
+export type ListKind = "bank_supplier" | "bank_customer" | "location" | "expense";
+export type ListRow = { id: number; name: string; number: string };
+export const setupListsApi = {
+  list: (kind: ListKind, query: string, offset: number, limit: number) =>
+    call<{ items: ListRow[]; total: number }>("setup_list", { kind, query, offset, limit }),
+  /** Save (id null) or Update. `number` is the bank's starting account / check no. (blank for others). */
+  save: (kind: ListKind, id: number | null, name: string, number: string) => call<ListRow>("setup_list_save", { kind, id, name, number }),
+  /** Delete / Remove: hidden from the list. */
+  hide: (kind: ListKind, id: number) => call<void>("setup_list_hide", { kind, id }),
+};
+
 // ── Customers ───────────────────────────────────────────────────────────────
 export type Customer = { name: string; address: string };
 

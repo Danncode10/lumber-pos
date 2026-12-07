@@ -31,6 +31,29 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Bank Name, Setup Location, Expense Description (Phase 3)
+
+**What staff see:** four Setup items that were Soon now open copies of the old screens: BANK NAME ENTRY, CUSTOMER BANK
+NAME ENTRY, Setup Location (Stante Location, Category, Unit Measurement side by side) and Expense Header. Each has its
+box(es), a Find box, the black grid and Start, Save, Edit, Update, Delete (Remove in Expense Header), Cancel; one Exit.
+**How it works:** made-up example: BANK NAME ENTRY → Start → Bank Name "TEST BANK", Starting Bank Account No. "0001" →
+Save → "TEST BANK was saved." Click it → Edit → "0009" → Update. Delete → Yes: it leaves the list; Start → "test bank" →
+Save brings the same one back. Setup Location's Stante list starts with every Stante already typed on products
+(FRONT003…). Category: Start → "Glass" → Save adds a category (Product Entry offers it at once).
+**Rules and messages:** "Type the Bank Name." (or Stante Location / Description); "Bank Name TEST BANK is already in the
+list."; "The starting number may have only digits, letters and dashes (at most 30)."
+**Why this way:** replica first. One list table (v20 `setup_lists`) for the four simple lists keeps the code small; the
+cheque screens (Phase 4) read the banks, Expense Entry reads the descriptions. Their Setup Location fails to open on
+their PC; ours works. Category rename / delete and a Um list you can change would touch products: left Soon.
+**Where in the code:** v20 in `db/migrations.rs`; `domain/setup_lists.rs`, `db/setup_lists.rs`,
+`commands/setup_lists.rs`; `src/features/setup/SetupListPanel.tsx`, `SetupListScreen.tsx`, `menus.ts`, `App.tsx`.
+**Tests:** names required in the screen's words, bank numbers; lists kept apart, update, hide and bring back, Stante seed;
+screen: bank Start / Save / Edit / Update / Delete, Expense Header's Remove, Setup Location's three parts, Exit guard,
+load error with Try again.
+**Commits (feat/phase-3):** "feat: bank names, setup location and expense descriptions".
+**Guide:** line in docs/guide/TODO.md.
+**Open:** Category Edit / Delete and a changeable Um list (owner to decide if needed).
+
 ## 2026-12-07 · Supplier's Entry and Customer's Entry (Phase 3)
 
 **What staff see:** Setup → Supplier and Setup → Customer open copies of the old screens: boxes on top (Cust. no.,

@@ -21,6 +21,7 @@ pub mod sales;
 #[cfg(debug_assertions)]
 pub mod sample;
 pub mod settings;
+pub mod setup_lists;
 pub mod stock;
 pub mod stock_check;
 

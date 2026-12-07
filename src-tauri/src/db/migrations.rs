@@ -234,6 +234,20 @@ const MIGRATIONS: &[&str] = &[
     // differed from the history, without reading every stock move.
     "CREATE INDEX stock_moves_old_closing ON stock_moves(product_id)
        WHERE reason = 'import' AND note = 'Stock on Hand in the old system';",
+    // v20: the small Setup lists: Bank Name - Supplier / - Customer (with the starting account / check no.),
+    // Stante Location and Expense Description (their bank, bank1, prodloc, dxpns). Delete / Remove hides.
+    // Stante locations already typed on products start the list.
+    "CREATE TABLE setup_lists (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        list        TEXT    NOT NULL CHECK (list IN ('bank_supplier', 'bank_customer', 'location', 'expense')),
+        name        TEXT    NOT NULL,
+        number      TEXT    NOT NULL DEFAULT '',
+        active      INTEGER NOT NULL DEFAULT 1,
+        created_at  INTEGER NOT NULL
+    );
+    CREATE UNIQUE INDEX setup_lists_name ON setup_lists(list, name COLLATE NOCASE);
+    INSERT OR IGNORE INTO setup_lists (list, name, created_at)
+      SELECT DISTINCT 'location', trim(location), 0 FROM products WHERE trim(location) <> '';",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

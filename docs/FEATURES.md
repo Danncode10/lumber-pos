@@ -145,6 +145,17 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   more. A new one starts its ledger today with a balance of 0 (like theirs). Avail. Balance and PDC show — until Payment.
 - Customers typed in Customer Sales Entry are added here too, with the next Cust. no.; deleted ones are no longer suggested.
 
+## Bank Name, Setup Location, Expense Description (Setup menu)
+- **Bank Name - Supplier** (BANK NAME ENTRY: Bank Name, Starting Bank Account No.) and **Bank Name - Customer**
+  (CUSTOMER BANK NAME ENTRY: Bank Name, Starting Check Account No.); **Expense Description** (Expense Header:
+  Description, grid Expense, Remove instead of Delete). Each: the box(es), a Find box, the black grid A–Z (50 a page),
+  **Start** (empty boxes for a new one) → **Save**; click a row → **Edit** → **Update**; **Delete / Remove** asks, then
+  hides it (saving the same name again brings it back); **Cancel**; **Exit** (asks first while typing).
+- **Setup Location**: three parts like theirs: **Stante Location** (starts with every Stante already typed on
+  products), **Category** (Start → Save adds a category; Edit / Delete Soon) and **Unit Measurement** (view only).
+- Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
+  the list."; the bank number may have only digits, letters and dashes.
+
 ## Products (Setup → Product Entry)
 - Called **Product Entry**, like the old system's Stock Maintenance screen. The list has its columns: **Code, Description, Um, Stock on Hand,
   Unit Price** (cost), **Cash Price, Credit, Price A, Price B, Stante**, with the category under the description. A price not set shows "—".

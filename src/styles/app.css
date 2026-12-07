@@ -2556,3 +2556,7 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
   background: var(--bill-grid-bg);
 }
 .entry__buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.entry__grid--short { min-height: 10rem; max-height: 40vh; }
+.entry__screen-buttons { display: flex; justify-content: flex-end; }
+.setup-lists { display: flex; flex-direction: column; gap: var(--s-3); }
+.setup-lists__three { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--s-3); }

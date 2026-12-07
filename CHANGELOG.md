@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Setup menu: Bank Name - Supplier, Bank Name - Customer, Setup Location and Expense
+  Description, like the old screens
+
 - Setup → Supplier and Setup → Customer: Supplier's Entry and Customer's Entry, like the old
   screens, with Credit Limit for customers
 

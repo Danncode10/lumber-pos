@@ -81,5 +81,9 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - **Setup → Supplier** (Supplier's Entry) and **Setup → Customer** (Customer's Entry): type in **Find** to look someone
   up, click their row to see it in the boxes. **Add New** → type → **Save**; **Edit** → change → **Update**; **Delete**
   removes them from the list (old invoices keep the name). **Exit** goes back Home.
+- **Setup → Bank Name - Supplier / Bank Name - Customer / Setup Location / Expense Description**: **Start** empties the
+  boxes for a new one → type → **Save**. Click a row → **Edit** → change → **Update**. **Delete** (Remove in Expense
+  Header) takes it off the list. Setup Location has three lists side by side: Stante Location, Category, Unit Measurement.
 
 - [ ] 2026-12-07 · Setup → Supplier, Setup → Customer · new screens Supplier's Entry and Customer's Entry (Credit Limit) · guide: new section "Suppliers and customers" · log: Supplier's Entry and Customer's Entry · feat/phase-3
+- [ ] 2026-12-07 · Setup → Bank Name - Supplier / - Customer, Setup Location, Expense Description · new list screens · guide: new section "Setup lists" · log: Bank Name, Setup Location, Expense Description · feat/phase-3
