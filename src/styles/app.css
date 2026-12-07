@@ -2560,3 +2560,18 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .entry__screen-buttons { display: flex; justify-content: flex-end; }
 .setup-lists { display: flex; flex-direction: column; gap: var(--s-3); }
 .setup-lists__three { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--s-3); }
+
+/* Product Entry in the old Stock Maintenance layout: labels row over the boxes row, like theirs. */
+.stockbox {
+  display: grid;
+  grid-template-columns: 9rem minmax(12rem, 2fr) 8rem 5rem repeat(5, 6.5rem) 8rem;
+  grid-template-rows: auto auto;
+  gap: var(--s-1) var(--s-2);
+  overflow-x: auto;
+}
+.stockbox label { font-size: var(--text-sm); color: var(--text-muted); white-space: nowrap; }
+.stockbox .stockbox__cash { color: var(--brand-red); font-weight: 600; }
+.stockbox .input { min-width: 0; }
+.entry__grid--tall { max-height: 60vh; }
+.entry__extra { display: inline-flex; gap: var(--s-2); margin-left: auto; }
+.billgrid tr.is-hidden td { opacity: 0.55; }

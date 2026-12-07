@@ -134,7 +134,9 @@ export default function App() {
         {go.screen === "billing" && <BillingScreen store={store} onDirty={onDirty} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "salesView" && <ViewSalesEntryScreen store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "stockMovement" && <StockMovementScreen store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
-        {go.screen === "products" && <ProductsScreen startNew={go.startNew ?? false} />}
+        {go.screen === "products" && (
+          <ProductsScreen startNew={go.startNew ?? false} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
+        )}
         {go.screen === "invoiceControl" && <InvoiceControlScreen onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "setupList" && (
           <SetupListScreen key={go.which} which={go.which} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />

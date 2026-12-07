@@ -86,7 +86,11 @@ Changes that staff never see (refactors, tests, build) don't go here.
   Header) takes it off the list. Setup Location has three lists side by side: Stante Location, Category, Unit Measurement.
 - **Setup → Invoice Control**: **Start** → Control No., Start, End of the new invoice pads → **Go** → **Save**. When saving
   an invoice in Customer Sales Entry, the Yes / No box now says which booklet the INV REF NO is in.
+- **Setup → Product Entry** now looks like their Stock Maintenance: click an item to see it in the boxes on top; **Edit**
+  (or double-click) to change it, **Add New** for a new one, **Delete** to hide it; **Add stock** and **Price history** are
+  at the end of the button row.
 
 - [ ] 2026-12-07 · Setup → Supplier, Setup → Customer · new screens Supplier's Entry and Customer's Entry (Credit Limit) · guide: new section "Suppliers and customers" · log: Supplier's Entry and Customer's Entry · feat/phase-3
 - [ ] 2026-12-07 · Setup → Bank Name - Supplier / - Customer, Setup Location, Expense Description · new list screens · guide: new section "Setup lists" · log: Bank Name, Setup Location, Expense Description · feat/phase-3
 - [ ] 2026-12-07 · Setup → Invoice Control; Customer Sales Entry save dialog · new screen; the save dialog names the booklet / warns · guide: new section "Invoice booklets", update "Customer Sales Entry" (saving) · log: Invoice Control · feat/phase-3
+- [ ] 2026-12-07 · Setup → Product Entry · new layout (boxes on top, black grid, button row; per-row buttons gone) · guide: update "Product Entry" (every picture) · log: Product Entry in the Stock Maintenance layout · feat/phase-3

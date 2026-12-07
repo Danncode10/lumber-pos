@@ -168,9 +168,14 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   all-digit INV REF NO is in none, it says so in red ("…is not in any invoice booklet…"); the sale can still be saved.
 
 ## Products (Setup → Product Entry)
-- Called **Product Entry**, like the old system's Stock Maintenance screen. The list has its columns: **Code, Description, Um, Stock on Hand,
-  Unit Price** (cost), **Cash Price, Credit, Price A, Price B, Stante**, with the category under the description. A price not set shows "—".
-- Search by Stock Description, code, category or Stante (type FRONT003 to see what is on that shelf).
+- Called **Product Entry**, in the old **Stock Maintenance** layout: the picked item's boxes on top (Category, Description,
+  Stock Code, Um, Unit Price, **Cash Price** in red like theirs, Credit, Price A, Price B, Stante Location), the black
+  grid below with their columns (**Stock Code, Description, UM, Unit Price** (cost), **Cash Price, Credit, Price A, Price B,
+  Stante**) plus **Stock on Hand** at the end (NaN in red, low stock marked). A price not set is blank, like theirs.
+- Buttons in their order: **Add New, Cancel, Save, Edit, Update, Delete, Exit**. Add New and Edit (or a double-click on
+  a row) open the item window, where Save / Update happen (Cancel, Save and Update in the row stay grey). **Delete** asks
+  and hides the item ("Bring back" undoes it). Then **Add stock** and **Price history** for the picked item.
+- **Find** by Stock Description, code, category or Stante (type FRONT003 to see what is on that shelf); **Show hidden**.
 - **New Item** form, in the old screen's order: Category first (picking it fills a free item code), Item code, Description, Um,
   Cash Price, then **Other prices** (Credit, Price A, Price B, optional), **Unit Price** (cost), **Stante Location** (suggests the
   shelves already used), Stock on Hand and the reorder warning.

@@ -5,7 +5,7 @@ import { pricesApi, productsApi, type Product } from "../../lib/api";
 
 const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
 
-vi.mock("../../lib/api", () => ({ productsApi: { list: vi.fn(), units: vi.fn() }, pricesApi: { history: vi.fn() } }));
+vi.mock("../../lib/api", () => ({ productsApi: { list: vi.fn(), units: vi.fn(), setActive: vi.fn() }, pricesApi: { history: vi.fn() } }));
 const products = vi.mocked(productsApi);
 const prices = vi.mocked(pricesApi);
 
@@ -24,18 +24,41 @@ describe("ProductsScreen", () => {
     });
   });
 
-  it("lists items like the old Stock Maintenance: Stante and the other prices, a dash when not set", async () => {
+  it("uses the old Stock Maintenance layout: boxes on top, black grid, Add New … Exit", async () => {
     products.list.mockResolvedValue({
       items: [{ ...item(1), costCents: 7_000, levels: { creditCents: 2_750, priceACents: 0, priceBCents: 0 }, location: "FRONT003" }],
       total: 1,
     });
+    render(<ProductsScreen onExit={() => {}} />);
+    const grid = screen.getByRole("table", { name: "Items" });
+    const row = await within(grid).findByRole("row", { name: /ITM-1/ });
+    expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "Stock Code", "Description", "UM", "Unit Price", "Cash Price", "Credit", "Price A", "Price B", "Stante", "Stock on Hand",
+    ]);
+    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["ITM-1", "Item 1", "pc", "70.00", "100.00", "27.50", "", "", "FRONT003", "5"]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent).filter((t) => ["Add New", "Cancel", "Save", "Edit", "Update", "Delete", "Exit"].includes(t ?? ""))).toEqual([
+      "Add New", "Cancel", "Save", "Edit", "Update", "Delete", "Exit",
+    ]);
+    expect((screen.getByRole("button", { name: "Edit" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(row);
+    expect((screen.getByLabelText("Description") as HTMLInputElement).value).toBe("Item 1");
+    expect((screen.getByLabelText("Cash Price") as HTMLInputElement).value).toBe("100.00");
+    expect((screen.getByLabelText("Stante Location") as HTMLInputElement).value).toBe("FRONT003");
+    expect((screen.getByRole("button", { name: "Edit" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole("heading", { name: /Product Entry/ })).toBeTruthy();
+  });
+
+  it("Delete asks, then hides the item; a hidden item can be brought back", async () => {
+    products.list.mockResolvedValueOnce({ items: [item(1)], total: 1 });
+    products.list.mockResolvedValue({ items: [], total: 0 }); // hidden items leave the list
+    products.setActive.mockResolvedValue({ ...item(1), active: false });
     render(<ProductsScreen />);
-    const row = await screen.findByRole("row", { name: /ITM-1/ });
-    const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
-    expect(headers.slice(0, 10)).toEqual(["Code", "Description", "Um", "Stock on Hand", "Unit Price", "Cash Price", "Credit", "Price A", "Price B", "Stante"]);
-    const cells = within(row).getAllByRole("cell").map((c) => c.textContent);
-    expect(cells.slice(4, 10)).toEqual(["₱70.00", "₱100.00", "₱27.50", "—", "—", "FRONT003"]);
-    expect(screen.getByRole("heading", { name: "Product Entry" })).toBeTruthy();
+    fireEvent.click(await screen.findByText("Item 1"));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("dialog").textContent).toContain("Are you sure you want to Delete Item 1?");
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    await waitFor(() => expect(products.setActive).toHaveBeenCalledWith(1, false));
+    expect(await screen.findByRole("button", { name: "Bring back" })).toBeTruthy();
   });
 
   it("shows 50 products a page with Previous / Next", async () => {
@@ -55,7 +78,8 @@ describe("ProductsScreen", () => {
   it("Price history opens the item's price changes", async () => {
     prices.history.mockResolvedValue({ changes: [{ atMs: new Date(2026, 0, 5).getTime(), field: "cash", oldCents: null, newCents: 10_000, changedBy: "", note: "New item" }], sold: [], soldTotal: 0 });
     render(<ProductsScreen />);
-    fireEvent.click(await screen.findByRole("button", { name: "Price history of Item 1" }));
+    fireEvent.click(await screen.findByText("Item 1"));
+    fireEvent.click(screen.getByRole("button", { name: "Price history" }));
     expect(await screen.findByRole("dialog", { name: "Price history: Item 1" })).toBeTruthy();
     expect(prices.history).toHaveBeenCalledWith(1);
   });

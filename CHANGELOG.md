@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Product Entry now looks like the old Stock Maintenance: the item's boxes on top, the
+  black list below, and Add New, Edit, Delete, Exit
+
 - Setup → Invoice Control: record paper invoice booklets; Customer Sales Entry names the
   booklet of the INV REF NO and warns when it is in none
 

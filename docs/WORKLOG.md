@@ -31,6 +31,26 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Product Entry in the Stock Maintenance layout (Phase 3)
+
+**What staff see:** Setup → Product Entry looks like their Stock Maintenance: a row of boxes on top showing the clicked
+item (Category, Description, Stock Code, Um, Unit Price, Cash Price in red, Credit, Price A, Price B, Stante Location),
+the black grid with green text below (their columns, plus Stock on Hand at the end), and Add New, Cancel, Save, Edit,
+Update, Delete, Exit, then Add stock and Price history. A Find box and Show hidden sit over the grid.
+**How it works:** made-up example: click "TEST HAMMER" → the boxes show it (Cash Price 350.00…). Edit (or double-click)
+opens the item window as before; Save there updates the grid and the boxes. Delete → "Are you sure you want to Delete
+TEST HAMMER?" → Yes: hidden (can't be sold, old invoices keep it); with Show hidden on, pick it → Bring back.
+**Rules and messages:** unchanged from the item window; prices not set are blank in the grid (theirs shows .00).
+**Why this way:** replica first. The item window stays because it carries what theirs lacks (board-foot lumber price,
+VAT, stock count, reorder level, Generate code), so Cancel / Save / Update in the row stay grey (written in Parity).
+**Where in the code:** `src/features/products/ProductsScreen.tsx`, `.stockbox` and `.entry__extra` in `app.css`, `App.tsx`
+(Exit).
+**Tests:** their columns and buttons in order, boxes fill on click, Edit enabled only with a pick; Delete asks and hides,
+Bring back; paging; Price history from the row of buttons.
+**Commits (feat/phase-3):** "feat: product entry in the old stock maintenance layout".
+**Guide:** line in docs/guide/TODO.md.
+**Open:** nothing.
+
 ## 2026-12-07 · Invoice Control (Phase 3)
 
 **What staff see:** Setup → Invoice Control opens a copy of the old screen (Control No., Start, End, No of Booklet; Start,
