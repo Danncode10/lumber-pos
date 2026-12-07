@@ -65,6 +65,7 @@ export const VIEWS = {
     sorts: [byDate, { sort: "description", label: "Display by Supplier" }],
     empty: "Nothing due",
     start: "month",
+    ahead: 30,
   },
   paidUnpaidCustomer: {
     title: "View Paid unpaid Invoice",

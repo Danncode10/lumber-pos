@@ -25,6 +25,8 @@ export type ViewConfig = {
   filter?: { button: string; title: string; search: (query: string) => Promise<Choice[]> };
   /** How far back From starts: "today" or the first of this month. */
   start?: "today" | "month";
+  /** To starts this many days after today (due dates ahead); 0 = today. */
+  ahead?: number;
   empty: string;
 };
 
@@ -34,6 +36,12 @@ function cellText(v: string | number | null, kind: ViewColKind): string {
   if (kind === "cents") return typeof v === "number" ? amount(Math.round(v)).replace("₱", "") : String(v);
   if (kind === "qty") return typeof v === "number" ? showQty(v) : String(v);
   return String(v);
+}
+
+function daysFromToday(n: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function monthStart(): string {
@@ -97,7 +105,7 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
   const [kind, setKind] = useState<ViewKind>(config.kinds[0]!.kind);
   const [sort, setSort] = useState<ViewSort>(config.sorts[0]!.sort);
   const [from, setFrom] = useState(config.start === "today" ? today() : monthStart());
-  const [to, setTo] = useState(today());
+  const [to, setTo] = useState(config.ahead ? daysFromToday(config.ahead) : today());
   const [filter, setFilter] = useState<Choice | null>(null);
   const [picking, setPicking] = useState(false);
   const [page, setPage] = useState<ViewPage | null>(null);

@@ -75,3 +75,13 @@ describe("View screens", () => {
     expect(await screen.findByText(/No sales returns/)).toBeTruthy();
   });
 });
+
+describe("View Supplier Due Date", () => {
+  it("opens with To 30 days ahead, so bills coming due show", async () => {
+    vi.mocked(viewsApi.page).mockResolvedValue({ ...unpaid, rows: [], totalRows: 0, totals: [] });
+    render(<ViewScreen config={VIEWS.supplierDue} store={null} onExit={() => {}} />);
+    await screen.findByText(/Nothing due/);
+    const to = new Date((screen.getByLabelText("To") as HTMLInputElement).value + "T12:00:00").getTime();
+    expect(Math.round((to - Date.now()) / 86_400_000)).toBe(30);
+  });
+});
