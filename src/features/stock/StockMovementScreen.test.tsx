@@ -13,7 +13,7 @@ const stock = vi.mocked(stockApi);
 
 // Made-up items (never real store data).
 const item = (id: number, name: string, sku: string): Product =>
-  ({ id, name, sku, unit: "pc", stock: 0 }) as unknown as Product;
+  ({ id, name, sku, unit: "pc", stock: 0, stockCounted: true }) as unknown as Product;
 const ITEMS = [item(1, "TEST HAMMER", "TOO-0001"), { ...item(2, "TEST NAIL 2IN", "NAI-0002"), stock: -4 }];
 
 const row = (over: Partial<LedgerRow>): LedgerRow => ({
@@ -21,7 +21,7 @@ const row = (over: Partial<LedgerRow>): LedgerRow => ({
   qtyIn: 0, qtyOut: 2, balance: 8, agent: "", secNo: "R-0001", encoder: "ana", kind: "SALES", opening: false, ...over,
 });
 const LEDGER: StockLedger = {
-  item: { id: 1, sku: "TOO-0001", name: "TEST HAMMER", unit: "pc", stock: 13 },
+  item: { id: 1, sku: "TOO-0001", name: "TEST HAMMER", unit: "pc", stock: 13, stockCounted: true },
   rows: [
     row({ atMs: 0, reference: "Beg. Bal", party: "", priceCents: 0, qtyOut: 0, balance: 10, secNo: "", encoder: "", kind: "", opening: true }),
     row({}),

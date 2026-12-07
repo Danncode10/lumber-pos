@@ -40,7 +40,8 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
     priceHasVat: product?.priceHasVat ?? lastPriceHasVat(),
     cost: money(product?.costCents ?? 0),
     reorder: product ? String(product.reorderLevel) : "",
-    stock: product ? String(Number(product.stock.toFixed(3))) : "",
+    // NaN (not counted yet): the box starts empty, so only a typed count is saved.
+    stock: product ? (product.stockCounted ? String(Number(product.stock.toFixed(3))) : "") : "",
     isLumber: product?.lumber != null,
     thickness: product?.lumber ? String(product.lumber.thicknessIn) : "",
     width: product?.lumber ? String(product.lumber.widthIn) : "",
@@ -186,7 +187,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
       reorderLevel: Number(f.reorder) || 0,
       initialStock: editing ? 0 : stockNumber || 0,
       // Editing: only send the stock when it changed, so a plain edit never logs a count.
-      stockCount: editing && stockNumber !== product.stock ? stockNumber : null,
+      stockCount: editing && (product.stockCounted ? stockNumber !== product.stock : f.stock.trim() !== "") ? stockNumber : null,
       lumber,
       levels: { creditCents: level(f.credit), priceACents: level(f.priceA), priceBCents: level(f.priceB) },
       location: f.location,
@@ -196,7 +197,9 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
       setError({ kind: "invalid", message: "Add the new category first, or press Cancel next to it." });
       return;
     }
-    if (stockText.trim() === "" || !Number.isFinite(stockNumber) || stockNumber < 0) {
+    // A NaN item (not counted yet) may stay blank: only a typed count is saved.
+    const stillNaN = product !== null && !product.stockCounted && stockText.trim() === "";
+    if (!stillNaN && (stockText.trim() === "" || !Number.isFinite(stockNumber) || stockNumber < 0)) {
       setError({ kind: "invalid", message: "Enter the stock on hand (0 or more)." });
       return;
     }
@@ -407,7 +410,20 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
           </div>
           <div className="field">
             <label htmlFor="p-stock">Stock on Hand ({f.isLumber ? "pc" : f.unit})</label>
-            <input id="p-stock" className="input" inputMode="decimal" value={f.stock} onChange={set("stock")} placeholder="0" />
+            <input
+              id="p-stock"
+              className="input"
+              inputMode="decimal"
+              value={f.stock}
+              onChange={set("stock")}
+              placeholder={editing && !product.stockCounted ? "NaN: type the count" : "0"}
+              aria-describedby={editing && !product.stockCounted ? "p-stock-nan" : undefined}
+            />
+            {editing && !product.stockCounted && (
+              <small id="p-stock-nan" className="field__hint">
+                Not counted yet. Count it in the shop and type the number: it is saved as a count.
+              </small>
+            )}
           </div>
           <div className="field">
             <label htmlFor="p-reorder">Warn when stock is at or below</label>

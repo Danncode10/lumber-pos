@@ -55,6 +55,22 @@ export function HomeScreen({ store, onPick }: { store: StoreSettings | null; onP
 
       {error && <ErrorBanner error={error} onRetry={() => void load()} />}
 
+      {data && data.low.notCounted > 0 && (
+        <div className="banner banner--warn home__nan" role="note">
+          <span>
+            <strong>
+              {data.low.notCounted.toLocaleString("en-PH")} {data.low.notCounted === 1 ? "item has" : "items have"} Stock on Hand NaN (not counted yet).
+            </strong>{" "}
+            Count them in the shop and type the count in Product Entry (Edit → Stock on Hand). They can still be sold.
+          </span>
+          {menuOf("product-entry") && (
+            <button type="button" className="btn" onClick={() => onPick(menuOf("product-entry")!.item)}>
+              Open Product Entry
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="tiles" aria-live="polite">
         <div className="tile">
           <span className="tile__label">Sales today</span>

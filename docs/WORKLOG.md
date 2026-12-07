@@ -31,6 +31,34 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Stock on Hand NaN: not counted yet (Phase 2)
+
+**What staff see:** an item whose stock nobody knows shows **NaN** in red as its Stock on Hand in Product Entry,
+Customer Sales Entry's list and Stock Movement (list, beside the name, and a yellow note over the ledger); hovering
+explains it. Home shows "N items have Stock on Hand NaN (not counted yet)" with **Open Product Entry**. The Qty box
+says it can still be sold. Edit → Stock on Hand starts empty with "NaN: type the count".
+**How it works:** made-up example: an item came from the old program with Stock on Hand −3. It is imported as NaN
+(stock 0, `stock_counted` 0). Staff sell 2 at the counter: allowed, no "only N left" check, still NaN (the hidden
+number moves to −2). Staff count 15 on the shelf and type 15 in Edit: a **count** row of +17 is logged in Stock Movement
+and the item shows 15 from then on. Typing 0 when the hidden number is already 0 still logs a count (+0) so the day it
+was counted shows.
+**Rules and checks:** NaN items are never "low on stock" (unknown is not low). Import from old system turns blank,
+unreadable or minus stock into NaN ("Stock on Hand is below zero (−3): imported as NaN (not counted yet)."). Saving
+Edit with the box empty keeps NaN; a typed number (0 or more) is a count.
+**Why this way:** the owner's rule (2026-12-06): never a guessed 0 or a minus number. A flag beside the number (instead
+of storing NaN, which SQLite turns into NULL) keeps every stock sum and stock move working, and the count simply
+switches it off. Reports that total stock (Phase 6) will skip NaN items and say how many.
+**Where in the code:** v16 in `db/migrations.rs`; `db/products.rs` (`stock_counted`, `not_counted`, `LOW_WHERE`,
+`apply_count`), `db/sales.rs` (counter check), `domain/legacy.rs` + `db/legacy.rs` (import), `db/stock.rs` (ledger
+item); `src/lib/format.ts` (`stockText`, `NOT_COUNTED_HINT`), `HomeScreen.tsx`, `ProductsScreen.tsx`, `ProductForm.tsx`,
+`StockDialog.tsx`, `BillingScreen.tsx`, `QtyBox.tsx`, `StockMovementScreen.tsx`, `LegacyImport.tsx`.
+**Tests:** a NaN item is never low and its first count makes it known (logged even at +0); the counter sells it and it
+stays NaN; import makes minus and unreadable stock NaN; Home note and Open Product Entry; Edit starts blank, saves no
+count when blank and a count when typed; Customer Sales Entry shows NaN and the Qty box note.
+**Commits (feat/phase-2):** "feat: show stock nobody has counted yet as NaN".
+**Guide:** line in docs/guide/TODO.md.
+**Open:** log on (8.1) will show the NaN count when staff log on, as the owner asked.
+
 ## 2026-12-07 · Mode of Payment and Ref No. in Customer Sales Entry (1.3, owner's request)
 
 **What staff see:** Transaction → Customer Sales Entry has a new row at the bottom of the form, under Encode by:
@@ -58,7 +86,7 @@ the owner wants to know how each cash invoice was paid. Added as a row at the en
 **Tests:** MariBank and Cheque need their number; CASH keeps the picked mode and CHARGE is owed; a GCash or cheque
 invoice is refused without it and saved with it (db); the screen lists the five modes, refuses a blank Ref No.,
 shows it in the confirm, sends it, resets after Next invoice and greys it on CHARGE; the view and CSV show both.
-**Commits (feat/phase-1):** "feat: mode of payment and ref no. in customer sales entry".
+**Commits (feat/phase-1):** 5c2d87f "feat: mode of payment and ref no. in customer sales entry".
 **Guide:** line in docs/guide/TODO.md.
 **Open:** whether a cheque on a CASH invoice should also ask the bank and cheque date (comes with Payment ▸ Customer,
 Phase 4).

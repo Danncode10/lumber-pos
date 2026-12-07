@@ -49,6 +49,8 @@ export type Product = {
   typedLevels: PriceLevels;
   /** Stante Location: the shelf or rack (FRONT003…). "" = not set. */
   location: string;
+  /** False = NaN: nobody knows the Stock on Hand yet ("Not counted yet"); shown as NaN until counted. */
+  stockCounted: boolean;
 };
 
 /** The old system's other selling prices next to the Cash Price. 0 = not set. */
@@ -81,7 +83,8 @@ export type ProductQuery = { query?: string; includeInactive?: boolean; category
 export type ProductPage = { items: Product[]; total: number };
 export type CategoryCount = { name: string; count: number };
 
-export type LowStock = { items: Product[]; total: number };
+/** `notCounted`: items for sale whose Stock on Hand is NaN (not counted yet). */
+export type LowStock = { items: Product[]; total: number; notCounted: number };
 
 export const productsApi = {
   /** Products matching the search (and category), one page at a time, with the total for the pager. */
@@ -375,7 +378,7 @@ export type LedgerRow = {
   opening: boolean;
 };
 export type StockLedger = {
-  item: { id: number; sku: string; name: string; unit: string; stock: number };
+  item: { id: number; sku: string; name: string; unit: string; stock: number; stockCounted: boolean };
   rows: LedgerRow[];
   /** Lines in the period, also the ones not sent (the screen gets at most 5000). */
   totalRows: number;
@@ -404,8 +407,9 @@ export type ImportProduct = {
   priceCents: number;
   /** Their "Unit Price" (what the store paid). */
   costCents: number;
-  /** Their Stock on Hand; can be below zero. */
+  /** Their Stock on Hand; 0 when it comes in as NaN (stockCounted false). */
   stock: number;
+  stockCounted: boolean;
   active: boolean;
   /** Their Credit, Price A, Price B (0 = not set). */
   levels: PriceLevels;
@@ -418,6 +422,8 @@ export type LegacyPreview = {
   products: number;
   hidden: number;
   withStock: number;
+  /** Items whose stock comes in as NaN (not counted yet): blank, unreadable or below zero in their data. */
+  notCounted: number;
   /** Customers that would be added (0 without the c1 file). */
   customers: number;
   categories: string[];

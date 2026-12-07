@@ -2,14 +2,14 @@ import { useRef, useState } from "react";
 import { legacyApi, type ImportSummary, type IssueKind, type LegacyFiles, type LegacyPreview } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
-import { peso, qty } from "../../lib/format";
+import { peso, stockText } from "../../lib/format";
 
 /** How each kind of issue reads in the summary (the old system's words where it has them). */
 export const ISSUE_LABELS: Record<IssueKind, string> = {
   skipped: "Left out",
   codeGiven: "Given a new item code",
   unitChanged: "Um not known, set to pc",
-  negativeStock: "Stock on Hand below zero (kept as it is)",
+  negativeStock: "Stock on Hand blank or below zero: comes in as NaN (not counted yet)",
   badNumber: "Number couldn't be read (set to 0)",
   shortened: "Text shortened",
   noPrice: "No Cash Price yet",
@@ -174,7 +174,8 @@ export function LegacyImport() {
           <p>
             <strong>{n(preview.products)} products</strong> in {names.join(" and ")}
             {preview.hidden > 0 ? `, ${n(preview.hidden)} of them hidden (not active in the old system)` : ""};{" "}
-            {n(preview.withStock)} have stock; {n(preview.categories.length)} categories
+            {n(preview.withStock)} have stock
+            {preview.notCounted > 0 ? `, ${n(preview.notCounted)} come in as NaN (not counted yet)` : ""}; {n(preview.categories.length)} categories
             {preview.customers > 0 ? `; ${n(preview.customers)} customers for the CUSTOMER box` : ""}.
           </p>
 
@@ -252,7 +253,7 @@ export function LegacyImport() {
                     <td>{p.name}</td>
                     <td>{p.category}</td>
                     <td>{p.unit}</td>
-                    <td className="num">{qty(p.stock)}</td>
+                    <td className="num">{stockText(p)}</td>
                     <td className="num">{peso(p.priceCents)}</td>
                     <td className="num">{peso(p.costCents)}</td>
                     <td className="num">{p.levels.creditCents > 0 ? peso(p.levels.creditCents) : "—"}</td>

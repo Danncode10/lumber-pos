@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { customersApi, pricesApi, productsApi, salesApi, type DatedPrices, type Discount, type Customer, type InvType, type LineAdjust, type PaymentMethod, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
-import { PAYMENT_LABELS, qty as showQty, toCents, today } from "../../lib/format";
+import { NOT_COUNTED_HINT, PAYMENT_LABELS, qty as showQty, stockText, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
@@ -543,7 +543,9 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                 <td className="billgrid__desc">{p.name}</td>
                 <td>{p.unit.toUpperCase()}</td>
                 <td>{p.sku}</td>
-                <td className="num">{showQty(p.stock)}</td>
+                <td className={`num${p.stockCounted ? "" : " is-nan"}`} title={p.stockCounted ? undefined : NOT_COUNTED_HINT}>
+                  {stockText(p)}
+                </td>
                 {(["cost", "cash", "credit"] as const).map((f) => (
                   <td key={f} className="num billgrid__price">
                     {pricesAt === null && (

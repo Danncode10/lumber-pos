@@ -10,7 +10,7 @@ const products = vi.mocked(productsApi);
 
 const hammer: Product = {
   id: 3, sku: "TOO-0001", name: "Claw hammer", category: "Tools", unit: "pc", priceCents: 35_000, priceHasVat: true,
-  typedPriceCents: 35_000, costCents: 27_300, stock: 65, reorderLevel: 20, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: ""
+  typedPriceCents: 35_000, costCents: 27_300, stock: 65, reorderLevel: 20, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true
 };
 
 describe("StockDialog", () => {

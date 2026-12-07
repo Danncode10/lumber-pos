@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Stock on Hand nobody knows yet shows NaN (not counted yet) with a reminder to count it; Home
+  says how many; typing a count in Product Entry → Edit makes it known
+
 - Customer Sales Entry: Mode of Payment (Cash, GCash, MariBank, Bank transfer, Cheque) with its
   Ref No.; View Customer Sales Entry and its CSV show both
 

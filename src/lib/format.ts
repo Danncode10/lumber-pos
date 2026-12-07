@@ -38,6 +38,15 @@ export function today(): string {
   return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
 }
 
+/** Shown in place of a Stock on Hand nobody knows yet (owner's request: "NaN"). */
+export const NOT_COUNTED = "NaN";
+export const NOT_COUNTED_HINT = "Not counted yet: count it in the shop and enter the count (Product Entry → Edit).";
+
+/** Stock on Hand as staff see it: the quantity, or NaN when it was never counted. */
+export function stockText(p: { stock: number; stockCounted: boolean }): string {
+  return p.stockCounted ? qty(p.stock) : NOT_COUNTED;
+}
+
 export const PAYMENT_LABELS = {
   Cash: "Cash",
   GCash: "GCash",

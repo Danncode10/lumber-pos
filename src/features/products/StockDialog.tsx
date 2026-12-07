@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { productsApi, type Product } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
-import { qty } from "../../lib/format";
+import { NOT_COUNTED, qty } from "../../lib/format";
 import { Modal } from "../../components/Modal";
 import { ErrorBanner } from "../../components/ErrorBanner";
 
@@ -43,7 +43,13 @@ export function StockDialog({ product, onSaved, onClose }: Props) {
           <input id="s-note" className="input" value={note} maxLength={120} onChange={(e) => setNote(e.target.value)} />
         </div>
         <p className="form__hint" role="status">
-          Now {qty(product.stock)} {product.unit} → after {qty(after)} {product.unit}
+          {product.stockCounted ? (
+            <>
+              Now {qty(product.stock)} {product.unit} → after {qty(after)} {product.unit}
+            </>
+          ) : (
+            <>Now {NOT_COUNTED} (not counted yet): it stays {NOT_COUNTED} until you count it (Edit → Stock on Hand).</>
+          )}
         </p>
         <p className="form__hint">
           This only adds to the stock. To also record what you paid, use Transactions → Add expense → Stock purchase instead (it adds the stock too). If the number is wrong after counting, use Edit.

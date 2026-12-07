@@ -14,10 +14,11 @@ const preview = (over: Partial<LegacyPreview> = {}): LegacyPreview => ({
   products: 2377,
   hidden: 12,
   withStock: 1203,
+  notCounted: 0,
   customers: 0,
   categories: ["TOOLS", "PAINTS"],
   sample: [
-    { line: 1, sku: "TOO25661", name: "CLAW HAMMER", category: "TOOLS", unit: "pc", priceCents: 25050, costCents: 18000, stock: 12, active: true, levels: { creditCents: 0, priceACents: 0, priceBCents: 0 }, location: "FRONT001" },
+    { line: 1, sku: "TOO25661", name: "CLAW HAMMER", category: "TOOLS", unit: "pc", priceCents: 25050, costCents: 18000, stock: 12, active: true, levels: { creditCents: 0, priceACents: 0, priceBCents: 0 }, location: "FRONT001", stockCounted: true },
   ],
   issueCounts: [
     { kind: "codeGiven", count: 1 },

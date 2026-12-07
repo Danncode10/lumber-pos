@@ -22,6 +22,18 @@ What Lumber POS can do, in user words. Update this with every feature.
 - The app opens on Home: today's date, sales, expenses, sales minus expenses, and how many items are low on stock.
 - **Daily work** buttons: Customer Sales Entry, Purchase Entry, Expense Entry, Product Entry, View Customer Sales Entry, Sales Summary and Charts.
 - The items to reorder, with their Stock on Hand.
+- When items have Stock on Hand **NaN** (not counted yet), a yellow note says how many, asks to count them in the shop, and
+  **Open Product Entry** goes there.
+
+## Stock on Hand NaN (not counted yet)
+An item whose Stock on Hand nobody knows (blank, below zero or not adding up in the old data) shows **NaN** in red
+wherever Stock on Hand is shown: Product Entry, Customer Sales Entry's list, Stock Movement (the list, beside the name,
+and a note above the ledger). Hovering says "Not counted yet: count it in the shop and enter the count (Product Entry →
+Edit)." It can still be sold: the Qty box says "Stock on Hand is NaN … You can still sell it", the counter skips the
+"only N left" check, and the stock stays NaN after the sale. It is never counted as low on stock. In **Edit** the Stock
+on Hand box starts empty ("NaN: type the count"); saving without a number leaves it NaN, typing one (0 too) saves a
+count, logged in Stock Movement, and from then on the number shows. Import from old system brings blank, unreadable
+and minus stock in as NaN.
 
 ## Customer Sales Entry (Transaction menu)
 
@@ -197,7 +209,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 
 ## Import from old system (Settings)
 - **Settings → Import from old system → Choose export files…**: pick `stock_mstr.txt` (the products exported from the old back-office program) and `category.txt` (its category list, for the category names), and optionally `dbo.c1.txt` (their customer table, from the export's `trhata` folder): active customers come in with their address for the CUSTOMER suggestions in Customer Sales Entry; the same name twice is kept once.
-- Nothing is saved yet: the preview shows how many products, how many are hidden (not active in the old system), how many have stock, the categories, the first products (Item code, Description, Category, Um, Stock on Hand, Cash Price, Unit Price) and **Check these first**: every line left out or changed, grouped (new item code given, unknown Um set to pc, Stock on Hand below zero kept as it is, numbers that couldn't be read, no Cash Price yet) with the line and item.
+- Nothing is saved yet: the preview shows how many products, how many are hidden (not active in the old system), how many have stock, the categories, the first products (Item code, Description, Category, Um, Stock on Hand, Cash Price, Unit Price) and **Check these first**: every line left out or changed, grouped (new item code given, unknown Um set to pc, Stock on Hand blank or below zero comes in as NaN (not counted yet), numbers that couldn't be read, no Cash Price yet) with the line and item.
 - **Import N products** saves them all in one go, or nothing if something fails. Their item codes are kept; a missing, unusable or repeated code gets `OLD-0001`, `OLD-0002`… Their "Unit Price" becomes the cost and their Cash Price the selling price; Stock on Hand is recorded in the stock history.
 - Only into an empty store (no products, no sales): the preview says so and keeps Import off otherwise.
 

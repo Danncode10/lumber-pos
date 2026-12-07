@@ -17,12 +17,12 @@ const prices = vi.mocked(pricesApi);
 
 const saved: Product = {
   id: 1, sku: "GA-0001", name: "Clear glass 1/4", category: "Glass & Aluminum", unit: "pc",
-  priceCents: 50_000, priceHasVat: true, typedPriceCents: 50_000, costCents: 0, stock: 0, reorderLevel: 0, lumber: null, active: true, lowStock: true, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: ""
+  priceCents: 50_000, priceHasVat: true, typedPriceCents: 50_000, costCents: 0, stock: 0, reorderLevel: 0, lumber: null, active: true, lowStock: true, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true
 };
 
 const hammer: Product = {
   id: 3, sku: "TOO-0001", name: "Claw hammer 16oz", category: "Tools", unit: "pc", priceCents: 35_000, priceHasVat: true, typedPriceCents: 35_000,
-  costCents: 27_300, stock: 65, reorderLevel: 20, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: ""
+  costCents: 27_300, stock: 65, reorderLevel: 20, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true
 };
 
 function renderForm(onSaved = vi.fn()) {
@@ -170,6 +170,29 @@ describe("ProductForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(products.save).toHaveBeenCalled());
     expect(products.save.mock.calls[0]?.[0].stockCount).toBeNull();
+  });
+
+  it("a NaN item (not counted yet) starts blank; saving without a count leaves it NaN, a typed count is saved", async () => {
+    const nan = { ...hammer, stock: 0, stockCounted: false };
+    products.save.mockResolvedValue(nan);
+    const { unmount } = render(<ProductForm product={nan} units={["pc"]} onSaved={vi.fn()} onClose={() => {}} />);
+    await screen.findByRole("option", { name: "Lumber" });
+    const stock = screen.getByLabelText("Stock on Hand (pc)") as HTMLInputElement;
+    expect(stock.value).toBe("");
+    expect(stock.placeholder).toBe("NaN: type the count");
+    expect(screen.getByText(/Not counted yet. Count it in the shop/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(products.save).toHaveBeenCalled());
+    expect(products.save.mock.calls[0]?.[0].stockCount).toBeNull();
+    unmount();
+
+    products.save.mockClear();
+    render(<ProductForm product={nan} units={["pc"]} onSaved={vi.fn()} onClose={() => {}} />);
+    await screen.findByRole("option", { name: "Lumber" });
+    fireEvent.change(screen.getByLabelText("Stock on Hand (pc)"), { target: { value: "0" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(products.save).toHaveBeenCalled());
+    expect(products.save.mock.calls[0]?.[0].stockCount).toBe(0);
   });
 
   it("a blank stock is caught before saving", async () => {

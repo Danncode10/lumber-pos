@@ -15,14 +15,14 @@ const products = vi.mocked(productsApi);
 
 const nails: Product = {
   id: 3, sku: "NAI-2", name: "Common nails 2in", category: "Nails", unit: "kg", priceCents: 9_000, priceHasVat: true,
-  typedPriceCents: 9_000, costCents: 7_000, stock: 2, reorderLevel: 10, lumber: null, active: true, lowStock: true, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: ""
+  typedPriceCents: 9_000, costCents: 7_000, stock: 2, reorderLevel: 10, lumber: null, active: true, lowStock: true, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true
 };
 
 describe("HomeScreen", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     expenses.cashFlow.mockResolvedValue({ salesCount: 3, salesCents: 125_000, expenseCount: 1, expenseCents: 20_000, netCents: 105_000 });
-    products.lowStock.mockResolvedValue({ items: [nails], total: 1 });
+    products.lowStock.mockResolvedValue({ items: [nails], total: 1, notCounted: 0 });
   });
 
   it("shows today's totals, the low stock list, and opens daily work", async () => {
@@ -33,6 +33,15 @@ describe("HomeScreen", () => {
     expect(screen.getByText("Common nails 2in")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Customer Sales Entry/ }));
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: "sales-entry" }));
+  });
+
+  it("asks to count the items whose Stock on Hand is NaN, and opens Product Entry", async () => {
+    products.lowStock.mockResolvedValue({ items: [], total: 0, notCounted: 12 });
+    const onPick = vi.fn();
+    render(<HomeScreen store={null} onPick={onPick} />);
+    expect((await screen.findByRole("note")).textContent).toContain("12 items have Stock on Hand NaN (not counted yet)");
+    fireEvent.click(screen.getByRole("button", { name: "Open Product Entry" }));
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: "product-entry" }));
   });
 
   it("shows an error with Try again", async () => {

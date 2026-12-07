@@ -37,11 +37,14 @@ pub struct Product {
     pub typed_levels: PriceLevels,
     /// Stante Location (shelf / rack); empty = not set.
     pub location: String,
+    /// False = NaN: nobody knows the Stock on Hand yet ("Not counted yet"). `stock` still moves with
+    /// sales and deliveries, but the screens show NaN until a count is entered.
+    pub stock_counted: bool,
 }
 
 pub(crate) const COLS: &str = "id, sku, name, category, unit, price_cents, cost_cents, stock, reorder_level, \
      lumber_thickness_in, lumber_width_in, lumber_length_ft, lumber_rate_cents, active, price_has_vat, \
-     location, credit_cents, price_a_cents, price_b_cents";
+     location, credit_cents, price_a_cents, price_b_cents, stock_counted";
 
 pub(crate) fn row_to_product(row: &Row) -> rusqlite::Result<Product> {
     let stock: f64 = row.get(7)?;
@@ -64,6 +67,7 @@ pub(crate) fn row_to_product(row: &Row) -> rusqlite::Result<Product> {
     };
     let price_cents: Cents = row.get(5)?;
     let price_has_vat = row.get::<_, i64>(14)? != 0;
+    let stock_counted = row.get::<_, i64>(19)? != 0;
     let typed = |cents: Cents| {
         if price_has_vat {
             cents
@@ -91,10 +95,11 @@ pub(crate) fn row_to_product(row: &Row) -> rusqlite::Result<Product> {
         reorder_level,
         lumber,
         active: row.get::<_, i64>(13)? != 0,
-        low_stock: is_low(stock, reorder_level),
+        low_stock: stock_counted && is_low(stock, reorder_level),
         levels,
         typed_levels: levels.map(typed),
         location: row.get(15)?,
+        stock_counted,
     })
 }
 
@@ -198,10 +203,14 @@ pub fn is_low(stock: f64, reorder_level: f64) -> bool {
 pub struct LowStock {
     pub items: Vec<Product>,
     pub total: i64,
+    /// Items shown for sale whose Stock on Hand is NaN (not counted yet): Home asks to count them.
+    pub not_counted: i64,
 }
 
 pub const LOW_STOCK_ROWS: i64 = 100;
-const LOW_WHERE: &str = "active = 1 AND reorder_level > 0 AND stock <= reorder_level";
+/// A NaN item (not counted yet) is never "low": its stock is unknown.
+const LOW_WHERE: &str =
+    "active = 1 AND stock_counted = 1 AND reorder_level > 0 AND stock <= reorder_level";
 
 pub fn low_stock(db: &Db) -> AppResult<LowStock> {
     let conn = db.conn();
@@ -217,7 +226,22 @@ pub fn low_stock(db: &Db) -> AppResult<LowStock> {
     let items = stmt
         .query_map([], row_to_product)?
         .collect::<Result<_, _>>()?;
-    Ok(LowStock { items, total })
+    drop(stmt);
+    drop(conn);
+    Ok(LowStock {
+        items,
+        total,
+        not_counted: not_counted(db)?,
+    })
+}
+
+/// How many items (shown for sale) have NaN stock: not counted yet.
+pub fn not_counted(db: &Db) -> AppResult<i64> {
+    Ok(db.conn().query_row(
+        "SELECT COUNT(*) FROM products WHERE stock_counted = 0 AND active = 1",
+        [],
+        |r| r.get(0),
+    )?)
 }
 
 pub fn count(db: &Db) -> AppResult<i64> {
@@ -387,6 +411,17 @@ fn apply_count(conn: &Connection, product: &Product, counted: f64, note: &str) -
             .map_err(|e| AppError::invalid(format!("Stock on hand: {e}")))?
     };
     let delta = ((counted - product.stock) * 1000.0).round() / 1000.0;
+    if !product.stock_counted {
+        // The first count of a NaN item: its stock is known from now on. Logged even when it matches
+        // the number the screens hid, so Stock Movement shows when it was counted.
+        conn.execute(
+            "UPDATE products SET stock_counted = 1, updated_at = ?1 WHERE id = ?2",
+            params![now_ms(), product.id],
+        )?;
+        if delta == 0.0 {
+            record_move(conn, product.id, 0.0, "count", note)?;
+        }
+    }
     add_stock(conn, product.id, delta, "count", note)
 }
 
@@ -679,5 +714,45 @@ pub(crate) mod tests {
         assert_eq!(list(&db, "", false).unwrap().len(), 1);
         assert_eq!(list(&db, "", true).unwrap().len(), 2);
         assert_eq!(low_stock(&db).unwrap().total, 0);
+    }
+
+    #[test]
+    fn a_nan_item_is_never_low_and_its_first_count_makes_it_known() {
+        let db = Db::in_memory().unwrap();
+        let p = save(&db, &cement()).unwrap();
+        // NaN: what the import does with a blank or minus Stock on Hand.
+        db.conn()
+            .execute(
+                "UPDATE products SET stock = 0, stock_counted = 0 WHERE id = ?1",
+                [p.id],
+            )
+            .unwrap();
+        let nan = get(&db, p.id).unwrap();
+        assert!(!nan.stock_counted);
+        assert!(
+            !nan.low_stock,
+            "0 is below the warn level, but nobody knows the stock"
+        );
+        assert_eq!(low_stock(&db).unwrap().total, 0);
+        assert_eq!(not_counted(&db).unwrap(), 1);
+
+        // Counted at 0 (the same number the screens hid): known now, and the count is logged.
+        let moves_before: i64 = db
+            .conn()
+            .query_row("SELECT COUNT(*) FROM stock_moves", [], |r| r.get(0))
+            .unwrap();
+        let counted = change_stock(&db, p.id, StockReason::Count, 0.0, "shelf count").unwrap();
+        assert!(counted.stock_counted);
+        assert!(counted.low_stock);
+        assert_eq!(not_counted(&db).unwrap(), 0);
+        let (moves, reason): (i64, String) = db
+            .conn()
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM stock_moves), (SELECT reason FROM stock_moves ORDER BY id DESC LIMIT 1)",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!((moves - moves_before, reason.as_str()), (1, "count"));
     }
 }

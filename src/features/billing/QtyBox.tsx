@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Discount, PriceLevel, Product } from "../../lib/api";
-import { toCents } from "../../lib/format";
+import { NOT_COUNTED_HINT, toCents } from "../../lib/format";
 import { Modal } from "../../components/Modal";
 import { PriceHistoryDialog } from "../products/PriceHistoryDialog";
 import { amount } from "./format";
@@ -112,6 +112,11 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
         }}
       >
         <div className="qtybox__left">
+          {!product.stockCounted && (
+            <p className="banner banner--warn qtybox__nan" role="note">
+              Stock on Hand is NaN. {NOT_COUNTED_HINT} You can still sell it.
+            </p>
+          )}
           <div className="field">
             <label htmlFor="qb-qty">Qty</label>
             <input

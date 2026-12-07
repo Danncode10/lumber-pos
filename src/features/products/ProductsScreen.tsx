@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { productsApi, type Product } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
-import { peso, qty } from "../../lib/format";
+import { NOT_COUNTED_HINT, stockText, peso } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Icon } from "../../components/Icon";
 import { CategoryIcon } from "../../components/CategoryIcon";
@@ -150,9 +150,10 @@ export function ProductsScreen({ startNew = false }: { startNew?: boolean } = {}
                     </small>
                   </td>
                   <td>{p.unit}</td>
-                  <td className={`num${p.lowStock && p.active ? " is-low" : ""}`}>
-                    {qty(p.stock)}
+                  <td className={`num${p.lowStock && p.active ? " is-low" : ""}${p.stockCounted ? "" : " is-nan"}`} title={p.stockCounted ? undefined : NOT_COUNTED_HINT}>
+                    {stockText(p)}
                     {p.lowStock && p.active && <small className="block">Reorder</small>}
+                    {!p.stockCounted && <small className="block">Not counted yet</small>}
                   </td>
                   <td className="num muted">{optionalPeso(p.costCents)}</td>
                   <td className="num strong">{peso(p.priceCents)}</td>

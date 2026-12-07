@@ -19,6 +19,8 @@ pub struct LedgerItem {
     pub name: String,
     pub unit: String,
     pub stock: f64,
+    /// False = NaN (not counted yet).
+    pub stock_counted: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -186,7 +188,7 @@ fn ledger_upto(
     let conn = db.conn();
     let item = conn
         .query_row(
-            "SELECT id, sku, name, unit, stock FROM products WHERE id = ?1",
+            "SELECT id, sku, name, unit, stock, stock_counted FROM products WHERE id = ?1",
             [product_id],
             |r| {
                 Ok(LedgerItem {
@@ -195,6 +197,7 @@ fn ledger_upto(
                     name: r.get(2)?,
                     unit: r.get(3)?,
                     stock: r.get(4)?,
+                    stock_counted: r.get(5)?,
                 })
             },
         )

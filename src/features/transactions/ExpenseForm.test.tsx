@@ -16,7 +16,7 @@ const products = vi.mocked(productsApi);
 
 const cement: Product = {
   id: 1, sku: "CEM-40", name: "Portland cement", category: "Cement & Aggregates", unit: "sack", priceCents: 26_500, priceHasVat: true,
-  typedPriceCents: 26_500, costCents: 24_000, stock: 50, reorderLevel: 10, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: ""
+  typedPriceCents: 26_500, costCents: 24_000, stock: 50, reorderLevel: 10, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true
 };
 
 describe("ExpenseForm", () => {

@@ -17,9 +17,9 @@ const categories = vi.mocked(categoriesApi);
 
 const cement: Product = {
   id: 1, sku: "CEM-40", name: "Portland cement 40kg", category: "Cement & Aggregates", unit: "sack",
-  priceCents: 26_500, priceHasVat: true, typedPriceCents: 26_500, costCents: 0, stock: 50, reorderLevel: 10, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: ""
+  priceCents: 26_500, priceHasVat: true, typedPriceCents: 26_500, costCents: 0, stock: 50, reorderLevel: 10, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true
 };
-const outOfStock: Product = { ...cement, id: 2, sku: "CHB-4", name: "Hollow block 4\"", stock: 0, lowStock: true, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "" };
+const outOfStock: Product = { ...cement, id: 2, sku: "CHB-4", name: "Hollow block 4\"", stock: 0, lowStock: true, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true };
 
 function quoteFor(qty: number, withVat = true): Quote {
   const price = withVat ? 26_500 : 23_661;

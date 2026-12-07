@@ -19,7 +19,7 @@ const TICK_EVERY = { day: 3, month: 1, year: 1 } as const;
 export function ReportsScreen({ store }: { store: StoreSettings | null }) {
   const [pick, setPick] = useState<PeriodPick>(() => todayPick());
   const [report, setReport] = useState<Report | null>(null);
-  const [low, setLow] = useState<LowStock>({ items: [], total: 0 });
+  const [low, setLow] = useState<LowStock>({ items: [], total: 0, notCounted: 0 });
   const [error, setError] = useState<AppError | null>(null);
   const [exporting, setExporting] = useState<ExportKind | null>(null);
   const [saved, setSaved] = useState<string | null>(null);

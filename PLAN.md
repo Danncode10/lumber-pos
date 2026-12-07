@@ -217,7 +217,9 @@ many were skipped.
 **Checklist**
 - [x] Developmental database: own file name in `pnpm dev`, label in the status bar
 - [x] Developmental database = their real items and customers, cleaned (real codes, categories, Stante, stock, reorder levels from sales; one item per name; no minus stock), rebuilt with `old-system/tools/rebuild_dev_db.sh`
-- [ ] NaN stock: "not counted yet" state, shown and warned on every screen with Stock on Hand, cleared by a count
+- [x] NaN stock: "not counted yet" state, shown and warned on every screen with Stock on Hand, cleared by a count
+      (v16 `products.stock_counted`; Home note with the count until log on (8.1) shows it there; reports with stock
+      totals come in Phase 6 and skip NaN items, saying how many)
 - [ ] Clean-up tool for the real data: the dev script's rules plus history moved to the item that stays, merge list for the owner
 - [ ] All their data copied at the store, counts checked against their screens
 - [ ] Clean-up list (duplicates, typos, missing prices, impossible stock), each fix decided by the owner

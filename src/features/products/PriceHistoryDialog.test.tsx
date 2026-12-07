@@ -10,7 +10,7 @@ const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
 // Made-up item (never real store data).
 const hammer = {
   id: 3, sku: "TOO-0001", name: "TEST HAMMER", category: "Tools", unit: "pc", priceCents: 37_500, priceHasVat: true, typedPriceCents: 37_500,
-  costCents: 28_000, stock: 5, reorderLevel: 0, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "",
+  costCents: 28_000, stock: 5, reorderLevel: 0, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true,
 } as Product;
 const day = (d: number) => new Date(2026, 10, d).getTime();
 const HISTORY: PriceHistory = {

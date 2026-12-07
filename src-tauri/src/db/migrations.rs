@@ -195,6 +195,10 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE stock_moves ADD COLUMN price_cents INTEGER NOT NULL DEFAULT 0;",
     // v15: Price history finds an item's sales by item (years of sales: no full scan).
     "CREATE INDEX IF NOT EXISTS sale_items_product ON sale_items(product_id);",
+    // v16: NaN stock (owner's request): an item whose Stock on Hand nobody knows yet (blank, below zero or not
+    // adding up in the old data). Shown as NaN until a count is entered; every older item counts as counted.
+    "ALTER TABLE products ADD COLUMN stock_counted INTEGER NOT NULL DEFAULT 1;
+    CREATE INDEX products_not_counted ON products(stock_counted) WHERE stock_counted = 0;",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

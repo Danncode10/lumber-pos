@@ -390,11 +390,12 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
 
     // Same product on two lines: check the combined quantity (counter sales only; an encoded
     // invoice records what was already sold, so stock may go below zero like in the old program).
+    // A NaN item (not counted yet) may be sold: its stock is unknown, so there is nothing to check.
     let mut needed: HashMap<i64, f64> = HashMap::new();
     for l in &quote.lines {
         *needed.entry(l.product_id).or_default() += l.qty;
     }
-    for p in products.iter().filter(|_| inv.is_none()) {
+    for p in products.iter().filter(|p| inv.is_none() && p.stock_counted) {
         let want = needed.get(&p.id).copied().unwrap_or(0.0);
         if want > p.stock + 1e-9 {
             return Err(AppError::invalid(format!(
@@ -912,6 +913,39 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn the_counter_sells_a_nan_item_without_a_stock_check() {
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap();
+        db.conn()
+            .execute(
+                "UPDATE products SET stock = 0, stock_counted = 0 WHERE id = ?1",
+                [p.id],
+            )
+            .unwrap();
+        let mut input = CheckoutInput {
+            discount_below_cost_ok: false,
+            lines: vec![line(p.id, 3.0, PriceLevel::Retail)],
+            discount: Discount::default(),
+            payment: cash(100_000),
+            customer: String::new(),
+            with_vat: true,
+            invoice: None,
+        };
+        checkout(&db, &input).unwrap();
+        // Still NaN after the sale: only a count makes it known.
+        assert!(!products::get(&db, p.id).unwrap().stock_counted);
+        // A counted item at 0 is refused as before.
+        db.conn()
+            .execute(
+                "UPDATE products SET stock_counted = 1, stock = 0 WHERE id = ?1",
+                [p.id],
+            )
+            .unwrap();
+        input.lines = vec![line(p.id, 1.0, PriceLevel::Retail)];
+        assert!(checkout(&db, &input).is_err());
     }
 
     #[test]

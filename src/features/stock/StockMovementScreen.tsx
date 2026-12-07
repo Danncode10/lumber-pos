@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { productsApi, stockApi, type Product, type StockLedger, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
-import { dayRange, qty as showQty, today } from "../../lib/format";
+import { NOT_COUNTED_HINT, dayRange, qty as showQty, stockText, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { amount } from "../billing/format";
 import { trandate } from "../salesview/ViewSalesEntryScreen";
@@ -218,8 +218,8 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
         <strong className="stockmove__label" aria-label="Item">
           {label}
           {onHand && (
-            <span className={`stockmove__onhand${onHand.stock < 0 ? " is-negative" : ""}`}>
-              Stock on Hand: {showQty(onHand.stock)} {onHand.unit}
+            <span className={`stockmove__onhand${onHand.stock < 0 || !onHand.stockCounted ? " is-negative" : ""}`} title={onHand.stockCounted ? undefined : NOT_COUNTED_HINT}>
+              Stock on Hand: {stockText(onHand)} {onHand.stockCounted ? onHand.unit : "(not counted yet)"}
             </span>
           )}
         </strong>
@@ -289,7 +289,9 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
                 >
                   <td className="stockmove__desc">{p.name}</td>
                   <td>{p.sku}</td>
-                  <td className={`num${p.stock < 0 ? " stockmove__neg" : ""}`}>{showQty(p.stock)}</td>
+                  <td className={`num${p.stock < 0 || !p.stockCounted ? " stockmove__neg" : ""}`} title={p.stockCounted ? undefined : NOT_COUNTED_HINT}>
+                    {stockText(p)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -303,7 +305,12 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
 
         <div className="stockmove__ledger">
           {error && <ErrorBanner error={error} onRetry={loadLedger} />}
-          {ledger?.difference != null && (
+          {ledger && !ledger.item.stockCounted && (
+            <p className="banner banner--warn" role="note">
+              Stock on Hand is NaN: {NOT_COUNTED_HINT} The lines below still show every sale and delivery.
+            </p>
+          )}
+          {ledger?.difference != null && ledger.item.stockCounted && (
             <p className="banner banner--warn" role="note">
               Stock on Hand is {showQty(ledger.item.stock)} {ledger.item.unit}, but the movements add up to{" "}
               {showQty(ledger.item.stock - ledger.difference)}. Difference: {ledger.difference > 0 ? "+" : ""}

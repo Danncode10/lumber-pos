@@ -54,8 +54,9 @@ pub fn import(db: &Db, plan: &ImportPlan) -> AppResult<ImportSummary> {
     {
         let mut insert = tx.prepare(
             "INSERT INTO products (sku, name, category, unit, price_cents, cost_cents, stock, active,
-               created_at, updated_at, price_has_vat, location, credit_cents, price_a_cents, price_b_cents)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, 1, ?10, ?11, ?12, ?13)",
+               created_at, updated_at, price_has_vat, location, credit_cents, price_a_cents, price_b_cents,
+               stock_counted)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, 1, ?10, ?11, ?12, ?13, ?14)",
         )?;
         for p in &plan.products {
             let category = categories::ensure(&tx, &p.category)?;
@@ -72,7 +73,8 @@ pub fn import(db: &Db, plan: &ImportPlan) -> AppResult<ImportSummary> {
                 p.location,
                 p.levels.credit_cents,
                 p.levels.price_a_cents,
-                p.levels.price_b_cents
+                p.levels.price_b_cents,
+                p.stock_counted
             ])?;
             let id = tx.last_insert_rowid();
             let start = Prices {
@@ -162,18 +164,22 @@ mod tests {
         );
 
         let conn = db.conn();
-        let (sku, category, unit, price, cost, stock, active): (String, String, String, i64, i64, f64, bool) = conn
+        let (sku, category, unit, price, cost, stock, active, counted): (String, String, String, i64, i64, f64, bool, bool) = conn
             .query_row(
-                "SELECT sku, category, unit, price_cents, cost_cents, stock, active FROM products WHERE sku = 'PAI1'",
+                "SELECT sku, category, unit, price_cents, cost_cents, stock, active, stock_counted FROM products WHERE sku = 'PAI1'",
                 [],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)),
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?)),
             )
             .unwrap();
         assert_eq!(
             (sku.as_str(), category.as_str(), unit.as_str()),
             ("PAI1", "PAINTS", "L")
         );
-        assert_eq!((price, cost, stock, active), (12_000, 9_000, -2.0, true));
+        // Their minus stock comes in as NaN (not counted yet).
+        assert_eq!(
+            (price, cost, stock, active, counted),
+            (12_000, 9_000, 0.0, true, false)
+        );
 
         // Price history starts with each item's Cash Price and Unit Price from the old system.
         let starts: Vec<(String, i64)> = conn
@@ -199,7 +205,7 @@ mod tests {
             .unwrap();
         assert_eq!(items_with_start, 3);
 
-        // Every quantity is explained by a stock move; zero stock needs none.
+        // Every quantity is explained by a stock move; zero stock and NaN stock need none.
         let moves: Vec<(String, f64, String)> = conn
             .prepare("SELECT p.sku, m.delta, m.reason FROM stock_moves m JOIN products p ON p.id = m.product_id ORDER BY m.id")
             .unwrap()
@@ -207,13 +213,7 @@ mod tests {
             .unwrap()
             .collect::<Result<_, _>>()
             .unwrap();
-        assert_eq!(
-            moves,
-            vec![
-                ("TOO1".into(), 12.0, "import".into()),
-                ("PAI1".into(), -2.0, "import".into())
-            ]
-        );
+        assert_eq!(moves, vec![("TOO1".into(), 12.0, "import".into())]);
         let hidden: bool = conn
             .query_row("SELECT active FROM products WHERE sku = 'OLD9'", [], |r| {
                 r.get(0)

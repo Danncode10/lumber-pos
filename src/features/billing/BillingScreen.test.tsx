@@ -19,9 +19,9 @@ const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
 const coupling: Product = {
   id: 1, sku: "TST001", name: "TEST COUPLING 1", category: "Plumbing", unit: "pc", priceCents: 2_500, priceHasVat: true,
   typedPriceCents: 2_500, costCents: 700, stock: 12, reorderLevel: 0, lumber: null, active: true, lowStock: false,
-  levels: { creditCents: 2_750, priceACents: 2_600, priceBCents: 0 }, typedLevels: NO_LEVELS, location: "FRONT001",
+  levels: { creditCents: 2_750, priceACents: 2_600, priceBCents: 0 }, typedLevels: NO_LEVELS, location: "FRONT001", stockCounted: true,
 };
-const elbow: Product = { ...coupling, id: 2, sku: "TST002", name: "TEST ELBOW 1", priceCents: 1_800, levels: NO_LEVELS, location: "" };
+const elbow: Product = { ...coupling, id: 2, sku: "TST002", name: "TEST ELBOW 1", priceCents: 1_800, levels: NO_LEVELS, location: "", stockCounted: true };
 
 const PRICE = { retail: (p: Product) => p.priceCents, terms30: (p: Product) => p.levels.creditCents, terms60: (p: Product) => p.levels.priceACents, wholesale: () => 0 };
 
@@ -207,6 +207,15 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     const charged = screen.getByLabelText("MODE OF PAYMENT") as HTMLSelectElement;
     expect(charged.disabled).toBe(true);
     expect(charged.options[0]!.text).toBe("Paid later (CHARGE)");
+  });
+
+  it("an item not counted yet shows NaN in the list and the Qty box says it can still be sold", async () => {
+    products.list.mockResolvedValue({ items: [{ ...coupling, stock: 0, stockCounted: false }], total: 1 });
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    const row = (await screen.findByText("TEST COUPLING 1")).closest("tr")!;
+    expect(within(row).getByText("NaN")).toBeTruthy();
+    fireEvent.click(row);
+    expect((await screen.findByRole("note")).textContent).toContain("Stock on Hand is NaN");
   });
 
   it("Cheque asks for the cheque number", async () => {
@@ -520,7 +529,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
   it("the blue Stock Movement link opens the picked item's ledger on top, and Exit keeps the invoice", async () => {
     const { stockApi } = await import("../../lib/api");
     vi.mocked(stockApi.ledger).mockResolvedValue({
-      item: { id: 1, sku: "TST001", name: "TEST COUPLING 1", unit: "pc", stock: 12 }, rows: [], totalRows: 0, closing: 12, difference: null,
+      item: { id: 1, sku: "TST001", name: "TEST COUPLING 1", unit: "pc", stock: 12, stockCounted: true }, rows: [], totalRows: 0, closing: 12, difference: null,
     });
     render(<BillingScreen store={null} onClose={() => {}} />);
     await screen.findByText("TEST COUPLING 1");

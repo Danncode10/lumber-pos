@@ -72,6 +72,16 @@ p {
   color: var(--warn);
 }
 
+/* Stock on Hand NaN: not counted yet (owner's request). */
+.is-nan {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.field__hint { color: var(--text-muted); font-size: var(--text-sm); }
+.home__nan { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.qtybox__nan { grid-column: 1 / -1; margin: 0; }
+
 /* ── Shell ───────────────────────────────────────────── */
 .shell {
   display: grid;

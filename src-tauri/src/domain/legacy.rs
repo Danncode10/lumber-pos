@@ -67,8 +67,10 @@ pub struct ImportProduct {
     pub price_cents: Cents,
     /// Their "Unit Price" (`unit_price`), which is what the store paid.
     pub cost_cents: Cents,
-    /// Their Stock on Hand. Can be negative: the old system lets stock go below zero.
+    /// Their Stock on Hand, 0 when it is NaN (see `stock_counted`).
     pub stock: f64,
+    /// False = NaN (not counted yet): their Stock on Hand was blank, unreadable or below zero.
+    pub stock_counted: bool,
     /// `actv = 'N'` in the old system: kept, but hidden from selling.
     pub active: bool,
     /// Credit (`price_b`), Price A (`price_c`), Price B (`price_d`), as stored: the columns their
@@ -87,7 +89,7 @@ pub enum IssueKind {
     CodeGiven,
     /// The unit was missing or unknown and became `pc`.
     UnitChanged,
-    /// Stock on Hand below zero, imported as it is.
+    /// Stock on Hand blank, unreadable or below zero: imported as NaN (not counted yet).
     NegativeStock,
     /// No Cash Price yet (₱0).
     NoPrice,
@@ -394,21 +396,36 @@ pub fn plan(stock_text: &str, categories_text: Option<&str>) -> AppResult<Import
             }
         };
 
-        let stock = parse_qty(&f[4]).unwrap_or_else(|| {
-            issue(
-                IssueKind::BadNumber,
-                &item,
-                format!("Stock on Hand \"{}\" can't be read: set to 0.", f[4].trim()),
-            );
-            0.0
-        });
-        if stock < 0.0 {
-            issue(
-                IssueKind::NegativeStock,
-                &item,
-                format!("Stock on Hand is below zero ({stock}): imported as it is."),
-            );
-        }
+        // Blank, unreadable or below zero: nobody knows the stock, so it is NaN until counted
+        // (owner, 2026-12-06), never a guessed 0 or a minus number.
+        let (stock, stock_counted) = match parse_qty(&f[4]) {
+            Some(q) if q >= 0.0 => (q, true),
+            Some(q) => {
+                issue(
+                    IssueKind::NegativeStock,
+                    &item,
+                    format!(
+                        "Stock on Hand is below zero ({q}): imported as NaN (not counted yet)."
+                    ),
+                );
+                (0.0, false)
+            }
+            None => {
+                let raw = f[4].trim();
+                issue(
+                    IssueKind::NegativeStock,
+                    &item,
+                    if raw.is_empty() {
+                        "Stock on Hand is blank: imported as NaN (not counted yet).".to_string()
+                    } else {
+                        format!(
+                            "Stock on Hand \"{raw}\" can't be read: imported as NaN (not counted yet)."
+                        )
+                    },
+                );
+                (0.0, false)
+            }
+        };
 
         let mut money = |raw: &str, what: &str| -> Cents {
             match parse_pesos(raw) {
@@ -466,6 +483,7 @@ pub fn plan(stock_text: &str, categories_text: Option<&str>) -> AppResult<Import
             price_cents,
             cost_cents,
             stock,
+            stock_counted,
             active,
             levels,
             location,
@@ -598,6 +616,8 @@ pub struct ImportPreview {
     pub products: usize,
     pub hidden: usize,
     pub with_stock: usize,
+    /// Items whose Stock on Hand comes in as NaN (not counted yet).
+    pub not_counted: usize,
     /// Customers that would be added (0 when no customer file was chosen).
     pub customers: usize,
     pub categories: Vec<String>,
@@ -631,6 +651,7 @@ pub fn preview(plan: &ImportPlan) -> ImportPreview {
         products: plan.products.len(),
         hidden: plan.products.iter().filter(|p| !p.active).count(),
         with_stock: plan.products.iter().filter(|p| p.stock != 0.0).count(),
+        not_counted: plan.products.iter().filter(|p| !p.stock_counted).count(),
         customers: plan.customers.len(),
         categories: plan.categories.clone(),
         sample: plan.products.iter().take(SAMPLE_SIZE).cloned().collect(),
@@ -734,6 +755,7 @@ mod tests {
                 price_cents: 25_050,
                 cost_cents: 18_000,
                 stock: 12.0,
+                stock_counted: true,
                 active: true,
                 levels: PriceLevels::default(),
                 location: "FRONT001".into(),
@@ -829,7 +851,15 @@ mod tests {
         .join("\n");
         let p = plan(&text, None).unwrap();
         assert_eq!(p.products.len(), 2);
-        assert_eq!(p.products[0].stock, -3.0);
+        // Below zero and unreadable are NaN (not counted yet), never a guessed number.
+        assert_eq!(
+            (p.products[0].stock, p.products[0].stock_counted),
+            (0.0, false)
+        );
+        assert_eq!(
+            (p.products[1].stock, p.products[1].stock_counted),
+            (0.0, false)
+        );
         assert_eq!(p.products[0].unit, "pc");
         assert!(!p.products[1].active);
         let kinds: Vec<(usize, IssueKind)> = p.issues.iter().map(|i| (i.line, i.kind)).collect();
@@ -840,7 +870,7 @@ mod tests {
                 (1, IssueKind::NegativeStock),
                 (1, IssueKind::NoPrice),
                 (2, IssueKind::UnitChanged),
-                (2, IssueKind::BadNumber),
+                (2, IssueKind::NegativeStock),
                 (2, IssueKind::BadNumber),
                 (3, IssueKind::Skipped),
                 (4, IssueKind::Skipped),
@@ -877,7 +907,10 @@ mod tests {
         ]
         .join("\n");
         let pv = preview(&plan(&text, None).unwrap());
-        assert_eq!((pv.products, pv.hidden, pv.with_stock), (3, 1, 2));
+        assert_eq!(
+            (pv.products, pv.hidden, pv.with_stock, pv.not_counted),
+            (3, 1, 1, 1)
+        );
         assert_eq!(pv.categories, vec!["TOO".to_string(), "PAI".to_string()]);
         assert_eq!(pv.sample.len(), 3);
         assert_eq!(
