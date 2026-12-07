@@ -21,6 +21,8 @@ export type Go =
   | { screen: "setupList"; which: "bank_supplier" | "bank_customer" | "location" | "expense" }
   | { screen: "transactions"; start?: TxStart }
   | { screen: "view"; view: ViewId }
+  /** Report → Print Inventory by Location (masterList false) / Print Inv. Master List (true). */
+  | { screen: "invPrint"; masterList: boolean }
   | { screen: "about" };
 
 export type MenuItem = {
@@ -182,8 +184,8 @@ export const MENUS: Menu[] = [
       [
         { id: "collected-cheque", label: "Collected Cheque", go: { screen: "view", view: "collectedCheque" } },
         soon("statement", "Statement of Account"),
-        soon("inventory-location", "Print Inventory by Location"),
-        soon("master-list", "Print Inv. Master List"),
+        { id: "inventory-location", label: "Print Inventory by Location", go: { screen: "invPrint", masterList: false } },
+        { id: "master-list", label: "Print Inv. Master List", go: { screen: "invPrint", masterList: true } },
         { id: "daily-expense", label: "Print Daily Expense", go: { screen: "view", view: "dailyExpense" } },
       ],
       [{ id: "sales-reports", label: "Sales Summary and Charts", go: { screen: "reports" }, hint: "Daily, monthly and yearly sales" }],

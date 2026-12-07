@@ -155,6 +155,15 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Print Inventory by Location and Print Inv. Master List (Report menu)
+- Pick a **Stante Location** (or All locations) and **Display**: its active items by description, with Code, Um and
+  Stock on Hand (blank = not counted yet). The **master list** adds Price, Total (Qty × Price) and the grand Total.
+- **Select all** puts every item shown on the list to print; or click an item and **Add** (double-click / Enter).
+  **Remove** and **Cancel** take items off. **Print Short** / **Print Long** ask "Print this Stante?" and print on short
+  (8.5 × 11 in) or long (8.5 × 13 in) bond, over as many pages as needed, with the Stante and the date on top.
+- Example: RACK1 → Display → Select all → Print Long: "All 2 items of RACK1"; the master list prints SAMPLE ANCHOR,
+  2 PCS × 10.00 = 20.00, Total ₱20.00.
+
 ## Print Daily Expense and Collected Cheque (Report menu)
 - **Print Daily Expense** opens their **Expense Header**: today's expenses (any From / to), Display by date, Description or
   Ref. no., Select Description. Each line shows the **Cash Out**, the **Cash Return** (what the employee brought back)

@@ -619,6 +619,15 @@ export const expensesApi = {
   cashReturn: (id: number, cashReturnCents: number) => call<Expense>("expense_cash_return", { id, cashReturnCents }),
 };
 
+// ── Report → Print Inventory by Location / Print Inv. Master List ──────────
+export type InvListQuery = { location: string | null; ids: number[] | null };
+export type InvLine = { id: number; code: string; description: string; um: string; qty: number | null; priceCents: number; totalCents: number };
+export type InvListPage = { items: InvLine[]; total: number; totalCents: number };
+export const inventoryListApi = {
+  /** One page of a Stante Location's items (or the picked ones), by description, with the count and grand Total. */
+  page: (query: InvListQuery, offset: number, limit: number) => call<InvListPage>("inventory_list_page", { query, offset, limit }),
+};
+
 // ── Transaction → Expense Entry (their Voucher) ─────────────────────────────
 export type VoucherInput = {
   at: number | null;

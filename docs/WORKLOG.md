@@ -31,6 +31,32 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Print Inventory by Location and Print Inv. Master List (Phase 6)
+
+**What staff see:** Report → Print Inventory by Location and Print Inv. Master List (both were Soon) open their screens:
+Stante Location, Display, Reset, date; the items; Select all / Add; the list to print; Cancel, Remove, Print Short,
+Print Long, Exit.
+**How it works:** made-up example: RACK1 has SAMPLE ANCHOR (2 PCS, ₱10.00) and SAMPLE BOLT (not counted, ₱5.00).
+Print Inv. Master List → RACK1 → Display: ANCHOR Qty 2, Price 10.00, Total 20.00; BOLT Qty blank, Total 0.00; Total
+₱20.00. Select all → "All 2 items of RACK1" → Print Long → "Print this Stante?" → Print: long bond, Stante RACK1, the
+date, both lines and the Total. Or click BOLT → Add → Print Short: only BOLT.
+**Rules and messages:** "SAMPLE BOLT is already in the list to print."; more than 2,000 picked: "That's 2,000 items
+already. Use Select all instead."; a print over 10,000 lines: "Too many items to print (N). Pick one Stante Location."
+**Why this way:** theirs copies the shown items into a print table (ppibl1 / ppibl2) and prints it with pdfinv1 /
+pdfinv2 (short) or the L layouts (long). Ours keeps the list to print in the screen (Select all = one line standing for
+the whole location, so we never copy or draw thousands of rows) and asks the database for the lines a page at a time
+when printing (RULES §10). Count and Total are summed in SQL: about 1 ms for all 5,305 items of the developmental
+database. Short / long bond sets the page size of the print. The shared `PrintList` does the pages.
+**Where in the code:** `db/inventory_list.rs` (`page`, picked ids through `json_each`); `commands/inventory_list.rs`;
+`inventoryListApi`; `src/features/invprint/InventoryListScreen.tsx` (masterList); menus in `menus.ts`; route in
+`App.tsx`.
+**Tests:** one location by description, hidden items left out, Total per line and in all, a page at a time, picked ids;
+not counted = no qty and no total; too many picks refused. Screen: Display, Add, already-in message, Remove; Select
+all → Print Long asks then prints; error with Retry.
+**Commits (feat/phase-6):** "feat: print inventory by location and the master list".
+**Guide:** line in docs/guide/TODO.md (Phase 6).
+**Open:** their master list leaves out items by a `rem01` mark we don't know yet; ask the owner what it is.
+
 ## 2026-12-08 · Print Daily Expense and Collected Cheque (Phase 6)
 
 **What staff see:** Report → Print Daily Expense opens their Expense Header (it used to open Transactions → Expenses):

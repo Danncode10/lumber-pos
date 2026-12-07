@@ -13,6 +13,7 @@ pub mod customers;
 pub mod dev;
 pub mod expenses;
 pub mod export;
+pub mod inventory_list;
 pub mod invoice_control;
 pub mod ledger;
 pub mod legacy;

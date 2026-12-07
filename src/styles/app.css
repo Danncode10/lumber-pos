@@ -2775,3 +2775,13 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
   body.print-list .printlist__totals { width: auto; margin-left: auto; font-weight: bold; }
   body.print-list .printlist__foot { margin-top: 8mm; white-space: pre-line; }
 }
+
+/* Print Inventory by Location / Master List: the items on top, the list to print below. */
+.invprint { display: flex; flex-direction: column; gap: var(--s-2); height: 100%; min-height: 0; }
+.invprint__grid,
+.invprint__list { overflow: auto; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius); }
+.invprint__grid { flex: 3 1 0; }
+.invprint__list { flex: 2 1 0; }
+.invprint__picked { color: var(--text-muted); }
+.invprint__total { margin: 0; text-align: right; font-weight: 600; }
+.invprint__buttons { justify-content: space-between; }

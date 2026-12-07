@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Report: Print Inventory by Location and Print Inv. Master List, on short or long bond
 - Report: Print Daily Expense (Expense Header) with Cash Return, Edit, Delete and their printed
   Summary of Daily Expense; Collected Cheque by Date Issue, Check Date or Due Date, with Print
 - Monitoring: View Supplier Purchase Entry, Sales Per Item, Stock Delivery / Transfer, Paid and
