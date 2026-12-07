@@ -152,6 +152,10 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Exit (Utility menu, F12)
+- **Utility → Exit** or **F12** anywhere asks "Exit the program?", then closes it. Everything saved is already in the
+  database; when Customer Sales Entry has items not saved yet, the question warns that they will be lost.
+
 ## View Deleted Items and View Deleted Item-individual (Utility menu)
 - **View Deleted Items** has their two tabs: **View Deleted Sales Entry** lists the sale lines deleted in Edit Delete
   Sales Entry (Delete Item or Delete All) by the date they were deleted, with Inv. no, Customer, Description, Qty,

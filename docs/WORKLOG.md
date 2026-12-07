@@ -31,6 +31,23 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Exit (F12) (Phase 7)
+
+**What staff see:** Utility ends with **Exit** and its key **F12**, like the old menu. Both ask "Exit the program?"
+(Exit / Stay). With items typed in Customer Sales Entry but not saved, the question reads "Customer Sales Entry has
+items that are not saved: they will be lost. Exit the program anyway?" and Stay is the default button.
+**How it works:** the menu item and F12 open `ExitDialog`; Exit calls `app_exit`, which logs and closes the program
+(`AppHandle::exit`). Every change is saved to the database as it is made, so there is nothing to save first. If closing
+fails, the error shows with Try again.
+**Why this way:** their Exit closes at once; ours asks first (the rule: confirm before losing work, and F12 is easy to
+press by mistake). A Rust command needs no new window permission (`core:window:allow-close` would).
+**Where in the code:** `commands/app.rs` (`app_exit`); `appApi.exit`; `src/features/shell/ExitDialog.tsx`; F12 and the
+menu in `App.tsx`; `menus.ts` (`shortcut`, shown by `MenuBar.tsx`).
+**Tests:** asks, Stay keeps the program open, Exit closes; the warning with unsaved items; a failure shows.
+**Commits (feat/phase-7):** "feat: exit the program from the utility menu or f12".
+**Guide:** line in docs/guide/TODO.md (Phase 7).
+**Open:** none.
+
 ## 2026-12-08 · View Deleted Items and View Deleted Item-individual (Phase 7)
 
 **What staff see:** Utility → View Deleted Items (was Soon) opens their View Delete item with the tabs View Deleted

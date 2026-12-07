@@ -24,3 +24,10 @@ pub async fn app_info(app: AppHandle) -> AppResult<AppInfo> {
         data_dir: app.path().app_data_dir()?.display().to_string(),
     })
 }
+
+/// Utility → Exit (F12): closes the program (the database is saved after every change, so nothing is lost).
+#[tauri::command]
+pub fn app_exit(app: AppHandle) {
+    log::info!("exit from the Utility menu");
+    app.exit(0);
+}

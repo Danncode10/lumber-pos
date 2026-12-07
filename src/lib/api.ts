@@ -17,6 +17,8 @@ export type AppInfo = { name: string; version: string; logDir: string; dataDir: 
 
 export const appApi = {
   info: () => call<AppInfo>("app_info"),
+  /** Utility → Exit (F12): close the program. */
+  exit: () => call<void>("app_exit"),
 };
 
 // ── Products ────────────────────────────────────────────────────────────────

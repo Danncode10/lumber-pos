@@ -377,7 +377,7 @@ Inspirations: `screens/05-utility/`, `screens/00-main/`.
 - [x] Maintenance (opens Settings; theirs is developer buttons)
 - [x] View Deleted Items (`vditem`)
 - [x] View Deleted Item-individual (`vdldgr1`)
-- [ ] Exit (F12)
+- [x] Exit (F12)
 - [ ] Check Issue list on Home (after Phase 4 checks), or their panel if the owner wants it
 - [ ] NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
 
@@ -446,6 +446,7 @@ suggestion was right. Then build only what the owner picks.
 
 | Their screen | Ours | Difference |
 |---|---|---|
+| Utility → Exit (F12) | copy (Phase 7) | Asks "Exit the program?" first (theirs closes at once), with a warning when Customer Sales Entry has items not saved; F12 works anywhere. It is last in Utility, after our Import from Old System and About and Updates |
 | View Delete item (View Deleted Items), Stock Movement-Deleted Items (View Deleted Item-individual) | copy (Phase 7), on the View screen / Stock Movement | Modern look; their two tabs, Trandate From / to, the totals and PRINT. Ours deletes a sale line for real (theirs marks it DELETED), so View Deleted Sales Entry is built from the stock line every deletion writes: the date is when it was deleted (theirs: the sale's date) and there is no Cash / Credit / Profit (the invoice is gone); their Edit / Update / Delete / Cancel boxes on deleted lines stay out. View Deleted Items has no dates. Stock Movement-Deleted Items is our Stock Movement listing only hidden items; its ledger shows every movement of the item |
 | Setup Price List (Update Pricelist) | copy (Phase 7), the plan's part | Modern look; their Description and Stante boxes, Display, Reset, date, the colored price columns (Base Price, Retail Price, 30 Days, 60 Days; ours adds W S Price), the list to post, Cancel / Remove / POST / Exit. Ours changes the items' own prices (theirs keeps a separate price list table, MPL01, and numbers each posted list); every change goes into Price history (1.2) so old sales keep their old prices; prices are typed VAT-included. Not built yet, waiting for the owner: Freight (we don't keep it), their Compute % / Discount for … / Accept / Apply Discount panel (percent prices: Dealer 1–3, Promo 1–3) and the printed numbered price list (`mstrpl01.frx`) |
 | Post inventory by location (Post Beg. Inventory) | copy (Phase 7) | Modern look; their Stante Location, Display, Reset, date, items grid, the box to type into, the list to post, Cancel / Remove / Post / Exit and "Post Beg. Inventory?" / "POSTING SUCCESSFUL". The box is labelled Counted; no Select all (it would post every item unchanged) and no Print (Report → Print Inventory by Location prints); adding an item again replaces its line; Post is one transaction (all or none) and each count is logged in Stock Movement with the date in the note (their BPROD kept the date); a whole-unit item refuses a fraction, like Products; Exit asks when lines aren't posted |

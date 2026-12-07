@@ -62,6 +62,7 @@ function Items({ items, depth, current, expanded, onToggle, onPick }: {
                 {item.label}
                 {item.hint && <small>{item.hint}</small>}
               </span>
+              {item.shortcut && <kbd className="menu__key">{item.shortcut}</kbd>}
               {item.soon && <span className="menu__soon">Soon</span>}
               {isSub && (
                 <span className="menu__arrow" aria-hidden="true">

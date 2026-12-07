@@ -181,8 +181,10 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - **Utility → View Deleted Items**: **View Deleted Sales Entry** shows sale lines that were deleted (set the dates);
   **View Deleted Items** shows items hidden from the lists. **View Deleted Item-individual** shows a hidden item's
   Stock Movement.
+- **Utility → Exit** or **F12**: closes the program after asking.
 
 - [ ] 2026-12-08 · Utility → Post Customer Balance / Post Supplier Balance · new screens · guide: new section "Starting balances" · log: Post Customer / Supplier Balance · feat/phase-7
 - [ ] 2026-12-08 · Utility → Post Beg. Inventory (was Products → Edit) · changed menu item, new screen · guide: section on counting stock is out of date · log: Post Beg. Inventory · feat/phase-7
 - [ ] 2026-12-08 · Utility → Update Pricelist (Setup Price List) · new screen · guide: new section "Changing many prices at once" · log: Update Pricelist · feat/phase-7
 - [ ] 2026-12-08 · Utility → View Deleted Items, View Deleted Item-individual · new screens · guide: new section "Finding what was deleted" · log: View Deleted Items and View Deleted Item-individual · feat/phase-7
+- [ ] 2026-12-08 · Utility → Exit (F12) · new menu item and key · guide: "Getting started" (closing the program) · log: Exit (F12) · feat/phase-7

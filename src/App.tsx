@@ -23,6 +23,7 @@ import { StatementScreen } from "./features/statement/StatementScreen";
 import { PostBalanceScreen } from "./features/balances/PostBalanceScreen";
 import { PostInventoryScreen } from "./features/invprint/PostInventoryScreen";
 import { PriceListScreen } from "./features/invprint/PriceListScreen";
+import { ExitDialog } from "./features/shell/ExitDialog";
 import { VIEWS } from "./features/views/configs";
 import { EditReturnScreen } from "./features/returns/EditReturnScreen";
 import { purchaseAdapter, salesAdapter } from "./features/returns/adapters";
@@ -51,6 +52,7 @@ export default function App() {
   const [store, setStore] = useState<StoreSettings | null>(null);
   const [view, setView] = useState<View>(HOME);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const { status, checkNow, install } = useUpdater();
   // Customer Sales Entry with items not saved yet: leaving through a menu, Home or Settings asks first.
@@ -61,6 +63,17 @@ export default function App() {
     if (unsaved) setLeaving(next(view));
     else setView(next);
   };
+
+  // F12 = Utility → Exit, as in the old program.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "F12" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      setExitOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     appApi.info().then(setInfo).catch(() => {});
@@ -76,6 +89,10 @@ export default function App() {
     if (!item.go || item.soon) return;
     if (item.go.screen === "about") {
       setAboutOpen(true);
+      return;
+    }
+    if (item.go.screen === "exit") {
+      setExitOpen(true);
       return;
     }
     const go = item.go;
@@ -259,6 +276,7 @@ export default function App() {
           onClose={() => setAboutOpen(false)}
         />
       )}
+      {exitOpen && <ExitDialog unsaved={unsaved} onClose={() => setExitOpen(false)} />}
     </div>
   );
 }

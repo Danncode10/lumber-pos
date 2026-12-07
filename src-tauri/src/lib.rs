@@ -73,6 +73,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app::app_info,
+            commands::app::app_exit,
             commands::catalog::products_list,
             commands::catalog::products_low_stock,
             commands::catalog::product_locations,

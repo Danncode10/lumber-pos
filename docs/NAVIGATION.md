@@ -165,6 +165,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | View Deleted Item-individual | **Stock Movement-Deleted Items**: the Stock Movement screen, but its list has only the hidden (deleted) items; click one for its whole ledger |
 | Import from Old System | **Settings**, scrolled to **Import from old system** |
 | About and Updates | The **About** window |
+| Exit | **Exit (F12)**: asks "Exit the program?" (with a warning when Customer Sales Entry has items not saved), then closes the program. **F12** anywhere does the same |
 
 ---
 

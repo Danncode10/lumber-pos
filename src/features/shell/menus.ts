@@ -33,7 +33,9 @@ export type Go =
   | { screen: "begInventory" }
   /** Utility → Update Pricelist (their Setup Price List). */
   | { screen: "priceList" }
-  | { screen: "about" };
+  | { screen: "about" }
+  /** Utility → Exit (F12): asks, then closes the program. */
+  | { screen: "exit" };
 
 export type MenuItem = {
   id: string;
@@ -43,6 +45,8 @@ export type MenuItem = {
   go?: Go;
   /** One line under the label: what our screen does, when it differs from the old one. */
   hint?: string;
+  /** The key shown at the right (their "Exit (F12)"). */
+  shortcut?: string;
   /** A submenu (▸ in the old program), e.g. Payment ▸ Customer / Supplier. */
   items?: MenuItem[];
 };
@@ -224,6 +228,7 @@ export const MENUS: Menu[] = [
         { id: "import", label: "Import from Old System", go: { screen: "settings" } },
         { id: "about", label: "About and Updates", go: { screen: "about" } },
       ],
+      [{ id: "exit", label: "Exit", shortcut: "F12", go: { screen: "exit" } }],
     ],
   },
 ];

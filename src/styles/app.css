@@ -272,6 +272,13 @@ p {
   font-weight: 400;
 }
 
+.menu__key {
+  flex: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--text-xs);
+}
+
 .menu__soon {
   flex: none;
   padding: 1px var(--s-2);
