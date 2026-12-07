@@ -273,6 +273,7 @@ mod tests {
                     sold_at: Some(sold_at),
                     ..InvoiceInput::default()
                 }),
+                supervisor: None,
             },
         )
         .unwrap();

@@ -133,6 +133,7 @@ mod tests {
                     address: address.into(),
                     ..InvoiceInput::default()
                 }),
+                supervisor: None,
             },
         )
     }

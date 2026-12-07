@@ -414,6 +414,7 @@ fn sell_one(
             },
             customer: customer.into(),
             with_vat,
+            supervisor: None,
         },
     )?;
     let conn = db.conn();

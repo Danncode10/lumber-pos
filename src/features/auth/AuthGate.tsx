@@ -6,7 +6,8 @@ import { LogOnScreen } from "./LogOnScreen";
 
 export type Session = { user: User; setUser: (u: User) => void; logOff: () => void };
 
-const UserContext = createContext<User | null>(null);
+/** Exported for tests; screens read it with `useUser`. */
+export const UserContext = createContext<User | null>(null);
 
 /** The logged-on staff (null outside the gate, e.g. in a screen's own test). */
 export function useUser(): User | null {

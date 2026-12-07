@@ -382,6 +382,7 @@ mod tests {
                 customer: String::new(),
                 with_vat: true,
                 invoice: None,
+                supervisor: None,
             },
         )
         .unwrap();

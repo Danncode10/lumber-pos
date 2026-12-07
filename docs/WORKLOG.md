@@ -31,6 +31,28 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · A cashier's override or discount needs a supervisor (Phase 8.1, part 4)
+
+**What staff see:** a cashier saves an invoice with an override (Uprc or Override in the Qty box) or a discount (Disc
+on a line or under TOTAL DUE): the Billing dialog shows a **Supervisor** box: "This invoice has an override or a
+discount: an encoder or the admin types their Username and Password." Yes stays grey until both are typed. Encoders
+and the admin save as before, without the box.
+**How it works:** made-up example: ana (Cashier) gives 10% off TEST COUPLING 1 → SAVE → boss types boss / 1234 → Yes →
+saved; the Activity Log shows "Sale saved" (ana) and "Override / discount approved · T-301 · approved by boss". A wrong
+password or a cashier's log on: "Override and discount need a supervisor: an encoder or the admin types their
+Username and Password." and nothing is saved.
+**Why this way:** their Adjust Retail Price needs a supervisor log on (level 5); the owner asked that override and
+discount need the supervisor level. Rust decides (`CheckoutInput::needs_supervisor`, checked in `sale_checkout`), so
+a screen can't skip it; the password is checked like Log on and never stored. Supervisor = encoder or admin, because
+both may already change invoices afterwards (PLAN Questions 2 / 14).
+**Where in the code:** `db/sales.rs` (`supervisor`, `Approval`, `needs_supervisor`); `commands/sales.rs`;
+`BillingScreen.tsx` (the box); `UserContext` in `AuthGate.tsx`.
+**Tests:** needs_supervisor for an override and for a discount; screen: a cashier's discount shows the box, Yes waits
+for both, SAVE sends the supervisor.
+**Commits (feat/phase-8):** "feat: a cashier's override or discount needs a supervisor".
+**Guide:** line in docs/guide/TODO.md (Phase 8).
+**Open:** Questions 2 (a limit below which no supervisor is needed?).
+
 ## 2026-12-08 · Activity log records the store's work (Phase 8.1, part 3)
 
 **What staff see:** Utility → Activity Log (admin) now lists, besides log on / off and staff changes: Sale saved,

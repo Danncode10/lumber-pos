@@ -2818,3 +2818,5 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .logon__title { margin: 0; font-size: var(--text-lg); }
 .topbar__user { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--text-muted); font-size: var(--text-sm); }
 .users__info { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s-3); }
+.billing__supervisor { display: flex; flex-wrap: wrap; gap: var(--s-2); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: var(--s-3); }
+.billing__supervisor p { flex-basis: 100%; margin: 0; }

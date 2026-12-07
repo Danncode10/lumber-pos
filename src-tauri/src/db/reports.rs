@@ -329,6 +329,7 @@ mod tests {
                 },
                 customer: customer.into(),
                 with_vat: true,
+                supervisor: None,
             },
         )
         .unwrap();
@@ -400,6 +401,7 @@ mod tests {
                 },
                 customer: String::new(),
                 with_vat: true,
+                supervisor: None,
             },
         )
         .unwrap();

@@ -94,6 +94,7 @@ fn first_day_of_selling_survives_a_restart() {
                 },
                 customer: "Contractor Reyes".into(),
                 with_vat: true,
+                supervisor: None,
             },
         )
         .unwrap();

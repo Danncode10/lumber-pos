@@ -481,6 +481,7 @@ mod tests {
                     },
                     ..InvoiceInput::default()
                 }),
+                supervisor: None,
             },
         )
         .unwrap()

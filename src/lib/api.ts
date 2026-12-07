@@ -561,7 +561,17 @@ export type Summary = {
 };
 
 /** `discountBelowCostOk`: the encoder confirmed a discount that sells the invoice below cost. */
-export type CheckoutInput = { lines: CartLine[]; discount: Discount; discountBelowCostOk?: boolean; payment: Payment; customer: string; withVat: boolean; invoice?: InvoiceInput };
+/** `supervisor`: a cashier's override or discount, approved at SAVE by an encoder or the admin (8.1). */
+export type CheckoutInput = {
+  lines: CartLine[];
+  discount: Discount;
+  discountBelowCostOk?: boolean;
+  payment: Payment;
+  customer: string;
+  withVat: boolean;
+  invoice?: InvoiceInput;
+  supervisor?: { username: string; password: string };
+};
 
 export type SalePage = { items: Sale[]; total: number };
 

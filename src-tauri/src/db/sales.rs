@@ -11,8 +11,8 @@ use crate::domain::money::line_total;
 use crate::domain::prices::{Change, PriceField, Prices};
 use crate::domain::products::check_qty;
 use crate::domain::sale::{
-    Discount, LineAdjust, PaymentInput, PaymentMethod, Totals, check_sale_discount, line_price,
-    new_cost, new_retail_price, settle, spread_discount, totals_of, unit_price,
+    Discount, DiscountKind, LineAdjust, PaymentInput, PaymentMethod, Totals, check_sale_discount,
+    line_price, new_cost, new_retail_price, settle, spread_discount, totals_of, unit_price,
 };
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, Row, params};
@@ -80,6 +80,26 @@ pub struct CheckoutInput {
     /// program, such a sale may take stock below zero (back-office encoding of what was already sold).
     #[serde(default)]
     pub invoice: Option<InvoiceInput>,
+    /// A cashier's override or discount (8.1): the encoder or admin who approved it at the counter.
+    #[serde(default)]
+    pub supervisor: Option<Approval>,
+}
+
+/// The supervisor's Username and Password, typed at SAVE.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Approval {
+    pub username: String,
+    pub password: String,
+}
+
+impl CheckoutInput {
+    /// An override or a discount on any line, or a discount on the whole invoice: a cashier needs a supervisor.
+    pub fn needs_supervisor(&self) -> bool {
+        self.discount.kind != DiscountKind::None
+            || self.lines.iter().any(|l| {
+                l.adjust.override_cents.is_some() || l.adjust.discount.kind != DiscountKind::None
+            })
+    }
 }
 
 fn yes() -> bool {
@@ -816,6 +836,7 @@ mod tests {
                 payment: cash(tendered),
                 customer: String::new(),
                 with_vat: true,
+                supervisor: None,
             },
         )
     }
@@ -832,6 +853,7 @@ mod tests {
                 customer: customer.into(),
                 with_vat: true,
                 invoice: Some(inv),
+                supervisor: None,
             },
         )
     }
@@ -921,6 +943,29 @@ mod tests {
     }
 
     #[test]
+    fn an_override_or_any_discount_needs_a_supervisor_for_a_cashier() {
+        let mut input = CheckoutInput {
+            discount_below_cost_ok: false,
+            lines: vec![line(1, 1.0, PriceLevel::Retail)],
+            discount: Discount::default(),
+            payment: cash(100_000),
+            customer: String::new(),
+            with_vat: true,
+            invoice: None,
+            supervisor: None,
+        };
+        assert!(!input.needs_supervisor());
+        input.lines[0].adjust.override_cents = Some(25_000);
+        assert!(input.needs_supervisor());
+        input.lines[0].adjust.override_cents = None;
+        input.discount = Discount {
+            kind: DiscountKind::Percent,
+            value: 5,
+        };
+        assert!(input.needs_supervisor());
+    }
+
+    #[test]
     fn the_counter_sells_a_nan_item_without_a_stock_check() {
         let db = Db::in_memory().unwrap();
         let p = products::save(&db, &cement()).unwrap();
@@ -938,6 +983,7 @@ mod tests {
             customer: String::new(),
             with_vat: true,
             invoice: None,
+            supervisor: None,
         };
         checkout(&db, &input).unwrap();
         // Still NaN after the sale: only a count makes it known.
@@ -972,6 +1018,7 @@ mod tests {
                     customer: String::new(),
                     with_vat: true,
                     invoice: Some(inv(no)),
+                    supervisor: None,
                 },
             )
         };
@@ -1052,6 +1099,7 @@ mod tests {
                 customer: "X".into(),
                 with_vat: true,
                 invoice: None,
+                supervisor: None,
             },
         );
         assert!(err.is_err());
@@ -1222,6 +1270,7 @@ mod tests {
             payment: cash(100_000_000),
             customer: String::new(),
             with_vat: true,
+            supervisor: None,
         };
         assert!(checkout(&db, &input).is_err());
     }
@@ -1279,6 +1328,7 @@ mod tests {
                 payment: cash(50_000),
                 customer: String::new(),
                 with_vat: false,
+                supervisor: None,
             },
         )
         .unwrap();
@@ -1326,6 +1376,7 @@ mod tests {
                 },
                 customer: "Juan Dela Cruz".into(),
                 with_vat: true,
+                supervisor: None,
             },
         )
         .unwrap();
@@ -1407,6 +1458,7 @@ mod tests {
                 customer: String::new(),
                 with_vat: true,
                 invoice: Some(inv("T0300")),
+                supervisor: None,
             },
         )
         .unwrap();
@@ -1439,6 +1491,7 @@ mod tests {
             customer: String::new(),
             with_vat: true,
             invoice: Some(inv("T0400")),
+            supervisor: None,
         };
         let err = checkout(&db, &input).unwrap_err().to_string();
         assert!(err.contains("below"), "{err}");

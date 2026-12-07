@@ -424,6 +424,7 @@ pub(crate) mod tests {
                     terms: "30_DAYS".into(),
                     ..InvoiceInput::default()
                 }),
+                supervisor: None,
             },
         )
         .unwrap();
