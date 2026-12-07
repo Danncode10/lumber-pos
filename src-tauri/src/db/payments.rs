@@ -124,7 +124,7 @@ fn unpaid_with(conn: &Connection, party: Party, party_id: i64) -> AppResult<Vec<
 }
 
 /// The name of an active customer / supplier, or a "no longer in the list" message.
-fn name_of(conn: &Connection, party: Party, id: i64) -> AppResult<String> {
+pub(crate) fn name_of(conn: &Connection, party: Party, id: i64) -> AppResult<String> {
     conn.query_row(
         &format!("SELECT name FROM {} WHERE id = ?1", party.table()),
         [id],
@@ -321,6 +321,7 @@ pub(crate) fn owed_with(
         .optional()?
         .unwrap_or(0);
     let balance: Cents = conn.query_row(sql, [party_id], |r| r.get(0))?;
+    let adjusted = super::adjustments::net_with(conn, party, party_id)?;
     let pdc: Cents = conn.query_row(
         "SELECT COALESCE(SUM(amount_cents), 0) FROM payments
           WHERE party = ?1 AND party_id = ?2 AND mode = 'Check' AND check_date > ?3",
@@ -328,7 +329,7 @@ pub(crate) fn owed_with(
         |r| r.get(0),
     )?;
     Ok(Owed {
-        balance_cents: opening + balance,
+        balance_cents: opening + balance + adjusted,
         pdc_cents: pdc,
     })
 }

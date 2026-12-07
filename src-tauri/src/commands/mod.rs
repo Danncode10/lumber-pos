@@ -6,6 +6,7 @@
 //! Commands that touch disk or network are `async` (non-async commands run on the
 //! main thread and freeze the window while they work).
 
+pub mod adjustments;
 pub mod app;
 pub mod catalog;
 pub mod customers;

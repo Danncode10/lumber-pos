@@ -156,6 +156,16 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Payment Adjustment ▸ Customer / Supplier (Transaction menu)
+- **Adjustment +** (their "Adjust Payment + for Customers"): **Start** → type the Company / Customer's Name and pick it
+  (its code shows) → Date, Inv No., Description, **Interest Amount** → **Save** → "Are you sure all detail are correct
+  and final?" → "Successfully Save". The customer owes that much more (Setup → Customer's Avail. Balance).
+- **Adjustment -** ("Adjust Payment Less"): the same with **Adjust Payment less Amount**: owed that much less.
+- The Inv No. is used once per customer / supplier ("Inv No. INT-1 Already Exist.").
+- **Edit/Delete**: grid Trandate, Inv. no, Customer, Amount, Description, Adjust Type, newest first, with Search;
+  click one → Date, Ref Inv No., Description, Adjust, Adjust Type (Less / Plus) → **Edit** → **Update**, or **Delete**.
+- Example: Sample Builders owes ₱530; Adjustment + ₱150 (interest) → ₱680; Adjustment - ₱50 → ₱630.
+
 ## Edit/Delete Payment ▸ Customer / Supplier (Transaction menu)
 - Like their **Edit / Delete Customer Payment**: every invoice paid, newest first, 50 a page: Trandate, Inv. no,
   Customer, Amount, M O P, Bank Name, Check No., Check Date, Orno, Remarks (PDC for a check dated later). **Search**

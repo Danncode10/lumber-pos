@@ -14,7 +14,8 @@ export type Go =
   | { screen: "products"; startNew?: boolean }
   | { screen: "party"; party: "customer" | "supplier" }
   | { screen: "invoiceControl" | "editSales" | "purchase" | "editPurchase" }
-  | { screen: "payment" | "editPayment"; party: "customer" | "supplier" }
+  | { screen: "payment" | "editPayment" | "editAdjust"; party: "customer" | "supplier" }
+  | { screen: "adjust"; party: "customer" | "supplier"; kind: "plus" | "minus" }
   | { screen: "setupList"; which: "bank_supplier" | "bank_customer" | "location" | "expense" }
   | { screen: "transactions"; start?: TxStart }
   | { screen: "about" };
@@ -105,12 +106,20 @@ export const MENUS: Menu[] = [
             {
               id: "adjust-customer",
               label: "Customer",
-              items: [soon("adjust-customer-plus", "Adjustment +"), soon("adjust-customer-minus", "Adjustment -"), soon("adjust-customer-edit", "Edit/Delete")],
+              items: [
+                { id: "adjust-customer-plus", label: "Adjustment +", go: { screen: "adjust", party: "customer", kind: "plus" } },
+                { id: "adjust-customer-minus", label: "Adjustment -", go: { screen: "adjust", party: "customer", kind: "minus" } },
+                { id: "adjust-customer-edit", label: "Edit/Delete", go: { screen: "editAdjust", party: "customer" } },
+              ],
             },
             {
               id: "adjust-supplier",
               label: "Supplier",
-              items: [soon("adjust-supplier-plus", "Adjustment +"), soon("adjust-supplier-minus", "Adjustment -"), soon("adjust-supplier-edit", "Edit/Delete")],
+              items: [
+                { id: "adjust-supplier-plus", label: "Adjustment +", go: { screen: "adjust", party: "supplier", kind: "plus" } },
+                { id: "adjust-supplier-minus", label: "Adjustment -", go: { screen: "adjust", party: "supplier", kind: "minus" } },
+                { id: "adjust-supplier-edit", label: "Edit/Delete", go: { screen: "editAdjust", party: "supplier" } },
+              ],
             },
           ],
         },

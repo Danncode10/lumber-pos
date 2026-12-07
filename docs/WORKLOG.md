@@ -31,6 +31,31 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Payment Adjustment ▸ Customer / Supplier (Phase 4)
+
+**What staff see:** Transaction → Payment Adjustment ▸ Customer (or Supplier) ▸ Adjustment +, Adjustment - and
+Edit/Delete, like their Adjust Payment screens.
+**How it works:** made-up example: Sample Builders owes ₱530 (CHARGE T0001). Adjustment + → Start → name "sample" →
+pick SAMPLE BUILDERS (code 12) → Inv No. INT-1, Description Interest, Interest Amount 150 → Save → Yes: "Successfully
+Save". Avail. Balance ₱680. Adjustment - LESS-1 ₱50 → ₱630. In Edit/Delete, change INT-1 to Less ₱30 → Update →
+₱500; Delete LESS-1 → ₱550.
+**Rules and messages:** "Pick the customer from the list."; "Type the Inv No."; "Type the Interest Amount." /
+"Type the Adjust Payment less Amount."; "Inv No. … Already Exist." (once per customer / supplier, like their
+COUNT(inv) check); "The Date can't be in the future."; Edit/Delete: "Are you sure you want to Update this Entry?",
+"Successfully Update", "Are you sure you want to Delete this Entry?", "Successfully Deleted".
+**Why this way:** theirs writes AdjPy+ / AdjPy- rows in the payment table, not tied to an invoice; ours keeps them in
+their own table (v24 `adjustments`) and adds them to the balance (plus − less), so invoices and payments stay exact.
+Their old data has no adjustments, so nothing to import.
+**Where in the code:** v24 in `db/migrations.rs`; `domain/adjustments.rs`; `db/adjustments.rs` (`save`, `list`,
+`update`, `delete`, `net_with`), `db/payments.rs` (`owed_with` adds them); `commands/adjustments.rs`; `adjustmentsApi`;
+`src/features/payments/AdjustmentScreen.tsx`, `EditAdjustmentScreen.tsx`; menus `adjust-*`.
+**Tests:** clean (blank Inv No., amount, future date, length), plus/minus sign; balance with plus and less, newest
+first, search; Inv No. once per customer; update and delete follow in the balance, other party refused; screens:
+Start → pick → Save, supplier words, Edit → Update, Delete.
+**Commits (feat/phase-4):** "feat: payment adjustments for customers and suppliers".
+**Guide:** line in docs/guide/TODO.md (Phase 4).
+**Open:** none.
+
 ## 2026-12-07 · Edit/Delete Payment ▸ Customer / Supplier (Phase 4)
 
 **What staff see:** Transaction → Edit/Delete Payment ▸ Customer (or Supplier) opens their Edit / Delete Customer

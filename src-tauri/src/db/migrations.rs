@@ -327,6 +327,22 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX payment_lines_sale ON payment_lines(sale_id) WHERE sale_id IS NOT NULL;
     CREATE INDEX payment_lines_purchase ON payment_lines(purchase_id) WHERE purchase_id IS NOT NULL;
     CREATE INDEX sales_charge ON sales(customer_id, created_at) WHERE inv_type = 'CHARGE';",
+    // v24: Payment Adjustment ▸ Customer / Supplier (their AdjPy+ / AdjPy- rows): Plus adds to what is owed
+    // (their Interest Amount), Less takes off. Inv No. once per customer / supplier, like theirs.
+    "CREATE TABLE adjustments (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        party         TEXT    NOT NULL CHECK (party IN ('customer', 'supplier')),
+        party_id      INTEGER NOT NULL,
+        party_name    TEXT    NOT NULL,
+        kind          TEXT    NOT NULL CHECK (kind IN ('plus', 'minus')),
+        at            INTEGER NOT NULL,
+        ref_no        TEXT    NOT NULL,
+        description   TEXT    NOT NULL DEFAULT '',
+        amount_cents  INTEGER NOT NULL CHECK (amount_cents > 0),
+        created_at    INTEGER NOT NULL
+    );
+    CREATE UNIQUE INDEX adjustments_ref ON adjustments(party, party_id, ref_no COLLATE NOCASE);
+    CREATE INDEX adjustments_at ON adjustments(party, at);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

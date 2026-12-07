@@ -306,6 +306,39 @@ export const paidApi = {
   delete: (party: Party, lineId: number) => call<void>("paid_delete", { party, lineId }),
 };
 
+// ── Transaction → Payment Adjustment ▸ Customer / Supplier ──────────────────
+/** plus = Adjustment + (owed more, their "Interest Amount"); minus = Adjustment - (owed less). */
+export type AdjKind = "plus" | "minus";
+export type Adjustment = {
+  id: number;
+  party: Party;
+  partyId: number;
+  partyName: string;
+  kind: AdjKind;
+  at: number;
+  refNo: string;
+  description: string;
+  amountCents: number;
+};
+export type AdjustmentInput = {
+  party: Party;
+  partyId: number;
+  kind: AdjKind;
+  at: number | null;
+  refNo: string;
+  description: string;
+  amountCents: number;
+};
+export const adjustmentsApi = {
+  save: (input: AdjustmentInput) => call<Adjustment>("adjustment_save", { input }),
+  /** Newest first; Search matches name, Inv. no or Description. */
+  list: (party: Party, query: string, offset: number, limit: number) =>
+    call<{ items: Adjustment[]; total: number }>("adjustments_list", { party, query, offset, limit }),
+  /** The customer / supplier stays; the rest can change. */
+  update: (id: number, input: AdjustmentInput) => call<Adjustment>("adjustment_update", { id, input }),
+  delete: (party: Party, id: number) => call<void>("adjustment_delete", { party, id }),
+};
+
 // ── Customers ───────────────────────────────────────────────────────────────
 export type Customer = { name: string; address: string };
 

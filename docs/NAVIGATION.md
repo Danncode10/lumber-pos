@@ -101,13 +101,13 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Edit/Delete Payment ▸ Supplier | **Edit / Delete Supplier Payment**: the same for payments to suppliers |
 | Payment Adjustment | A submenu (▸) with Customer and Supplier |
 | Payment Adjustment ▸ Customer | A submenu (▸): Adjustment +, Adjustment -, Edit/Delete |
-| Payment Adjustment ▸ Customer ▸ Adjustment + | Soon |
-| Payment Adjustment ▸ Customer ▸ Adjustment - | Soon |
-| Payment Adjustment ▸ Customer ▸ Edit/Delete | Soon |
+| Payment Adjustment ▸ Customer ▸ Adjustment + | **Adjust Payment + for Customers**: **Start** → type the Company / Customer's Name and pick it from the list (its code shows) → Date, Inv No. (once per customer), Description, **Interest Amount** → **Save** (asks). What the customer owes goes up by that amount |
+| Payment Adjustment ▸ Customer ▸ Adjustment - | **Adjust Payment Less for Customers**: the same, with **Adjust Payment less Amount**: what the customer owes goes down |
+| Payment Adjustment ▸ Customer ▸ Edit/Delete | **Edit / Delete Adjust Payment Less / Plus for Customer**: grid Trandate, Inv. no, Customer, Amount, Description, Adjust Type, with Search; click one → Date, Ref Inv No., Description, Adjust, Adjust Type (Less / Plus), Customer's Name; **Edit** → **Update** (asks), **Delete** (asks), Cancel, Exit |
 | Payment Adjustment ▸ Supplier | A submenu (▸): Adjustment +, Adjustment -, Edit/Delete |
-| Payment Adjustment ▸ Supplier ▸ Adjustment + | Soon |
-| Payment Adjustment ▸ Supplier ▸ Adjustment - | Soon |
-| Payment Adjustment ▸ Supplier ▸ Edit/Delete | Soon |
+| Payment Adjustment ▸ Supplier ▸ Adjustment + | **Adjust Payment + for Suppliers**: **Start** → type the Company / Supplier's Name and pick it from the list (its code shows) → Date, Inv No. (once per supplier), Description, **Interest Amount** → **Save** (asks). What the supplier is owed goes up by that amount |
+| Payment Adjustment ▸ Supplier ▸ Adjustment - | **Adjust Payment Less for Suppliers**: the same, with **Adjust Payment less Amount**: what the supplier is owed goes down |
+| Payment Adjustment ▸ Supplier ▸ Edit/Delete | **Edit / Delete Adjust Payment Less / Plus for Supplier**: grid Trandate, Inv. no, Supplier, Amount, Description, Adjust Type, with Search; click one → Date, Ref Inv No., Description, Adjust, Adjust Type (Less / Plus), Supplier's Name; **Edit** → **Update** (asks), **Delete** (asks), Cancel, Exit |
 | Stock Transfer - Delivery Item In | **Product Entry**: use **Add stock** on the item |
 | Stock Transfer - Item Out | Soon |
 | Edit /Delete Stock Transfer | Soon |

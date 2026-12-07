@@ -2687,3 +2687,27 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .edpay__boxes label { font-size: var(--text-sm); color: var(--text-muted); }
 .edpay__boxes label[for="edpay-or"] { grid-column: 1; }
 .edpay__wide { grid-column: 2 / span 3; grid-row: span 2; align-self: center; font-size: var(--text-sm); }
+
+/* Payment Adjustment + / - (their adjpyc1): labels left, boxes right; the name box lists matches under it. */
+.adjust__boxes {
+  display: grid;
+  grid-template-columns: max-content minmax(14rem, 28rem);
+  gap: var(--s-2) var(--s-3);
+  align-items: center;
+}
+.adjust__boxes label,
+.adjust__boxes > .muted { font-size: var(--text-sm); color: var(--text-muted); }
+.adjust__pick { position: relative; }
+.adjust__matches {
+  position: absolute;
+  z-index: 10;
+  inset: 100% 0 auto 0;
+  margin: 0;
+  padding: var(--s-1);
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
+}
+.adjust__matches .btn { width: 100%; justify-content: space-between; }

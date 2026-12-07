@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Transaction → Payment Adjustment ▸ Customer / Supplier: add to (interest) or take off what a
+  customer or supplier owes, and edit or delete those adjustments
 - Transaction → Edit/Delete Payment ▸ Customer / Supplier: search payments, fix an amount, date,
   check or OR Number, or delete one so the invoice is unpaid again
 - Transaction → Payment ▸ Customer / Supplier: record payments on unpaid CHARGE invoices and
