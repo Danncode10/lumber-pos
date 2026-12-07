@@ -12,9 +12,27 @@ How to add one (newest at the bottom):
 
 How it works inside (examples, messages, rules) is in that `docs/WORKLOG.md` entry: read it before writing.
 
+**Grouped by phase** (owner, 2026-12-07): the guide is written one phase at a time, later, while the owner explores
+the app. Each phase starts with **How to get around**: in plain words, which menu and screen each new thing is in and
+what to click, so it can be followed in the app before the guide pages exist. Add new lines under their phase.
+
 Changes that staff never see (refactors, tests, build) don't go here.
 
 ## Pending
+
+### Phase 1: the owner's first features
+
+**How to get around.** Everything is in the old menus along the top.
+- **Transaction → Customer Sales Entry** is where invoices are encoded. New here: type a line's **Qty**, **Uprc** or
+  **Disc** right in Customer Query Details (Enter applies, Esc puts it back); **Disc** under TOTAL DUE gives a discount
+  on the whole invoice; the Qty box has **Price history** (top right), a **Disc** box and **Override** (type a price in
+  Price); the pencil on a price in the list changes the item's price; **MODE OF PAYMENT** and **REF NO.** are the last row
+  of the form (GCash, MariBank, Bank transfer, Cheque need the Ref No.).
+- **Monitoring → Stock Movement** shows an item's whole history (or the blue **Stock Movement** link in Customer Sales
+  Entry for the picked item).
+- **Setup → Product Entry** → an item → **Price history** shows its price changes and graph.
+- **Monitoring → View Customer Sales Entry** lists every line sold, with Mode of Payment and Ref No. at the end.
+- **Settings → Export all data** saves everything in one .zip in Downloads.
 
 - [ ] 2026-12-05 · Guide (top bar) · new Guide button opens this help with pictures; click a picture to see it bigger · guide: new section "Getting help" (where the Guide is, how to use it) · log: Guide inside the app · a9ae5fc
 - [ ] 2026-12-05 · Reports · "Discounts given" now includes line discounts from Customer Sales Entry (the number may be higher than before) · guide: update "Reports" tiles, if it lists them · log: Reports: "Discounts given" counts line discounts too · 99a9d2f
@@ -39,4 +57,11 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - [ ] 2026-12-06 · Monitoring → View Customer Sales Entry · newest 200 lines first, more load while scrolling (or Show more); the totals count every line · guide: update "View Customer Sales Entry" · log: View Customer Sales Entry pages while scrolling · feat/phase-1
 - [ ] 2026-12-06 · Monitoring → Stock Movement, Home, Reports, Product Entry · Type column has STK-- / STK-+ / SRTRN / PRTRN; newest 1,000 lines on screen; Low stock counts only items with a warn level, "0 = no warning" under Warn when stock is at or below · guide: "Stock Movement", "Home", "Product Entry" · log: Old system history in every screen · feat/phase-1
 - [ ] 2026-12-07 · Transaction → Customer Sales Entry · new MODE OF PAYMENT (Cash, GCash, MariBank, Bank transfer, Cheque) and REF NO. under Encode by; every mode but Cash needs its Ref No. (cheque number for Cheque); CHARGE = paid later; View Customer Sales Entry shows both at the end · guide: update "Customer Sales Entry" (fields list, new step: how it was paid) and "View Customer Sales Entry" (columns) · log: Mode of Payment and Ref No. in Customer Sales Entry · feat/phase-1
+
+### Phase 2: their real data
+
+**How to get around.**
+- **Home** says how many items have Stock on Hand **NaN** (not counted yet); **Open Product Entry** goes to the list,
+  where NaN shows in red. Count the item in the shop, then **Edit** it and type the count in **Stock on Hand**.
+
 - [ ] 2026-12-07 · Product Entry, Customer Sales Entry, Stock Movement, Home · Stock on Hand NaN = not counted yet (red, with a hint); Home says how many and opens Product Entry; Edit → type the count to make it known; NaN items can still be sold · guide: new section "Stock on Hand NaN (not counted yet)", update "Product Entry" (counting) · log: Stock on Hand NaN: not counted yet · feat/phase-2
