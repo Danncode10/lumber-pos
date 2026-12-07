@@ -227,7 +227,9 @@ many were skipped.
 - [x] Products, categories, customers import
 - [x] Suppliers import (table `s1`), with Cust. no / Contact no / Credit Limit for customers and each sale linked
       to its customer (v17); the Supplier's Entry and Customer's Entry screens come in Phase 3
-- [ ] Opening balances: customers, suppliers, PDC
+- [x] Opening balances: customers, suppliers (v18 `opening_balances`, one per party, posting again replaces it;
+      their `bcbal` / `bsbal` loaded into the developmental database). Screens: Phase 7 (Post Customer / Supplier
+      Balance, Forward Balance). PDC on hand comes with Payment (Phase 4), from their `cuschk`
 - [ ] Stock on Hand check screen (stored vs recalculated, owner picks)
 - [x] Sales history import (`sale01`, remark `SALES`, every year) into the developmental database (`old-system/tools/import_sales_history.py`); owner wants it
 - [ ] Load every NOT YET table of `old-system/DATA-INVENTORY.md` into the developmental database (each with its screen)

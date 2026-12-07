@@ -31,6 +31,24 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Opening balances kept per customer and supplier (Phase 2)
+
+**What staff see:** nothing yet. This is the base for Utility → Post Customer / Supplier Balance and Forward Balance
+(Phase 7) and the AR Ledgers (Phase 5).
+**How it works:** each customer or supplier has at most one opening balance: a date and the amount owed on it (below
+zero = paid ahead). Made-up example: Sample Builders, 1 Jan, ₱1,500.00. Posting again (say 1 Jun, −₱50.00) replaces it,
+like the old program's `bcbal` / `bsbal`. The AR Ledger will start at that date with that amount, then list the charges
+and payments after it, as their ledger does.
+**Rules and checks:** refused for someone not in the list ("That supplier is not in the list.") and for amounts over
+₱10 billion.
+**Why this way:** in their data every opening balance is ₱0.00 and only the date matters (where the ledger starts), so
+we keep both and copy their one-row-per-party rule.
+**Where in the code:** v18 in `db/migrations.rs`; `db/balances.rs` (`post`, `get`).
+**Tests:** posting again replaces it, customer and supplier ids don't mix; refused for an unknown party or a huge amount.
+**Commits (feat/phase-2):** "feat: keep an opening balance per customer and supplier".
+**Guide:** nothing yet (no screen).
+**Open:** PDC on hand at go-live comes with Payment (Phase 4).
+
 ## 2026-12-07 · Suppliers and customer details from the old program (Phase 2)
 
 **What staff see:** Settings → Import from old system also takes **dbo.s1.txt** (their supplier table). The preview

@@ -219,6 +219,17 @@ const MIGRATIONS: &[&str] = &[
     UPDATE sales SET customer_id = (SELECT c.id FROM customers c WHERE c.name = sales.customer COLLATE NOCASE)
      WHERE customer <> '';
     CREATE INDEX sales_customer ON sales(customer_id, created_at) WHERE customer_id IS NOT NULL;",
+    // v18: opening balances (the old Post Customer / Supplier Beg. Balance, `bcbal` / `bsbal`): one per customer or
+    // supplier, what was owed on a date. The AR Ledger starts there; posting again replaces it, like theirs.
+    "CREATE TABLE opening_balances (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        party         TEXT    NOT NULL CHECK (party IN ('customer', 'supplier')),
+        party_id      INTEGER NOT NULL,
+        as_of         INTEGER NOT NULL,
+        amount_cents  INTEGER NOT NULL,
+        posted_at     INTEGER NOT NULL,
+        UNIQUE (party, party_id)
+    );",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
