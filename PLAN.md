@@ -266,7 +266,7 @@ many were skipped.
       numeric INV REF NO is in none: a warning, not a refusal; ask the owner if theirs refused)
 - [x] Expense Description (Expense Header; used by Expense Entry in Phase 4)
 - [ ] Employee (with 8.1)
-- [ ] Menus, NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
+- [x] Menus, NAVIGATION, FEATURES, CHANGELOG, Parity rows (release waits for the owner's OK to push main)
 
 Inspirations: `screens/01-setup/`. Master entry screens share one layout: boxes on top, **black grid with
 green text** below, buttons **Add New, Cancel, Save, Edit, Update, Delete, Exit**.
