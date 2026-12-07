@@ -379,7 +379,7 @@ Inspirations: `screens/05-utility/`, `screens/00-main/`.
 - [x] View Deleted Item-individual (`vdldgr1`)
 - [x] Exit (F12)
 - [x] Check Issue list on Home (after Phase 4 checks), or their panel if the owner wants it
-- [ ] NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
+- [x] Menus, NAVIGATION, FEATURES, CHANGELOG, Parity rows (Forward Balance waits for the owner: Questions 11; release waits for the owner's OK to push main)
 
 Main window: theirs keeps a **Check Issue** panel behind every screen (Check Issue / Display all Check
 Issue, grid Date Issue / Customer / Inv no. / Check Amt / Check no. / Check Date / Bank Name / O.R. no.,

@@ -50,7 +50,7 @@ deliveries loaded as purchases first: DATA-INVENTORY), so the panel is empty the
 (SupplierChecks).
 **Tests:** their columns in order, the blue total, the query (supplier checks by date, today to 30 days ahead); Display
 all asks for the long range; empty text.
-**Commits (feat/phase-7):** "feat: show the check issue panel on home".
+**Commits (feat/phase-7):** 00fb55e "feat: show the check issue panel on home".
 **Guide:** line in docs/guide/TODO.md (Phase 7).
 **Open:** Questions 13 (which checks Check Issue shows); load `shpymnt`.
 
@@ -67,7 +67,7 @@ press by mistake). A Rust command needs no new window permission (`core:window:a
 **Where in the code:** `commands/app.rs` (`app_exit`); `appApi.exit`; `src/features/shell/ExitDialog.tsx`; F12 and the
 menu in `App.tsx`; `menus.ts` (`shortcut`, shown by `MenuBar.tsx`).
 **Tests:** asks, Stay keeps the program open, Exit closes; the warning with unsaved items; a failure shows.
-**Commits (feat/phase-7):** "feat: exit the program from the utility menu or f12".
+**Commits (feat/phase-7):** 600d5af "feat: exit the program from the utility menu or f12".
 **Guide:** line in docs/guide/TODO.md (Phase 7).
 **Open:** none.
 
@@ -94,7 +94,7 @@ The product search learned `only_inactive` for Stock Movement-Deleted Items.
 **Tests:** a deleted invoice shows with its Inv. no, customer and amount; a hidden item shows with no dates; only hidden
 items in the search; screen: the Deleted Items tab hides the dates and a line only gets picked; Stock Movement-Deleted
 Items asks for hidden items only.
-**Commits (feat/phase-7):** "feat: view deleted sales lines and deleted items".
+**Commits (feat/phase-7):** 9362976 "feat: view deleted sales lines and deleted items".
 **Guide:** line in docs/guide/TODO.md (Phase 7).
 **Open:** none.
 
@@ -122,7 +122,7 @@ and the Stante); `commands/pricelist.rs`; `pricelistApi`; `src/features/invprint
 **Tests:** posting changes the four prices that differ and writes four history rows with the note; the same prices
 change nothing; one wrong price posts none. Screen: find by description, the boxes start at today's prices, a changed
 price is bold, POST sends the right centavos; Retail 0 can't be added; a refusal keeps the list.
-**Commits (feat/phase-7):** "feat: update pricelist for many items at once".
+**Commits (feat/phase-7):** 6f33997 "feat: update pricelist for many items at once".
 **Guide:** line in docs/guide/TODO.md (Phase 7).
 **Open:** Freight, percent prices and the printed price list (ask the owner).
 
@@ -148,7 +148,7 @@ route in `App.tsx`.
 **Tests:** posting sets the counted stock and logs −8 "count" "Beg. Inventory 12/08/2026"; one wrong count posts none;
 nothing / unknown item refused. Screen: two counts posted with the right numbers and the grid shown again; a minus
 count can't be added; a refusal keeps the list.
-**Commits (feat/phase-7):** "feat: post beginning inventory by location".
+**Commits (feat/phase-7):** 6d43b7a "feat: post beginning inventory by location".
 **Guide:** line in docs/guide/TODO.md (Phase 7).
 **Open:** none.
 
@@ -175,7 +175,7 @@ Payment is their call.
 **Tests:** the list shows 0 and never posted, then the posted balance and date; one wrong line posts none; nothing to
 post refused. Screen: Add two (one below zero), Post asks then posts the right centavos and empties the list; a bad
 amount can't be added; Exit with lines asks; an error keeps the lines.
-**Commits (feat/phase-7):** "feat: post customer and supplier beginning balances".
+**Commits (feat/phase-7):** c6c3fe8 "feat: post customer and supplier beginning balances".
 **Guide:** line in docs/guide/TODO.md (Phase 7).
 **Open:** Forward Balance (Questions 11).
 
@@ -190,7 +190,7 @@ the step that adds them to `lib.rs` never ran. Neither test layer looks at that 
 **Guard:** a new test (`src/lib/commands.test.ts`) reads `src/lib/api.ts` and `src-tauri/src/lib.rs` and fails when a
 command the screens call isn't registered. It failed on exactly these two before the fix.
 **Where in the code:** `src-tauri/src/lib.rs`; `src/lib/commands.test.ts`.
-**Commits (feat/phase-7):** "fix: statement of account loads again".
+**Commits (feat/phase-7):** 00a2efd "fix: statement of account loads again".
 **Guide:** nothing to change.
 **Open:** none.
 
