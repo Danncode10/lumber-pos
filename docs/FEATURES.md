@@ -52,8 +52,8 @@ transaction, refuses a blank or used INV REF NO, and prints the slip. CASH is pa
 "Cash / Walk-in", or type any customer name; CHARGE needs TERMS and a CUSTOMER and is owed. As you type
 in CUSTOMER, known customers are suggested and picking one fills ADDRESS if it is empty; any new customer
 (other than "Cash / Walk-in") is added to the list with its ADDRESS when the invoice is saved. Like the
-old program, an encoded invoice may take stock below zero. **Encode by** is greyed ("Soon"): it fills
-itself with the logged-on user once log on is built (Phase 8).
+old program, an encoded invoice may take stock below zero. **Encode by** shows the logged-on staff
+(read-only, written by the program).
 Date starts on today; for invoices encoded late, pick the earlier Date: a warning shows under it ("The
 prices shown are the prices on that day"), the grid, the Qty box and SAVE use each item's prices and Unit
 Price (cost) on that day from Price history (so profit uses that day's cost), the SAVE question says "This
@@ -167,6 +167,20 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - The top bar shows who is logged on and **Log off**. **Utility → Activity Log** (admin) lists who did what and when:
   log on / off, sales saved, invoice items changed or deleted, payments, returns, prices, stock changes, the
   Utility posts, staff changes.
+
+## Tablets on the shop Wi-Fi (8.2; Utility → Connected Devices)
+- The admin clicks **Let tablets connect** (Port 8787, can be changed while off). The screen shows the address to
+  open on a tablet, e.g. `http://192.168.1.20:8787`, and the devices: Device (from its browser, e.g. "Android tablet ·
+  Chrome"), Address, Staff, Connected, Last seen, Status (**Online** / **Away** after 45 seconds), **Disconnect**.
+  **Turn tablets off** asks first when tablets are online. The top bar shows **Tablets: N** while tablets are on.
+- On the tablet: **User Validation** (Username, Password, OK), then a touch screen: search items (Code, Description,
+  stock, Cash Price), tap to add, − / + or type the Qty, **TOTAL DUE** priced by the PC, **CASH** / **CHARGE**,
+  **INV REF NO**, CUSTOMER and TERMS for CHARGE, **SAVE** → "Are you sure all details are correct and final?" → Yes.
+- The PC saves it like Customer Sales Entry: prices from the database, stock down at once, Encode by = the tablet's
+  staff, a line in the Activity Log. A level that may not sell, a removed staff or a Disconnect sends the tablet back
+  to its log on. Five wrong passwords from one tablet: "Too many wrong passwords: wait a minute, then try again."
+- Example: Ana (cashier) taps SAMPLE CEMENT twice (₱265.00 each), INV REF NO T-501, CASH, SAVE → "Saved INV REF NO
+  T-501 · ₱530.00"; Stock on Hand goes from 50 to 48; View Customer Sales Entry shows T-501 with Encode by ana.
 
 ## Check Issue panel (Home)
 - Home shows their main window's **Check Issue** panel: the checks the store gave suppliers (Payment ▸ Supplier, MOP

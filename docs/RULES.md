@@ -93,6 +93,12 @@ docs/             RULES.md (this), UPDATES.md, FEATURES.md
 - Secrets: never in the repo, never in the frontend bundle. The updater private key lives in
   `~/.tauri/<app>.key` + GitHub secrets only.
 - Network: only the updater, unless a feature needs more. Say in the README what is sent.
+  - This app adds the **tablet server** (8.2, `src-tauri/src/lan/`): off until the admin turns it on in Utility →
+    Connected Devices. It listens on the shop network only (private / link-local / loopback addresses, a Host
+    that is an address, never a web site name), every call needs a staff's log on (random key in an HttpOnly,
+    SameSite=Strict cookie, memory only) and is checked against `domain::access` like a command; POST bodies are
+    JSON only; answers carry a strict CSP, `X-Frame-Options: DENY`, `nosniff`, `no-referrer`. Nothing leaves the
+    shop. It is plain HTTP, so the shop Wi-Fi needs a password.
 
 ## 6. UI design rules
 

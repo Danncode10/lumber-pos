@@ -200,8 +200,11 @@ Changes that staff never see (refactors, tests, build) don't go here.
   To change someone: **RETRIEVE** them (or click them), **Edit**, **Update**.
 - Each level has its own menus: **Cashier** (sales, payments, entries), **Encoder** (also edits, deletes, returns),
   **Admin** (everything, plus **Utility → Activity Log**).
+- **Utility → Connected Devices** (admin): **Let tablets connect**, then on the tablet open the address it shows
+  in Chrome or Safari, log on, tap items, type the **INV REF NO**, **SAVE**.
 
 - [ ] 2026-12-08 · Log on window, Log off, Setup → Employee (Username Entry), menus per level, Utility → Activity Log · new screens and a changed start · guide: "Getting started" is out of date (log on first), new section "Staff and levels" · log: Log on, staff and levels · feat/phase-8
 - [ ] 2026-12-08 · Customer Sales Entry → Encode by is filled in with whoever is logged on · changed box · guide: Customer Sales Entry section (Encode by no longer "Soon") · log: Encode by is the logged-on staff · feat/phase-8
 - [ ] 2026-12-08 · Utility → Activity Log lists sales, deletes, payments, returns, price and stock changes · more lines in the log · guide: section "Staff and levels" (what the admin sees) · log: Activity log records the store's work · feat/phase-8
+- [ ] 2026-12-08 · Utility → Connected Devices (admin): Let tablets connect, the address to open, the device list with Disconnect; the top bar shows Tablets: N; the tablet page (Log on, search, tap to add, CASH / CHARGE, INV REF NO, SAVE) · new screen and a new way to sell · guide: new section "Selling from a tablet" (with the Windows "Allow on private networks" question) · log: Tablets on the shop Wi-Fi · feat/phase-8
 - [ ] 2026-12-08 · Customer Sales Entry → SAVE asks a supervisor (encoder or admin) for a cashier's override or discount · new box in the save dialog · guide: Customer Sales Entry section (prices and discounts) · log: A cashier's override or discount needs a supervisor · feat/phase-8

@@ -151,8 +151,10 @@ pub fn need(command: &str) -> Option<Need> {
         | "dev_load_sample_data"
         | "dev_clear_data" => AtLeast(A),
 
-        // The store's name and address head every slip and print.
-        "store_get" => AtLeast(C),
+        // The store's name and address head every slip and print; the top bar shows connected tablets.
+        "store_get" | "lan_status" => AtLeast(C),
+        // Tablets on the shop Wi-Fi (8.2).
+        "lan_set" | "lan_disconnect" => AtLeast(A),
         _ => return None,
     })
 }

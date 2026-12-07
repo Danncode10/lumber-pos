@@ -1,0 +1,53 @@
+//! Utility → Connected Devices (8.2): the tablet switch and the devices on the shop Wi-Fi.
+
+use super::auth::{Session, note};
+use crate::db::{Db, settings};
+use crate::error::AppResult;
+use crate::lan::{self, Lan, LanStatus};
+use tauri::{AppHandle, State};
+
+/// Whether tablets may connect, what to type on them, and who is connected (the top bar shows the count).
+#[tauri::command]
+pub async fn lan_status(db: State<'_, Db>, lan: State<'_, Lan>) -> AppResult<LanStatus> {
+    lan.status(&db)
+}
+
+/// The admin turns tablets on or off (and may change the port); the server follows at once.
+#[tauri::command]
+pub async fn lan_set(
+    app: AppHandle,
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    enabled: bool,
+    port: u16,
+) -> AppResult<LanStatus> {
+    let out = settings::set_lan(&db, settings::LanSettings { enabled, port });
+    note(
+        &db,
+        &session,
+        &out,
+        if enabled {
+            "Tablets turned on"
+        } else {
+            "Tablets turned off"
+        },
+        |s| format!("port {}", s.port),
+    );
+    out?;
+    lan::apply(&app)
+}
+
+/// Disconnect: the device goes back to its Log on page.
+#[tauri::command]
+pub async fn lan_disconnect(
+    db: State<'_, Db>,
+    lan: State<'_, Lan>,
+    session: State<'_, Session>,
+    id: u64,
+) -> AppResult<LanStatus> {
+    let out: AppResult<bool> = Ok(lan.disconnect(id));
+    note(&db, &session, &out, "Device disconnected", |_| {
+        format!("device #{id}")
+    });
+    lan.status(&db)
+}

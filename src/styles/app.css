@@ -2820,3 +2820,10 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .users__info { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s-3); }
 .billing__supervisor { display: flex; flex-wrap: wrap; gap: var(--s-2); border: 1px solid var(--border-strong); border-radius: var(--radius); padding: var(--s-3); }
 .billing__supervisor p { flex-basis: 100%; margin: 0; }
+
+/* Utility → Connected Devices (8.2). */
+.devices__port { width: 6rem; }
+.devices__how { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-3); }
+.devices__address { margin: 0; font-size: var(--text-xl); font-weight: 700; color: var(--accent); user-select: all; }
+.devices__on { color: var(--ok); font-weight: 600; }
+.topbar__tablets { color: var(--text-muted); font-size: var(--text-sm); }

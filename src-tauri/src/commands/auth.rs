@@ -179,8 +179,19 @@ pub fn note<T>(
     action: &str,
     detail: impl FnOnce(&T) -> String,
 ) {
+    note_by(db, session.user().as_ref(), out, action, detail);
+}
+
+/// [`note`] for a known staff (a tablet's, 8.2).
+pub fn note_by<T>(
+    db: &Db,
+    who: Option<&User>,
+    out: &AppResult<T>,
+    action: &str,
+    detail: impl FnOnce(&T) -> String,
+) {
     if let Ok(value) = out
-        && let Err(e) = users::record(&db.conn(), session.user().as_ref(), action, &detail(value))
+        && let Err(e) = users::record(&db.conn(), who, action, &detail(value))
     {
         log::warn!("activity not recorded: {e}");
     }

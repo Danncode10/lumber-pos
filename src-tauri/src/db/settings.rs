@@ -31,6 +31,57 @@ pub fn set(db: &Db, settings: &StoreSettings) -> AppResult<StoreSettings> {
     Ok(clean)
 }
 
+/// Tablets on the shop Wi-Fi (8.2): whether the store PC lets them connect, and on which port.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LanSettings {
+    pub enabled: bool,
+    pub port: u16,
+}
+
+/// The port tablets use unless the admin picks another.
+pub const LAN_PORT: u16 = 8787;
+
+impl Default for LanSettings {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            port: LAN_PORT,
+        }
+    }
+}
+
+const LAN_KEY: &str = "lan";
+
+pub fn lan(db: &Db) -> AppResult<LanSettings> {
+    let raw: Option<String> = db
+        .conn()
+        .query_row(
+            "SELECT value FROM settings WHERE key = ?1",
+            [LAN_KEY],
+            |r| r.get(0),
+        )
+        .optional()?;
+    Ok(raw
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default())
+}
+
+pub fn set_lan(db: &Db, lan: LanSettings) -> AppResult<LanSettings> {
+    if lan.port < 1024 {
+        return Err(crate::error::AppError::invalid(
+            "Pick a port from 1024 to 65535.",
+        ));
+    }
+    let json =
+        serde_json::to_string(&lan).map_err(|e| crate::error::AppError::invalid(e.to_string()))?;
+    db.conn().execute(
+        "INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        [LAN_KEY, json.as_str()],
+    )?;
+    Ok(lan)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -46,5 +97,37 @@ mod tests {
         };
         set(&db, &mine).unwrap();
         assert_eq!(get(&db).unwrap(), mine);
+    }
+
+    #[test]
+    fn tablets_start_off_and_remember_the_switch() {
+        let db = Db::in_memory().unwrap();
+        assert_eq!(lan(&db).unwrap(), LanSettings::default());
+        assert!(!lan(&db).unwrap().enabled);
+        set_lan(
+            &db,
+            LanSettings {
+                enabled: true,
+                port: 8800,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            lan(&db).unwrap(),
+            LanSettings {
+                enabled: true,
+                port: 8800
+            }
+        );
+        assert!(
+            set_lan(
+                &db,
+                LanSettings {
+                    enabled: true,
+                    port: 80
+                }
+            )
+            .is_err()
+        );
     }
 }

@@ -1,0 +1,495 @@
+//! The tablet page and its API (8.2). Every call: only from the shop network, the device's token, the staff's
+//! level checked like on the PC (`domain::access`), then the same `db` functions the PC uses.
+
+use super::{Lan, net};
+use crate::commands::sales::checkout_as;
+use crate::db::sales::{self, CartLine, CheckoutInput};
+use crate::db::users::{self, User};
+use crate::db::{Db, customers, products, settings};
+use crate::domain::access;
+use crate::domain::products::ProductQuery;
+use crate::domain::sale::Discount;
+use crate::error::AppError;
+use axum::extract::{ConnectInfo, Query, Request, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde::{Deserialize, Serialize};
+use std::net::SocketAddr;
+use tauri::{AppHandle, Manager, Runtime};
+
+const COOKIE: &str = "lumber_tablet";
+const PAGE_ROWS: i64 = 50;
+
+/// Run the server until `stopped` fires (the admin turned tablets off, or the port changed).
+pub(super) fn serve<R: Runtime>(
+    app: AppHandle<R>,
+    listener: std::net::TcpListener,
+    stopped: tokio::sync::oneshot::Receiver<()>,
+) {
+    tauri::async_runtime::spawn(async move {
+        let listener = match tokio::net::TcpListener::from_std(listener) {
+            Ok(l) => l,
+            Err(e) => {
+                log::warn!("tablet server could not start: {e}");
+                return;
+            }
+        };
+        let router = routes(app);
+        let served = axum::serve(
+            listener,
+            router.into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .with_graceful_shutdown(async {
+            let _ = stopped.await;
+        })
+        .await;
+        if let Err(e) = served {
+            log::warn!("tablet server stopped: {e}");
+        }
+    });
+}
+
+pub(super) fn routes<R: Runtime>(app: AppHandle<R>) -> Router {
+    Router::new()
+        .route("/", get(page::<R>))
+        .route("/assets/{*path}", get(asset::<R>))
+        .route("/api/me", get(me::<R>))
+        .route("/api/logon", post(log_on::<R>))
+        .route("/api/logoff", post(log_off::<R>))
+        .route("/api/products", get(find_products::<R>))
+        .route("/api/customers", get(find_customers::<R>))
+        .route("/api/quote", post(quote::<R>))
+        .route("/api/checkout", post(checkout::<R>))
+        .layer(middleware::from_fn(shop_only))
+        .with_state(app)
+}
+
+/// Only devices on the shop network; every answer gets strict browser rules (no frames, own scripts only).
+async fn shop_only(
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    req: Request,
+    next: Next,
+) -> Response {
+    let host = req
+        .headers()
+        .get(header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    if !net::is_local(addr.ip()) || !net::host_is_address(host) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let mut res = next.run(req).await;
+    let h = res.headers_mut();
+    h.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'",
+        ),
+    );
+    h.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    h.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    h.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    res
+}
+
+/// An error as the PC shows it: `{ kind, message }`, with the matching status.
+struct ApiError(AppError);
+
+impl From<AppError> for ApiError {
+    fn from(e: AppError) -> Self {
+        Self(e)
+    }
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        let status = match self.0.kind() {
+            "logged_off" => StatusCode::UNAUTHORIZED,
+            "denied" => StatusCode::FORBIDDEN,
+            "invalid" => StatusCode::BAD_REQUEST,
+            "not_found" => StatusCode::NOT_FOUND,
+            _ => StatusCode::INTERNAL_SERVER_ERROR,
+        };
+        (status, Json(self.0)).into_response()
+    }
+}
+
+type ApiResult<T> = Result<Json<T>, ApiError>;
+
+fn token(headers: &HeaderMap) -> Option<String> {
+    headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .find_map(|c| {
+            c.trim()
+                .strip_prefix(&format!("{COOKIE}="))
+                .map(str::to_string)
+        })
+}
+
+/// The device's staff, if its level may run `command`.
+fn staff<R: Runtime>(
+    app: &AppHandle<R>,
+    headers: &HeaderMap,
+    command: &str,
+) -> Result<User, ApiError> {
+    let token = token(headers).ok_or(AppError::LoggedOff)?;
+    let user = app.state::<Lan>().who(&app.state::<Db>(), &token)?;
+    access::check(command, Some(user.level))?;
+    Ok(user)
+}
+
+fn asset_response<R: Runtime>(app: &AppHandle<R>, path: &str) -> Response {
+    match app.asset_resolver().get(path.to_string()) {
+        Some(a) => ([(header::CONTENT_TYPE, a.mime_type)], a.bytes).into_response(),
+        None => (StatusCode::NOT_FOUND, "Not found").into_response(),
+    }
+}
+
+async fn page<R: Runtime>(State(app): State<AppHandle<R>>) -> Response {
+    asset_response(&app, "tablet.html")
+}
+
+async fn asset<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    axum::extract::Path(path): axum::extract::Path<String>,
+) -> Response {
+    if path.contains("..") {
+        return StatusCode::NOT_FOUND.into_response();
+    }
+    asset_response(&app, &format!("assets/{path}"))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Me {
+    user: User,
+    store_name: String,
+}
+
+async fn me<R: Runtime>(State(app): State<AppHandle<R>>, headers: HeaderMap) -> ApiResult<Me> {
+    let user = staff(&app, &headers, "store_get")?;
+    let store_name = settings::get(&app.state::<Db>())?.store_name;
+    Ok(Json(Me { user, store_name }))
+}
+
+#[derive(Deserialize)]
+struct LogOn {
+    username: String,
+    password: String,
+}
+
+async fn log_on<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    Json(body): Json<LogOn>,
+) -> Result<Response, ApiError> {
+    let lan = app.state::<Lan>();
+    let db = app.state::<Db>();
+    lan.check_fails(addr.ip())?;
+    let user = match users::log_on(&db, &body.username, &body.password) {
+        Ok(u) => u,
+        Err(e) => {
+            lan.failed(addr.ip());
+            let typed: String = body.username.trim().chars().take(40).collect();
+            users::record(
+                &db.conn(),
+                None,
+                "Tablet log on refused",
+                &format!("{typed} · {}", addr.ip()),
+            )?;
+            tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+            return Err(e.into());
+        }
+    };
+    let name = net::device_name(
+        headers
+            .get(header::USER_AGENT)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or(""),
+    );
+    let token = lan.connect(name.clone(), addr.ip(), user.clone())?;
+    users::record(
+        &db.conn(),
+        Some(&user),
+        "Tablet log on",
+        &format!("{name} · {}", addr.ip()),
+    )?;
+    let cookie = format!("{COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200");
+    let store_name = settings::get(&db)?.store_name;
+    let mut res = Json(Me { user, store_name }).into_response();
+    if let Ok(v) = HeaderValue::from_str(&cookie) {
+        res.headers_mut().insert(header::SET_COOKIE, v);
+    }
+    Ok(res)
+}
+
+async fn log_off<R: Runtime>(State(app): State<AppHandle<R>>, headers: HeaderMap) -> Response {
+    if let Some(t) = token(&headers) {
+        app.state::<Lan>().log_off(&t);
+    }
+    let mut res = StatusCode::NO_CONTENT.into_response();
+    res.headers_mut().insert(
+        header::SET_COOKIE,
+        HeaderValue::from_static("lumber_tablet=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"),
+    );
+    res
+}
+
+#[derive(Deserialize)]
+struct Find {
+    #[serde(default)]
+    q: String,
+    #[serde(default)]
+    offset: i64,
+}
+
+async fn find_products<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Query(f): Query<Find>,
+) -> ApiResult<products::ProductPage> {
+    staff(&app, &headers, "products_list")?;
+    let q = ProductQuery {
+        query: f.q,
+        offset: f.offset,
+        limit: PAGE_ROWS,
+        ..ProductQuery::default()
+    };
+    Ok(Json(products::page(&app.state::<Db>(), &q)?))
+}
+
+async fn find_customers<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Query(f): Query<Find>,
+) -> ApiResult<Vec<customers::Customer>> {
+    staff(&app, &headers, "customers_search")?;
+    Ok(Json(customers::search(&app.state::<Db>(), &f.q, 20)?))
+}
+
+#[derive(Deserialize)]
+struct QuoteBody {
+    lines: Vec<CartLine>,
+}
+
+async fn quote<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Json(b): Json<QuoteBody>,
+) -> ApiResult<sales::Quote> {
+    staff(&app, &headers, "cart_quote")?;
+    Ok(Json(sales::quote_at(
+        &app.state::<Db>(),
+        &b.lines,
+        Discount::default(),
+        false,
+        true,
+        None,
+    )?))
+}
+
+async fn checkout<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Json(input): Json<CheckoutInput>,
+) -> ApiResult<sales::Sale> {
+    let user = staff(&app, &headers, "sale_checkout")?;
+    Ok(Json(checkout_as(&app.state::<Db>(), &user, input)?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::users::tests::input;
+    use crate::domain::users::Level;
+    use std::io::{Read, Write};
+
+    struct Answer {
+        status: u16,
+        head: String,
+        body: String,
+    }
+
+    /// One plain HTTP/1.1 call, like a tablet's browser.
+    fn call(
+        port: u16,
+        method: &str,
+        path: &str,
+        cookie: Option<&str>,
+        body: Option<&str>,
+    ) -> Answer {
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        let body = body.unwrap_or("");
+        let mut req = format!(
+            "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nUser-Agent: Mozilla/5.0 (Linux; Android 13) Chrome/120\r\n"
+        );
+        if let Some(c) = cookie {
+            req.push_str(&format!("Cookie: {c}\r\n"));
+        }
+        if !body.is_empty() {
+            req.push_str(&format!(
+                "Content-Type: application/json\r\nContent-Length: {}\r\n",
+                body.len()
+            ));
+        }
+        req.push_str("\r\n");
+        req.push_str(body);
+        s.write_all(req.as_bytes()).unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).unwrap();
+        let (head, body) = out.split_once("\r\n\r\n").unwrap();
+        let status = head.split(' ').nth(1).unwrap().parse().unwrap();
+        Answer {
+            status,
+            head: head.to_string(),
+            body: body.to_string(),
+        }
+    }
+
+    fn cookie_of(a: &Answer) -> String {
+        let line = a
+            .head
+            .lines()
+            .find(|l| l.to_lowercase().starts_with("set-cookie:"))
+            .unwrap();
+        line.split_once(':')
+            .unwrap()
+            .1
+            .trim()
+            .split(';')
+            .next()
+            .unwrap()
+            .to_string()
+    }
+
+    const SALE: &str = r#"{"lines":[{"productId":1,"qty":2}],"discount":{"kind":"none","value":0},
+        "payment":{"method":"Cash","tenderedCents":0,"reference":""},"customer":"Cash / Walk-in","withVat":true,
+        "invoice":{"invRef":"T-9","invType":"CASH","terms":"CASH","poNumber":"","address":"","encodedBy":"someone",
+        "soldAt":null}}"#;
+
+    #[test]
+    fn a_tablet_logs_on_sells_and_is_disconnected() {
+        let db = Db::in_memory().unwrap();
+        crate::db::users::tests::admin(&db);
+        crate::db::users::create(&db, &input("ana", Level::Cashier)).unwrap();
+        let cement = products::save(&db, &products::tests::cement()).unwrap();
+        let app = tauri::test::mock_builder()
+            .manage(db)
+            .manage(Lan::default())
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .unwrap();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let (_stop, stopped) = tokio::sync::oneshot::channel();
+        serve(app.handle().clone(), listener, stopped);
+        std::thread::sleep(std::time::Duration::from_millis(200));
+
+        // A web page that points its own name at the PC (DNS rebinding) is refused.
+        let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+        s.write_all(
+            b"GET /api/me HTTP/1.1\r\nHost: evil.example:8787\r\nConnection: close\r\n\r\n",
+        )
+        .unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).unwrap();
+        assert!(out.starts_with("HTTP/1.1 403"), "{out}");
+
+        let me = call(port, "GET", "/api/me", None, None);
+        assert_eq!(me.status, 401);
+        assert!(
+            me.head
+                .to_lowercase()
+                .contains("content-security-policy: default-src 'self'")
+        );
+        assert_eq!(
+            call(port, "GET", "/api/products?q=cement", None, None).status,
+            401,
+            "nothing before log on"
+        );
+
+        let wrong = call(
+            port,
+            "POST",
+            "/api/logon",
+            None,
+            Some(r#"{"username":"ana","password":"nope"}"#),
+        );
+        assert_eq!(wrong.status, 400);
+        assert!(wrong.body.contains("Wrong Username or Password."));
+        let ok = call(
+            port,
+            "POST",
+            "/api/logon",
+            None,
+            Some(r#"{"username":"ana","password":"1234"}"#),
+        );
+        assert_eq!(ok.status, 200, "{}", ok.body);
+        let cookie = cookie_of(&ok);
+        assert!(ok.head.contains("HttpOnly") && ok.head.contains("SameSite=Strict"));
+
+        let found = call(port, "GET", "/api/products?q=cement", Some(&cookie), None);
+        assert_eq!(found.status, 200);
+        assert!(found.body.contains(&cement.name));
+
+        // A JSON body is required for a POST (a plain form from another page can't sell).
+        let form = call(port, "POST", "/api/checkout", Some(&cookie), None);
+        assert_ne!(form.status, 200);
+
+        let sold = call(port, "POST", "/api/checkout", Some(&cookie), Some(SALE));
+        assert_eq!(sold.status, 200, "{}", sold.body);
+        let db = app.state::<Db>();
+        assert_eq!(
+            products::get(&db, cement.id).unwrap().stock,
+            48.0,
+            "stock went down at once"
+        );
+        let by: String = db
+            .conn()
+            .query_row(
+                "SELECT encoded_by FROM sales WHERE inv_ref = 'T-9'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            by, "ana",
+            "Encode by is the tablet's staff, not what it sent"
+        );
+
+        // A cashier's discount needs a supervisor there too.
+        let disc = SALE
+            .replace(
+                r#""kind":"none","value":0"#,
+                r#""kind":"percent","value":5"#,
+            )
+            .replace("T-9", "T-10");
+        assert_eq!(
+            call(port, "POST", "/api/checkout", Some(&cookie), Some(&disc)).status,
+            403
+        );
+
+        let status = app.state::<Lan>().status(&db).unwrap();
+        assert_eq!(status.devices.len(), 1);
+        assert_eq!(status.devices[0].name, "Android tablet · Chrome");
+        app.state::<Lan>().disconnect(status.devices[0].id);
+        assert_eq!(
+            call(port, "GET", "/api/me", Some(&cookie), None).status,
+            401
+        );
+    }
+}

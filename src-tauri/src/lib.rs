@@ -5,6 +5,7 @@ pub mod commands;
 pub mod db;
 pub mod domain;
 pub mod error;
+pub mod lan;
 
 use tauri::Manager;
 use tauri_plugin_log::{Target, TargetKind};
@@ -85,6 +86,11 @@ pub fn run() {
             std::fs::create_dir_all(&dir)?;
             let db = db::Db::open(&db::database_file(&dir)?)?;
             app.manage(db);
+            app.manage(lan::Lan::default());
+            // Tablets on the shop Wi-Fi (8.2), if the admin turned them on.
+            if let Err(e) = lan::apply(app.handle()) {
+                log::warn!("tablet server not started: {e}");
+            }
             log::info!(
                 "{} {} started",
                 app.package_info().name,
@@ -104,6 +110,9 @@ pub fn run() {
             commands::auth::users_create,
             commands::auth::users_update,
             commands::auth::users_remove,
+            commands::lan::lan_status,
+            commands::lan::lan_set,
+            commands::lan::lan_disconnect,
             commands::catalog::products_list,
             commands::catalog::products_low_stock,
             commands::catalog::product_locations,

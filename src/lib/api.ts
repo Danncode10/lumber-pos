@@ -39,6 +39,17 @@ export const authApi = {
   logOff: () => call<void>("auth_log_off"),
 };
 
+// ── Tablets on the shop Wi-Fi (8.2) ──────────────────────────────────────────
+export type Device = { id: number; name: string; address: string; username: string; staffName: string; sinceMs: number; lastSeenMs: number; online: boolean };
+/** `address`: what to open on a tablet (null when the PC has no network); `problem`: why it isn't running. */
+export type LanStatus = { enabled: boolean; running: boolean; port: number; address: string | null; problem: string | null; devices: Device[] };
+
+export const lanApi = {
+  status: () => call<LanStatus>("lan_status"),
+  set: (enabled: boolean, port: number) => call<LanStatus>("lan_set", { enabled, port }),
+  disconnect: (id: number) => call<LanStatus>("lan_disconnect", { id }),
+};
+
 /** Setup → Employee (their Username Entry). Admin only. */
 export const usersApi = {
   list: () => call<User[]>("users_list"),

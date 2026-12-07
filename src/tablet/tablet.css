@@ -1,0 +1,40 @@
+/* The cashier tablet (8.2): big touch targets; colors and sizes from tokens.css only. */
+.tab { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-size: var(--text-md); }
+.tab--center { align-items: center; justify-content: center; padding: var(--s-5); }
+.tab__card { display: flex; flex-direction: column; gap: var(--s-3); width: min(26rem, 100%); padding: var(--s-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+.tab__card h1, .tab__card h2 { margin: 0; font-size: var(--text-lg); }
+.tab__brand { display: flex; align-items: center; gap: var(--s-3); }
+.tab__brand div { display: flex; flex-direction: column; }
+.tab__big { color: var(--brand-red); font-size: var(--text-xl); }
+.tab__field { display: flex; flex-direction: column; gap: var(--s-1); }
+.tab__field span { color: var(--text-muted); font-size: var(--text-sm); font-weight: 600; }
+.tab input, .tab select { min-height: 48px; padding: 0 var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface-2); color: var(--text); font-size: var(--text-md); }
+.tab__btn { min-height: 48px; min-width: 48px; padding: 0 var(--s-4); border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface-2); color: var(--text); font-size: var(--text-md); font-weight: 600; cursor: pointer; }
+.tab__btn:disabled { opacity: 0.5; cursor: default; }
+.tab__btn--primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.tab__top { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--surface); border-bottom: 1px solid var(--border); }
+.tab__top button { margin-left: auto; }
+.tab__body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 28rem); gap: var(--s-4); padding: var(--s-4); min-height: 0; }
+.tab__items, .tab__cart { display: flex; flex-direction: column; gap: var(--s-3); min-height: 0; }
+.tab__cart { padding: var(--s-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.tab__cart h2 { margin: 0; font-size: var(--text-lg); }
+.tab__search { width: 100%; }
+.tab__list, .tab__lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); overflow: auto; }
+.tab__list { max-height: calc(100vh - 11rem); }
+.tab__item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 64px; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); text-align: left; font-size: var(--text-md); cursor: pointer; }
+.tab__item small, .tab__lname small { display: block; color: var(--text-muted); font-size: var(--text-sm); }
+.tab__price, .tab__amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tab__lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-2); }
+.tab__qty { display: inline-flex; align-items: center; gap: var(--s-1); }
+.tab__qty input { width: 4.5rem; text-align: center; }
+.tab__total { display: flex; justify-content: space-between; margin: 0; padding-top: var(--s-2); border-top: 1px solid var(--border); font-size: var(--text-lg); }
+.tab__form { display: flex; flex-direction: column; gap: var(--s-3); }
+.tab__toggle { display: flex; gap: var(--s-2); }
+.tab__toggle .tab__btn { flex: 1; }
+.tab__actions { display: flex; gap: var(--s-2); justify-content: flex-end; }
+.tab__done { margin: 0; color: var(--ok); font-weight: 600; }
+.tab__backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: var(--s-4); background: var(--backdrop); }
+@media (max-width: 760px) {
+  .tab__body { grid-template-columns: 1fr; }
+  .tab__list { max-height: 40vh; }
+}

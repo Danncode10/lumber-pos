@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { appApi, LEVELS, storeApi, type AppInfo, type StoreSettings } from "./lib/api";
+import { appApi, lanApi, LEVELS, storeApi, type AppInfo, type LanStatus, type StoreSettings } from "./lib/api";
 import { useUpdater } from "./features/updater/useUpdater";
 import { UpdateDialog } from "./features/updater/UpdateDialog";
 import { AboutDialog } from "./features/about/AboutDialog";
@@ -25,6 +25,7 @@ import { PostInventoryScreen } from "./features/invprint/PostInventoryScreen";
 import { PriceListScreen } from "./features/invprint/PriceListScreen";
 import { ExitDialog } from "./features/shell/ExitDialog";
 import { UsernameEntryScreen } from "./features/users/UsernameEntryScreen";
+import { ConnectedDevicesScreen } from "./features/devices/ConnectedDevicesScreen";
 import type { Session } from "./features/auth/AuthGate";
 import { VIEWS } from "./features/views/configs";
 import { EditReturnScreen } from "./features/returns/EditReturnScreen";
@@ -52,6 +53,14 @@ const HOME: View = { itemId: null, go: { screen: "home" }, nonce: 0 };
 export default function App({ session }: { session: Session }) {
   const level = session.user.level;
   const [logOffOpen, setLogOffOpen] = useState(false);
+  // Tablets on the shop Wi-Fi (8.2): the top bar shows how many are online while they are on.
+  const [tablets, setTablets] = useState<LanStatus | null>(null);
+  useEffect(() => {
+    const look = () => void lanApi.status().then(setTablets).catch(() => setTablets(null));
+    look();
+    const t = setInterval(look, 20_000);
+    return () => clearInterval(t);
+  }, []);
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [store, setStore] = useState<StoreSettings | null>(null);
   const [view, setView] = useState<View>(HOME);
@@ -143,6 +152,16 @@ export default function App({ session }: { session: Session }) {
           <button className="btn btn--ghost" onClick={() => setAboutOpen(true)}>
             About
           </button>
+          {tablets?.enabled && (
+            <button
+              type="button"
+              className="btn btn--ghost topbar__tablets"
+              title={level === "admin" ? "Utility → Connected Devices" : "Tablets on the shop Wi-Fi"}
+              onClick={() => level === "admin" && goTo("connected-devices")}
+            >
+              Tablets: {tablets.devices.filter((d) => d.online).length}
+            </button>
+          )}
           <span className="topbar__user" title={`${session.user.staffName} · ${LEVELS.find((l) => l.value === level)?.label ?? level}`}>
             {session.user.username}
             <button type="button" className="btn btn--ghost" onClick={() => (unsaved ? setLogOffOpen(true) : session.logOff())}>
@@ -231,6 +250,7 @@ export default function App({ session }: { session: Session }) {
         {go.screen === "reports" && <ReportsScreen store={store} />}
         {go.screen === "guide" && <GuideScreen />}
         {go.screen === "settings" && <SettingsScreen store={store} onSaved={setStore} focusImport={view.itemId === "import"} admin={level === "admin"} />}
+        {go.screen === "devices" && <ConnectedDevicesScreen onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "users" && <UsernameEntryScreen me={session.user} onMe={session.setUser} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
       </main>
 

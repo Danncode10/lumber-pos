@@ -43,3 +43,4 @@ Rules: [docs/RULES.md](docs/RULES.md) · Updates and installing: [docs/UPDATES.m
 ## Privacy
 
 The only network request is the update check (it sends the app version and OS). Your data stays on your computer.
+If the admin turns on tablets (Utility → Connected Devices), the program also answers tablets on the shop's own Wi-Fi; nothing is sent outside the shop.

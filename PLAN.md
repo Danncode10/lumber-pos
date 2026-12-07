@@ -396,9 +396,9 @@ owner if they want their panel instead.
         changeable, in Customer Sales Entry and every entry screen; the admin sees it in the activity log
   - [x] Override and discount need the supervisor level (a cashier's: an encoder or the admin types their log on at SAVE)
   - [x] Activity log table + admin view (who, when, what)
-- [ ] 8.2 Cashier tablet
-  - [ ] Design: one main PC serving the other devices on the shop network (decide with the owner)
-  - [ ] Tablet sell screen (from our parked Sell screen), stock deducted at once
+- [x] 8.2 Cashier tablet
+  - [x] Design: the store PC serves tablets on the shop Wi-Fi (below); the owner can still change it (Question 15)
+  - [x] Tablet sell screen, stock deducted at once; Utility → Connected Devices lists the tablets
 - [ ] 8.3 Payroll (after asking what they compute today; admin only)
 - [ ] 8.4 Sales agents and commission; several PCs; printers
 
@@ -410,6 +410,18 @@ owner if they want their panel instead.
 - **8.2 Cashier tablet with automatic stock deduction.** A tablet at the counter rings up sales (our
   parked Sell screen is the start) and stock goes down at once. Needs several devices on one store's data
   (one main PC serving the others on the shop network): design and decide before building.
+  **Built (2026-12-08):** the store PC keeps the one database. The admin turns tablets on in
+  **Utility → Connected Devices** (off by default; port 8787); the PC then serves a tablet page and a small API on
+  the shop network only (private / link-local addresses; a Host that names a web site is refused). A tablet opens
+  the address shown there (`http://<PC address>:8787`) in its browser, logs on with a staff's Username and
+  Password, and gets a random key in an HttpOnly, SameSite=Strict cookie (kept in memory: a restart of the
+  program logs every tablet off; idle 12 h = log on again; at most 20 devices; 5 wrong passwords from one address
+  = wait a minute). Every call checks the staff's level like the PC does, and the sale goes through the same
+  checkout (prices from the database, stock down at once, Encode by = the tablet's staff, activity log). The
+  tablet sells CASH or CHARGE at the Cash Price with INV REF NO, CUSTOMER and TERMS; no override, discount or
+  price levels yet (those stay on the PC). Connected Devices shows each device (name from its browser, address,
+  staff, connected at, last seen, Online / Away) with **Disconnect**; the top bar shows **Tablets: N**.
+  Plain HTTP on the shop Wi-Fi: it needs a Wi-Fi password (WPA2); HTTPS is a later question.
 - **8.3 Payroll.** Employees, rates, days, deductions, payslips. Personal data: admin level only, never in
   logs or exports sent outside. Plan it with the owner first (what they compute today).
 - **8.4** Sales agents and commission; several PCs; printers.
@@ -479,6 +491,7 @@ suggestion was right. Then build only what the owner picks.
 | Edit Delete Purchase Entry | copy (Phase 4) | Modern look; white grid Stock Code, Description, Um, Qty, Unit Price, Freight, Amount; stock follows (Dlvry edited / Dlvry deleted) and taking back stock that was already sold is refused; an edit doesn't change the item's saved Cost / Retail Price; Add Item and Change Desc (theirs) not yet; Remarks / Balance Soon (Payment ▸ Supplier) |
 | Edit Delete Sales Entry | copy (Phase 4) | Modern look; white grid shows Stock Code, Description, Um, Qty, Unit Price (S-Price) and Amount (theirs: Price - Cash, Price - Credit, Freight); stock always follows an edit or delete (theirs doesn't), each with a Stock Movement line (SALES edited / SALES deleted); totals, VAT and the invoice discount's shares are worked out again; Delete Item refuses the only item (Delete All instead); a deleted invoice's slip number is never given again. Soon: Add Item, SALES AGENT, Remarks (PD/UP) and Balance (with Payment ▸ Customer) |
 | Expense Entry (Voucher) | copy (Phase 4) | Modern look; same boxes and New / Cancel / Save / Exit (boxes locked until New); saved as an expense, so the Expense lists and reports read it; Expense for from Setup ▸ Expense Description; Ref. no required and never used twice (theirs: "Already Exist"); Received by picks from names on earlier vouchers (their Employee list and "Save new Employee's Name?" come with 8.1); their second check box is labelled Bank (their `bnk`); the amount in words and the printed voucher come with Print (Phase 6); Cancel asks before clearing typed boxes. Our old expense form (stock purchase with items) is parked: Purchase Entry does that now |
+| Connected Devices, cashier tablet | ours (8.2, the owner's request) | Not in their program. Utility → Connected Devices (admin) at the end of the Utility menu; the tablet page is our own touch layout (search, tap to add, CASH / CHARGE, INV REF NO, SAVE with their "Are you sure…" question); no override, discount or price levels on the tablet |
 | Edit / delete screens | not yet | Ours gives stock back on edit and delete |
 
 ## Questions for the owner
@@ -503,3 +516,5 @@ suggestion was right. Then build only what the owner picks.
 14. Levels: Admin, Encoder, Cashier copy their three menus as far as we can read them. Should a cashier also post
     beginning balances / inventory or update the price list (their short menu seems to keep them; ours keeps them for
     the admin)? Which staff gets which level? (8.1)
+15. Tablets (8.2): which device do they want at the counter (Android tablet, iPad, phone)? Should a tablet also
+    give discounts or price levels (now: Cash Price only, overrides on the PC)? Is the shop Wi-Fi password-protected?

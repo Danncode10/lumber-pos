@@ -1,9 +1,10 @@
 //! Selling and sales history commands. Thin wrappers over `db::sales`.
 
-use super::auth::{Session, note};
+use super::auth::{Session, note_by};
 use crate::db::Db;
 use crate::db::sales::{self, CartLine, CheckoutInput, Quote, Sale, Summary};
 use crate::db::users;
+use crate::db::users::User;
 use crate::domain::money::pesos;
 use crate::domain::sale::Discount;
 use crate::domain::users::Level;
@@ -40,16 +41,20 @@ pub async fn sale_vat_default(db: State<'_, Db>) -> AppResult<bool> {
 pub async fn sale_checkout(
     db: State<'_, Db>,
     session: State<'_, Session>,
-    mut input: CheckoutInput,
+    input: CheckoutInput,
 ) -> AppResult<Sale> {
+    checkout_as(&db, &session.require()?, input)
+}
+
+/// Save a sale for `user`, from the PC or a tablet (8.2): the same rules either way.
+pub fn checkout_as(db: &Db, user: &User, mut input: CheckoutInput) -> AppResult<Sale> {
     // Encode by is whoever is logged on (8.1), never what the screen sends.
-    let user = session.require()?;
     // A cashier's override or discount needs an encoder or the admin (their supervisor log on, 8.1).
     let approved_by = if user.level == Level::Cashier && input.needs_supervisor() {
         let ok = input
             .supervisor
             .as_ref()
-            .and_then(|a| users::log_on(&db, &a.username, &a.password).ok())
+            .and_then(|a| users::log_on(db, &a.username, &a.password).ok())
             .filter(|s| s.level >= Level::Encoder);
         match ok {
             Some(s) => Some(s.username),
@@ -65,15 +70,15 @@ pub async fn sale_checkout(
         None
     };
     if let Some(inv) = input.invoice.as_mut() {
-        inv.encoded_by = user.username;
+        inv.encoded_by = user.username.clone();
     }
-    let out = sales::checkout(&db, &input);
+    let out = sales::checkout(db, &input);
     if let Some(by) = approved_by {
-        note(&db, &session, &out, "Override / discount approved", |s| {
+        note_by(db, Some(user), &out, "Override / discount approved", |s| {
             format!("{} · approved by {by}", s.inv_ref)
         });
     }
-    note(&db, &session, &out, "Sale saved", |s| {
+    note_by(db, Some(user), &out, "Sale saved", |s| {
         format!(
             "{} {} · {} · ₱{}",
             if s.inv_ref.is_empty() {

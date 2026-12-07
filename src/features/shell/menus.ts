@@ -37,6 +37,8 @@ export type Go =
   | { screen: "about" }
   /** Setup → Employee (their Username Entry), admin only. */
   | { screen: "users" }
+  /** Utility → Connected Devices (8.2), admin only. */
+  | { screen: "devices" }
   /** Utility → Exit (F12): asks, then closes the program. */
   | { screen: "exit" };
 
@@ -75,6 +77,7 @@ export const LEVEL_OF: Record<string, Level> = {
   maintenance: "admin",
   import: "admin",
   "activity-log": "admin",
+  "connected-devices": "admin",
   "post-customer-balance": "admin",
   "post-supplier-balance": "admin",
   "forward-customer": "admin",
@@ -284,6 +287,7 @@ export const MENUS: Menu[] = [
         { id: "deleted-items", label: "View Deleted Items", go: { screen: "view", view: "deletedItems" } },
         { id: "deleted-item-individual", label: "View Deleted Item-individual", go: { screen: "stockMovement", deleted: true } },
         { id: "activity-log", label: "Activity Log", go: { screen: "view", view: "activityLog" }, hint: "Who did what and when (admin)" },
+        { id: "connected-devices", label: "Connected Devices", go: { screen: "devices" }, hint: "Tablets on the shop Wi-Fi (admin)" },
       ],
       [
         { id: "import", label: "Import from Old System", go: { screen: "settings" } },

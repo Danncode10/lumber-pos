@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Tablets: a tablet on the shop Wi-Fi can ring up sales on the store PC (stock goes down at
+  once); Utility → Connected Devices turns it on and shows who is connected
 - Customer Sales Entry: a cashier's override or discount needs an encoder or the admin to approve it
 - Activity Log: sales, deletes, payments, returns, price and stock changes now show who did them
 - Customer Sales Entry: Encode by is filled in with whoever is logged on

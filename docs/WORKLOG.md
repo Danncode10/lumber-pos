@@ -31,6 +31,55 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Tablets on the shop Wi-Fi (Phase 8.2)
+
+**What staff see:** **Utility → Connected Devices** (admin): **Let tablets connect** shows the address to open on a
+tablet (`http://<PC address>:8787`) and the list of devices (Device, Address, Staff, Connected, Last seen, Online /
+Away, **Disconnect**); **Turn tablets off** asks first when tablets are online. The top bar shows **Tablets: N** while
+tablets are on. On the tablet's browser: User Validation (Username, Password, OK), then a touch screen: search, tap
+an item to add it, − / + or type the Qty, TOTAL DUE, CASH / CHARGE, INV REF NO (and CUSTOMER, TERMS for CHARGE), SAVE
+→ "Are you sure all details are correct and final?" → Yes → "Saved INV REF NO T-501 · ₱50.00".
+**How it works:** the store PC keeps the one database; when the admin turns tablets on, the program also listens on
+the shop network (port 8787) and serves the tablet page (a second page built with the program, `tablet.html`) and a
+small API. Made-up example: ana (Cashier) logs on from an Android tablet; Connected Devices shows "Android tablet ·
+Chrome · 192.168.1.31 · Sample Ana (ana) · Online". She taps TEST COUPLING 1 (₱25.00) twice; the tablet asks the PC
+for the price (quote), TOTAL DUE ₱50.00; INV REF NO T-501, CASH, SAVE, Yes → the PC runs the same checkout as
+Customer Sales Entry: prices from the database, stock 10 → 8 at once, Encode by = ana (whatever the tablet sends),
+Activity Log "Sale saved". The page asks the PC every 15 s, which keeps it Online; 45 s without a word = Away.
+**Rules and checks:** off until the admin turns it on (remembered in settings; the program starts it again on the
+next start). Only devices on the shop network (private, link-local, loopback addresses) and only when the tablet
+names the PC by its address (a web site name is refused: stops a web page from reaching the PC through the
+tablet). Every call needs a log on and is checked against the staff's level like a PC command ("Only encoders and
+the admin can do this. …"); a removed staff, a Disconnect, 12 hours idle or a restart of the program sends the
+tablet back to log on. "Wrong Username or Password." (logged as "Tablet log on refused" with the address); five wrong
+in a row from one address: "Too many wrong passwords: wait a minute, then try again." At most 20 devices ("20
+devices are connected already: disconnect one on the store PC first."). A cashier's discount sent to the tablet API
+is refused like on the PC (it needs a supervisor), and the tablet itself offers no discount or override. Port: 1024
+to 65535; a port in use says "Port 8787 is in use by another program: pick another port."
+**Why this way:** one database on one PC means no syncing and no second copy of the store's data; a browser page
+means nothing to install on the tablet (Android or iPad). The key is a random 256-bit value in an HttpOnly,
+SameSite=Strict cookie (the page's own scripts can't read it, other sites can't send it), kept in memory only. We
+didn't build a separate tablet app (an install per device, updates) nor a cloud server (internet needed, data leaves
+the shop). Plain HTTP is the known weak spot: the shop Wi-Fi needs a password; HTTPS is Question 15.
+**Where in the code:** `src-tauri/src/lan/mod.rs` (devices, keys, throttle, start / stop), `lan/net.rs` (address
+checks, device names, the PC's address), `lan/http.rs` (axum routes, security headers, the tablet page from the
+built files) → `commands/lan.rs` (`lan_status` cashier, `lan_set` / `lan_disconnect` admin in `domain/access.rs`) →
+`db/settings.rs` (`LanSettings`) → `commands/sales.rs::checkout_as` (the one checkout for PC and tablet) →
+`src/features/devices/ConnectedDevicesScreen.tsx`, top bar in `App.tsx` → `src/tablet/` (`TabletApp.tsx`, `api.ts`,
+`tablet.css`) + `tablet.html` + `vite.config.ts` (two pages). In `pnpm dev` the tablet page comes from `dist/`
+(run `pnpm build` once).
+**Tests:** `lan::http::tests` runs the real server on a mock app: refused before log on, wrong password, log on
+cookie (HttpOnly, SameSite), product search, a POST without JSON refused, a sale that takes stock 50 → 48 with Encode
+by = the tablet's staff, a cashier's discount refused (403), a web site Host refused, Disconnect → log on again.
+`lan::tests` (connect, seen, removed staff, wrong-password wait), `lan::net::tests` (addresses, Host, device names),
+`settings` (off by default), `ConnectedDevicesScreen.test.tsx`, `src/tablet/TabletApp.test.tsx` (log on, sell,
+CHARGE needs CUSTOMER).
+**Commits:** (this commit) feat: tablets on the shop wi-fi sell from the store pc (feat/phase-8).
+**Guide:** "Utility → Connected Devices … the tablet page" in docs/guide/TODO.md (new section "Selling from a
+tablet", with Windows' "Allow on private networks" question).
+**Open:** Question 15 (which device, discounts on the tablet, Wi-Fi password, HTTPS). Not tried yet on a real tablet
+and Windows PC (firewall prompt).
+
 ## 2026-12-08 · A cashier's override or discount needs a supervisor (Phase 8.1, part 4)
 
 **What staff see:** a cashier saves an invoice with an override (Uprc or Override in the Qty box) or a discount (Disc

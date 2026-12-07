@@ -26,7 +26,8 @@ const WALK_IN = "Cash / Walk-in";
 /** TERMS for a CHARGE invoice: the old TERMS table, in its order (CASH is the CASH invoice's own). */
 /** Mode of Payment of a CASH invoice (owner, 2026-12-07), in the owner's order. A CHARGE invoice is paid later. */
 export const MODES_OF_PAYMENT: PaymentMethod[] = ["Cash", "GCash", "MariBank", "BankTransfer", "Cheque"];
-export const CHARGE_TERMS = ["DATED_CHK", "7_DAYS", "15_DAYS", "30_DAYS", "45_DAYS", "60_DAYS", "65_DAYS", "75_DAYS", "90_DAYS", "100_DAYS", "120_DAYS", "150_DAYS"];
+export { CHARGE_TERMS } from "../../lib/terms";
+import { CHARGE_TERMS } from "../../lib/terms";
 
 /** A line of Customer Query Details; `adjust` = override / discount typed in its Uprc or Disc (or Override in the Qty box). */
 type Line = { product: Product; qty: number; level: PriceLevel; adjust?: LineAdjust };

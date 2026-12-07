@@ -8,6 +8,12 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig({
   plugins: [react()],
   clearScreen: false,
+  // Two pages: the program (index.html) and the cashier tablet (tablet.html, served by the store PC, 8.2).
+  build: {
+    rollupOptions: {
+      input: { main: "index.html", tablet: "tablet.html" },
+    },
+  },
   server: {
     port: 1420,
     strictPort: true,
