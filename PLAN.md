@@ -359,8 +359,8 @@ Inspirations: `screens/04-report/`. Print layouts are their `.frx` files (read w
 - [x] Print Inventory by Location (`pdfinv1`: location, Display, Reset, Print Short / Print Long)
 - [x] Print Inv. Master List (`pmlist1`)
 - [x] Print Daily Expense (`sumxpns1`: Date From / To, Total Expense)
-- [ ] Print layouts from their `.frx` files, plain paper on their printers
-- [ ] NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
+- [x] Print layouts from their `.frx` files, plain paper on their printers (shared PrintList: Summary of Daily Expense, Collected Cheque, Inventory by Location / Master List on short or long bond, Statement of Account)
+- [x] Menus, NAVIGATION, FEATURES, CHANGELOG, Parity rows (release waits for the owner's OK to push main)
 
 ## Phase 7: Utility menu and the main window
 
