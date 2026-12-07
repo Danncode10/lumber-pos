@@ -31,6 +31,34 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Update Pricelist (Phase 7)
+
+**What staff see:** Utility → Update Pricelist (was Soon) opens their Setup Price List: Description, Stante, Display,
+Reset, date; the items with Base Price, Retail Price, 30 Days, 60 Days and W S Price; five price boxes with Add; the
+list to post; Cancel, Remove, POST, Exit.
+**How it works:** made-up example: Description "cement" → Display → SAMPLE CEMENT (Base 240.00, Retail 265.00, 30 Days
+275.00, 60 Days 285.00, W S 255.00). Click it, Retail 280, 30 Days 290, Add: the list shows 280.00 and 290.00 in bold.
+POST → "Post the new prices of 1 item? …" → Post → "POSTED: 1 item changed." Customer Sales Entry now charges 280.00;
+an invoice from yesterday still shows 265.00; Price history has two rows "Update Pricelist 12/08/2026".
+**Rules and messages:** "Type a Retail Price above 0."; "Type the 30 Days in pesos (0 or more)."; from the database,
+with the item's name: "…: type a Retail Price above 0." / "…: a price is below 0 or too big." and then nothing is
+posted; an item whose prices didn't change is skipped ("(1 had the same prices)"); at most 2,000 items per POST; Exit
+with lines: "Leave without posting?".
+**Why this way:** the plan's Update Pricelist changes the items' prices and keeps the history (1.2, the owner's rule:
+old prices must not change). The same Price history writer as Product Entry and Customer Sales Entry
+(`prices::record`, `domain::prices::changes`) is used in one transaction for all items. Prices are typed VAT-included
+(`price_has_vat` set), like the price list in Customer Sales Entry. Their percent tools (Compute %, Dealer / Promo
+prices), Freight and the numbered printed price list need the owner's word first (PLAN → Parity).
+**Where in the code:** `db/pricelist.rs`; `db/inventory_list.rs` (now also finds by description and sends every price
+and the Stante); `commands/pricelist.rs`; `pricelistApi`; `src/features/invprint/PriceListScreen.tsx`; menus in
+`menus.ts`; route in `App.tsx`.
+**Tests:** posting changes the four prices that differ and writes four history rows with the note; the same prices
+change nothing; one wrong price posts none. Screen: find by description, the boxes start at today's prices, a changed
+price is bold, POST sends the right centavos; Retail 0 can't be added; a refusal keeps the list.
+**Commits (feat/phase-7):** "feat: update pricelist for many items at once".
+**Guide:** line in docs/guide/TODO.md (Phase 7).
+**Open:** Freight, percent prices and the printed price list (ask the owner).
+
 ## 2026-12-08 · Post Beg. Inventory (Phase 7)
 
 **What staff see:** Utility → Post Beg. Inventory opens their Post inventory by location (it used to open Products,

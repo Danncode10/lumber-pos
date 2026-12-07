@@ -20,6 +20,7 @@ mod migrations;
 pub mod parties;
 pub mod payment_edit;
 pub mod payments;
+pub mod pricelist;
 pub mod prices;
 pub mod products;
 pub mod purchase_edit;

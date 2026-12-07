@@ -170,6 +170,7 @@ pub fn run() {
             commands::balances::balances_page,
             commands::balances::balances_post,
             commands::beg_inventory::beg_inventory_post,
+            commands::pricelist::pricelist_post,
             commands::vouchers::voucher_received_names,
             commands::purchase_edit::purchase_edit_find,
             commands::purchase_edit::purchase_edit_line,

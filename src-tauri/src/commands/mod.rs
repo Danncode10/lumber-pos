@@ -22,6 +22,7 @@ pub mod legacy;
 pub mod parties;
 pub mod payment_edit;
 pub mod payments;
+pub mod pricelist;
 pub mod prices;
 pub mod purchase_edit;
 pub mod purchase_returns;

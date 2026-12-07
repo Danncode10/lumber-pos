@@ -2785,3 +2785,7 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .invprint__picked { color: var(--text-muted); }
 .invprint__total { margin: 0; text-align: right; font-weight: 600; }
 .invprint__buttons { justify-content: space-between; }
+
+/* Update Pricelist: the five price boxes and a changed price on the list to post. */
+.plist__price { width: 7.5rem; text-align: right; }
+.plist__changed { font-weight: 700; color: var(--brand-blue); }

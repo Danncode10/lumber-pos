@@ -12,8 +12,8 @@ vi.mock("../../lib/api", () => ({
 // Made-up items (never real store data).
 const page = {
   items: [
-    { id: 1, code: "CEM-40", description: "SAMPLE CEMENT", um: "SACK", qty: 50, priceCents: 26_500, totalCents: 1_325_000 },
-    { id: 2, code: "NL-1", description: "SAMPLE NAILS", um: "KGS", qty: null, priceCents: 9_000, totalCents: 0 },
+    { id: 1, code: "CEM-40", description: "SAMPLE CEMENT", um: "SACK", qty: 50, priceCents: 26_500, totalCents: 1_325_000, location: "RACK1", costCents: 0, creditCents: 0, priceACents: 0, priceBCents: 0 },
+    { id: 2, code: "NL-1", description: "SAMPLE NAILS", um: "KGS", qty: null, priceCents: 9_000, totalCents: 0, location: "RACK1", costCents: 0, creditCents: 0, priceACents: 0, priceBCents: 0 },
   ],
   total: 2,
   totalCents: 1_325_000,

@@ -641,9 +641,27 @@ export const statementApi = {
 };
 
 // ── Report → Print Inventory by Location / Print Inv. Master List ──────────
-export type InvListQuery = { location: string | null; ids: number[] | null };
-export type InvLine = { id: number; code: string; description: string; um: string; qty: number | null; priceCents: number; totalCents: number };
+export type InvListQuery = { location: string | null; ids: number[] | null; find?: string | null };
+export type InvLine = {
+  id: number;
+  code: string;
+  description: string;
+  um: string;
+  qty: number | null;
+  priceCents: number;
+  totalCents: number;
+  location: string;
+  costCents: number;
+  creditCents: number;
+  priceACents: number;
+  priceBCents: number;
+};
 export type InvListPage = { items: InvLine[]; total: number; totalCents: number };
+export type PriceEntry = { productId: number; costCents: number; cashCents: number; creditCents: number; priceACents: number; priceBCents: number };
+export const pricelistApi = {
+  /** Utility → Update Pricelist → POST: every item's new prices at once; returns how many items changed. */
+  post: (dateLabel: string, entries: PriceEntry[]) => call<number>("pricelist_post", { dateLabel, entries }),
+};
 export const begInventoryApi = {
   /** Utility → Post Beg. Inventory: set each item's Stock on Hand to what was counted, at once. */
   post: (dateLabel: string, entries: { productId: number; qty: number }[]) => call<number>("beg_inventory_post", { dateLabel, entries }),

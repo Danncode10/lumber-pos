@@ -19,6 +19,9 @@ pub struct InvListQuery {
     pub location: Option<String>,
     /// Only these items (the ones picked with Add); `None` = every item of the location.
     pub ids: Option<Vec<i64>>,
+    /// Update Pricelist's Description box: code or description containing it; `None` / empty = all.
+    #[serde(default)]
+    pub find: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -33,6 +36,13 @@ pub struct InvLine {
     pub price_cents: Cents,
     /// Qty × Price, to the centavo; 0 when not counted.
     pub total_cents: Cents,
+    /// Stante Location.
+    pub location: String,
+    /// Base Price (Unit Price), 30 Days (Credit), 60 Days (Price A), W S Price (Price B): Update Pricelist's columns.
+    pub cost_cents: Cents,
+    pub credit_cents: Cents,
+    pub price_a_cents: Cents,
+    pub price_b_cents: Cents,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -69,24 +79,39 @@ pub fn page(db: &Db, q: &InvListQuery, offset: i64, limit: i64) -> AppResult<Inv
             .collect::<Vec<_>>()
             .join(",")
     );
+    let find = q
+        .find
+        .as_deref()
+        .map(|f| f.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|f| !f.is_empty())
+        .map(|f| {
+            format!(
+                "%{}%",
+                f.replace('\\', "\\\\")
+                    .replace('%', "\\%")
+                    .replace('_', "\\_")
+            )
+        });
     let filter = "active = 1
          AND (?1 IS NULL OR location = ?1 COLLATE NOCASE)
-         AND (?2 = 0 OR id IN (SELECT value FROM json_each(?3)))";
+         AND (?2 = 0 OR id IN (SELECT value FROM json_each(?3)))
+         AND (?4 IS NULL OR name LIKE ?4 ESCAPE '\\' OR sku LIKE ?4 ESCAPE '\\')";
     let total_expr =
         "CASE WHEN stock_counted = 1 THEN CAST(ROUND(stock * price_cents) AS INTEGER) ELSE 0 END";
     let (total, total_cents): (i64, Cents) = conn.query_row(
         &format!("SELECT COUNT(*), COALESCE(SUM({total_expr}), 0) FROM products WHERE {filter}"),
-        rusqlite::params![location, has_ids, list],
+        rusqlite::params![location, has_ids, list, find],
         |r| Ok((r.get(0)?, r.get(1)?)),
     )?;
     let items = conn
         .prepare(&format!(
-            "SELECT id, sku, name, unit, CASE WHEN stock_counted = 1 THEN stock END, price_cents, {total_expr}
+            "SELECT id, sku, name, unit, CASE WHEN stock_counted = 1 THEN stock END, price_cents, {total_expr},
+                    location, cost_cents, credit_cents, price_a_cents, price_b_cents
                FROM products WHERE {filter}
-              ORDER BY name COLLATE NOCASE, id LIMIT ?4 OFFSET ?5"
+              ORDER BY name COLLATE NOCASE, id LIMIT ?5 OFFSET ?6"
         ))?
         .query_map(
-            rusqlite::params![location, has_ids, list, limit.clamp(1, MAX_PAGE), offset.max(0)],
+            rusqlite::params![location, has_ids, list, find, limit.clamp(1, MAX_PAGE), offset.max(0)],
             |r| {
                 Ok(InvLine {
                     id: r.get(0)?,
@@ -96,6 +121,11 @@ pub fn page(db: &Db, q: &InvListQuery, offset: i64, limit: i64) -> AppResult<Inv
                     qty: r.get(4)?,
                     price_cents: r.get(5)?,
                     total_cents: r.get(6)?,
+                    location: r.get(7)?,
+                    cost_cents: r.get(8)?,
+                    credit_cents: r.get(9)?,
+                    price_a_cents: r.get(10)?,
+                    price_b_cents: r.get(11)?,
                 })
             },
         )?
@@ -132,6 +162,7 @@ mod tests {
         let q = InvListQuery {
             location: Some("Rack1".into()),
             ids: None,
+            find: None,
         };
         let p = page(&db, &q, 0, 50).unwrap();
         assert_eq!(
@@ -153,6 +184,7 @@ mod tests {
             &InvListQuery {
                 location: None,
                 ids: Some(vec![a]),
+                find: None,
             },
             0,
             50,
@@ -160,6 +192,19 @@ mod tests {
         .unwrap();
         assert_eq!(picked.items.len(), 1);
         assert_eq!(picked.items[0].id, a);
+        let found = page(
+            &db,
+            &InvListQuery {
+                find: Some("  chai ".into()),
+                ..InvListQuery::default()
+            },
+            0,
+            50,
+        )
+        .unwrap();
+        assert_eq!((found.total, found.items[0].code.as_str()), (1, "C-1"));
+        assert_eq!(found.items[0].location, "RACK2");
+        assert_eq!(found.items[0].cost_cents, 24_000);
     }
 
     #[test]
@@ -182,6 +227,7 @@ mod tests {
         let q = InvListQuery {
             location: None,
             ids: Some((0..=MAX_IDS as i64).collect()),
+            find: None,
         };
         assert!(
             page(&db, &q, 0, 50)

@@ -152,6 +152,15 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Update Pricelist (Utility menu)
+- Their **Setup Price List**: type part of a **Description** and / or pick a **Stante**, **Display**: Code,
+  Description, Um, Stante, Base Price, Retail Price, 30 Days, 60 Days, W S Price.
+- Click an item, type its new prices (VAT included), **Add** (Enter). Changed prices show in bold on the list to post.
+  **POST** changes every item at once (none if one is wrong) and writes each change into the item's Price history, so
+  sales already made keep their old prices.
+- Example: SAMPLE CEMENT Retail 265.00 → 280.00, 30 Days 275.00 → 290.00 → Add → POST → "POSTED: 1 item changed."
+  Price history shows both changes with the note "Update Pricelist 12/08/2026".
+
 ## Post Beg. Inventory (Utility menu)
 - Their **Post inventory by location**: pick a **Stante Location** (or All), **Display**; click an item, type what was
   **Counted**, **Add** (Enter). Do the others, then **Post**: each item's Stock on Hand becomes what was counted, all at

@@ -12,8 +12,8 @@ const api = vi.mocked(inventoryListApi);
 // Made-up items (never real store data).
 const rack: InvListPage = {
   items: [
-    { id: 1, code: "A-1", description: "SAMPLE ANCHOR", um: "PCS", qty: 2, priceCents: 1_000, totalCents: 2_000 },
-    { id: 2, code: "B-1", description: "SAMPLE BOLT", um: "PCS", qty: null, priceCents: 500, totalCents: 0 },
+    { id: 1, code: "A-1", description: "SAMPLE ANCHOR", um: "PCS", qty: 2, priceCents: 1_000, totalCents: 2_000, location: "RACK1", costCents: 0, creditCents: 0, priceACents: 0, priceBCents: 0 },
+    { id: 2, code: "B-1", description: "SAMPLE BOLT", um: "PCS", qty: null, priceCents: 500, totalCents: 0, location: "RACK1", costCents: 0, creditCents: 0, priceACents: 0, priceBCents: 0 },
   ],
   total: 2,
   totalCents: 2_000,

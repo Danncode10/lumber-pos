@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Utility: Update Pricelist, to change the prices of many items at once (each change kept in
+  Price history)
 - Utility: Post Beg. Inventory, to post counted stock by location, all at once
 - Utility: Post Customer Balance and Post Supplier Balance, to enter what each one owed before
   the app
