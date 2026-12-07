@@ -168,6 +168,16 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   log on / off, sales saved, invoice items changed or deleted, payments, returns, prices, stock changes, the
   Utility posts, staff changes.
 
+## Sales agents (8.4)
+- **Edit/Delete Cust. Sales Entry → SALES AGENT**: find the invoice, pick a name: it is saved for the whole invoice at
+  once ("SALES AGENT ROMY set for INV REF NO T0002dr."); "(none)" clears it. The names: the staff (Setup → Employee)
+  and every name already on a sale.
+- **Monitoring → View Customer Sales-Agent**: View Customer Sales Entry's grid and totals, with **SALES AGENT** +
+  **Display** and **ENCODER** + **Display**: only that agent's or that encoder's lines of the Trandate range, with
+  their Total Cash, Credit, Cost and Profit. "(everyone)" shows all.
+- Example: T0002dr (₱1,230.00 CHARGE) with SALES AGENT ROMY → View Customer Sales-Agent, SALES AGENT ROMY, Display:
+  its two lines, Total Credit 1,230.00.
+
 ## Tablets on the shop Wi-Fi (8.2; Utility → Connected Devices)
 - The admin clicks **Let tablets connect** (Port 8787, can be changed while off). The screen shows the address to
   open on a tablet, e.g. `http://192.168.1.20:8787`, and the devices: Device (from its browser, e.g. "Android tablet ·

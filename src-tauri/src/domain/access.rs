@@ -106,6 +106,9 @@ pub fn need(command: &str) -> Option<Need> {
         | "sale_edit_delete_line"
         | "sale_edit_delete_all"
         | "sale_edit_header"
+        // SALES AGENT (8.4): set in Edit Delete Sales Entry; the names for View Customer Sales-Agent.
+        | "sale_set_agent"
+        | "sales_people"
         | "paid_update"
         | "paid_delete"
         | "adjustment_update"

@@ -65,3 +65,26 @@ pub async fn sale_edit_header(
     });
     out
 }
+
+/// SALES AGENT (8.4): who brought the sale, for the whole invoice (blank clears it).
+#[tauri::command]
+pub async fn sale_set_agent(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    sale_id: i64,
+    agent: String,
+) -> AppResult<EditInvoice> {
+    let out = sale_edit::set_agent(&db, sale_id, &agent);
+    note(&db, &session, &out, "Sales agent set", |r| {
+        format!(
+            "INV REF NO {} · {}",
+            r.inv_ref,
+            if r.agent.is_empty() {
+                "(none)"
+            } else {
+                &r.agent
+            }
+        )
+    });
+    out
+}

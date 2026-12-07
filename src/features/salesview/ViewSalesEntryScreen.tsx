@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { reportsApi, salesApi, type EntryPage, type Period, type Sale, type StoreSettings } from "../../lib/api";
+import { NOBODY, reportsApi, salesApi, type EntryPage, type People, type Period, type Sale, type StoreSettings, type Who } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { PAYMENT_LABELS, dayRange, qty as showQty, today } from "../../lib/format";
 import { daysIn, isoDay, todayPick, type PeriodPick } from "../../lib/period";
@@ -23,7 +23,9 @@ function periodRange(p: PeriodPick): [string, string] {
   return [isoDay(p), isoDay(p)];
 }
 
-type Props = { store: StoreSettings | null; onExit: () => void };
+/** byAgent: Monitoring → View Customer Sales-Agent (their vhsale002, 8.4): the same screen with SALES AGENT and
+ * ENCODER, each with its own Display. */
+type Props = { store: StoreSettings | null; onExit: () => void; byAgent?: boolean };
 
 /**
  * Monitoring → View Customer Sales Entry: a copy of the old screen (vhsale). Trandate from / to,
@@ -32,14 +34,25 @@ type Props = { store: StoreSettings | null; onExit: () => void };
  * shows its slip. Owner, 2026-12-06: typed Trandates show at once (no Display button) and grey out
  * Daily / Monthly / Yearly; Display by Description is an on / off sort.
  */
-export function ViewSalesEntryScreen({ store, onExit }: Props) {
+export function ViewSalesEntryScreen({ store, onExit, byAgent = false }: Props) {
   const [periodPick, setPeriodPick] = useState<PeriodPick>(() => todayPick());
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(today());
   const [byDescription, setByDescription] = useState(false);
   /** False once Trandate from / to were typed: Daily / Monthly / Yearly are greyed. */
   const [periodOn, setPeriodOn] = useState(true);
-  const [shown, setShown] = useState<{ from: string; to: string; byDescription: boolean }>({ from: today(), to: today(), byDescription: false });
+  const [shown, setShown] = useState<{ from: string; to: string; byDescription: boolean; who: Who }>({ from: today(), to: today(), byDescription: false, who: NOBODY });
+  /** View Customer Sales-Agent: the names in SALES AGENT / ENCODER and what is picked there. */
+  const [people, setPeople] = useState<People | null>(null);
+  const [agent, setAgent] = useState("");
+  const [encoder, setEncoder] = useState("");
+  useEffect(() => {
+    if (!byAgent) return;
+    salesApi
+      .people()
+      .then(setPeople)
+      .catch((e: AppError) => setError(e));
+  }, [byAgent]);
   const [page, setPage] = useState<EntryPage | null>(null);
   const [error, setError] = useState<AppError | null>(null);
   const [loading, setLoading] = useState(false);
@@ -64,7 +77,7 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
     setLoading(true);
     try {
       // The newest lines first; more come while scrolling (a year never loads at once).
-      const first = await salesApi.entries(start, end, shown.byDescription);
+      const first = await salesApi.entries(start, end, shown.byDescription, 0, 200, shown.who);
       if (id !== request.current) return;
       setPage(first);
       setPick(null);
@@ -84,7 +97,7 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
     const id = request.current;
     setMoreBusy(true);
     try {
-      const next = await salesApi.entries(dayRange(shown.from)[0], dayRange(shown.to)[1], shown.byDescription, page.rows.length);
+      const next = await salesApi.entries(dayRange(shown.from)[0], dayRange(shown.to)[1], shown.byDescription, page.rows.length, 200, shown.who);
       if (id !== request.current) return;
       setPage((p) => (p ? { ...p, rows: [...p.rows, ...next.rows] } : p));
     } catch (e) {
@@ -113,7 +126,7 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
     setPeriodOn(false);
     if (bad(f, t)) return;
     setSaved(null);
-    setShown({ from: f, to: t, byDescription });
+    setShown((s) => ({ ...s, from: f, to: t, byDescription }));
   };
 
   const toggleByDescription = () => {
@@ -130,7 +143,7 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
     setFrom(f);
     setTo(t);
     setSaved(null);
-    setShown({ from: f, to: t, byDescription });
+    setShown((s) => ({ ...s, from: f, to: t, byDescription }));
   };
 
   const exportCsv = async () => {
@@ -161,12 +174,13 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
   };
 
   const t = page?.totals;
+  const whoText = shown.who.agent ? `SALES AGENT ${shown.who.agent}` : shown.who.encoder ? `ENCODER ${shown.who.encoder}` : "";
   const rangeText = shown.from === shown.to ? trandate(dayRange(shown.from)[0]) : `${trandate(dayRange(shown.from)[0])} to ${trandate(dayRange(shown.to)[0])}`;
 
   return (
     <section className="salesview" aria-labelledby="salesview-title">
       <h1 id="salesview-title" className="sr-only">
-        View Customer Sales Entry
+        {byAgent ? "View Customer Sales Entry - Agent" : "View Customer Sales Entry"}
       </h1>
 
       <div className="salesview__top">
@@ -176,6 +190,7 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
           <span>to</span>
           <input type="date" className="input" aria-label="Trandate to" value={to} max={today()} onChange={(e) => typeDates(from, e.target.value)} />
         </fieldset>
+        {!byAgent && (
         <button
           type="button"
           className={`btn${byDescription ? " btn--primary" : ""}`}
@@ -186,12 +201,48 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
         >
           Display by Description
         </button>
+        )}
         <PeriodPicker pick={periodPick} onPick={pickPeriod} idPrefix="sv" active={periodOn} />
         <span className="salesview__spacer" />
+        {!byAgent && (
         <button type="button" className="btn" onClick={() => void exportCsv()} disabled={busy || !page || page.totalRows === 0}>
           {busy ? "Saving…" : "Download sales CSV"}
         </button>
+        )}
       </div>
+      {byAgent && (
+        <div className="salesview__top" aria-label="Sales agent and encoder">
+          <label htmlFor="sv-agent">SALES AGENT</label>
+          <select id="sv-agent" className="input" value={agent} onChange={(e) => setAgent(e.target.value)} disabled={!people}>
+            <option value="">(everyone)</option>
+            {people?.agents.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="btn" aria-label="Display SALES AGENT" disabled={loading} onClick={() => setShown((s) => ({ ...s, who: { agent, encoder: "" } }))}>
+            Display
+          </button>
+          <label htmlFor="sv-encoder">ENCODER</label>
+          <select id="sv-encoder" className="input" value={encoder} onChange={(e) => setEncoder(e.target.value)} disabled={!people}>
+            <option value="">(everyone)</option>
+            {people?.encoders.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="btn" aria-label="Display ENCODER" disabled={loading} onClick={() => setShown((s) => ({ ...s, who: { agent: "", encoder } }))}>
+            Display
+          </button>
+          {whoText && (
+            <span className="muted" role="status">
+              Showing {whoText}
+            </span>
+          )}
+        </div>
+      )}
       {badRange && <p className="salesview__warn">Check the Trandate: "to" must be on or after "from", at most one year.</p>}
       {saved && (
         <p className="muted" role="status">
@@ -232,7 +283,7 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
             {page?.rows.length === 0 && (
               <tr>
                 <td colSpan={15} className="muted">
-                  No sales on {rangeText}. Encode them in Transaction → Customer Sales Entry.
+                  {whoText ? `No sales of ${whoText} on ${rangeText}.` : `No sales on ${rangeText}. Encode them in Transaction → Customer Sales Entry.`}
                 </td>
               </tr>
             )}
@@ -293,7 +344,10 @@ export function ViewSalesEntryScreen({ store, onExit }: Props) {
       {!slip && (
       <div className="print-area print-only salesview__print">
         <h2>{store?.storeName ?? "Store"}</h2>
-        <p>Customer Sales Entry summary · {rangeText}</p>
+        <p>
+          Customer Sales Entry summary · {rangeText}
+          {whoText ? ` · ${whoText}` : ""}
+        </p>
         <p>{(page?.totalRows ?? 0).toLocaleString("en-PH")} lines</p>
         <table>
           <tbody>

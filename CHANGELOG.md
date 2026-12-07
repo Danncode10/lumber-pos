@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sales agents: pick the SALES AGENT in Edit/Delete Cust. Sales Entry; Monitoring → View
+  Customer Sales-Agent shows sales by agent or by encoder
 - Tablets: a tablet on the shop Wi-Fi can ring up sales on the store PC (stock goes down at
   once); Utility → Connected Devices turns it on and shows who is connected
 - Customer Sales Entry: a cashier's override or discount needs an encoder or the admin to approve it

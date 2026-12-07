@@ -119,8 +119,10 @@ pub async fn sales_summary(db: State<'_, Db>, from_ms: i64, to_ms: i64) -> AppRe
     sales::summary(&db, from_ms, to_ms)
 }
 
-/// Monitoring → View Customer Sales Entry: sale lines of a Trandate range, with the totals.
+/// Monitoring → View Customer Sales Entry: sale lines of a Trandate range, with the totals. View Customer
+/// Sales-Agent (8.4) also sends a SALES AGENT or an ENCODER.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn sales_entries(
     db: State<'_, Db>,
     from_ms: i64,
@@ -129,14 +131,27 @@ pub async fn sales_entries(
     by_description: bool,
     offset: usize,
     limit: usize,
+    agent: Option<String>,
+    encoder: Option<String>,
 ) -> AppResult<sales::EntryPage> {
+    let who = sales::Who {
+        agent: agent.unwrap_or_default(),
+        encoder: encoder.unwrap_or_default(),
+    };
     sales::entries(
         &db,
         from_ms,
         to_ms,
         tz_offset_min,
         by_description,
+        &who,
         offset,
         limit,
     )
+}
+
+/// View Customer Sales-Agent and Edit Delete Sales Entry (8.4): the SALES AGENT and ENCODER names to pick from.
+#[tauri::command]
+pub async fn sales_people(db: State<'_, Db>) -> AppResult<sales::People> {
+    sales::people(&db)
 }

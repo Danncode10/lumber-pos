@@ -13,6 +13,8 @@ import type { TxStart } from "../transactions/TransactionsScreen";
 export type Go =
   /** "sell" = our counter screen with item cards: parked (no menu opens it) until the owner wants it back. */
   | { screen: "home" | "sell" | "billing" | "salesView" | "reports" | "settings" | "stockMovement" | "guide" }
+  /** Monitoring → View Customer Sales-Agent (8.4): View Customer Sales Entry by SALES AGENT or ENCODER. */
+  | { screen: "salesAgent" }
   /** Utility → View Deleted Item-individual: Stock Movement of hidden items. */
   | { screen: "stockMovement"; deleted: true }
   | { screen: "products"; startNew?: boolean }
@@ -247,7 +249,7 @@ export const MENUS: Menu[] = [
         { id: "view-purchase-return", label: "View Purchase Return", go: { screen: "view", view: "purchaseReturns" } },
       ],
       [
-        soon("sales-agent", "View Customer Sales-Agent"),
+        { id: "sales-agent", label: "View Customer Sales-Agent", go: { screen: "salesAgent" }, hint: "Sales lines by SALES AGENT or ENCODER" },
         { id: "expense-by-description", label: "View Expense by Description", go: { screen: "view", view: "expenseByDescription" } },
       ],
       [{ id: "supplier-due", label: "View Supplier's DueDate", go: { screen: "view", view: "supplierDue" } }],

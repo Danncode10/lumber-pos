@@ -401,6 +401,10 @@ owner if they want their panel instead.
   - [x] Tablet sell screen, stock deducted at once; Utility → Connected Devices lists the tablets
 - [ ] 8.3 Payroll (after asking what they compute today; admin only)
 - [ ] 8.4 Sales agents and commission; several PCs; printers
+  - [x] SALES AGENT on each sale (Edit Delete Sales Entry) and Monitoring → View Customer Sales-Agent
+  - [ ] Commission (their program has none: rate and rules from the owner, Question 16)
+  - [ ] Several PCs (one store PC serves the others like the tablets, or each PC its own copy: Question 16)
+  - [ ] Printers (which printer prints what: Question 7)
 
 - **8.1 Log on, levels and activity log.** Users with a level: **admin**, **cashier**, **encoder**
   (tagalista); each level sees only its menu items and actions (like their level 3 / 5 menus), enforced in
@@ -491,6 +495,7 @@ suggestion was right. Then build only what the owner picks.
 | Edit Delete Purchase Entry | copy (Phase 4) | Modern look; white grid Stock Code, Description, Um, Qty, Unit Price, Freight, Amount; stock follows (Dlvry edited / Dlvry deleted) and taking back stock that was already sold is refused; an edit doesn't change the item's saved Cost / Retail Price; Add Item and Change Desc (theirs) not yet; Remarks / Balance Soon (Payment ▸ Supplier) |
 | Edit Delete Sales Entry | copy (Phase 4) | Modern look; white grid shows Stock Code, Description, Um, Qty, Unit Price (S-Price) and Amount (theirs: Price - Cash, Price - Credit, Freight); stock always follows an edit or delete (theirs doesn't), each with a Stock Movement line (SALES edited / SALES deleted); totals, VAT and the invoice discount's shares are worked out again; Delete Item refuses the only item (Delete All instead); a deleted invoice's slip number is never given again. Soon: Add Item, SALES AGENT, Remarks (PD/UP) and Balance (with Payment ▸ Customer) |
 | Expense Entry (Voucher) | copy (Phase 4) | Modern look; same boxes and New / Cancel / Save / Exit (boxes locked until New); saved as an expense, so the Expense lists and reports read it; Expense for from Setup ▸ Expense Description; Ref. no required and never used twice (theirs: "Already Exist"); Received by picks from names on earlier vouchers (their Employee list and "Save new Employee's Name?" come with 8.1); their second check box is labelled Bank (their `bnk`); the amount in words and the printed voucher come with Print (Phase 6); Cancel asks before clearing typed boxes. Our old expense form (stock purchase with items) is parked: Purchase Entry does that now |
+| View Customer Sales-Agent; SALES AGENT in Edit Delete Sales Entry | copy (8.4) | Same grid, totals, PRINT-Summary and Exit as our View Customer Sales Entry (theirs: Trandate, Inv. no, Customer, Description, Unit Cost, S-Price, Cash, Credit, Freight); SALES AGENT and ENCODER lists hold the staff plus every name already on a sale (theirs: the staff of one level); "(everyone)" shows all lines; Daily / Monthly / Yearly kept, Display by Description and CSV left out (theirs has none). Picking a SALES AGENT in Edit Delete Sales Entry saves it for the whole invoice at once. Customer Sales Entry has no agent box (theirs is hidden under the search bar) |
 | Connected Devices, cashier tablet | ours (8.2, the owner's request) | Not in their program. Utility → Connected Devices (admin) at the end of the Utility menu; the tablet page is our own touch layout (search, tap to add, CASH / CHARGE, INV REF NO, SAVE with their "Are you sure…" question); no override, discount or price levels on the tablet |
 | Edit / delete screens | not yet | Ours gives stock back on edit and delete |
 
@@ -518,3 +523,6 @@ suggestion was right. Then build only what the owner picks.
     the admin)? Which staff gets which level? (8.1)
 15. Tablets (8.2): which device do they want at the counter (Android tablet, iPad, phone)? Should a tablet also
     give discounts or price levels (now: Cash Price only, overrides on the PC)? Is the shop Wi-Fi password-protected?
+16. Sales agents (8.4): how is an agent's commission worked out (percent of sales, of profit, per item; paid when
+    the customer pays?), and who are the agents now? Several PCs: should other PCs use the store PC's data over the
+    shop network (like the tablets) or stay on their own?

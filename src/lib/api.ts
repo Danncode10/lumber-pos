@@ -211,6 +211,8 @@ export type EditInvoice = {
   invType: string;
   terms: string;
   encodedBy: string;
+  /** SALES AGENT (8.4): who brought the sale; "" = none. */
+  agent: string;
   discountCents: number;
   totalCents: number;
   lines: EditLine[];
@@ -225,6 +227,8 @@ export const saleEditApi = {
   /** Delete All: the invoice is deleted, every item goes back to stock. Returns its INV REF NO. */
   deleteAll: (saleId: number) => call<string>("sale_edit_delete_all", { saleId }),
   updateHeader: (input: EditHeader) => call<EditInvoice>("sale_edit_header", { input }),
+  /** SALES AGENT (8.4) for the whole invoice; "" clears it. */
+  setAgent: (saleId: number, agent: string) => call<EditInvoice>("sale_set_agent", { saleId, agent }),
 };
 
 // ── Transaction → Purchase Entry (Product Delivery Entry) ───────────────────
@@ -624,9 +628,17 @@ export const salesApi = {
   summary: (fromMs: number, toMs: number) => call<Summary>("sales_summary", { fromMs, toMs }),
   /** View Customer Sales Entry: lines from fromMs up to toMs, by Inv. no or by Description. */
   /** One page of lines (newest first) from `offset`; the totals cover every line of the range. */
-  entries: (fromMs: number, toMs: number, byDescription: boolean, offset = 0, limit = 200) =>
-    call<EntryPage>("sales_entries", { fromMs, toMs, tzOffsetMin: -new Date(fromMs).getTimezoneOffset(), byDescription, offset, limit }),
+  /** View Customer Sales-Agent (8.4): `who` keeps one SALES AGENT's or one ENCODER's lines. */
+  entries: (fromMs: number, toMs: number, byDescription: boolean, offset = 0, limit = 200, who: Who = NOBODY) =>
+    call<EntryPage>("sales_entries", { fromMs, toMs, tzOffsetMin: -new Date(fromMs).getTimezoneOffset(), byDescription, offset, limit, agent: who.agent, encoder: who.encoder }),
+  /** The SALES AGENT and ENCODER names to pick from (staff and every name already on a sale). */
+  people: () => call<People>("sales_people"),
 };
+
+/** View Customer Sales-Agent's filter: "" = everyone. */
+export type Who = { agent: string; encoder: string };
+export const NOBODY: Who = { agent: "", encoder: "" };
+export type People = { agents: string[]; encoders: string[] };
 
 // ── Reports ─────────────────────────────────────────────────────────────────
 export type Period = "day" | "month" | "year";

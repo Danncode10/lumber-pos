@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { saleEditApi, type EditInvoice, type EditLine, type InvType } from "../../lib/api";
+import { saleEditApi, salesApi, type EditInvoice, type EditLine, type InvType } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { qty as showQty, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -43,6 +43,23 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
   const [done, setDone] = useState<string | null>(null);
   const refBox = useRef<HTMLInputElement>(null);
   const qtyBox = useRef<HTMLInputElement>(null);
+  /** SALES AGENT (8.4): the names to pick from (staff and every name already on a sale). */
+  const [agents, setAgents] = useState<string[]>([]);
+  useEffect(() => {
+    salesApi
+      .people()
+      .then((p) => setAgents(p.agents))
+      .catch(() => setAgents([]));
+  }, []);
+
+  /** Picking a SALES AGENT saves it for the whole invoice at once (theirs too), and says so. */
+  const pickAgent = (name: string) => {
+    if (!inv) return;
+    void run(async () => {
+      show(await saleEditApi.setAgent(inv.saleId, name));
+      setDone(name ? `SALES AGENT ${name} set for INV REF NO ${inv.invRef}.` : `SALES AGENT cleared for INV REF NO ${inv.invRef}.`);
+    });
+  };
 
   const dirty = editingLine || editingHead;
   useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
@@ -271,8 +288,13 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
 
       <div className="row edsales__people">
         <label htmlFor="ed-agent">SALES AGENT</label>
-        <select id="ed-agent" className="input" disabled title="Soon (with log on)">
-          <option />
+        <select id="ed-agent" className="input" disabled={!inv || busy || dirty} value={inv?.agent ?? ""} onChange={(e) => pickAgent(e.target.value)}>
+          <option value="">(none)</option>
+          {[...new Set([...(inv?.agent ? [inv.agent] : []), ...agents])].map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
         </select>
         <label htmlFor="ed-encoder">Encode by</label>
         <input id="ed-encoder" className="input" readOnly value={inv?.encodedBy ?? ""} />

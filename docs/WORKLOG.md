@@ -31,6 +31,37 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Sales agents (Phase 8.4, part 1)
+
+**What staff see:** Edit/Delete Cust. Sales Entry → **SALES AGENT** (was greyed "Soon"): find an invoice, pick a name,
+and it is saved for the whole invoice ("SALES AGENT ROMY set for INV REF NO T0002dr."); "(none)" clears it.
+Monitoring → **View Customer Sales-Agent** (was "Soon"): the View Customer Sales Entry grid and totals with
+**SALES AGENT** + **Display** and **ENCODER** + **Display**.
+**How it works:** each sale has an `agent` (blank = none). Made-up example: T0002dr, CHARGE ₱1,230.00 (TEST CEMENT 4 ×
+₱265.00, TEST NAIL 3 2 × ₱85.00), encoded by ana. The encoder sets SALES AGENT ROMY. View Customer Sales-Agent,
+Trandate that day: everyone's lines show first; SALES AGENT ROMY → Display: the two lines, Total Credit 1,230.00;
+ENCODER ana → Display: every line ana encoded that day. Their old program kept the agent on each line (`anm`) but
+always set the whole invoice at once; ours keeps it on the invoice.
+**Rules and checks:** a name of at most 40 letters ("SALES AGENT is too long (at most 40 letters)."); the box is greyed
+while an item or the invoice row is being edited; each change goes in the Activity Log ("Sales agent set"). The lists
+hold the active staff plus every name already on a sale (their old agents aren't staff here). Encoder level (like
+the rest of Edit/Delete); the view is encoder level, like its menu.
+**Why this way:** their data shows agents were really used (about 7,700 invoices from 2013 to 2025), so the agent is
+loaded and shown, not left for later. Picking saves at once (one box, easy to change back, logged) instead of an
+extra Update. Commission isn't in their program: it waits for the owner (Question 16).
+**Where in the code:** migration v31 (`sales.agent`, indexes on agent / encoded_by with the date) →
+`db/sales.rs` (`Who`, `people`, `entries_with` filter) and `db/sale_edit.rs::set_agent` → `commands/sales.rs`
+(`sales_entries` agent / encoder, `sales_people`), `commands/sale_edit.rs::sale_set_agent` (levels in
+`domain/access.rs`) → `src/features/salesview/ViewSalesEntryScreen.tsx` (`byAgent`), `EditSalesScreen.tsx`, menu
+`sales-agent` → screen `salesAgent`. Dev database: `old-system/tools/import_sales_people.py` (private) loads their
+`anm` / `nm` onto the old sales.
+**Tests:** `db::sales` (filter by agent or encoder, any case; the name lists), `db::sale_edit` (set, clear, too long,
+unknown invoice), `EditSalesScreen.test.tsx` (pick → saved and said), `ViewSalesEntryScreen.test.tsx` (each Display
+sends its name).
+**Commits:** (this commit) feat: sales agents in edit sales and view customer sales-agent (feat/phase-8).
+**Guide:** "Edit/Delete Cust. Sales Entry → SALES AGENT … View Customer Sales-Agent" in docs/guide/TODO.md.
+**Open:** Question 16 (commission, current agents, several PCs).
+
 ## 2026-12-08 · Tablets on the shop Wi-Fi (Phase 8.2)
 
 **What staff see:** **Utility → Connected Devices** (admin): **Let tablets connect** shows the address to open on a
@@ -74,7 +105,7 @@ by = the tablet's staff, a cashier's discount refused (403), a web site Host ref
 `lan::tests` (connect, seen, removed staff, wrong-password wait), `lan::net::tests` (addresses, Host, device names),
 `settings` (off by default), `ConnectedDevicesScreen.test.tsx`, `src/tablet/TabletApp.test.tsx` (log on, sell,
 CHARGE needs CUSTOMER).
-**Commits:** (this commit) feat: tablets on the shop wi-fi sell from the store pc (feat/phase-8).
+**Commits:** 8db9cbd feat: tablets on the shop wi-fi sell from the store pc (feat/phase-8).
 **Guide:** "Utility → Connected Devices … the tablet page" in docs/guide/TODO.md (new section "Selling from a
 tablet", with Windows' "Allow on private networks" question).
 **Open:** Question 15 (which device, discounts on the tablet, Wi-Fi password, HTTPS). Not tried yet on a real tablet

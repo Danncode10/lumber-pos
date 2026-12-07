@@ -44,6 +44,8 @@ pub struct EditInvoice {
     pub inv_type: String,
     pub terms: String,
     pub encoded_by: String,
+    /// SALES AGENT (8.4): who brought the sale; blank = none.
+    pub agent: String,
     pub discount_cents: Cents,
     pub total_cents: Cents,
     pub lines: Vec<EditLine>,
@@ -64,7 +66,8 @@ pub struct HeaderInput {
 fn load(conn: &Connection, sale_id: i64) -> AppResult<EditInvoice> {
     let mut inv = conn
         .query_row(
-            "SELECT id, inv_ref, created_at, customer, address, inv_type, terms, encoded_by, discount_cents, total_cents
+            "SELECT id, inv_ref, created_at, customer, address, inv_type, terms, encoded_by, discount_cents, total_cents,
+                    agent
                FROM sales WHERE id = ?1 AND inv_ref <> ''",
             [sale_id],
             |r| {
@@ -79,6 +82,7 @@ fn load(conn: &Connection, sale_id: i64) -> AppResult<EditInvoice> {
                     encoded_by: r.get(7)?,
                     discount_cents: r.get(8)?,
                     total_cents: r.get(9)?,
+                    agent: r.get(10)?,
                     lines: Vec::new(),
                 })
             },
@@ -348,6 +352,26 @@ pub fn delete_invoice(db: &Db, sale_id: i64) -> AppResult<String> {
     Ok(inv.inv_ref)
 }
 
+/// The longest SALES AGENT name (theirs: 10 letters).
+const MAX_AGENT: usize = 40;
+
+/// SALES AGENT (8.4): set or clear (blank) who brought the sale, for the whole invoice like theirs.
+pub fn set_agent(db: &Db, sale_id: i64, agent: &str) -> AppResult<EditInvoice> {
+    let agent = agent.trim();
+    if agent.chars().count() > MAX_AGENT {
+        return Err(AppError::invalid(format!(
+            "SALES AGENT is too long (at most {MAX_AGENT} letters)."
+        )));
+    }
+    let conn = db.conn();
+    load(&conn, sale_id)?;
+    conn.execute(
+        "UPDATE sales SET agent = ?2 WHERE id = ?1",
+        params![sale_id, agent],
+    )?;
+    load(&conn, sale_id)
+}
+
 /// Update (the invoice): Date, Customer, Inv. Type and Terms, checked like Customer Sales Entry.
 pub fn update_header(db: &Db, input: &HeaderInput) -> AppResult<EditInvoice> {
     let customer = crate::domain::customers::clean_name(&input.customer)?;
@@ -490,6 +514,16 @@ mod tests {
 
     fn stock(db: &Db, id: i64) -> f64 {
         products::get(db, id).unwrap().stock
+    }
+
+    #[test]
+    fn the_sales_agent_is_set_for_the_whole_invoice_or_cleared() {
+        let (db, c, _) = store();
+        let id = encode(&db, "T0009", InvType::Cash, "", &[(c, 1.0)], 0);
+        assert_eq!(set_agent(&db, id, "  ROMY ").unwrap().agent, "ROMY");
+        assert_eq!(set_agent(&db, id, "").unwrap().agent, "");
+        assert!(set_agent(&db, id, &"X".repeat(41)).is_err());
+        assert!(set_agent(&db, id + 99, "ROMY").is_err());
     }
 
     #[test]

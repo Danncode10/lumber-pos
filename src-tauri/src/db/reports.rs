@@ -237,25 +237,33 @@ pub fn csv(db: &Db, r: &ReportRange, kind: ExportKind) -> AppResult<String> {
                 ]
                 .map(String::from),
             );
-            let totals = super::sales::entries_with(&conn, r.from_ms, r.to_ms, tz, false, |e| {
-                line(&[
-                    local_date_time(e.sold_at, tz).0,
-                    csv_text(&e.inv_no),
-                    csv_text(&e.customer),
-                    csv_text(&e.description),
-                    csv_qty(e.qty),
-                    csv_money(e.unit_cost_cents),
-                    csv_money(e.price_cents),
-                    csv_money(e.figures.cash_cents),
-                    csv_money(e.figures.credit_cents),
-                    csv_money(e.figures.net_cents),
-                    csv_money(e.freight_cents),
-                    csv_money(e.figures.cm_cents),
-                    csv_money(e.figures.tcm_cents),
-                    csv_text(PaymentMethod::label_of(&e.payment_method)),
-                    csv_text(&e.reference),
-                ]);
-            })?;
+            let totals = super::sales::entries_with(
+                &conn,
+                r.from_ms,
+                r.to_ms,
+                tz,
+                false,
+                &super::sales::Who::default(),
+                |e| {
+                    line(&[
+                        local_date_time(e.sold_at, tz).0,
+                        csv_text(&e.inv_no),
+                        csv_text(&e.customer),
+                        csv_text(&e.description),
+                        csv_qty(e.qty),
+                        csv_money(e.unit_cost_cents),
+                        csv_money(e.price_cents),
+                        csv_money(e.figures.cash_cents),
+                        csv_money(e.figures.credit_cents),
+                        csv_money(e.figures.net_cents),
+                        csv_money(e.freight_cents),
+                        csv_money(e.figures.cm_cents),
+                        csv_money(e.figures.tcm_cents),
+                        csv_text(PaymentMethod::label_of(&e.payment_method)),
+                        csv_text(&e.reference),
+                    ]);
+                },
+            )?;
             line(&[String::new()]);
             for (label, cents) in [
                 ("Total Cash", totals.cash_cents),

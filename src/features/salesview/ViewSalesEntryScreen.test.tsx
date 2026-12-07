@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ViewSalesEntryScreen } from "./ViewSalesEntryScreen";
+
+const NOBODY = { agent: "", encoder: "" };
 import { reportsApi, salesApi, type EntryPage, type EntryRow } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
-  salesApi: { entries: vi.fn(), get: vi.fn() },
+  salesApi: { entries: vi.fn(), get: vi.fn(), people: vi.fn() },
+  NOBODY: { agent: "", encoder: "" },
   reportsApi: { exportCsv: vi.fn() },
 }));
 const sales = vi.mocked(salesApi);
@@ -26,6 +29,21 @@ describe("ViewSalesEntryScreen (View Customer Sales Entry)", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     sales.entries.mockResolvedValue(PAGE);
+  });
+
+  it("View Customer Sales-Agent: SALES AGENT or ENCODER, each with its Display, keeps only their lines (8.4)", async () => {
+    sales.people.mockResolvedValue({ agents: ["ROMY"], encoders: ["ana"] });
+    render(<ViewSalesEntryScreen byAgent store={null} onExit={() => {}} />);
+    await screen.findByText("TEST GROUT");
+    expect(sales.entries.mock.calls[0]![5]).toEqual({ agent: "", encoder: "" });
+    expect(screen.queryByRole("button", { name: "Display by Description" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("SALES AGENT"), { target: { value: "ROMY" } });
+    fireEvent.click(screen.getByRole("button", { name: "Display SALES AGENT" }));
+    await waitFor(() => expect(sales.entries.mock.lastCall![5]).toEqual({ agent: "ROMY", encoder: "" }));
+    expect(screen.getByText("Showing SALES AGENT ROMY")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("ENCODER"), { target: { value: "ana" } });
+    fireEvent.click(screen.getByRole("button", { name: "Display ENCODER" }));
+    await waitFor(() => expect(sales.entries.mock.lastCall![5]).toEqual({ agent: "", encoder: "ana" }));
   });
 
   it("shows the old screen's columns, one row per item, and the four totals", async () => {
@@ -50,17 +68,17 @@ describe("ViewSalesEntryScreen (View Customer Sales Entry)", () => {
   it("Display by Description turns the sort on and off; a typed Trandate shows at once and greys Daily", async () => {
     render(<ViewSalesEntryScreen store={null} onExit={() => {}} />);
     await screen.findByText("TEST GROUT");
-    expect(sales.entries).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), false);
+    expect(sales.entries).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), false, 0, 200, NOBODY);
     const byDesc = screen.getByRole("button", { name: "Display by Description" });
     fireEvent.click(byDesc);
-    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), true));
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), true, 0, 200, NOBODY));
     expect(byDesc.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "Daily" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.change(screen.getByLabelText("Trandate from"), { target: { value: "2026-12-01" } });
-    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(new Date(2026, 11, 1).getTime(), expect.any(Number), true));
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(new Date(2026, 11, 1).getTime(), expect.any(Number), true, 0, 200, NOBODY));
     expect(screen.getByRole("button", { name: "Daily" }).getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(byDesc);
-    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(new Date(2026, 11, 1).getTime(), expect.any(Number), false));
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(new Date(2026, 11, 1).getTime(), expect.any(Number), false, 0, 200, NOBODY));
     const calls = sales.entries.mock.calls.length;
     fireEvent.change(screen.getByLabelText("Trandate to"), { target: { value: "2026-11-30" } });
     expect(screen.getByText(/must be on or after/)).toBeTruthy();
@@ -81,7 +99,7 @@ describe("ViewSalesEntryScreen (View Customer Sales Entry)", () => {
     expect(screen.getByLabelText("Total Cash").textContent).toBe("₱825.00");
     fireEvent.click(screen.getByRole("button", { name: "Show more" }));
     await screen.findByText("TEST OLDEST");
-    expect(sales.entries).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), false, 1);
+    expect(sales.entries).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), false, 1, 200, NOBODY);
     const descs = within(screen.getByRole("table", { name: "Customer sales entries" })).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[3]!.textContent);
     expect(descs).toEqual(["TEST NEWEST", "TEST OLDER", "TEST OLDEST"]);
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
@@ -141,25 +159,25 @@ describe("ViewSalesEntryScreen (View Customer Sales Entry)", () => {
 
     // Keep Display by Description sort when switching periods.
     fireEvent.click(screen.getByRole("button", { name: "Display by Description" }));
-    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), true));
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), true, 0, 200, NOBODY));
 
     // Clicking Monthly sets Trandate from = 1st, to = last day, and loads right away.
     fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
     expect((screen.getByLabelText("Trandate from") as HTMLInputElement).value).toBe(monthFrom);
     expect((screen.getByLabelText("Trandate to") as HTMLInputElement).value).toBe(monthTo);
-    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(monthStartMs, monthEndMs, true));
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(monthStartMs, monthEndMs, true, 0, 200, NOBODY));
 
     // Previous moves back one month.
     fireEvent.click(screen.getByRole("button", { name: "Previous" }));
     expect((screen.getByLabelText("Trandate from") as HTMLInputElement).value).toBe(prevFrom);
     expect((screen.getByLabelText("Trandate to") as HTMLInputElement).value).toBe(prevTo);
-    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(prevStartMs, prevEndMs, true));
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(prevStartMs, prevEndMs, true, 0, 200, NOBODY));
 
     // Next moves forward one month.
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect((screen.getByLabelText("Trandate from") as HTMLInputElement).value).toBe(monthFrom);
     expect((screen.getByLabelText("Trandate to") as HTMLInputElement).value).toBe(monthTo);
-    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(monthStartMs, monthEndMs, true));
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(monthStartMs, monthEndMs, true, 0, 200, NOBODY));
 
     // Download sales CSV exports the same range shown.
     fireEvent.click(screen.getByRole("button", { name: "Download sales CSV" }));
@@ -175,6 +193,6 @@ describe("ViewSalesEntryScreen (View Customer Sales Entry)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yearly" }));
     expect((screen.getByLabelText("Trandate from") as HTMLInputElement).value).toBe(`${y}-01-01`);
     expect((screen.getByLabelText("Trandate to") as HTMLInputElement).value).toBe(`${y}-12-31`);
-    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(new Date(y, 0, 1).getTime(), new Date(y + 1, 0, 1).getTime(), true));
+    await waitFor(() => expect(sales.entries).toHaveBeenLastCalledWith(new Date(y, 0, 1).getTime(), new Date(y + 1, 0, 1).getTime(), true, 0, 200, NOBODY));
   });
 });

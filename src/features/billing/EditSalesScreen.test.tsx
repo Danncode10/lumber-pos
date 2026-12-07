@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { EditSalesScreen } from "./EditSalesScreen";
-import { saleEditApi, type EditInvoice } from "../../lib/api";
+import { salesApi, saleEditApi, type EditInvoice } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
-  saleEditApi: { find: vi.fn(), updateLine: vi.fn(), deleteLine: vi.fn(), deleteAll: vi.fn(), updateHeader: vi.fn() },
+  saleEditApi: { find: vi.fn(), updateLine: vi.fn(), deleteLine: vi.fn(), deleteAll: vi.fn(), updateHeader: vi.fn(), setAgent: vi.fn() },
+  salesApi: { people: vi.fn() },
 }));
 const api = vi.mocked(saleEditApi);
 
@@ -18,6 +19,7 @@ const invoice = (over: Partial<EditInvoice> = {}): EditInvoice => ({
   invType: "CHARGE",
   terms: "30_DAYS",
   encodedBy: "ana",
+  agent: "",
   discountCents: 0,
   totalCents: 123_000,
   lines: [
@@ -36,7 +38,21 @@ async function open() {
 }
 
 describe("EditSalesScreen (Transaction → Edit/Delete Cust. Sales Entry)", () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(salesApi).people.mockResolvedValue({ agents: ["ROMY", "ana"], encoders: ["ana"] });
+  });
+
+  it("SALES AGENT: picking a name saves it for the whole invoice and says so (8.4)", async () => {
+    await open();
+    api.setAgent.mockResolvedValue(invoice({ agent: "ROMY" }));
+    const box = screen.getByLabelText("SALES AGENT") as HTMLSelectElement;
+    await within(box).findByRole("option", { name: "ROMY" });
+    fireEvent.change(box, { target: { value: "ROMY" } });
+    expect(await screen.findByText("SALES AGENT ROMY set for INV REF NO T0002dr.")).toBeTruthy();
+    expect(api.setAgent).toHaveBeenCalledWith(7, "ROMY");
+    expect(box.value).toBe("ROMY");
+  });
 
   it("finds the invoice by its Ref. Invoice Number and shows its row", async () => {
     await open();

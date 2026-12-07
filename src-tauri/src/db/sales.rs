@@ -605,6 +605,45 @@ pub const ENTRY_PAGE: usize = 200;
 pub const MAX_ENTRY_PAGE: usize = 1_000;
 const DAY_MS: i64 = 86_400_000;
 
+/// View Customer Sales-Agent (8.4): only one SALES AGENT's or one ENCODER's lines (blank = everyone).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Who {
+    pub agent: String,
+    pub encoder: String,
+}
+
+/// The names to pick from: SALES AGENT and ENCODER. Their lists came from their staff table; ours are the staff
+/// (Setup → Employee) and every name already on a sale (their old agents and encoders aren't staff here).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct People {
+    pub agents: Vec<String>,
+    pub encoders: Vec<String>,
+}
+
+pub fn people(db: &Db) -> AppResult<People> {
+    let conn = db.conn();
+    let names = |column: &str| -> AppResult<Vec<String>> {
+        let mut stmt = conn.prepare(&format!(
+            "SELECT name FROM (SELECT DISTINCT {column} AS name FROM sales WHERE {column} <> ''
+               UNION SELECT username FROM users WHERE active = 1)
+             ORDER BY name COLLATE NOCASE"
+        ))?;
+        let mut out: Vec<String> = Vec::new();
+        for n in stmt.query_map([], |r| r.get::<_, String>(0))? {
+            let n = n?;
+            if !out.iter().any(|o| o.eq_ignore_ascii_case(&n)) {
+                out.push(n);
+            }
+        }
+        Ok(out)
+    };
+    Ok(People {
+        agents: names("agent")?,
+        encoders: names("encoded_by")?,
+    })
+}
+
 /// Every sale line from `from_ms` up to `to_ms`, ordered like the old screen: by day, then Inv. no
 /// and Description (Display), or by day, Description and Inv. no (Display by Description).
 /// `each` gets every row; the totals are returned.
@@ -614,6 +653,7 @@ pub(crate) fn entries_with(
     to_ms: i64,
     tz_offset_min: i32,
     by_description: bool,
+    who: &Who,
     mut each: impl FnMut(EntryRow),
 ) -> AppResult<EntryTotals> {
     if !(-14 * 60..=14 * 60).contains(&tz_offset_min) {
@@ -636,9 +676,16 @@ pub(crate) fn entries_with(
                 s.payment_method = 'Charge', (s.created_at + ?3) / {DAY_MS} AS day, s.payment_method, s.reference
          FROM sale_items i JOIN sales s ON s.id = i.sale_id
          WHERE s.created_at >= ?1 AND s.created_at < ?2
+           AND (?4 = '' OR s.agent = ?4 COLLATE NOCASE) AND (?5 = '' OR s.encoded_by = ?5 COLLATE NOCASE)
          ORDER BY {order}"
     ))?;
-    let mut rows = stmt.query(params![from_ms, to_ms, i64::from(tz_offset_min) * 60_000])?;
+    let mut rows = stmt.query(params![
+        from_ms,
+        to_ms,
+        i64::from(tz_offset_min) * 60_000,
+        who.agent.trim(),
+        who.encoder.trim()
+    ])?;
     let mut totals = EntryTotals::default();
     while let Some(r) = rows.next()? {
         let (qty, cost, price, amount): (f64, Cents, Cents, Cents) =
@@ -670,12 +717,14 @@ pub(crate) fn entries_with(
 
 /// View Customer Sales Entry for a Trandate range: the lines from `offset` (at most `limit`, 0 = [`ENTRY_PAGE`]),
 /// with the totals of every line.
+#[allow(clippy::too_many_arguments)]
 pub fn entries(
     db: &Db,
     from_ms: i64,
     to_ms: i64,
     tz_offset_min: i32,
     by_description: bool,
+    who: &Who,
     offset: usize,
     limit: usize,
 ) -> AppResult<EntryPage> {
@@ -692,6 +741,7 @@ pub fn entries(
         to_ms,
         tz_offset_min,
         by_description,
+        who,
         |row| {
             if total_rows >= offset && rows.len() < limit {
                 rows.push(row);
@@ -1147,7 +1197,17 @@ mod tests {
         input.id = Some(p.id);
         products::save(&db, &input).unwrap();
 
-        let page = entries(&db, now_ms() - DAY_MS, now_ms() + DAY_MS, 480, false, 0, 0).unwrap();
+        let page = entries(
+            &db,
+            now_ms() - DAY_MS,
+            now_ms() + DAY_MS,
+            480,
+            false,
+            &Who::default(),
+            0,
+            0,
+        )
+        .unwrap();
         let invs: Vec<&str> = page.rows.iter().map(|r| r.inv_no.as_str()).collect();
         assert_eq!(invs, ["A-1", "B-2"]);
         let b = &page.rows[1];
@@ -1170,7 +1230,7 @@ mod tests {
                 profit_cents: 19_500,
             }
         );
-        assert!(entries(&db, 10, 5, 480, false, 0, 0).is_err());
+        assert!(entries(&db, 10, 5, 480, false, &Who::default(), 0, 0).is_err());
 
         // Newest day first (owner, 2026-12-06): an invoice from yesterday comes after today's, whatever its number.
         let mut yesterday = inv("0-OLD");
@@ -1188,6 +1248,7 @@ mod tests {
             now_ms() + DAY_MS,
             480,
             false,
+            &Who::default(),
             0,
             0,
         )
@@ -1201,6 +1262,7 @@ mod tests {
             now_ms() + DAY_MS,
             480,
             false,
+            &Who::default(),
             0,
             2,
         )
@@ -1211,6 +1273,7 @@ mod tests {
             now_ms() + DAY_MS,
             480,
             false,
+            &Who::default(),
             2,
             2,
         )
@@ -1218,6 +1281,33 @@ mod tests {
         assert_eq!(
             (first.rows.len(), rest.rows.len(), first.total_rows),
             (2, 1, 3)
+        );
+        // View Customer Sales-Agent (8.4): one agent's or one encoder's lines only.
+        db.conn()
+            .execute(
+                "UPDATE sales SET agent = 'ROMY', encoded_by = 'ana' WHERE inv_ref = 'B-2'",
+                [],
+            )
+            .unwrap();
+        let span = (now_ms() - 2 * DAY_MS, now_ms() + DAY_MS);
+        let only = |agent: &str, encoder: &str| {
+            let who = Who {
+                agent: agent.into(),
+                encoder: encoder.into(),
+            };
+            let page = entries(&db, span.0, span.1, 480, false, &who, 0, 0).unwrap();
+            page.rows
+                .iter()
+                .map(|r| r.inv_no.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(only("romy", ""), ["B-2"]);
+        assert_eq!(only("", "ANA"), ["B-2"]);
+        assert!(only("NOBODY", "").is_empty());
+        let names = people(&db).unwrap();
+        assert_eq!(
+            (names.agents, names.encoders),
+            (vec!["ROMY".to_string()], vec!["ana".to_string()])
         );
         assert_eq!(rest.rows[0].inv_no, "0-OLD");
         assert_eq!(first.totals, rest.totals);
@@ -1430,7 +1520,17 @@ mod tests {
             (26_500, 26_500, 1_500, 25_000)
         );
         // View Customer Sales Entry: profit uses what was charged.
-        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false, 0, 0).unwrap();
+        let e = entries(
+            &db,
+            s.created_at - 1,
+            s.created_at + 1,
+            0,
+            false,
+            &Who::default(),
+            0,
+            0,
+        )
+        .unwrap();
         assert_eq!(e.totals.cash_cents, 75_000);
         assert_eq!(e.totals.profit_cents, 75_000 - 3 * 24_000);
         // Reports → Discounts given counts the line discount too.
@@ -1467,7 +1567,17 @@ mod tests {
         let shares: Vec<Cents> = s.items.iter().map(|i| i.sale_discount_cents).collect();
         assert_eq!(shares, vec![333, 667]);
         // View Customer Sales Entry: Cash is what was paid, the profit is ₱10.00 less, cost unchanged.
-        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false, 0, 0).unwrap();
+        let e = entries(
+            &db,
+            s.created_at - 1,
+            s.created_at + 1,
+            0,
+            false,
+            &Who::default(),
+            0,
+            0,
+        )
+        .unwrap();
         assert_eq!(e.totals.cash_cents, 78_500);
         assert_eq!(e.totals.profit_cents, 78_500 - 3 * 24_000);
         assert_eq!(e.totals.cost_cents, 3 * 24_000);
@@ -1642,7 +1752,17 @@ mod tests {
             (25_000, 50_000)
         );
         // Profit uses that day's cost too: 2 × (250.00 − 230.00).
-        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false, 0, 0).unwrap();
+        let e = entries(
+            &db,
+            s.created_at - 1,
+            s.created_at + 1,
+            0,
+            false,
+            &Who::default(),
+            0,
+            0,
+        )
+        .unwrap();
         assert_eq!(e.totals.profit_cents, 4_000);
         // The quote shows the same; the screen's grid gets that day's prices.
         let q = quote_at(
@@ -1693,7 +1813,17 @@ mod tests {
         let s = encode(&db, vec![l], inv("T0800"), "").unwrap();
         let now = products::get(&db, p.id).unwrap();
         assert_eq!((now.price_cents, now.cost_cents), (30_000, 26_000));
-        let e = entries(&db, s.created_at - 1, s.created_at + 1, 0, false, 0, 0).unwrap();
+        let e = entries(
+            &db,
+            s.created_at - 1,
+            s.created_at + 1,
+            0,
+            false,
+            &Who::default(),
+            0,
+            0,
+        )
+        .unwrap();
         assert_eq!(e.totals.profit_cents, 4_000, "profit at the new cost");
         let h = crate::db::prices::history(&db, p.id).unwrap();
         let cost = h

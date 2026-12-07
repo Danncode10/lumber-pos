@@ -451,6 +451,11 @@ const MIGRATIONS: &[&str] = &[
         detail      TEXT    NOT NULL DEFAULT ''
     );
     CREATE INDEX activity_at ON activity(at);",
+    // v31: sales agents (8.4, their sale01.anm): who brought the sale, set in Edit Delete Sales Entry; View Customer
+    // Sales-Agent lists a period's lines by agent or by encoder.
+    "ALTER TABLE sales ADD COLUMN agent TEXT NOT NULL DEFAULT '';
+    CREATE INDEX sales_agent ON sales(agent, created_at);
+    CREATE INDEX sales_encoded_by ON sales(encoded_by, created_at);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
