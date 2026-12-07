@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { appApi, storeApi, type AppInfo, type StoreSettings } from "./lib/api";
+import { appApi, LEVELS, storeApi, type AppInfo, type StoreSettings } from "./lib/api";
 import { useUpdater } from "./features/updater/useUpdater";
 import { UpdateDialog } from "./features/updater/UpdateDialog";
 import { AboutDialog } from "./features/about/AboutDialog";
@@ -24,6 +24,8 @@ import { PostBalanceScreen } from "./features/balances/PostBalanceScreen";
 import { PostInventoryScreen } from "./features/invprint/PostInventoryScreen";
 import { PriceListScreen } from "./features/invprint/PriceListScreen";
 import { ExitDialog } from "./features/shell/ExitDialog";
+import { UsernameEntryScreen } from "./features/users/UsernameEntryScreen";
+import type { Session } from "./features/auth/AuthGate";
 import { VIEWS } from "./features/views/configs";
 import { EditReturnScreen } from "./features/returns/EditReturnScreen";
 import { purchaseAdapter, salesAdapter } from "./features/returns/adapters";
@@ -41,13 +43,15 @@ import { LogoMark } from "./components/Logo";
 import { Modal } from "./components/Modal";
 import { HomeScreen } from "./features/home/HomeScreen";
 import { MenuBar } from "./features/shell/MenuBar";
-import { menuOf, type Go, type MenuItem } from "./features/shell/menus";
+import { allowed, menuOf, type Go, type MenuItem } from "./features/shell/menus";
 
 /** What is showing: the menu item that opened it (null = Home) and how. `nonce` reopens a screen fresh. */
 type View = { itemId: string | null; go: Exclude<Go, { screen: "about" }>; nonce: number };
 const HOME: View = { itemId: null, go: { screen: "home" }, nonce: 0 };
 
-export default function App() {
+export default function App({ session }: { session: Session }) {
+  const level = session.user.level;
+  const [logOffOpen, setLogOffOpen] = useState(false);
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [store, setStore] = useState<StoreSettings | null>(null);
   const [view, setView] = useState<View>(HOME);
@@ -86,7 +90,7 @@ export default function App() {
   const appName = info?.name ?? document.title;
 
   const pick = (item: MenuItem) => {
-    if (!item.go || item.soon) return;
+    if (!item.go || item.soon || !allowed(item, level)) return;
     if (item.go.screen === "about") {
       setAboutOpen(true);
       return;
@@ -115,7 +119,7 @@ export default function App() {
             <small>{appName}</small>
           </span>
         </button>
-        <MenuBar current={view.itemId} onPick={pick} />
+        <MenuBar current={view.itemId} onPick={pick} level={level} />
         <div className="topbar__actions">
           {update && !showUpdate && (
             <button className="pill" onClick={() => setDismissed(null)}>
@@ -139,6 +143,12 @@ export default function App() {
           <button className="btn btn--ghost" onClick={() => setAboutOpen(true)}>
             About
           </button>
+          <span className="topbar__user" title={`${session.user.staffName} · ${LEVELS.find((l) => l.value === level)?.label ?? level}`}>
+            {session.user.username}
+            <button type="button" className="btn btn--ghost" onClick={() => (unsaved ? setLogOffOpen(true) : session.logOff())}>
+              Log off
+            </button>
+          </span>
         </div>
       </header>
 
@@ -220,7 +230,8 @@ export default function App() {
         {go.screen === "transactions" && <TransactionsScreen store={store} {...(go.start ? { start: go.start } : {})} />}
         {go.screen === "reports" && <ReportsScreen store={store} />}
         {go.screen === "guide" && <GuideScreen />}
-        {go.screen === "settings" && <SettingsScreen store={store} onSaved={setStore} focusImport={view.itemId === "import"} />}
+        {go.screen === "settings" && <SettingsScreen store={store} onSaved={setStore} focusImport={view.itemId === "import"} admin={level === "admin"} />}
+        {go.screen === "users" && <UsernameEntryScreen me={session.user} onMe={session.setUser} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
       </main>
 
       <footer className="statusbar">
@@ -277,6 +288,19 @@ export default function App() {
         />
       )}
       {exitOpen && <ExitDialog unsaved={unsaved} onClose={() => setExitOpen(false)} />}
+      {logOffOpen && (
+        <Modal title="Log off?" onClose={() => setLogOffOpen(false)}>
+          <p>Customer Sales Entry has items that are not saved: they will be lost.</p>
+          <div className="dialog__actions">
+            <button className="btn" autoFocus onClick={() => setLogOffOpen(false)}>
+              Stay
+            </button>
+            <button className="btn btn--danger" onClick={session.logOff}>
+              Log off
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

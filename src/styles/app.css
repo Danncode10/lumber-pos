@@ -2808,3 +2808,13 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* Log on (8.1): their small window in the middle of the screen. */
+.logon { display: grid; place-items: center; min-height: 100vh; padding: var(--s-6); background: var(--bg); }
+.logon__card { display: flex; flex-direction: column; gap: var(--s-3); width: min(24rem, 100%); padding: var(--s-6); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+.logon__brand { display: flex; align-items: center; gap: var(--s-3); }
+.logon__brand div { display: flex; flex-direction: column; }
+.logon__big { color: var(--brand-red); font-size: var(--text-xl); letter-spacing: 0.04em; }
+.logon__title { margin: 0; font-size: var(--text-lg); }
+.topbar__user { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--text-muted); font-size: var(--text-sm); }
+.users__info { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s-3); }

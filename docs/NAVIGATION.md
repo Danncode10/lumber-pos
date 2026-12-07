@@ -75,7 +75,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 
 | Item | Opens |
 |---|---|
-| Employee | Soon |
+| Employee | Admin only. **Username Entry**: Staff Information (Username, Password, Confirm Password, Staff Name, **Level**: Admin, Encoder or Cashier), **STAFF NICK NAME TO RETRIEVE** + **RETRIEVE**, the staff list (click one), New, Save, Edit, Update (Password left empty keeps it), Remove, Cancel, Close. Each level gets its own menus: Cashier their short menu, Encoder also edits, deletes and returns, Admin everything |
 | Supplier | **Supplier's Entry**, like the old one: Cust. no., Company, Address, Contact no. on top; the grid (Supplier, Code, Address, Contact No.) below with a **Find** box; Add New, Cancel, Save, Edit, Update, Delete, Exit. Delete hides the supplier (old purchases keep it) |
 | Customer | **Customer's Entry**, like the old one, plus **Credit Limit**; grid Customer, Code, Address, Avail. Balance, PDC (both shown as — until Payment is built), Credit Limit; same buttons. Delete hides the customer |
 | Product Entry | **Product Entry** in the old **Stock Maintenance** layout: the picked item's boxes on top (Category, Description, Stock Code, Um, Unit Price, Cash Price, Credit, Price A, Price B, Stante Location), the black grid below (Stock Code, Description, UM, Unit Price, Cash Price, Credit, Price A, Price B, Stante, Stock on Hand), a **Find** box and **Show hidden**; Add New, Cancel, Save, Edit, Update, Delete, Exit (Add New / Edit open the item window, which has Save), then **Add stock** and **Price history** for the picked item. Double-click a row to edit it |
@@ -164,6 +164,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Maintenance | **Settings**: store details, appearance, import |
 | View Deleted Items | **View Delete item**: tab **View Deleted Sales Entry** (sale lines deleted in Edit Delete Sales Entry, by the date deleted: Date Deleted, Inv. no, Customer, Description, Qty, Price, Amount; Total Qty, Total Amount; Trandate From / To) and tab **View Deleted Items** (items hidden from the lists: Code, Description, Um, Stante, Unit Price, Price, Qty; no dates; to bring one back: Product Entry → **Show hidden**). **Display**, **Display by Description**, **Display by Inv. no / Code**, **PRINT** (the tab's list), **Download CSV**, **Exit** |
 | View Deleted Item-individual | **Stock Movement-Deleted Items**: the Stock Movement screen, but its list has only the hidden (deleted) items; click one for its whole ledger |
+| Activity Log | Admin only (added, 8.1): who did what and when (log on / off, staff added or changed, and more as they come), by date; **Display by Activity**, **Display by Username**, **PRINT**, **Download CSV** |
 | Import from Old System | **Settings**, scrolled to **Import from old system** |
 | About and Updates | The **About** window |
 | Exit | **Exit (F12)**: asks "Exit the program?" (with a warning when Customer Sales Entry has items not saved), then closes the program. **F12** anywhere does the same |

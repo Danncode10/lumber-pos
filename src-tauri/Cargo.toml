@@ -29,6 +29,9 @@ rusqlite = { version = "0.41.1", features = ["bundled"] }
 # Settings → Export all data: one .zip of the database and every table as CSV (pure Rust, deflate only).
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 tauri-plugin-opener = "2"
+# Log on (8.1): staff passwords are stored as Argon2 hashes, never as text. rand_core gives the salt (OS random).
+argon2 = { version = "0.5", features = ["std"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
 
 # Desktop only: a second launch focuses the running window instead of opening
 # another copy on the same database.

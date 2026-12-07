@@ -8,10 +8,11 @@ import { StockCheck } from "./StockCheck";
 import { THEME_CHOICES, applyTheme, savedTheme, type ThemeChoice } from "../../lib/theme";
 
 /** `focusImport`: scroll to "Import from old system" (Utility → Import from Old System). */
-type Props = { store: StoreSettings | null; onSaved: (s: StoreSettings) => void; focusImport?: boolean };
+/** `admin` (8.1): store details, import, Stock on Hand check, export and developer tools are the admin's; other staff see Appearance. */
+type Props = { store: StoreSettings | null; onSaved: (s: StoreSettings) => void; focusImport?: boolean; admin?: boolean };
 
 /** Store details printed on every receipt. */
-export function SettingsScreen({ store, onSaved, focusImport = false }: Props) {
+export function SettingsScreen({ store, onSaved, focusImport = false, admin = true }: Props) {
   const [f, setF] = useState<StoreSettings | null>(store);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -24,6 +25,18 @@ export function SettingsScreen({ store, onSaved, focusImport = false }: Props) {
   useEffect(() => {
     if (focusImport && ready) importRef.current?.scrollIntoView?.({ block: "start" });
   }, [focusImport, ready]);
+
+  if (!admin) {
+    return (
+      <section className="page page--narrow" aria-labelledby="settings-title">
+        <header className="page__head">
+          <h1 id="settings-title">Settings</h1>
+        </header>
+        <p className="muted">Store details, Import from old system, the Stock on Hand check and Export all data are for the admin.</p>
+        <Appearance />
+      </section>
+    );
+  }
 
   if (!f) return <p className="muted" role="status">Loading…</p>;
 

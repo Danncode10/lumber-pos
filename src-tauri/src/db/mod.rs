@@ -39,6 +39,7 @@ pub mod statement;
 pub mod stock;
 pub mod stock_check;
 pub mod transfers;
+pub mod users;
 pub mod views;
 pub mod vouchers;
 

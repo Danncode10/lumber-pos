@@ -429,6 +429,28 @@ const MIGRATIONS: &[&str] = &[
     // v29: Print Daily Expense (their Expense Header, hsxpns dr / bl): Cash Return, what the employee brought back of
     // the Cash Out. The Actual Exp is amount_cents - cash_return_cents, and every expense total uses it.
     "ALTER TABLE expenses ADD COLUMN cash_return_cents INTEGER NOT NULL DEFAULT 0 CHECK (cash_return_cents >= 0);",
+    // v30: log on (8.1). Staff who may use the program, their level (admin / encoder / cashier) and an Argon2 hash
+    // of the password (never the password). Removed users stay (old activity names them). The activity log says
+    // who did what and when; it is only added to, never edited.
+    "CREATE TABLE users (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        username    TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+        staff_name  TEXT    NOT NULL,
+        level       TEXT    NOT NULL CHECK (level IN ('admin', 'encoder', 'cashier')),
+        pass_hash   TEXT    NOT NULL,
+        active      INTEGER NOT NULL DEFAULT 1,
+        created_at  INTEGER NOT NULL,
+        updated_at  INTEGER NOT NULL
+    );
+    CREATE TABLE activity (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        at          INTEGER NOT NULL,
+        user_id     INTEGER REFERENCES users(id),
+        username    TEXT    NOT NULL,
+        action      TEXT    NOT NULL,
+        detail      TEXT    NOT NULL DEFAULT ''
+    );
+    CREATE INDEX activity_at ON activity(at);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

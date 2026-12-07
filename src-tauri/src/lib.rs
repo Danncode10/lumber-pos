@@ -29,6 +29,27 @@ fn focus_main_window(app: &tauri::AppHandle) {
     }
 }
 
+/// Every call from the screen passes here first: the logged-on staff's level must allow the command
+/// (`domain::access`, 8.1). Refused calls never reach the command.
+fn gate<R: tauri::Runtime>(
+    handler: impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static,
+) -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
+    move |invoke| {
+        let level = invoke
+            .message
+            .webview()
+            .state::<commands::auth::Session>()
+            .level();
+        match domain::access::check(invoke.message.command(), level) {
+            Ok(()) => handler(invoke),
+            Err(e) => {
+                invoke.resolver.reject(e);
+                true
+            }
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     log_panics();
@@ -71,9 +92,18 @@ pub fn run() {
             );
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
+        .manage(commands::auth::Session::default())
+        .invoke_handler(gate(tauri::generate_handler![
             commands::app::app_info,
             commands::app::app_exit,
+            commands::auth::auth_status,
+            commands::auth::auth_setup,
+            commands::auth::auth_log_on,
+            commands::auth::auth_log_off,
+            commands::auth::users_list,
+            commands::auth::users_create,
+            commands::auth::users_update,
+            commands::auth::users_remove,
             commands::catalog::products_list,
             commands::catalog::products_low_stock,
             commands::catalog::product_locations,
@@ -189,7 +219,7 @@ pub fn run() {
             commands::dev::dev_clear_data,
             commands::store::store_get,
             commands::store::store_set,
-        ])
+        ]))
         .run(tauri::generate_context!());
 
     if let Err(e) = result {

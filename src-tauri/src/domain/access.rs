@@ -1,0 +1,239 @@
+//! Who may run each command (8.1), checked in one place for every call from the screen (`lib.rs`).
+//!
+//! Following their three menus: **cashier** (their shortest menu) rings up sales, takes payments, enters deliveries,
+//! transfers, expenses and adjustments, and looks everything up; **encoder** (their second menu) also edits and
+//! deletes papers, enters returns, changes items, prices and the setup lists; **admin** (their full menu) also
+//! manages staff (Employee), sees the activity log, posts beginning balances, inventory and price lists, and uses
+//! Maintenance, import, export and the developer tools.
+
+use super::users::Level;
+use crate::error::AppError;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Need {
+    /// Before log on: the Log on window and the program's own info.
+    Anyone,
+    /// This level or higher.
+    AtLeast(Level),
+}
+
+use Level::{Admin as A, Cashier as C, Encoder as E};
+use Need::{Anyone, AtLeast};
+
+/// The level each command needs. A command missing here is refused (and a test fails).
+pub fn need(command: &str) -> Option<Need> {
+    Some(match command {
+        "app_info" | "app_exit" | "auth_status" | "auth_setup" | "auth_log_on" | "auth_log_off" => {
+            Anyone
+        }
+
+        // Look things up, ring up sales, take payments, enter papers (their shortest menu).
+        "products_list"
+        | "products_low_stock"
+        | "product_locations"
+        | "lumber_quote"
+        | "price_preview"
+        | "units_list"
+        | "product_suggest_sku"
+        | "categories_list"
+        | "categories_in_use"
+        | "customers_search"
+        | "cart_quote"
+        | "sale_vat_default"
+        | "sale_checkout"
+        | "sale_get"
+        | "sales_list"
+        | "sales_summary"
+        | "sales_entries"
+        | "expense_categories"
+        | "expense_add"
+        | "expense_items_total"
+        | "expenses_list"
+        | "cash_flow"
+        | "report_get"
+        | "report_export"
+        | "stock_ledger"
+        | "stock_ledger_export"
+        | "price_history"
+        | "products_similar"
+        | "products_prices_at"
+        | "setup_list"
+        | "booklets_plan"
+        | "booklets_list"
+        | "booklet_of"
+        | "purchase_save"
+        | "purchase_ref_used"
+        | "payments_unpaid"
+        | "payment_save"
+        | "payment_next_id"
+        | "payment_next_check"
+        | "party_owed"
+        | "paid_list"
+        | "adjustment_save"
+        | "adjustments_list"
+        | "transfer_next_ref"
+        | "transfer_save"
+        | "voucher_save"
+        | "voucher_received_names"
+        | "ledger_page"
+        | "view_page"
+        | "view_export"
+        | "inventory_list_page"
+        | "statement_compute"
+        | "statement_history"
+        | "balances_page"
+        | "parties_list"
+        | "parties_save"
+        | "stock_check_list"
+        | "sale_edit_find"
+        | "transfer_find"
+        | "sales_return_invoice"
+        | "sales_return_find"
+        | "purchase_return_invoice"
+        | "purchase_return_find"
+        | "purchase_edit_find" => AtLeast(C),
+
+        // Edit and delete papers, returns, items, prices and the setup lists (their second menu).
+        "product_save"
+        | "product_set_active"
+        | "stock_change"
+        | "category_add"
+        | "product_set_price"
+        | "setup_list_save"
+        | "setup_list_hide"
+        | "booklets_save"
+        | "sale_edit_line"
+        | "sale_edit_delete_line"
+        | "sale_edit_delete_all"
+        | "sale_edit_header"
+        | "paid_update"
+        | "paid_delete"
+        | "adjustment_update"
+        | "adjustment_delete"
+        | "transfer_line"
+        | "transfer_delete_line"
+        | "transfer_delete_all"
+        | "transfer_header"
+        | "sales_return_next_ref"
+        | "sales_return_save"
+        | "sales_return_line"
+        | "sales_return_delete_line"
+        | "sales_return_delete_all"
+        | "sales_return_header"
+        | "purchase_return_next_ref"
+        | "purchase_return_save"
+        | "purchase_return_line"
+        | "purchase_return_delete_line"
+        | "purchase_return_delete_all"
+        | "purchase_return_header"
+        | "purchase_edit_line"
+        | "purchase_edit_delete_line"
+        | "purchase_edit_delete_all"
+        | "purchase_edit_header"
+        | "expense_delete"
+        | "expense_cash_return"
+        | "parties_hide"
+        | "stock_check_decide" => AtLeast(E),
+
+        // Staff, the activity log, beginning balances and inventory, price lists, Maintenance, import, export.
+        "users_list"
+        | "users_create"
+        | "users_update"
+        | "users_remove"
+        | "balances_post"
+        | "beg_inventory_post"
+        | "pricelist_post"
+        | "store_set"
+        | "legacy_preview"
+        | "legacy_import"
+        | "export_all_data"
+        | "send_to_developer"
+        | "dev_load_sample_data"
+        | "dev_clear_data" => AtLeast(A),
+
+        // The store's name and address head every slip and print.
+        "store_get" => AtLeast(C),
+        _ => return None,
+    })
+}
+
+/// May someone at `level` (None = nobody logged on) run `command`?
+pub fn check(command: &str, level: Option<Level>) -> Result<(), AppError> {
+    match (need(command), level) {
+        (None, _) => {
+            log::warn!("refused unknown command {command}");
+            Err(AppError::Denied(
+                "The program doesn't know that action.".into(),
+            ))
+        }
+        (Some(Anyone), _) => Ok(()),
+        (Some(AtLeast(_)), None) => Err(AppError::LoggedOff),
+        (Some(AtLeast(min)), Some(l)) if l >= min => Ok(()),
+        (Some(AtLeast(min)), Some(_)) => Err(AppError::Denied(format!(
+            "Only {} can do this. Ask {} to log on.",
+            plural(min),
+            if min == Level::Admin {
+                "the admin"
+            } else {
+                "an encoder or the admin"
+            }
+        ))),
+    }
+}
+
+fn plural(l: Level) -> &'static str {
+    match l {
+        Level::Admin => "the admin",
+        Level::Encoder => "encoders and the admin",
+        Level::Cashier => "staff who log on",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_registered_command_has_a_level() {
+        let lib = include_str!("../lib.rs");
+        let list = lib.split("generate_handler![").nth(1).unwrap_or_default();
+        let names: Vec<&str> = list
+            .split(']')
+            .next()
+            .unwrap_or_default()
+            .split("commands::")
+            .skip(1)
+            .filter_map(|s| s.split(',').next())
+            .filter_map(|s| s.split("::").nth(1))
+            .map(str::trim)
+            .collect();
+        assert!(names.len() > 100, "found only {} commands", names.len());
+        for n in names {
+            assert!(need(n).is_some(), "{n} has no level in domain/access.rs");
+        }
+    }
+
+    #[test]
+    fn levels_open_more_as_they_go_up() {
+        assert!(matches!(
+            check("sale_checkout", None),
+            Err(AppError::LoggedOff)
+        ));
+        assert!(check("auth_log_on", None).is_ok());
+        assert!(check("sale_checkout", Some(Level::Cashier)).is_ok());
+        assert!(matches!(
+            check("sale_edit_delete_all", Some(Level::Cashier)),
+            Err(AppError::Denied(_))
+        ));
+        assert!(check("sale_edit_delete_all", Some(Level::Encoder)).is_ok());
+        assert!(matches!(
+            check("users_create", Some(Level::Encoder)),
+            Err(AppError::Denied(_))
+        ));
+        assert!(check("users_create", Some(Level::Admin)).is_ok());
+        assert!(matches!(
+            check("no_such_command", Some(Level::Admin)),
+            Err(AppError::Denied(_))
+        ));
+    }
+}

@@ -9,9 +9,43 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
   try {
     return await invoke<T>(cmd, args);
   } catch (e) {
-    throw toAppError(e);
+    const err = toAppError(e);
+    // Logged off (8.1): the Log on window takes over (AuthGate listens).
+    if (err.kind === "logged_off") window.dispatchEvent(new Event(LOGGED_OFF));
+    throw err;
   }
 }
+
+/** The event `call` sends when Rust says nobody is logged on. */
+export const LOGGED_OFF = "lumber:logged-off";
+
+// ── Log on (8.1) ─────────────────────────────────────────────────────────────
+export type Level = "admin" | "encoder" | "cashier";
+export const LEVELS: { value: Level; label: string }[] = [
+  { value: "admin", label: "Admin" },
+  { value: "encoder", label: "Encoder" },
+  { value: "cashier", label: "Cashier" },
+];
+export const RANK: Record<Level, number> = { cashier: 0, encoder: 1, admin: 2 };
+export type User = { id: number; username: string; staffName: string; level: Level };
+export type UserInput = { username: string; staffName: string; level: Level; password: string; confirm: string };
+export type AuthStatus = { needsSetup: boolean; user: User | null };
+
+export const authApi = {
+  status: () => call<AuthStatus>("auth_status"),
+  /** First start: the administrator (logs on as them). */
+  setup: (input: UserInput) => call<User>("auth_setup", { input }),
+  logOn: (username: string, password: string) => call<User>("auth_log_on", { username, password }),
+  logOff: () => call<void>("auth_log_off"),
+};
+
+/** Setup → Employee (their Username Entry). Admin only. */
+export const usersApi = {
+  list: () => call<User[]>("users_list"),
+  create: (input: UserInput) => call<User>("users_create", { input }),
+  update: (id: number, input: UserInput) => call<User>("users_update", { id, input }),
+  remove: (id: number) => call<void>("users_remove", { id }),
+};
 
 export type AppInfo = { name: string; version: string; logDir: string; dataDir: string };
 
@@ -737,7 +771,8 @@ export type ViewKind =
   | "checksByCheckDate"
   | "checksByDueDate"
   | "deletedSales"
-  | "deletedItems";
+  | "deletedItems"
+  | "activity";
 export type ViewSort = "date" | "description" | "ref";
 export type ViewQuery = { kind: ViewKind; fromMs: number; toMs: number; sort: ViewSort; filter: string | null };
 export type ViewColKind = "date" | "text" | "cents" | "qty" | "int";

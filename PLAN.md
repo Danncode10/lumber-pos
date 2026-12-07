@@ -265,7 +265,7 @@ many were skipped.
 - [x] Invoice Control (booklets of 50; the save dialog of Customer Sales Entry names the booklet and warns when a
       numeric INV REF NO is in none: a warning, not a refusal; ask the owner if theirs refused)
 - [x] Expense Description (Expense Header; used by Expense Entry in Phase 4)
-- [ ] Employee (with 8.1)
+- [x] Employee (with 8.1): Username Entry
 - [x] Menus, NAVIGATION, FEATURES, CHANGELOG, Parity rows (release waits for the owner's OK to push main)
 
 Inspirations: `screens/01-setup/`. Master entry screens share one layout: boxes on top, **black grid with
@@ -281,7 +281,7 @@ green text** below, buttons **Add New, Cancel, Save, Edit, Update, Delete, Exit*
 | Invoice Control | `invctrl.scx` | invoice booklets (from / to numbers); INV REF NO checked against them |
 | Update Description | greyed in theirs | stays greyed |
 | Expense Description | Expense Header (`pref4.scx`): Description box, list "Expense", Start / Save / Edit / Update / Remove / Cancel / Exit | expense description list, used by Expense Entry |
-| Employee | not filmed (`pass1.scx` Username Entry) | comes with 8.1 log on |
+| Employee | not filmed (`pass1.scx` Username Entry) | built with 8.1 log on |
 
 ## Phase 4: Transaction menu
 
@@ -390,8 +390,8 @@ owner if they want their panel instead.
 
 **Checklist**
 - [ ] 8.1 Log on and levels
-  - [ ] Users and levels (admin, cashier, encoder); Employee / Username Entry screens
-  - [ ] Log on window; each level's menu; every command checks the level
+  - [x] Users and levels (admin, cashier, encoder); Employee / Username Entry screens
+  - [x] Log on window; each level's menu; every command checks the level
   - [ ] **Encode by** filled automatically with the logged-on user (owner, 2026-12-06): not typed, not
         changeable, in Customer Sales Entry and every entry screen; the admin sees it in the activity log
   - [ ] Override and discount need the supervisor level
@@ -446,6 +446,7 @@ suggestion was right. Then build only what the owner picks.
 
 | Their screen | Ours | Difference |
 |---|---|---|
+| Log on (`pass3`), Username Entry (`pass1`, Setup → Employee), their three menus | copy (8.1) | Modern look; their Log on window (BIG A, Lumber & Hardware, User Validation, Username, Password, OK, Exit); the first start asks for the administrator in the same window. Passwords are stored as Argon2 hashes (theirs: as text). Username Entry adds **Level** (theirs sets `slvl` somewhere we can't read) and a staff list under the boxes. Levels: Admin = their full menu + Employee, Activity Log, Maintenance, the Utility posts; Encoder = their second menu (edits, deletes, returns, banks, expense lists, items and prices); Cashier = their short menu (no edits, deletes, returns, banks, expense lists, some views). Every action is also checked in the program itself, not only hidden in the menu (Questions 14). Ours adds **Log off** (top bar) and the **Activity Log** (Utility, admin) |
 | Utility → Exit (F12) | copy (Phase 7) | Asks "Exit the program?" first (theirs closes at once), with a warning when Customer Sales Entry has items not saved; F12 works anywhere. It is last in Utility, after our Import from Old System and About and Updates |
 | View Delete item (View Deleted Items), Stock Movement-Deleted Items (View Deleted Item-individual) | copy (Phase 7), on the View screen / Stock Movement | Modern look; their two tabs, Trandate From / to, the totals and PRINT. Ours deletes a sale line for real (theirs marks it DELETED), so View Deleted Sales Entry is built from the stock line every deletion writes: the date is when it was deleted (theirs: the sale's date) and there is no Cash / Credit / Profit (the invoice is gone); their Edit / Update / Delete / Cancel boxes on deleted lines stay out. View Deleted Items has no dates. Stock Movement-Deleted Items is our Stock Movement listing only hidden items; its ledger shows every movement of the item |
 | Setup Price List (Update Pricelist) | copy (Phase 7), the plan's part | Modern look; their Description and Stante boxes, Display, Reset, date, the colored price columns (Base Price, Retail Price, 30 Days, 60 Days; ours adds W S Price), the list to post, Cancel / Remove / POST / Exit. Ours changes the items' own prices (theirs keeps a separate price list table, MPL01, and numbers each posted list); every change goes into Price history (1.2) so old sales keep their old prices; prices are typed VAT-included. Not built yet, waiting for the owner: Freight (we don't keep it), their Compute % / Discount for … / Accept / Apply Discount panel (percent prices: Dealer 1–3, Promo 1–3) and the printed numbered price list (`mstrpl01.frx`) |
@@ -499,3 +500,6 @@ suggestion was right. Then build only what the owner picks.
     entry like theirs. Either needs the owner's word before we build it (Phase 7).
 12. Print Inv. Master List leaves out items with a mark (`rem01`) we can't read: which items should it leave out? (Phase 6)
 13. The main window's **Check Issue** button: which checks should it show? Ours shows checks to suppliers with a Check Date from today to 30 days ahead; Display all Check Issue shows all of them. (Phase 7)
+14. Levels: Admin, Encoder, Cashier copy their three menus as far as we can read them. Should a cashier also post
+    beginning balances / inventory or update the price list (their short menu seems to keep them; ours keeps them for
+    the admin)? Which staff gets which level? (8.1)

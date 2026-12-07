@@ -19,6 +19,14 @@ pub enum AppError {
     #[error("{0}")]
     NotFound(String),
 
+    /// Nobody is logged on (8.1): the screen shows the Log on window.
+    #[error("log on first")]
+    LoggedOff,
+
+    /// The logged-on staff's level may not do this (8.1). The message names the level needed.
+    #[error("{0}")]
+    Denied(String),
+
     #[error("database error: {0}")]
     Db(#[from] rusqlite::Error),
 
@@ -43,6 +51,8 @@ impl AppError {
         match self {
             Self::Invalid(_) => "invalid",
             Self::NotFound(_) => "not_found",
+            Self::LoggedOff => "logged_off",
+            Self::Denied(_) => "denied",
             Self::Db(_) => "db",
             Self::Io(_) => "io",
             Self::Tauri(_) => "internal",
@@ -52,7 +62,8 @@ impl AppError {
     /// Text for the user. Internal errors never leak paths, SQL or stack details.
     pub fn user_message(&self) -> String {
         match self {
-            Self::Invalid(m) | Self::NotFound(m) => m.clone(),
+            Self::Invalid(m) | Self::NotFound(m) | Self::Denied(m) => m.clone(),
+            Self::LoggedOff => "Log on first.".into(),
             Self::Db(_) | Self::Io(_) => {
                 "Your data couldn't be saved or read. Try again; if it keeps happening, \
                  send the log file from Settings → About."
@@ -67,7 +78,9 @@ impl Serialize for AppError {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         // Every error that reaches the UI is logged once, with full detail.
         match self {
-            Self::Invalid(_) | Self::NotFound(_) => log::info!("{self}"),
+            Self::Invalid(_) | Self::NotFound(_) | Self::LoggedOff | Self::Denied(_) => {
+                log::info!("{self}")
+            }
             _ => log::error!("{self}"),
         }
         let mut s = serializer.serialize_struct("AppError", 2)?;

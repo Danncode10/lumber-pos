@@ -8,6 +8,7 @@
 
 pub mod adjustments;
 pub mod app;
+pub mod auth;
 pub mod balances;
 pub mod beg_inventory;
 pub mod catalog;

@@ -1,9 +1,10 @@
 /** Mirrors `AppError` in src-tauri/src/error.rs (serialized as `{ kind, message }`). */
-export type AppErrorKind = "invalid" | "not_found" | "db" | "io" | "internal";
+/** `logged_off`: nobody is logged on (the Log on window shows); `denied`: the staff's level may not do it. */
+export type AppErrorKind = "invalid" | "not_found" | "logged_off" | "denied" | "db" | "io" | "internal";
 
 export type AppError = { kind: AppErrorKind; message: string };
 
-const KINDS: readonly AppErrorKind[] = ["invalid", "not_found", "db", "io", "internal"];
+const KINDS: readonly AppErrorKind[] = ["invalid", "not_found", "logged_off", "denied", "db", "io", "internal"];
 
 /** Turn anything thrown by `invoke` (or a plugin) into an AppError the UI can show. */
 export function toAppError(e: unknown): AppError {

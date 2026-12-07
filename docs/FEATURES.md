@@ -152,6 +152,17 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Log on, staff and levels (8.1)
+- The program opens on their **Log on** window (BIG A, User Validation): Username, Password, **OK**, **Exit**. A wrong
+  one says "Wrong Username or Password." The very first start asks for the administrator instead.
+- **Setup → Employee** (admin): their Username Entry: Username, Password, Confirm Password, Staff Name and **Level**
+  (Admin, Encoder, Cashier); RETRIEVE by staff name; New, Save, Edit, Update, Remove, Cancel, Close.
+- Each level gets its own menus, like their three: a **Cashier** rings up sales, takes payments and enters papers;
+  an **Encoder** also edits, deletes and enters returns; the **Admin** has everything. The program refuses an action
+  above the staff's level even when asked another way ("Only encoders and the admin can do this. …").
+- The top bar shows who is logged on and **Log off**. **Utility → Activity Log** (admin) lists who logged on and off
+  and who changed the staff, with dates.
+
 ## Check Issue panel (Home)
 - Home shows their main window's **Check Issue** panel: the checks the store gave suppliers (Payment ▸ Supplier, MOP
   Check), by Check Date: Date Issue, Supplier, Inv no., Check Amt, Check no., Check Date, Bank Name, O.R. no., and the

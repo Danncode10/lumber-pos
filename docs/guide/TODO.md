@@ -190,3 +190,15 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - [ ] 2026-12-08 · Utility → View Deleted Items, View Deleted Item-individual · new screens · guide: new section "Finding what was deleted" · log: View Deleted Items and View Deleted Item-individual · feat/phase-7
 - [ ] 2026-12-08 · Utility → Exit (F12) · new menu item and key · guide: "Getting started" (closing the program) · log: Exit (F12) · feat/phase-7
 - [ ] 2026-12-08 · Home → Check Issue panel · new panel · guide: "Getting started" (Home) · log: Check Issue panel on Home · feat/phase-7
+
+### Phase 8: log on, staff and the owner's later features
+
+**How to get around.**
+- The program opens on **Log on**: type your **Username** and **Password**, **OK**. The first time, it asks the owner
+  to make the administrator. **Log off** is at the top right, next to your name.
+- **Setup → Employee** (admin): **New**, type Username, Password twice, Staff Name, pick the **Level**, **Save**.
+  To change someone: **RETRIEVE** them (or click them), **Edit**, **Update**.
+- Each level has its own menus: **Cashier** (sales, payments, entries), **Encoder** (also edits, deletes, returns),
+  **Admin** (everything, plus **Utility → Activity Log**).
+
+- [ ] 2026-12-08 · Log on window, Log off, Setup → Employee (Username Entry), menus per level, Utility → Activity Log · new screens and a changed start · guide: "Getting started" is out of date (log on first), new section "Staff and levels" · log: Log on, staff and levels · feat/phase-8

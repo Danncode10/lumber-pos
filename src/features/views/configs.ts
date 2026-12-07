@@ -151,6 +151,15 @@ export const VIEWS = {
     onRow: "pick",
     print: { button: "PRINT", title: "Deleted", cols: [0, 1, 2, 3, 4, 5, 6] },
   },
+  activityLog: {
+    title: "Activity Log",
+    kinds: [{ kind: "activity", label: "Activity" }],
+    sorts: [byDate, { sort: "description", label: "Display by Activity" }, { sort: "ref", label: "Display by Username" }],
+    empty: "No activity",
+    start: "today",
+    onRow: "pick",
+    print: { button: "PRINT", title: "Activity Log", cols: [0, 1, 2, 3, 4] },
+  },
 } satisfies Record<string, ViewConfig>;
 
 export type ViewId = keyof typeof VIEWS;

@@ -31,6 +31,44 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Log on, staff and levels (Phase 8.1, part 1)
+
+**What staff see:** the program opens on the Log on window (BIG A, Lumber & Hardware, User Validation, Username,
+Password, OK, Exit). The first start (nobody set up yet) shows "Set up the administrator" (Username, Staff Name,
+Password, Confirm Password, Save). The top bar shows the username and **Log off**. Setup → Employee (was Soon, admin
+only) opens Username Entry. Utility → Activity Log (admin, added) lists who did what.
+**How it works:** made-up example: the owner sets up `boss`. In Employee they add `ana` (Sample Ana, Cashier,
+password 1234). Ana logs on: her Transaction menu has Customer Sales Entry, Payment, Purchase Entry, Stock Transfer,
+Expense Entry, Adjustment, but no Edit/Delete or returns; Setup has no Employee or banks; Utility has no posts. If a
+screen she can open asks for something above her level (Product Entry → Add New), the program answers "Only encoders
+and the admin can do this. Ask an encoder or the admin to log on." The Activity Log shows "Log on · ana",
+"Staff added · ana (cashier)", "Log on refused · ana" for a wrong password.
+**Rules and messages:** "Wrong Username or Password." (after a short pause); "Type the Username." / "A Username has
+no spaces." / "Type the Staff Name." / "The Password needs at least 4 letters or numbers." / "Password and Confirm
+Password are not the same." / "Username ana is taken: pick another."; Update with the password boxes empty keeps the
+password; "This is the only Admin: make another staff Admin first."; "You can't remove yourself."; "This is the only
+Admin: it stays."; a removed Username can be added again (it comes back with the new details). Log off with unsaved
+items in Customer Sales Entry asks first.
+**Why this way:** the owner asked for log on with admin / encoder / cashier levels enforced in the program, not only
+hidden in the menu. One gate in `lib.rs` checks every call from the screen against `domain/access.rs` (a command
+without a level is refused, and a test fails), so a new screen can't forget it. The levels copy their three compiled
+menus (`menu1/2/3.mpx`) as far as we can read them; which `slvl` picks which menu is in code we may not read, so the
+choice is ours (PLAN Questions 14). Passwords are Argon2 hashes (`argon2` crate, OS random salt), never text, never in
+logs. The session lives in Rust (`commands::auth::Session`), so the tablets of 8.2 can bring their own. The activity
+log is a View engine kind (dates, sorts, PRINT, CSV) that only the admin may read.
+**Where in the code:** `domain/users.rs`, `domain/access.rs`; `db/users.rs` (migration v30: `users`, `activity`);
+`commands/auth.rs`; `gate` in `lib.rs`; `db/views.rs` (Activity); `src/features/auth/` (LogOnScreen, AuthGate),
+`src/features/users/UsernameEntryScreen.tsx`; `menus.ts` (`LEVEL_OF`, `menusFor`), `MenuBar.tsx`, `App.tsx` (user,
+Log off), `SettingsScreen.tsx` (admin parts).
+**Tests:** first start makes the admin once; any case of the Username; only a hash stored; unique usernames and a
+removed one coming back; the last admin stays; nobody removes themself; every registered command has a level; levels
+open more as they go up. Screens: Log on OK / wrong password, first start, the gate going back to Log on, Username
+Entry New → Save and RETRIEVE, the menus per level.
+**Commits (feat/phase-8):** "feat: log on with staff levels and the employee screen".
+**Guide:** line in docs/guide/TODO.md (Phase 8).
+**Open:** Encode by filled with the logged-on staff, more activity (sales, deletes, prices, stock), supervisor for
+override and discount (next parts of 8.1); Questions 14.
+
 ## 2026-12-08 · Check Issue panel on Home (Phase 7)
 
 **What staff see:** Home has their main window's Check Issue panel: buttons **Check Issue** and **Display all Check

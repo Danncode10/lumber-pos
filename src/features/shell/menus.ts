@@ -4,6 +4,7 @@
  * or is not built yet (`soon`): it stays in its place, greyed, so staff find everything where they
  * always did and can see what is coming.
  */
+import { RANK, type Level } from "../../lib/api";
 import type { ViewId } from "../views/configs";
 import type { TxStart } from "../transactions/TransactionsScreen";
 
@@ -34,6 +35,8 @@ export type Go =
   /** Utility → Update Pricelist (their Setup Price List). */
   | { screen: "priceList" }
   | { screen: "about" }
+  /** Setup → Employee (their Username Entry), admin only. */
+  | { screen: "users" }
   /** Utility → Exit (F12): asks, then closes the program. */
   | { screen: "exit" };
 
@@ -62,13 +65,70 @@ export type Menu = {
 
 const soon = (id: string, label: string): MenuItem => ({ id, label, soon: true });
 
+/**
+ * The level an item needs (8.1), like their three menus: missing here = every staff who logs on (their shortest
+ * menu). Items above the staff's level are not in their menu. The backend checks every action again
+ * (`domain/access.rs`).
+ */
+export const LEVEL_OF: Record<string, Level> = {
+  employee: "admin",
+  maintenance: "admin",
+  import: "admin",
+  "activity-log": "admin",
+  "post-customer-balance": "admin",
+  "post-supplier-balance": "admin",
+  "forward-customer": "admin",
+  "forward-supplier": "admin",
+  "beg-inventory": "admin",
+  "update-pricelist": "admin",
+  "bank-supplier": "encoder",
+  "bank-customer": "encoder",
+  "expense-description": "encoder",
+  "edit-sales": "encoder",
+  "edit-purchase": "encoder",
+  "edit-payment-customer": "encoder",
+  "edit-payment-supplier": "encoder",
+  "adjust-customer-edit": "encoder",
+  "adjust-supplier-edit": "encoder",
+  "edit-transfer": "encoder",
+  "sales-return": "encoder",
+  "edit-sales-return": "encoder",
+  "purchase-return": "encoder",
+  "edit-purchase-return": "encoder",
+  "paid-unpaid-customer": "encoder",
+  "history-supplier": "encoder",
+  "view-sales-return": "encoder",
+  "view-purchase-return": "encoder",
+  "sales-agent": "encoder",
+  "expense-by-description": "encoder",
+  "collected-cheque": "encoder",
+  "daily-expense": "encoder",
+  "new-item": "encoder",
+  "deleted-items": "encoder",
+  "deleted-item-individual": "encoder",
+};
+
+/** The menus as staff at `level` see them: items above their level left out, empty groups too (their menus). */
+export function menusFor(level: Level): Menu[] {
+  const keep = (items: MenuItem[]): MenuItem[] =>
+    items.filter((i) => allowed(i, level)).map((i) => (i.items ? { ...i, items: keep(i.items) } : i));
+  return MENUS.map((m) => ({ ...m, groups: m.groups.map(keep).filter((g) => g.length > 0) }));
+}
+
+/** May staff at `level` see this item? A submenu shows when any of its items may. */
+export function allowed(item: MenuItem, level: Level): boolean {
+  if (item.items) return item.items.some((i) => allowed(i, level));
+  const need = LEVEL_OF[item.id] ?? "cashier";
+  return RANK[level] >= RANK[need];
+}
+
 export const MENUS: Menu[] = [
   {
     id: "setup",
     label: "Setup",
     key: "s",
     groups: [
-      [soon("employee", "Employee")],
+      [{ id: "employee", label: "Employee", go: { screen: "users" } }],
       [
         { id: "supplier", label: "Supplier", go: { screen: "party", party: "supplier" } },
         { id: "customer", label: "Customer", go: { screen: "party", party: "customer" } },
@@ -223,6 +283,7 @@ export const MENUS: Menu[] = [
         { id: "maintenance", label: "Maintenance", go: { screen: "settings" }, hint: "Store details, appearance, import" },
         { id: "deleted-items", label: "View Deleted Items", go: { screen: "view", view: "deletedItems" } },
         { id: "deleted-item-individual", label: "View Deleted Item-individual", go: { screen: "stockMovement", deleted: true } },
+        { id: "activity-log", label: "Activity Log", go: { screen: "view", view: "activityLog" }, hint: "Who did what and when (admin)" },
       ],
       [
         { id: "import", label: "Import from Old System", go: { screen: "settings" } },

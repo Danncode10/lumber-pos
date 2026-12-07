@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { MENUS, itemsOf, type Menu, type MenuItem } from "./menus";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import type { Level } from "../../lib/api";
+import { menusFor, itemsOf, type Menu, type MenuItem } from "./menus";
 
 type Props = {
   /** The item whose screen is showing: its menu is highlighted. */
   current: string | null;
   onPick: (item: MenuItem) => void;
+  /** The logged-on staff's level (8.1): items above it are not in the menus. */
+  level?: Level;
 };
 
 /** "Setup" with key "s" → S underlined, as in the old program's menus. */
@@ -86,7 +89,8 @@ function Items({ items, depth, current, expanded, onToggle, onPick }: {
  * The old program's menu bar, modern look: click a menu (or Alt + its letter), hover to switch
  * while one is open, arrows to move, Enter to open an item, Esc to close.
  */
-export function MenuBar({ current, onPick }: Props) {
+export function MenuBar({ current, onPick, level = "admin" }: Props) {
+  const MENUS = useMemo(() => menusFor(level), [level]);
   const [open, setOpen] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const bar = useRef<HTMLDivElement>(null);

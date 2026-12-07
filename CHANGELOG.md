@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Log on: each staff has a username, password and level (Admin, Encoder, Cashier) and sees
+  their own menus; Setup → Employee manages staff; Utility → Activity Log for the admin
 - Home: the Check Issue panel lists checks to suppliers due in the next 30 days (or all)
 - Utility: Exit (F12) closes the program after asking
 - Utility: View Deleted Items (deleted sale lines and hidden items) and View Deleted

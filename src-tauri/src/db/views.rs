@@ -49,12 +49,19 @@ pub enum ViewKind {
     DeletedSales,
     /// Utility → View Deleted Items: the items hidden (deleted) from the lists. No dates.
     DeletedItems,
+    /// Utility → Activity Log (8.1, admin only): who did what and when.
+    Activity,
 }
 
 impl ViewKind {
     /// Whether From / To apply. View Deleted Items' item list has no dates.
     pub fn dated(self) -> bool {
         !matches!(self, ViewKind::DeletedItems)
+    }
+
+    /// Only the admin may see it, whatever the screen asks.
+    pub fn admin_only(self) -> bool {
+        matches!(self, ViewKind::Activity)
     }
 }
 
@@ -368,6 +375,17 @@ fn spec(kind: ViewKind) -> Spec {
             by_ref: "c0 COLLATE NOCASE, ord",
             totals: &[("Items ===>", I, "COUNT(*)")],
         },
+        ViewKind::Activity => Spec {
+            slug: "activity-log",
+            columns: &[("Date", D), ("Username", T), ("Staff Name", T), ("Activity", T), ("Details", T)],
+            base: "SELECT a.at AS at, NULL AS link, a.username AS fk, a.at AS c0, a.username AS c1,
+                          COALESCE(u.staff_name, '') AS c2, a.action AS c3, a.detail AS c4, a.id AS ord
+                     FROM activity a LEFT JOIN users u ON u.id = a.user_id",
+            by_date: "at DESC, ord DESC",
+            by_desc: "c3 COLLATE NOCASE, at DESC",
+            by_ref: "c1 COLLATE NOCASE, at DESC",
+            totals: &[("Activities ===>", I, "COUNT(*)")],
+        },
         ViewKind::DailyExpense => Spec {
             slug: "daily-expense",
             columns: &[("Date", D), ("Ref. no.", T), ("Description Expense", T), ("Cash Out", C), ("Cash Return", C), ("Actual Exp", C), ("Name of Employee", T), ("Particulars", T)],
@@ -624,7 +642,8 @@ mod tests {
     };
     use crate::domain::parties::Party;
 
-    const ALL: [ViewKind; 22] = [
+    const ALL: [ViewKind; 23] = [
+        ViewKind::Activity,
         ViewKind::DeletedSales,
         ViewKind::DeletedItems,
         ViewKind::DailyExpense,

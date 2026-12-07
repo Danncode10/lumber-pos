@@ -80,3 +80,17 @@ describe("MenuBar", () => {
     expect(screen.getByRole("menuitem", { name: "Setup" }).className).not.toContain("is-on");
   });
 });
+
+describe("menus by level (8.1)", () => {
+  it("a cashier gets their short menu; the admin everything", async () => {
+    const { menusFor, itemsOf } = await import("./menus");
+    const ids = (level: "admin" | "encoder" | "cashier") => menusFor(level).flatMap((m) => itemsOf(m).map((x) => x.item.id));
+    expect(ids("cashier")).toContain("sales-entry");
+    expect(ids("cashier")).not.toContain("edit-sales");
+    expect(ids("cashier")).not.toContain("employee");
+    expect(ids("encoder")).toContain("edit-sales");
+    expect(ids("encoder")).not.toContain("activity-log");
+    expect(ids("admin")).toContain("activity-log");
+    expect(menusFor("cashier").every((m) => m.groups.every((g) => g.length > 0))).toBe(true);
+  });
+});

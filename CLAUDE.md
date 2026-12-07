@@ -123,7 +123,8 @@ First Rust build takes a few minutes. Build files go to the shared `~/dev/rust-l
 ## Where things go
 
 - New feature: `domain/<x>.rs` (rules + unit tests) → `db/<x>.rs` (queries + tests) →
-  `commands/<x>.rs` (thin) → register in `lib.rs` → typed wrapper in `src/lib/api.ts` →
+  `commands/<x>.rs` (thin) → register in `lib.rs` and give it a level in `domain/access.rs` (log on, 8.1: a
+  command without one is refused and a test fails) → typed wrapper in `src/lib/api.ts` →
   UI in `src/features/<x>/` with a `.test.tsx`.
 - Schema change: append to `MIGRATIONS` in `src-tauri/src/db/migrations.rs`. Never edit a shipped one.
 - New permission/plugin: add to `capabilities/default.json` only with a reason in `docs/RULES.md` §5.
