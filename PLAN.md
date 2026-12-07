@@ -301,7 +301,7 @@ green text** below, buttons **Add New, Cancel, Save, Edit, Update, Delete, Exit*
 - [x] Purchase Return + Edit Delete Purchase Return
 - [x] Expense Entry (Voucher), replacing our expense form
 - [x] Payment submenus (▸) in `menus.ts` (they open under their item)
-- [ ] NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
+- [x] Menus, NAVIGATION, FEATURES, CHANGELOG, Parity rows (release waits for the owner's OK to push main)
 
 Inspirations: `screens/02-transaction/`. Entry screens with lines share: item grid on top, entry fields,
 **REFRESH, REMOVE DETAIL, SAVE, CLOSE**. Edit/delete screens share: Ref. Invoice Number box, white grid,
@@ -468,7 +468,6 @@ suggestion was right. Then build only what the owner picks.
 | Edit Delete Purchase Entry | copy (Phase 4) | Modern look; white grid Stock Code, Description, Um, Qty, Unit Price, Freight, Amount; stock follows (Dlvry edited / Dlvry deleted) and taking back stock that was already sold is refused; an edit doesn't change the item's saved Cost / Retail Price; Add Item and Change Desc (theirs) not yet; Remarks / Balance Soon (Payment ▸ Supplier) |
 | Edit Delete Sales Entry | copy (Phase 4) | Modern look; white grid shows Stock Code, Description, Um, Qty, Unit Price (S-Price) and Amount (theirs: Price - Cash, Price - Credit, Freight); stock always follows an edit or delete (theirs doesn't), each with a Stock Movement line (SALES edited / SALES deleted); totals, VAT and the invoice discount's shares are worked out again; Delete Item refuses the only item (Delete All instead); a deleted invoice's slip number is never given again. Soon: Add Item, SALES AGENT, Remarks (PD/UP) and Balance (with Payment ▸ Customer) |
 | Expense Entry (Voucher) | copy (Phase 4) | Modern look; same boxes and New / Cancel / Save / Exit (boxes locked until New); saved as an expense, so the Expense lists and reports read it; Expense for from Setup ▸ Expense Description; Ref. no required and never used twice (theirs: "Already Exist"); Received by picks from names on earlier vouchers (their Employee list and "Save new Employee's Name?" come with 8.1); their second check box is labelled Bank (their `bnk`); the amount in words and the printed voucher come with Print (Phase 6); Cancel asks before clearing typed boxes. Our old expense form (stock purchase with items) is parked: Purchase Entry does that now |
-| Product Delivery Entry | our stock purchase expense | TO DO: their screen (Phase 4) |
 | Edit / delete screens | not yet | Ours gives stock back on edit and delete |
 
 ## Questions for the owner
