@@ -1,0 +1,66 @@
+import { salesReturnsApi, type ReturnInput, type SalesReturn } from "../../lib/api";
+
+/** One line of the invoice (or delivery) that items come back from. */
+export type SourceLine = { itemId: number; sku: string; name: string; unit: string; qty: number; backQty: number; priceCents: number };
+export type Source = { id: number; invRef: string; party: string; invType: string; at: number; lines: SourceLine[] };
+export type SavedLine = { id: number; itemId: number; sku: string; name: string; unit: string; qty: number; priceCents: number; amountCents: number };
+export type Saved = { id: number; refNo: string; invRef: string; party: string; reason: string; at: number; totalCents: number; lines: SavedLine[] };
+
+/** What the Return screens need: their words, and the calls of one kind of return. */
+export type ReturnAdapter = {
+  title: string;
+  editTitle: string;
+  /** "Customer" or "Supplier". */
+  partyLabel: string;
+  /** "sold" or "delivered". */
+  verb: string;
+  editMenu: string;
+  source: (invRef: string) => Promise<Source>;
+  nextRef: () => Promise<string>;
+  save: (input: ReturnInput) => Promise<Saved>;
+  find: (no: string) => Promise<Saved>;
+  line: (itemId: number, qty: number, priceCents: number) => Promise<Saved>;
+  deleteLine: (itemId: number) => Promise<Saved | null>;
+  deleteAll: (id: number) => Promise<void>;
+  header: (id: number, at: number, reason: string) => Promise<Saved>;
+};
+
+const fromSales = (r: SalesReturn): Saved => ({
+  id: r.id,
+  refNo: r.refNo,
+  invRef: r.invRef,
+  party: r.customer,
+  reason: r.reason,
+  at: r.at,
+  totalCents: r.totalCents,
+  lines: r.lines.map((l) => ({ id: l.id, itemId: l.saleItemId, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, priceCents: l.priceCents, amountCents: l.amountCents })),
+});
+
+export const salesAdapter: ReturnAdapter = {
+  title: "Sales Return",
+  editTitle: "Edit Delete Sales Return",
+  partyLabel: "Customer",
+  verb: "sold",
+  editMenu: "Edit Delete Sales Return",
+  source: async (invRef) => {
+    const inv = await salesReturnsApi.invoice(invRef);
+    return {
+      id: inv.saleId,
+      invRef: inv.invRef,
+      party: inv.customer,
+      invType: inv.invType,
+      at: inv.soldAt,
+      lines: inv.lines.map((l) => ({ itemId: l.saleItemId, sku: l.sku, name: l.name, unit: l.unit, qty: l.soldQty, backQty: l.returnedQty, priceCents: l.priceCents })),
+    };
+  },
+  nextRef: () => salesReturnsApi.nextRef(),
+  save: async (input) => fromSales(await salesReturnsApi.save(input)),
+  find: async (no) => fromSales(await salesReturnsApi.find(no)),
+  line: async (itemId, qty, price) => fromSales(await salesReturnsApi.line(itemId, qty, price)),
+  deleteLine: async (itemId) => {
+    const r = await salesReturnsApi.deleteLine(itemId);
+    return r ? fromSales(r) : null;
+  },
+  deleteAll: (id) => salesReturnsApi.deleteAll(id),
+  header: async (id, at, reason) => fromSales(await salesReturnsApi.header(id, at, reason)),
+};

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Transaction → Sales Return and Edit Delete Sales Return: items a customer brings back go into
+  stock and come off the invoice's balance
 - Transaction → Stock Transfer - Delivery Item In / Item Out and Edit /Delete Stock Transfer:
   move items into or out of stock with a reason, then fix or delete a transfer
 - Transaction → Payment Adjustment ▸ Customer / Supplier: add to (interest) or take off what a

@@ -17,6 +17,7 @@ pub mod prices;
 pub mod products;
 pub mod purchase;
 pub mod report;
+pub mod returns;
 pub mod sale;
 pub mod sale_edit;
 pub mod setup_lists;

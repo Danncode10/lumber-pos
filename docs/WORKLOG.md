@@ -31,6 +31,35 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Sales Return and Edit Delete Sales Return (Phase 4)
+
+**What staff see:** Transaction → Sales Return and Edit Delete Sales Return, like their screens.
+**How it works:** made-up example: SAMPLE BUILDERS bought 4 BAG TEST CEMENT at ₱265 on CHARGE T0001 (₱1,060). Sales
+Return → Inv. Ref. No. T0001 → Enter → click TEST CEMENT → Qty 2, Price 265 → Accept → TOTAL DUE 530.00 → Reason
+"Wrong item" → SAVE → Yes: "Successfully Save: REF. NO SRT3, ₱530.00 back on INV REF NO T0001 (SAMPLE BUILDERS)."
+Stock +2 (SRTRN); T0001 now owes ₱530 in Payment ▸ Customer and Avail. Balance. In Edit Delete Sales Return, SRT3 →
+Find → Qty 1 → Update: stock −1 (SRTRN edited), T0001 owes ₱795.
+**Rules and messages:** "Type the Inv. Ref. No. of the sale."; "There is no INV REF NO …"; "Pick the items coming
+back first: click one in the invoice's list."; "Only N … can come back: N sold, N already returned."; "Type a Qty more
+than 0."; "Type a Price of 0 or more."; "The Date can't be before the invoice's date." / "… in the future.";
+Edit Sales: "N of X came back (Sales Return): the Qty can't go below that…", "INV REF NO … has a Sales Return:
+delete it first…".
+**Why this way:** theirs writes SRTRN lines, a stktrns row, a chpymnt row and lowers csntry's balance; ours keeps the
+return and its items tied to the invoice's lines (v26), so what can come back is always exact, and the balance is
+invoice − payments − returns everywhere (Payment, Edit/Delete Payment, Avail. Balance). The screens are shared with
+Purchase Return (`features/returns`, one adapter per kind).
+**Where in the code:** v26 in `db/migrations.rs`; `domain/returns.rs` (shared); `db/sales_returns.rs`; balances in
+`db/payments.rs`, `db/payment_edit.rs`; guards in `db/sale_edit.rs`; labels in `domain/stock.rs`;
+`commands/sales_returns.rs`; `salesReturnsApi`; `src/features/returns/` (`adapters.ts`, `ReturnScreen.tsx`,
+`EditReturnScreen.tsx`).
+**Tests:** line amount, room, date and items; return puts stock back and lowers the balance; never more than sold
+less returned; edit / delete item / delete all follow and REF. NO not reused; a return counts like a payment for the
+invoice; Edit Sales guards; screens: Inv. Ref. No. → Qty refusal → SAVE, Find → Update → Delete All.
+**Commits (feat/phase-4):** "feat: sales returns, with edit and delete".
+**Guide:** line in docs/guide/TODO.md (Phase 4).
+**Open:** their old SRTRN returns (143 headers) aren't loaded as returns (their stock lines are). Sales reports still
+count the original sale in full (theirs too: View Sales Return is its own screen, Phase 5).
+
 ## 2026-12-08 · Stock Transfer In / Out and Edit /Delete Stock Transfer (Phase 4)
 
 **What staff see:** Transaction → Stock Transfer - Delivery Item In opens "Display / Deliveries Entry - For Retail";

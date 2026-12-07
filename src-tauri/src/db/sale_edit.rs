@@ -161,10 +161,11 @@ fn retotal_sale(conn: &Connection, sale_id: i64) -> AppResult<()> {
         .collect::<Result<_, _>>()?;
     let amounts: Vec<Cents> = lines.iter().map(|l| l.1).collect();
     let (t, shares) = retotal(&amounts, discount, with_vat)?;
-    let paid = super::payments::paid_on(conn, Party::Customer, sale_id)?;
+    let paid = super::payments::paid_on(conn, Party::Customer, sale_id)?
+        + super::sales_returns::returned_on(conn, sale_id)?;
     if t.total_cents < paid {
         return Err(AppError::invalid(format!(
-            "This invoice has ₱{} in payments, so its total can't go below that. Delete the payment first (Edit/Delete Payment ▸ Customer).",
+            "This invoice has ₱{} in payments and returns, so its total can't go below that. Delete the payment or return first (Edit/Delete Payment ▸ Customer, Edit Delete Sales Return).",
             pesos(paid)
         )));
     }
@@ -231,6 +232,13 @@ pub fn update_line(db: &Db, line_id: i64, qty: f64, price_cents: Cents) -> AppRe
     let l = line_of(&tx, line_id)?;
     let amount = line_amount(qty, price_cents, l.discount_cents, &l.name)?;
     let qty = crate::domain::stock::round_qty(qty);
+    let came_back = super::sales_returns::returned_qty(&tx, line_id)?;
+    if qty < came_back {
+        return Err(AppError::invalid(format!(
+            "{came_back} of {} came back (Sales Return): the Qty can't go below that. Delete the return first (Edit Delete Sales Return).",
+            l.name
+        )));
+    }
     let back = crate::domain::stock::round_qty(l.qty - qty);
     if back != 0.0 {
         move_stock(
@@ -277,6 +285,12 @@ pub fn delete_line(db: &Db, line_id: i64) -> AppResult<EditInvoice> {
             "This is the invoice's only item: use Delete All to delete the invoice.",
         ));
     }
+    if super::sales_returns::returned_qty(&tx, line_id)? > 0.0 {
+        return Err(AppError::invalid(format!(
+            "Some {} came back (Sales Return): delete the return first (Edit Delete Sales Return).",
+            l.name
+        )));
+    }
     move_stock(
         &tx,
         l.product_id,
@@ -302,6 +316,16 @@ pub fn delete_invoice(db: &Db, sale_id: i64) -> AppResult<String> {
     if super::payments::paid_on(&tx, Party::Customer, sale_id)? > 0 {
         return Err(AppError::invalid(format!(
             "INV REF NO {} has payments: delete them first (Edit/Delete Payment ▸ Customer).",
+            inv.inv_ref
+        )));
+    }
+    if tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sales_returns WHERE sale_id = ?1)",
+        [sale_id],
+        |r| r.get::<_, bool>(0),
+    )? {
+        return Err(AppError::invalid(format!(
+            "INV REF NO {} has a Sales Return: delete it first (Edit Delete Sales Return).",
             inv.inv_ref
         )));
     }
@@ -569,6 +593,44 @@ mod tests {
         // The number can be encoded again; the slip number of the deleted one is never given again.
         let again = encode(&db, "T0004dr", InvType::Cash, "", &[(c, 1.0)], 0);
         assert_ne!(again, id);
+    }
+
+    #[test]
+    fn a_returned_item_keeps_its_return() {
+        let (db, c, _) = store();
+        let id = encode(
+            &db,
+            "T0007dr",
+            InvType::Charge,
+            "Sample Builders",
+            &[(c, 4.0)],
+            0,
+        );
+        let line = find(&db, "T0007dr").unwrap().lines[0].id;
+        let ret = crate::domain::returns::ReturnInput {
+            invoice_id: id,
+            at: None,
+            reason: String::new(),
+            lines: vec![crate::domain::returns::ReturnLine {
+                item_id: line,
+                qty: 2.0,
+                price_cents: 26_500,
+            }],
+        };
+        crate::db::sales_returns::save(&db, &ret).unwrap();
+        assert!(
+            update_line(&db, line, 1.0, 26_500)
+                .unwrap_err()
+                .user_message()
+                .contains("can't go below that")
+        );
+        assert!(
+            delete_invoice(&db, id)
+                .unwrap_err()
+                .user_message()
+                .contains("has a Sales Return")
+        );
+        update_line(&db, line, 3.0, 26_500).unwrap();
     }
 
     #[test]

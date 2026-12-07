@@ -69,11 +69,18 @@ fn invoice_sql(party: Party) -> (&'static str, &'static str) {
 
 fn select(party: Party) -> String {
     let (table, col) = invoice_sql(party);
+    // A Sales Return also comes off the invoice's balance.
+    let returned = match party {
+        Party::Customer => {
+            "COALESCE((SELECT SUM(r.total_cents) FROM sales_returns r WHERE r.sale_id = l.sale_id), 0)"
+        }
+        Party::Supplier => "0",
+    };
     format!(
         "SELECT l.id, p.id, p.paid_at, i.inv_ref, p.party_name, l.amount_cents, p.mode, p.bank, p.check_no,
                 p.check_date, p.or_no,
                 i.total_cents - COALESCE((SELECT SUM(x.amount_cents) FROM payment_lines x WHERE x.{col} = l.{col}), 0)
-                  + l.amount_cents
+                  + l.amount_cents - {returned}
            FROM payment_lines l
            JOIN payments p ON p.id = l.payment_id
            JOIN {table} i ON i.id = l.{col}

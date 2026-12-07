@@ -13,7 +13,7 @@ export type Go =
   | { screen: "home" | "sell" | "billing" | "salesView" | "reports" | "settings" | "stockMovement" | "guide" }
   | { screen: "products"; startNew?: boolean }
   | { screen: "party"; party: "customer" | "supplier" }
-  | { screen: "invoiceControl" | "editSales" | "purchase" | "editPurchase" | "editTransfer" }
+  | { screen: "invoiceControl" | "editSales" | "purchase" | "editPurchase" | "editTransfer" | "salesReturn" | "editSalesReturn" }
   | { screen: "transfer"; direction: "in" | "out" }
   | { screen: "payment" | "editPayment" | "editAdjust"; party: "customer" | "supplier" }
   | { screen: "adjust"; party: "customer" | "supplier"; kind: "plus" | "minus" }
@@ -131,8 +131,8 @@ export const MENUS: Menu[] = [
         { id: "edit-transfer", label: "Edit /Delete Stock Transfer", go: { screen: "editTransfer" } },
       ],
       [
-        soon("sales-return", "Sales Return"),
-        soon("edit-sales-return", "Edit Delete Sales Return"),
+        { id: "sales-return", label: "Sales Return", go: { screen: "salesReturn" } },
+        { id: "edit-sales-return", label: "Edit Delete Sales Return", go: { screen: "editSalesReturn" } },
         soon("purchase-return", "Purchase Return"),
         soon("edit-purchase-return", "Edit Delete Purchase Return"),
       ],

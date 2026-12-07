@@ -2723,3 +2723,13 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .edtr__head { grid-template-columns: 10rem 10rem 8rem 8rem; max-width: 48rem; }
 .edtr__item label,
 .edtr__head label { font-size: var(--text-sm); color: var(--text-muted); }
+
+/* Sales / Purchase Return (their sreturn / prreturn): the header boxes and the Qty box. */
+.ret__head {
+  display: grid;
+  grid-template-columns: auto minmax(8rem, 12rem) auto minmax(12rem, 1fr) auto minmax(6rem, 8rem);
+  gap: var(--s-1) var(--s-2);
+  align-items: center;
+}
+.ret__reason { grid-column: span 3; }
+.retbox { display: grid; grid-template-columns: auto minmax(8rem, 12rem); gap: var(--s-2); align-items: center; }

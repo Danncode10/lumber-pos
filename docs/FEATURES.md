@@ -156,6 +156,19 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Sales Return (Transaction menu)
+- Like their **Sales Return**: type the sale's **Inv. Ref. No.** → its Customer and items (Qty sold, Returned,
+  Price). Click an item → Qty (starts at what is left) and Price (what one unit was sold for) → Accept. Date, Reason,
+  REF. NO (given: SRT3, never used twice), TOTAL DUE. **SAVE** → "Are you sure all detail are correct and final?" →
+  "Successfully Save: REF. NO SRT3, ₱530.00 back on INV REF NO T0001 (SAMPLE BUILDERS)."
+- The items go back in stock (Stock Movement: SRTRN) and the amount comes off the invoice's balance: a CHARGE
+  invoice of ₱1,060 with ₱530 back owes ₱530 (Payment's unpaid list and Avail. Balance follow).
+- Never more than sold less already returned ("Only 1 sack of … can come back: 4 sold, 3 already returned.").
+- **Edit Delete Sales Return**: Ref. Invoice Number (SRT3 or T0001) → Find; Edit → Qty, U-Price → Update; Delete
+  Item; Delete All; Edit Header → Date, Reason. Stock and the balance follow.
+- Edit/Delete Cust. Sales Entry can't cut a returned item below what came back, delete it, or delete the invoice
+  while it has a return.
+
 ## Stock Transfer (Transaction menu)
 - **Stock Transfer - Delivery Item In** ("Display / Deliveries Entry - For Retail", INV TYPE DELIVER) and **Item Out**
   ("Stock Transfer Qty-out", INV TYPE STK TRA), like theirs: the item list on top (Description, Code, Um, Stock) with

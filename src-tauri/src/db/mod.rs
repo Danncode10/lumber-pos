@@ -24,6 +24,7 @@ pub mod purchases;
 pub mod reports;
 pub mod sale_edit;
 pub mod sales;
+pub mod sales_returns;
 /// Development only: sample store data (not in release builds).
 #[cfg(debug_assertions)]
 pub mod sample;

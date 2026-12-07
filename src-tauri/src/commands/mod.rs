@@ -24,6 +24,7 @@ pub mod purchases;
 pub mod reports;
 pub mod sale_edit;
 pub mod sales;
+pub mod sales_returns;
 pub mod setup_lists;
 pub mod stock;
 pub mod store;

@@ -377,6 +377,25 @@ export const transfersApi = {
     call<Transfer>("transfer_header", { head }),
 };
 
+// ── Transaction → Sales Return ──────────────────────────────────────────────
+export type SoldLine = { saleItemId: number; productId: number; sku: string; name: string; unit: string; soldQty: number; returnedQty: number; priceCents: number };
+export type ReturnableInvoice = { saleId: number; invRef: string; customer: string; invType: string; soldAt: number; lines: SoldLine[] };
+export type ReturnItem = { id: number; saleItemId: number; productId: number; sku: string; name: string; unit: string; qty: number; priceCents: number; amountCents: number };
+export type SalesReturn = { id: number; refNo: string; saleId: number; invRef: string; customer: string; reason: string; at: number; totalCents: number; lines: ReturnItem[] };
+export type ReturnInput = { invoiceId: number; at: number | null; reason: string; lines: { itemId: number; qty: number; priceCents: number }[] };
+export const salesReturnsApi = {
+  /** The invoice typed in Inv. Ref. No., with what can still come back of each line. */
+  invoice: (invRef: string) => call<ReturnableInvoice>("sales_return_invoice", { invRef }),
+  nextRef: () => call<string>("sales_return_next_ref"),
+  save: (input: ReturnInput) => call<SalesReturn>("sales_return_save", { input }),
+  /** By REF. NO (SRT12) or the invoice's Inv. Ref. No. */
+  find: (no: string) => call<SalesReturn>("sales_return_find", { no }),
+  line: (itemId: number, qty: number, priceCents: number) => call<SalesReturn>("sales_return_line", { itemId, qty, priceCents }),
+  deleteLine: (itemId: number) => call<SalesReturn | null>("sales_return_delete_line", { itemId }),
+  deleteAll: (id: number) => call<void>("sales_return_delete_all", { id }),
+  header: (id: number, at: number, reason: string) => call<SalesReturn>("sales_return_header", { id, at, reason }),
+};
+
 // ── Customers ───────────────────────────────────────────────────────────────
 export type Customer = { name: string; address: string };
 

@@ -14,6 +14,9 @@ import { PaymentScreen } from "./features/payments/PaymentScreen";
 import { EditPaymentScreen } from "./features/payments/EditPaymentScreen";
 import { AdjustmentScreen } from "./features/payments/AdjustmentScreen";
 import { TransferScreen } from "./features/transfers/TransferScreen";
+import { ReturnScreen } from "./features/returns/ReturnScreen";
+import { EditReturnScreen } from "./features/returns/EditReturnScreen";
+import { salesAdapter } from "./features/returns/adapters";
 import { EditTransferScreen } from "./features/transfers/EditTransferScreen";
 import { EditAdjustmentScreen } from "./features/payments/EditAdjustmentScreen";
 import { InvoiceControlScreen } from "./features/setup/InvoiceControlScreen";
@@ -163,6 +166,10 @@ export default function App() {
           <TransferScreen key={go.direction} direction={go.direction} onDirty={onDirty} onEdit={() => goTo("edit-transfer")} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}
         {go.screen === "editTransfer" && <EditTransferScreen onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
+        {go.screen === "salesReturn" && (
+          <ReturnScreen adapter={salesAdapter} onDirty={onDirty} onEdit={() => goTo("edit-sales-return")} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
+        )}
+        {go.screen === "editSalesReturn" && <EditReturnScreen adapter={salesAdapter} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "editPurchase" && <EditPurchaseScreen onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "editSales" && <EditSalesScreen onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "invoiceControl" && <InvoiceControlScreen onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}

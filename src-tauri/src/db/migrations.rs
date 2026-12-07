@@ -364,6 +364,32 @@ const MIGRATIONS: &[&str] = &[
         qty           REAL    NOT NULL CHECK (qty > 0)
     );
     CREATE INDEX stock_transfer_items_transfer ON stock_transfer_items(transfer_id);",
+    // v26: Sales Return (their sreturn, rm SRTRN): items of one invoice come back; stock goes up and the amount
+    // comes off the invoice's balance.
+    "CREATE TABLE sales_returns (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        sale_id       INTEGER NOT NULL REFERENCES sales(id),
+        reason        TEXT    NOT NULL DEFAULT '',
+        at            INTEGER NOT NULL,
+        total_cents   INTEGER NOT NULL,
+        created_at    INTEGER NOT NULL
+    );
+    CREATE INDEX sales_returns_sale ON sales_returns(sale_id);
+    CREATE INDEX sales_returns_at ON sales_returns(at);
+    CREATE TABLE sales_return_items (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        return_id     INTEGER NOT NULL REFERENCES sales_returns(id),
+        sale_item_id  INTEGER NOT NULL REFERENCES sale_items(id),
+        product_id    INTEGER NOT NULL REFERENCES products(id),
+        sku           TEXT    NOT NULL,
+        name          TEXT    NOT NULL,
+        unit          TEXT    NOT NULL,
+        qty           REAL    NOT NULL CHECK (qty > 0),
+        price_cents   INTEGER NOT NULL CHECK (price_cents >= 0),
+        amount_cents  INTEGER NOT NULL
+    );
+    CREATE INDEX sales_return_items_return ON sales_return_items(return_id);
+    CREATE INDEX sales_return_items_line ON sales_return_items(sale_item_id);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

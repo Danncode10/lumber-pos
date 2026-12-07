@@ -68,7 +68,8 @@ fn open_sql(party: Party) -> &'static str {
     match party {
         Party::Customer => {
             "SELECT s.id, s.inv_ref, s.created_at, s.terms, s.total_cents,
-                    COALESCE((SELECT SUM(amount_cents) FROM payment_lines WHERE sale_id = s.id), 0) AS paid
+                    COALESCE((SELECT SUM(amount_cents) FROM payment_lines WHERE sale_id = s.id), 0)
+                      + COALESCE((SELECT SUM(total_cents) FROM sales_returns WHERE sale_id = s.id), 0) AS paid
                FROM sales s
               WHERE s.customer_id = ?1 AND s.inv_type = 'CHARGE'"
         }
@@ -304,6 +305,8 @@ pub(crate) fn owed_with(
         Party::Customer => {
             "SELECT COALESCE(SUM(total_cents), 0) - COALESCE((SELECT SUM(l.amount_cents) FROM payment_lines l
                       JOIN sales s2 ON s2.id = l.sale_id WHERE s2.customer_id = ?1 AND s2.inv_type = 'CHARGE'), 0)
+                    - COALESCE((SELECT SUM(r.total_cents) FROM sales_returns r
+                      JOIN sales s3 ON s3.id = r.sale_id WHERE s3.customer_id = ?1 AND s3.inv_type = 'CHARGE'), 0)
                FROM sales WHERE customer_id = ?1 AND inv_type = 'CHARGE'"
         }
         Party::Supplier => {

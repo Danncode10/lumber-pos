@@ -111,8 +111,8 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Stock Transfer - Delivery Item In | **Display / Deliveries Entry - For Retail**, like theirs: the item list on top (Description, Code, Um, Stock) with **Search Stock Description**; click an item (or Enter) → **Qty** → **Accept** puts it in the details; Date, INV TYPE DELIVER, Inv. Ref. No. (optional), REF. NO (given: DLR…), Supplier, Reason → **SAVE** (asks) adds the items to stock (Stock Movement shows STK-+). REFRESH, REMOVE DETAIL, CLOSE, and **Edit/Delete Stock Transfer** |
 | Stock Transfer - Item Out | **Stock Transfer Qty-out**: the same with INV TYPE STK TRA and REF. NO STK…; SAVE takes the items out of stock (STK--), never more than a counted item has |
 | Edit /Delete Stock Transfer | **Edit Delete Stock Transfer**: type the Ref no (STK… / DLR…) or Inv No → **Find**; click an item → **Edit** → Qty In / Qty Out → **Update** (asks), **Delete Item**, **Delete All**; **Edit Header** → Date, Inv No, Reason, Supplier → **Update Header**. Stock follows (STK edited / STK deleted) |
-| Sales Return | Soon |
-| Edit Delete Sales Return | Soon |
+| Sales Return | **Sales Return**, like theirs: type the **Inv. Ref. No.** of the sale (Enter) → its Customer and items show (Qty sold, Returned, Price); click an item → **Qty**, **Price** → **Accept**; Date, Reason; REF. NO given (SRT…); **TOTAL DUE**; **SAVE** (asks) puts the items back in stock (SRTRN) and takes the amount off the invoice's balance. REFRESH, REMOVE DETAIL, CLOSE, and a link to Edit Delete Sales Return |
+| Edit Delete Sales Return | **Edit Delete Sales Return**: type the REF. NO (SRT…) or the sale's Inv. Ref. No. in **Ref. Invoice Number** → **Find**; click an item → **Edit** → Qty, U-Price → **Update**; **Delete Item**; **Delete All**; **Edit Header** → Date, Reason → **Update Header**. Stock and the balance follow |
 | Purchase Return | Soon |
 | Edit Delete Purchase Return | Soon |
 | Expense Entry | **Transactions → Expenses**, with **Add expense** open |
