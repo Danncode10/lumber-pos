@@ -339,6 +339,44 @@ export const adjustmentsApi = {
   delete: (party: Party, id: number) => call<void>("adjustment_delete", { party, id }),
 };
 
+// ── Transaction → Stock Transfer ────────────────────────────────────────────
+/** in = Delivery Item In (INV TYPE DELIVER); out = Item Out (STK TRA). */
+export type TransferDirection = "in" | "out";
+export type TransferItem = { id: number; productId: number; sku: string; name: string; unit: string; qty: number };
+export type Transfer = {
+  id: number;
+  direction: TransferDirection;
+  invType: string;
+  /** REF. NO, given by the program: DLR12 / STK12. */
+  refNo: string;
+  invRef: string;
+  reason: string;
+  supplier: string;
+  at: number;
+  lines: TransferItem[];
+};
+export type TransferInput = {
+  direction: TransferDirection;
+  at: number | null;
+  invRef: string;
+  reason: string;
+  supplier: string;
+  lines: { productId: number; qty: number }[];
+};
+export const transfersApi = {
+  nextRef: (direction: TransferDirection) => call<string>("transfer_next_ref", { direction }),
+  /** SAVE: every item or nothing; stock follows. */
+  save: (input: TransferInput) => call<Transfer>("transfer_save", { input }),
+  /** By REF. NO (DLR12 / STK12) or Inv. Ref. No. */
+  find: (no: string) => call<Transfer>("transfer_find", { no }),
+  line: (itemId: number, qty: number) => call<Transfer>("transfer_line", { itemId, qty }),
+  /** Delete Item; null when it was the last one (the transfer is gone). */
+  deleteLine: (itemId: number) => call<Transfer | null>("transfer_delete_line", { itemId }),
+  deleteAll: (transferId: number) => call<void>("transfer_delete_all", { transferId }),
+  header: (head: { transferId: number; at: number; invRef: string; reason: string; supplier: string }) =>
+    call<Transfer>("transfer_header", { head }),
+};
+
 // ── Customers ───────────────────────────────────────────────────────────────
 export type Customer = { name: string; address: string };
 

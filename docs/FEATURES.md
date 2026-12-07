@@ -156,6 +156,18 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Stock Transfer (Transaction menu)
+- **Stock Transfer - Delivery Item In** ("Display / Deliveries Entry - For Retail", INV TYPE DELIVER) and **Item Out**
+  ("Stock Transfer Qty-out", INV TYPE STK TRA), like theirs: the item list on top (Description, Code, Um, Stock) with
+  Search Stock Description; click an item → Qty → Accept; Date, Inv. Ref. No. (optional), REF. NO (given by the
+  program: DLR7 / STK7, never used twice), Supplier, Reason; **SAVE** → "Are you sure all detail are correct and
+  final?" → "Successfully Save: REF. NO STK7, 1 item taken out of stock.". REFRESH, REMOVE DETAIL, CLOSE.
+- Item Out never takes more than a counted item has ("Only 5 BAG of TEST CEMENT is in stock.").
+- Stock Movement shows them as STK-+ / STK-- with the Inv. Ref. No. (or REF. NO) and the supplier or reason.
+- **Edit /Delete Stock Transfer**: Ref no (STK7 / DLR7) or Inv No → Find; click an item → Edit → Qty In / Qty Out →
+  Update; Delete Item; Delete All; Edit Header → Date, Inv No, Reason, Supplier → Update Header. Stock follows
+  (STK edited / STK deleted); taking back stock that was already sold is refused.
+
 ## Payment Adjustment ▸ Customer / Supplier (Transaction menu)
 - **Adjustment +** (their "Adjust Payment + for Customers"): **Start** → type the Company / Customer's Name and pick it
   (its code shows) → Date, Inv No., Description, **Interest Amount** → **Save** → "Are you sure all detail are correct

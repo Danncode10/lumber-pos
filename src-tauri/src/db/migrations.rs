@@ -343,6 +343,27 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE UNIQUE INDEX adjustments_ref ON adjustments(party, party_id, ref_no COLLATE NOCASE);
     CREATE INDEX adjustments_at ON adjustments(party, at);",
+    // v25: Stock Transfer - Delivery Item In (DELIVER) / Item Out (STK TRA), their stktrns: no prices, stock only.
+    "CREATE TABLE stock_transfers (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        direction     TEXT    NOT NULL CHECK (direction IN ('in', 'out')),
+        inv_ref       TEXT    NOT NULL DEFAULT '',
+        reason        TEXT    NOT NULL DEFAULT '',
+        supplier      TEXT    NOT NULL DEFAULT '',
+        at            INTEGER NOT NULL,
+        created_at    INTEGER NOT NULL
+    );
+    CREATE INDEX stock_transfers_at ON stock_transfers(at);
+    CREATE TABLE stock_transfer_items (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        transfer_id   INTEGER NOT NULL REFERENCES stock_transfers(id),
+        product_id    INTEGER NOT NULL REFERENCES products(id),
+        sku           TEXT    NOT NULL,
+        name          TEXT    NOT NULL,
+        unit          TEXT    NOT NULL,
+        qty           REAL    NOT NULL CHECK (qty > 0)
+    );
+    CREATE INDEX stock_transfer_items_transfer ON stock_transfer_items(transfer_id);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

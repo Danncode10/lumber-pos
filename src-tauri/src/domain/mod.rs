@@ -22,3 +22,4 @@ pub mod sale_edit;
 pub mod setup_lists;
 pub mod stock;
 pub mod store;
+pub mod transfers;

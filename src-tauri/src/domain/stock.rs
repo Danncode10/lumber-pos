@@ -34,6 +34,8 @@ pub fn kind_label(reason: &str) -> &'static str {
         // Old system kinds (their `rm` words), loaded with the store's history.
         "transfer_out" => "STK--",
         "transfer_in" => "STK-+",
+        "transfer_edit" => "STK edited",
+        "transfer_delete" => "STK deleted",
         "sales_return" => "SRTRN",
         "purchase_return" => "PRTRN",
         "import" => "Old system",

@@ -2711,3 +2711,15 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
   box-shadow: var(--menu-shadow);
 }
 .adjust__matches .btn { width: 100%; justify-content: space-between; }
+
+/* Edit /Delete Stock Transfer (their edstrns1): the item row and the header boxes. */
+.edtr__item,
+.edtr__head {
+  display: grid;
+  gap: var(--s-1) var(--s-2);
+  align-items: center;
+}
+.edtr__item { grid-template-columns: 9rem minmax(14rem, 2fr) 5rem 7rem 7rem; }
+.edtr__head { grid-template-columns: 10rem 10rem 8rem 8rem; max-width: 48rem; }
+.edtr__item label,
+.edtr__head label { font-size: var(--text-sm); color: var(--text-muted); }

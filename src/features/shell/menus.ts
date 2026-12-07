@@ -13,7 +13,8 @@ export type Go =
   | { screen: "home" | "sell" | "billing" | "salesView" | "reports" | "settings" | "stockMovement" | "guide" }
   | { screen: "products"; startNew?: boolean }
   | { screen: "party"; party: "customer" | "supplier" }
-  | { screen: "invoiceControl" | "editSales" | "purchase" | "editPurchase" }
+  | { screen: "invoiceControl" | "editSales" | "purchase" | "editPurchase" | "editTransfer" }
+  | { screen: "transfer"; direction: "in" | "out" }
   | { screen: "payment" | "editPayment" | "editAdjust"; party: "customer" | "supplier" }
   | { screen: "adjust"; party: "customer" | "supplier"; kind: "plus" | "minus" }
   | { screen: "setupList"; which: "bank_supplier" | "bank_customer" | "location" | "expense" }
@@ -125,9 +126,9 @@ export const MENUS: Menu[] = [
         },
       ],
       [
-        { id: "delivery-in", label: "Stock Transfer - Delivery Item In", go: { screen: "products" }, hint: "Add stock to a product" },
-        soon("item-out", "Stock Transfer - Item Out"),
-        soon("edit-transfer", "Edit /Delete Stock Transfer"),
+        { id: "delivery-in", label: "Stock Transfer - Delivery Item In", go: { screen: "transfer", direction: "in" } },
+        { id: "item-out", label: "Stock Transfer - Item Out", go: { screen: "transfer", direction: "out" } },
+        { id: "edit-transfer", label: "Edit /Delete Stock Transfer", go: { screen: "editTransfer" } },
       ],
       [
         soon("sales-return", "Sales Return"),

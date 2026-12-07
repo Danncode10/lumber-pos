@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Transaction → Stock Transfer - Delivery Item In / Item Out and Edit /Delete Stock Transfer:
+  move items into or out of stock with a reason, then fix or delete a transfer
 - Transaction → Payment Adjustment ▸ Customer / Supplier: add to (interest) or take off what a
   customer or supplier owes, and edit or delete those adjustments
 - Transaction → Edit/Delete Payment ▸ Customer / Supplier: search payments, fix an amount, date,

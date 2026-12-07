@@ -1,0 +1,42 @@
+//! Transaction → Stock Transfer - Delivery Item In / Item Out, Edit /Delete Stock Transfer. Thin wrappers.
+
+use crate::db::Db;
+use crate::db::transfers::{self, Transfer, TransferHeadInput};
+use crate::domain::transfers::{Direction, TransferInput};
+use crate::error::AppResult;
+use tauri::State;
+
+#[tauri::command]
+pub async fn transfer_next_ref(db: State<'_, Db>, direction: Direction) -> AppResult<String> {
+    transfers::next_ref(&db, direction)
+}
+
+#[tauri::command]
+pub async fn transfer_save(db: State<'_, Db>, input: TransferInput) -> AppResult<Transfer> {
+    transfers::save(&db, &input)
+}
+
+#[tauri::command]
+pub async fn transfer_find(db: State<'_, Db>, no: String) -> AppResult<Transfer> {
+    transfers::find(&db, &no)
+}
+
+#[tauri::command]
+pub async fn transfer_line(db: State<'_, Db>, item_id: i64, qty: f64) -> AppResult<Transfer> {
+    transfers::update_line(&db, item_id, qty)
+}
+
+#[tauri::command]
+pub async fn transfer_delete_line(db: State<'_, Db>, item_id: i64) -> AppResult<Option<Transfer>> {
+    transfers::delete_line(&db, item_id)
+}
+
+#[tauri::command]
+pub async fn transfer_delete_all(db: State<'_, Db>, transfer_id: i64) -> AppResult<()> {
+    transfers::delete_all(&db, transfer_id)
+}
+
+#[tauri::command]
+pub async fn transfer_header(db: State<'_, Db>, head: TransferHeadInput) -> AppResult<Transfer> {
+    transfers::update_head(&db, &head)
+}

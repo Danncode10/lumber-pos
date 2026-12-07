@@ -31,6 +31,32 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Stock Transfer In / Out and Edit /Delete Stock Transfer (Phase 4)
+
+**What staff see:** Transaction → Stock Transfer - Delivery Item In opens "Display / Deliveries Entry - For Retail";
+Item Out opens "Stock Transfer Qty-out"; Edit /Delete Stock Transfer opens their edit screen (also from the
+"Edit/Delete Stock Transfer" button on both).
+**How it works:** made-up example: TEST CEMENT has 50 BAG. Item Out → click TEST CEMENT → Qty 2 → Accept → Reason
+REPACKED → SAVE → Yes: "Successfully Save: REF. NO STK7, 1 item taken out of stock." Stock 48; Stock Movement shows
+STK-- −2 "STK7" REPACKED. Edit → STK7 → Find → TEST CEMENT → Edit → Qty Out 1 → Update → Yes: stock 49 (STK edited
++1). Delete All → stock 50 (STK deleted). STK7 is never given again.
+**Rules and messages:** "Add the items first: click one in the list and type its Qty."; "Type a Qty more than 0.";
+"Only N BAG of X is in stock." (Item Out, counted items); "Only N … is left: the rest was already sold or moved out."
+(taking back a Delivery In); "The Date can't be in the future."; "There is no stock transfer with Ref no / Inv No …".
+**Why this way:** theirs writes sale01 lines (STK-+ / STK--) and a stktrns header; ours keeps the transfer and its
+items (v25) and writes a stock_moves row for every change, so Stock Movement and stock always agree. No prices:
+a transfer moves stock, not money. INV TYPE comes from the menu item, so it can't be picked wrong.
+**Where in the code:** v25 in `db/migrations.rs`; `domain/transfers.rs`; `db/transfers.rs` (`save`, `next_ref`,
+`find`, `update_line`, `delete_line`, `delete_all`, `update_head`); labels in `domain/stock.rs`;
+`commands/transfers.rs`; `transfersApi`; `src/features/transfers/TransferScreen.tsx`, `EditTransferScreen.tsx`.
+**Tests:** REF. NO / INV TYPE / sign; clean; in and out move stock with notes; out above stock refused with nothing
+saved; edit Qty, delete item, delete all put stock back and REF. NO not reused; taking back sold stock refused;
+header update; screens: Item Out flow with the Qty refusal, Delivery In and REMOVE DETAIL, edit Qty Out, Delete All.
+**Commits (feat/phase-4):** "feat: stock transfers in and out, with edit and delete".
+**Guide:** line in docs/guide/TODO.md (Phase 4).
+**Open:** their old stktrns headers (11,466) aren't loaded as transfers; their stock lines already are (Stock
+Movement).
+
 ## 2026-12-08 · Payment Adjustment ▸ Customer / Supplier (Phase 4)
 
 **What staff see:** Transaction → Payment Adjustment ▸ Customer (or Supplier) ▸ Adjustment +, Adjustment - and

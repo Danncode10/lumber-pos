@@ -108,9 +108,9 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Payment Adjustment ▸ Supplier ▸ Adjustment + | **Adjust Payment + for Suppliers**: **Start** → type the Company / Supplier's Name and pick it from the list (its code shows) → Date, Inv No. (once per supplier), Description, **Interest Amount** → **Save** (asks). What the supplier is owed goes up by that amount |
 | Payment Adjustment ▸ Supplier ▸ Adjustment - | **Adjust Payment Less for Suppliers**: the same, with **Adjust Payment less Amount**: what the supplier is owed goes down |
 | Payment Adjustment ▸ Supplier ▸ Edit/Delete | **Edit / Delete Adjust Payment Less / Plus for Supplier**: grid Trandate, Inv. no, Supplier, Amount, Description, Adjust Type, with Search; click one → Date, Ref Inv No., Description, Adjust, Adjust Type (Less / Plus), Supplier's Name; **Edit** → **Update** (asks), **Delete** (asks), Cancel, Exit |
-| Stock Transfer - Delivery Item In | **Product Entry**: use **Add stock** on the item |
-| Stock Transfer - Item Out | Soon |
-| Edit /Delete Stock Transfer | Soon |
+| Stock Transfer - Delivery Item In | **Display / Deliveries Entry - For Retail**, like theirs: the item list on top (Description, Code, Um, Stock) with **Search Stock Description**; click an item (or Enter) → **Qty** → **Accept** puts it in the details; Date, INV TYPE DELIVER, Inv. Ref. No. (optional), REF. NO (given: DLR…), Supplier, Reason → **SAVE** (asks) adds the items to stock (Stock Movement shows STK-+). REFRESH, REMOVE DETAIL, CLOSE, and **Edit/Delete Stock Transfer** |
+| Stock Transfer - Item Out | **Stock Transfer Qty-out**: the same with INV TYPE STK TRA and REF. NO STK…; SAVE takes the items out of stock (STK--), never more than a counted item has |
+| Edit /Delete Stock Transfer | **Edit Delete Stock Transfer**: type the Ref no (STK… / DLR…) or Inv No → **Find**; click an item → **Edit** → Qty In / Qty Out → **Update** (asks), **Delete Item**, **Delete All**; **Edit Header** → Date, Inv No, Reason, Supplier → **Update Header**. Stock follows (STK edited / STK deleted) |
 | Sales Return | Soon |
 | Edit Delete Sales Return | Soon |
 | Purchase Return | Soon |
