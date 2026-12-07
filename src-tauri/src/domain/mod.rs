@@ -9,6 +9,7 @@ pub mod invoice;
 pub mod legacy;
 pub mod lumber;
 pub mod money;
+pub mod parties;
 pub mod prices;
 pub mod products;
 pub mod report;

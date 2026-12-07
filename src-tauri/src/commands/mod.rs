@@ -13,6 +13,7 @@ pub mod dev;
 pub mod expenses;
 pub mod export;
 pub mod legacy;
+pub mod parties;
 pub mod prices;
 pub mod reports;
 pub mod sales;

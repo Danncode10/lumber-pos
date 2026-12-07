@@ -256,8 +256,8 @@ many were skipped.
 ## Phase 3: Setup menu
 
 **Checklist**
-- [ ] Supplier's Entry (Setup → Supplier)
-- [ ] Customer's Entry (Setup → Customer), with credit limit, balance and PDC
+- [x] Supplier's Entry (Setup → Supplier)
+- [x] Customer's Entry (Setup → Customer), with credit limit; balance and PDC show — until Payment (Phase 4)
 - [ ] Stock Maintenance layout for Product Entry
 - [ ] Bank Name - Supplier
 - [ ] Bank Name - Customer
@@ -450,6 +450,8 @@ suggestion was right. Then build only what the owner picks.
 | Stock Maintenance | Product Entry | TO DO: their layout (Phase 3). Added (owner): Price history button per item (graph over the whole history, changes, sold at) and the "Same item?" hint; "who" stays empty until log on (8.1) |
 | View Customer Sales Entry | copy | Modern look; no Display button: a typed Trandate shows at once and greys Daily / Monthly / Yearly; Display by Description is an on / off sort; newest day first (theirs oldest first); Download CSV; click a row for its slip; Daily / Monthly / Yearly; newest 200 lines first, more while scrolling; Total Cost = Cash + Credit − Profit (matches theirs) |
 | Stock Movement | copy (1.1) | Modern look; never overwrites stock when viewed, shows the difference instead; Show (All / year / month / week / today / Custom From-To); Stock on Hand column and beside the name; newest line on top on screen, print and CSV (Beg. Bal at the bottom); Table / Graph of Avail Bal.; Type column; Download CSV; newest 1,000 lines on screen (older ones in Beg. Bal); opens on top of Customer Sales Entry from its link; Agent stays empty until sales agents (8.4) |
+| Supplier's Entry | copy (Phase 3) | Modern look; a **Find** box over the grid and 50 rows a page; Delete hides (old purchases keep the name), and adding a hidden name again brings it back; the same name twice is refused |
+| Customer's Entry | copy (Phase 3) | As Supplier's Entry; Avail. Balance and PDC show — until Payment (Phase 4); Credit Limit can't be below zero. Their hidden Location / Address Grp boxes are left out (hidden in theirs too) |
 | Expense Entry (Voucher) | our expense form | TO DO: their Voucher (Phase 4) |
 | Product Delivery Entry | our stock purchase expense | TO DO: their screen (Phase 4) |
 | Edit / delete screens | not yet | Ours gives stock back on edit and delete |

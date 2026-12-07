@@ -74,3 +74,12 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - [ ] 2026-12-07 · Settings → Import from old system · also takes dbo.s1.txt (suppliers); customers keep Cust. no, Contact no, Credit Limit · guide: update "Import from old system" · log: Suppliers and customer details from the old program · feat/phase-2
 - [ ] 2026-12-07 · Settings · Send data to developer button; Developer's email in Store details · guide: update "Settings" (Export all data) · log: Send data to developer · feat/phase-2
 - [ ] 2026-12-07 · Settings → Stock on Hand check · new panel: Keep theirs / Use history per item · guide: new section "Stock on Hand check" · log: Stock on Hand check · feat/phase-2
+
+### Phase 3: the Setup menu
+
+**How to get around.**
+- **Setup → Supplier** (Supplier's Entry) and **Setup → Customer** (Customer's Entry): type in **Find** to look someone
+  up, click their row to see it in the boxes. **Add New** → type → **Save**; **Edit** → change → **Update**; **Delete**
+  removes them from the list (old invoices keep the name). **Exit** goes back Home.
+
+- [ ] 2026-12-07 · Setup → Supplier, Setup → Customer · new screens Supplier's Entry and Customer's Entry (Credit Limit) · guide: new section "Suppliers and customers" · log: Supplier's Entry and Customer's Entry · feat/phase-3

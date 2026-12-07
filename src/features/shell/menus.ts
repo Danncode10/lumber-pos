@@ -12,6 +12,7 @@ export type Go =
   /** "sell" = our counter screen with item cards: parked (no menu opens it) until the owner wants it back. */
   | { screen: "home" | "sell" | "billing" | "salesView" | "reports" | "settings" | "stockMovement" | "guide" }
   | { screen: "products"; startNew?: boolean }
+  | { screen: "party"; party: "customer" | "supplier" }
   | { screen: "transactions"; start?: TxStart }
   | { screen: "about" };
 
@@ -43,7 +44,10 @@ export const MENUS: Menu[] = [
     key: "s",
     groups: [
       [soon("employee", "Employee")],
-      [soon("supplier", "Supplier"), soon("customer", "Customer")],
+      [
+        { id: "supplier", label: "Supplier", go: { screen: "party", party: "supplier" } },
+        { id: "customer", label: "Customer", go: { screen: "party", party: "customer" } },
+      ],
       [
         { id: "product-entry", label: "Product Entry", go: { screen: "products" }, hint: "Products, prices and stock" },
         soon("bank-supplier", "Bank Name - Supplier"),

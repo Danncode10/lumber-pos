@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Setup → Supplier and Setup → Customer: Supplier's Entry and Customer's Entry, like the old
+  screens, with Credit Limit for customers
+
 - Settings → Stock on Hand check: for items whose old stock didn't match their history, keep
   the old number or use the history's
 

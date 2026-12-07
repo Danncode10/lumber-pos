@@ -113,6 +113,21 @@ export const categoriesApi = {
   add: (name: string) => call<string>("category_add", { name }),
 };
 
+// ── Setup → Customer / Supplier (Customer's Entry, Supplier's Entry) ────────
+export type Party = "customer" | "supplier";
+/** One row of the grid. */
+export type PartyRow = { id: number; code: string; name: string; address: string; contact: string; creditLimitCents: number };
+export type PartyInput = { id: number | null; name: string; address: string; contact: string; creditLimitCents: number };
+export const partiesApi = {
+  /** Active ones A–Z whose Company or Cust. no contains the query, one page at a time. */
+  list: (party: Party, query: string, offset: number, limit: number) =>
+    call<{ items: PartyRow[]; total: number }>("parties_list", { party, query, offset, limit }),
+  /** Add New (id null) or Update. */
+  save: (party: Party, input: PartyInput) => call<PartyRow>("parties_save", { party, input }),
+  /** Delete: hidden from the lists, kept on old sales and purchases. */
+  hide: (party: Party, id: number) => call<void>("parties_hide", { party, id }),
+};
+
 // ── Customers ───────────────────────────────────────────────────────────────
 export type Customer = { name: string; address: string };
 

@@ -31,6 +31,30 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Supplier's Entry and Customer's Entry (Phase 3)
+
+**What staff see:** Setup → Supplier and Setup → Customer open copies of the old screens: boxes on top (Cust. no.,
+Company, Address, Contact no., and Credit Limit for customers), the black grid with green text below, and Add New,
+Cancel, Save, Edit, Update, Delete, Exit. A **Find** box searches the grid.
+**How it works:** made-up example: Add New → Company "NEW SUPPLY" → Save → "Save new Suppliers Name?" Yes → "NEW SUPPLY
+was added (Cust. no. 360)." (360 = their biggest number + 1). Its ledger starts today at ₱0.00, like their Save. Click
+SAMPLE BUILDERS → Edit → Credit Limit 7,500 → Update → Yes: saved as ₱7,500.00. Delete → Yes: gone from the grid and from
+the CUSTOMER suggestions, but old invoices still show it; Add New "Sample Builders" again brings the same record back
+(same Cust. no.). A customer first typed in Customer Sales Entry gets the next Cust. no. too.
+**Rules and messages:** "Type the Company name."; "There is already a customer named …"; "Credit Limit must be a number
+(e.g. 5000)."; "Credit Limit can't be below zero."; "\"Cash / Walk-in\" is for sales without a customer…".
+**Why this way:** replica first (owner, 2026-12-04). Delete hides instead of deleting, because sales and purchases point
+at them (same rule as products). Avail. Balance and PDC need payments, so they show — until Phase 4.
+**Where in the code:** `domain/parties.rs` (`Party`, `clean`), `db/parties.rs` (`list`, `save`, `hide`, `next_code`),
+`db/customers.rs` (`ensure` gives a code, `search` skips hidden), `commands/parties.rs`;
+`src/features/parties/PartyEntryScreen.tsx`, `menus.ts`, `App.tsx`, `.entry*` in `app.css`.
+**Tests:** rules; next code and opening balance; unique names and Update; Delete hides and Add New brings back; search and
+paging; a sale's new customer gets a code; screen: old columns and buttons, Save / Update / Delete dialogs, search,
+empty and error states.
+**Commits (feat/phase-3):** "feat: supplier's entry and customer's entry in the setup menu".
+**Guide:** line in docs/guide/TODO.md.
+**Open:** Avail. Balance and PDC (Phase 4 Payment).
+
 ## 2026-12-07 · Stock on Hand check (Phase 2)
 
 **What staff see:** Settings has a **Stock on Hand check** panel when the old data left items to check: "265 items to

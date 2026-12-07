@@ -1,0 +1,104 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { PartyEntryScreen } from "./PartyEntryScreen";
+import { partiesApi, type PartyRow } from "../../lib/api";
+
+vi.mock("../../lib/api", () => ({ partiesApi: { list: vi.fn(), save: vi.fn(), hide: vi.fn() } }));
+const api = vi.mocked(partiesApi);
+
+// Made-up names (never real store data).
+const steel: PartyRow = { id: 1, code: "359", name: "TEST STEEL SUPPLY", address: "Port Area", contact: "8123-4567", creditLimitCents: 0 };
+const builders: PartyRow = { id: 2, code: "12", name: "SAMPLE BUILDERS", address: "Test St.", contact: "0917", creditLimitCents: 500_000 };
+
+describe("PartyEntryScreen (Setup → Supplier / Customer)", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    api.list.mockResolvedValue({ items: [steel], total: 1 });
+  });
+
+  it("Supplier's Entry: the old columns and buttons; a picked row fills the boxes", async () => {
+    render(<PartyEntryScreen party="supplier" onExit={() => {}} />);
+    expect(screen.getByRole("heading", { name: "Supplier's Entry" })).toBeTruthy();
+    const grid = screen.getByRole("table", { name: "Suppliers" });
+    expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Supplier", "Code", "Address", "Contact No."]);
+    expect(screen.getAllByRole("button").map((b) => b.textContent).slice(-7)).toEqual(["Add New", "Cancel", "Save", "Edit", "Update", "Delete", "Exit"]);
+    fireEvent.click(await within(grid).findByText("TEST STEEL SUPPLY"));
+    expect((screen.getByLabelText("Cust. no.") as HTMLInputElement).value).toBe("359");
+    expect((screen.getByLabelText("Company") as HTMLInputElement).readOnly).toBe(true);
+    expect(screen.queryByLabelText("Credit Limit")).toBeNull();
+  });
+
+  it("Add New → Save asks \"Save new Suppliers Name?\" and adds it", async () => {
+    api.save.mockResolvedValue({ ...steel, id: 9, code: "360", name: "NEW SUPPLY" });
+    render(<PartyEntryScreen party="supplier" onExit={() => {}} />);
+    await screen.findByText("TEST STEEL SUPPLY");
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Add New" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Type the Company name.");
+    fireEvent.change(screen.getByLabelText("Company"), { target: { value: "NEW SUPPLY" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain("Save new Suppliers Name?");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Yes" }));
+    expect((await screen.findByRole("status")).textContent).toContain("NEW SUPPLY was added (Cust. no. 360).");
+    expect(api.save).toHaveBeenCalledWith("supplier", { id: null, name: "NEW SUPPLY", address: "", contact: "", creditLimitCents: 0 });
+  });
+
+  it("Customer's Entry: Credit Limit box and column; Edit → Update saves it, Delete hides after asking", async () => {
+    api.list.mockResolvedValue({ items: [builders], total: 1 });
+    api.save.mockResolvedValue({ ...builders, creditLimitCents: 750_000 });
+    api.hide.mockResolvedValue(undefined);
+    render(<PartyEntryScreen party="customer" onExit={() => {}} />);
+    const grid = screen.getByRole("table", { name: "Customers" });
+    expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "Customer", "Code", "Address", "Avail. Balance", "PDC", "Credit Limit",
+    ]);
+    fireEvent.click(await within(grid).findByText("SAMPLE BUILDERS"));
+    expect((screen.getByLabelText("Credit Limit") as HTMLInputElement).value).toBe("5000.00");
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.change(screen.getByLabelText("Credit Limit"), { target: { value: "7,500" } });
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    expect(screen.getByRole("dialog").textContent).toContain("Are you sure you want to Update this Customers Name?");
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith("customer", expect.objectContaining({ id: 2, creditLimitCents: 750_000 })));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("dialog").textContent).toContain("Are you sure you want to Delete this Customers Name?");
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    await waitFor(() => expect(api.hide).toHaveBeenCalledWith("customer", 2));
+  });
+
+  it("Exit while adding asks first; leaving through a menu is guarded too", async () => {
+    const onExit = vi.fn();
+    const onDirty = vi.fn();
+    render(<PartyEntryScreen party="supplier" onExit={onExit} onDirty={onDirty} />);
+    await screen.findByText("TEST STEEL SUPPLY");
+    fireEvent.click(screen.getByRole("button", { name: "Add New" }));
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    fireEvent.click(screen.getByRole("button", { name: "Exit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keep working" }));
+    expect(onExit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Exit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Exit without saving" }));
+    expect(onExit).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it("searches as you type; empty and error states", async () => {
+    api.list.mockResolvedValueOnce({ items: [steel], total: 1 });
+    api.list.mockResolvedValueOnce({ items: [], total: 0 });
+    api.list.mockRejectedValueOnce({ kind: "db", message: "Could not read the suppliers." });
+    api.list.mockResolvedValue({ items: [steel], total: 1 });
+    render(<PartyEntryScreen party="supplier" onExit={() => {}} />);
+    await screen.findByText("TEST STEEL SUPPLY");
+    fireEvent.change(screen.getByLabelText("Find"), { target: { value: "zzz" } });
+    expect(await screen.findByText('No supplier matches "zzz".')).toBeTruthy();
+    expect(api.list).toHaveBeenLastCalledWith("supplier", "zzz", 0, 50);
+    fireEvent.change(screen.getByLabelText("Find"), { target: { value: "zz" } });
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not read the suppliers.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("TEST STEEL SUPPLY")).toBeTruthy();
+  });
+});

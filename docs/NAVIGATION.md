@@ -75,8 +75,8 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Item | Opens |
 |---|---|
 | Employee | Soon |
-| Supplier | Soon |
-| Customer | Soon |
+| Supplier | **Supplier's Entry**, like the old one: Cust. no., Company, Address, Contact no. on top; the grid (Supplier, Code, Address, Contact No.) below with a **Find** box; Add New, Cancel, Save, Edit, Update, Delete, Exit. Delete hides the supplier (old purchases keep it) |
+| Customer | **Customer's Entry**, like the old one, plus **Credit Limit**; grid Customer, Code, Address, Avail. Balance, PDC (both shown as — until Payment is built), Credit Limit; same buttons. Delete hides the customer |
 | Product Entry | **Product Entry**: the item list (Code, Description, Um, Stock on Hand, Unit Price, Cash Price, Credit, Price A, Price B, Stante); **Price history** on each item |
 | Bank Name - Supplier | Soon |
 | Bank Name - Customer | Soon |

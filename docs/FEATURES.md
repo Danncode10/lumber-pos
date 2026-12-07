@@ -133,6 +133,18 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Says "THIS IS NOT AN OFFICIAL RECEIPT" (the app is not a BIR-accredited receipt system).
 - Sized for 58/80 mm receipt printers.
 
+## Supplier's Entry and Customer's Entry (Setup → Supplier / Customer)
+- Like the old screens: **Cust. no.** (given automatically, the next number), **Company**, **Address**, **Contact no.**
+  and, for customers, **Credit Limit** on top; the black grid below (Supplier, Code, Address, Contact No. / Customer,
+  Code, Address, Avail. Balance, PDC, Credit Limit), A–Z, 50 a page, with a **Find** box (Company or Cust. no.).
+- Click a row to show it in the boxes. **Add New** → type → **Save** ("Save new Suppliers Name?"); **Edit** → change →
+  **Update** ("Are you sure you want to Update this … Name?"); **Delete** asks, then hides it (old sales and purchases
+  keep showing the name; adding the same name again brings it back). **Cancel** puts the boxes back; **Exit** goes Home
+  (while adding or editing, Exit and the menus ask "Exit without saving?" first).
+- Rules: Company required; the same name twice is refused ("There is already a supplier named …"); Credit Limit 0 or
+  more. A new one starts its ledger today with a balance of 0 (like theirs). Avail. Balance and PDC show — until Payment.
+- Customers typed in Customer Sales Entry are added here too, with the next Cust. no.; deleted ones are no longer suggested.
+
 ## Products (Setup → Product Entry)
 - Called **Product Entry**, like the old system's Stock Maintenance screen. The list has its columns: **Code, Description, Um, Stock on Hand,
   Unit Price** (cost), **Cash Price, Credit, Price A, Price B, Stante**, with the category under the description. A price not set shows "—".

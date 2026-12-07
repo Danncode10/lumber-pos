@@ -2534,3 +2534,25 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
   max-height: 75vh;
   margin: 0 auto;
 }
+
+/* Setup → Customer / Supplier (the old Customer's / Supplier's Entry): boxes on top, black grid, button row. */
+.entry { display: flex; flex-direction: column; gap: var(--s-3); }
+.entry__title { font-size: var(--text-lg); margin: 0; }
+.entry__boxes {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 36rem);
+  gap: var(--s-2) var(--s-3);
+  align-items: center;
+}
+.entry__code { width: 8rem; text-align: right; }
+.entry__money { width: 12rem; text-align: right; }
+.entry__search .input { width: 20rem; }
+.entry__grid {
+  min-height: 16rem;
+  max-height: 55vh;
+  overflow: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bill-grid-bg);
+}
+.entry__buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); }

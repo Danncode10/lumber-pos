@@ -4,33 +4,10 @@
 
 use super::{Db, now_ms};
 use crate::domain::money::Cents;
+pub use crate::domain::parties::Party;
 use crate::error::{AppError, AppResult};
 use rusqlite::{OptionalExtension, params};
-use serde::{Deserialize, Serialize};
-
-/// Whose balance: a customer (money owed to the store) or a supplier (money the store owes).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Party {
-    Customer,
-    Supplier,
-}
-
-impl Party {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Customer => "customer",
-            Self::Supplier => "supplier",
-        }
-    }
-
-    fn table(self) -> &'static str {
-        match self {
-            Self::Customer => "customers",
-            Self::Supplier => "suppliers",
-        }
-    }
-}
+use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

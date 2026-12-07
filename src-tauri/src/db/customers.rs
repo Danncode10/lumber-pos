@@ -30,10 +30,21 @@ pub(crate) fn ensure(
     if is_walk_in(&name) {
         return Ok((None, name));
     }
-    conn.execute(
-        "INSERT OR IGNORE INTO customers (name, address, created_at) VALUES (?1, ?2, ?3)",
-        params![name, address, now_ms],
-    )?;
+    let known: Option<i64> = conn
+        .query_row(
+            "SELECT id FROM customers WHERE name = ?1 COLLATE NOCASE",
+            [&name],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if known.is_none() {
+        // A new customer gets the next Cust. no, as in Customer's Entry.
+        let code = super::parties::next_code(conn, crate::domain::parties::Party::Customer)?;
+        conn.execute(
+            "INSERT INTO customers (code, name, address, created_at) VALUES (?1, ?2, ?3, ?4)",
+            params![code, name, address, now_ms],
+        )?;
+    }
     let stored: Option<(i64, String)> = conn
         .query_row(
             "SELECT id, name FROM customers WHERE name = ?1 COLLATE NOCASE",
@@ -64,7 +75,7 @@ pub fn search(db: &Db, query: &str, limit: i64) -> AppResult<Vec<Customer>> {
     };
     let mut stmt = conn.prepare(
         "SELECT name, address FROM customers
-         WHERE name LIKE ?1 ESCAPE '\\'
+         WHERE name LIKE ?1 ESCAPE '\\' AND active = 1
          ORDER BY name COLLATE NOCASE, id
          LIMIT ?2",
     )?;
@@ -173,6 +184,33 @@ mod tests {
         assert_eq!(search(&db, "", 1).unwrap().len(), 1);
         // LIKE wildcards are escaped.
         assert!(search(&db, "%", 20).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_new_customer_gets_the_next_cust_no_and_a_hidden_one_is_not_suggested() {
+        let db = Db::in_memory().unwrap();
+        db.conn()
+            .execute(
+                "INSERT INTO customers (code, name, created_at) VALUES ('41', 'Old Customer', 0)",
+                [],
+            )
+            .unwrap();
+        let (id, name) = ensure(&db.conn(), "New  Customer", "", 0).unwrap();
+        assert_eq!(name, "New Customer");
+        let code: String = db
+            .conn()
+            .query_row(
+                "SELECT code FROM customers WHERE id = ?1",
+                [id.unwrap()],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(code, "42");
+        crate::db::parties::hide(&db, crate::domain::parties::Party::Customer, id.unwrap())
+            .unwrap();
+        assert!(search(&db, "new", 10).unwrap().is_empty());
+        // Selling to them again keeps the same record.
+        assert_eq!(ensure(&db.conn(), "new customer", "", 0).unwrap().0, id);
     }
 
     #[test]
