@@ -8,6 +8,7 @@
 
 pub mod adjustments;
 pub mod app;
+pub mod balances;
 pub mod catalog;
 pub mod customers;
 pub mod dev;

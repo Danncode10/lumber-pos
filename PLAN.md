@@ -368,10 +368,10 @@ Inspirations: `screens/05-utility/`, `screens/00-main/`.
 
 **Checklist**
 - [x] New Item
-- [ ] Post Customer Balance (`pcbal`)
-- [ ] Post Supplier Balance (`psbal`)
-- [ ] Forward Balance - Customer (`fbal1`)
-- [ ] Forward Balance - Supplier (`fsbal1`)
+- [x] Post Customer Balance (`pcbal`)
+- [x] Post Supplier Balance (`psbal`)
+- [ ] Forward Balance - Customer (`fbal1`): waits for the owner (Questions 11)
+- [ ] Forward Balance - Supplier (`fsbal1`): waits for the owner (Questions 11)
 - [ ] Post Beg. Inventory (`pdinv1`: by location, Post)
 - [ ] Update Pricelist (Setup Price List `splist4`: Stante, Freight, Base / Retail Price, 30 / 60 Days, Post; writes 1.2 history)
 - [x] Maintenance (opens Settings; theirs is developer buttons)
@@ -446,6 +446,7 @@ suggestion was right. Then build only what the owner picks.
 
 | Their screen | Ours | Difference |
 |---|---|---|
+| Post Customer / Supplier Beginning Balance | copy (Phase 7) | Modern look; their Date, the list (Customer \| Code \| Cust. Balance), the list to post, Remove / Cancel / Post Beg. Balance / Exit. Ours adds a find box and pages of 100; no Start (ready at once) and no Select All (it would post every balance unchanged); click a name, type the balance, Add; adding a name again replaces its line; Post asks first and posts every line in one transaction; Exit asks when lines aren't posted. A new customer / supplier still starts at 0 on the day it is saved, like their Save |
 | Statement of Account - Customer | copy (Phase 6) | Modern look; their customer list (with a find box), Company, From / to, the two tabs, Select all / Add, the statement grid, Cancel / Remove / Compute / Print / Exit and "Print This Statement?". The statement is worked out in SQL from the invoices picked (theirs copies them into stoact1), so it is always up to date, and Compute only works it out again; From starts on the oldest unpaid invoice (theirs on today); Payment counts returns, like Payment and AR Ledger. Their Unpaid tab's Description column and the history's Remark aren't kept by us; their **Update Balance** (types a balance over the invoice's) is left out on purpose: balances come from payments, returns and adjustments (use Adjustment). One Print (theirs has two buttons for the same layout). The notes say checks are payable to the store's name (theirs still names an old store) |
 | Print Inventory by location, Print Inventory Master list | copy (Phase 6), one screen | Modern look; their Stante Location, Display, Reset, date, the items grid, Select all / Add, the list to print, Cancel / Remove / Print Short / Print Long / Exit and "Print this Stante?". The items grid pages (more while scrolling); Select all shows one line ("All N items of …") instead of copying every item; Add refuses an item already on the list; Qty is blank when not counted; the master list's hidden-item filter (their rem01) isn't known, so it lists every active item; their Post (Beg. Inventory) stays in Products → Post Beg. Inventory. Prints on plain short / long bond through the system print dialog |
 | Expense Header (Print Daily Expense), Collected Cheque | copy (Phase 6), on the View screen | Modern look (Collected Cheque isn't yellow); their dates, Display buttons, tabs and blue total; newest first, more while scrolling, totals of the whole range from SQL. Expense Header: Edit asks only the Cash Return (their Expense Details' Amount Received is the voucher's Amount; change the rest by deleting and entering the voucher again), Delete asks first; Print = their Summary of Daily Expense (`pxpns1.frx`) on plain paper; their Lock by Administrator, DCR Exp no. and Validated wait for log on (Phase 8). Collected Cheque: Name of Customer picks one customer; Remarks are the payment's (not shown: ours has none per check yet); a click shows the sale's slip. Both add Download CSV |
@@ -487,3 +488,9 @@ suggestion was right. Then build only what the owner picks.
 8. Log on from day one; which staff get which level? (8.1)
 9. Their main window panel or our Home? (Phase 7)
 10. What payroll do they compute today (daily rate, overtime, deductions)? (8.3)
+11. Forward Balance - Customer / - Supplier: when do they use it, and how is a forwarded balance paid? Theirs adds the
+    beginning balance as an unpaid invoice line (so Payment can take it). Ours already counts the beginning balance in
+    the balance, AR Ledger and Statement, but Payment pays invoices only (a beginning balance is cleared with
+    Adjustment). Options: (a) Payment lists the Beg. Bal as a line it can pay; (b) Forward Balance makes a payable
+    entry like theirs. Either needs the owner's word before we build it (Phase 7).
+12. Print Inv. Master List leaves out items with a mark (`rem01`) we can't read: which items should it leave out? (Phase 6)

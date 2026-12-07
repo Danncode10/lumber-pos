@@ -168,3 +168,11 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - [ ] 2026-12-08 · Report → Print Daily Expense (Expense Header: Cash Return, Edit, Delete, Print) and Collected Cheque · new screens · guide: new section "Daily expenses and collected checks" · log: Print Daily Expense and Collected Cheque · feat/phase-6
 - [ ] 2026-12-08 · Report → Print Inventory by Location and Print Inv. Master List · new screens · guide: new section "Printing the inventory" · log: Print Inventory by Location and Print Inv. Master List · feat/phase-6
 - [ ] 2026-12-08 · Report → Statement of Account - Customer · new screen · guide: new section "Sending a customer their statement" · log: Statement of Account - Customer · feat/phase-6
+
+### Phase 7: the Utility menu
+
+**How to get around.**
+- **Utility → Post Customer Balance** (or **Post Supplier Balance**): set the **Date**, click a name, type what they
+  owed then (minus = paid ahead), **Add**. Do the others, then **Post Beg. Balance**.
+
+- [ ] 2026-12-08 · Utility → Post Customer Balance / Post Supplier Balance · new screens · guide: new section "Starting balances" · log: Post Customer / Supplier Balance · feat/phase-7

@@ -155,6 +155,14 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Post Customer / Supplier Balance (Utility menu)
+- The beginning balance of each customer (or supplier): what they owed on the **Date**, before the first invoice in
+  the app. Their AR Ledger starts from it (Beg. Bal), and Avail. Balance, Payment and the Statement count it.
+- Click a name, type the **Balance** (below zero = paid ahead), **Add**; do as many as needed, then **Post Beg.
+  Balance**: all of them at once, or none if one is wrong. Posting again replaces the old one.
+- Example: SAMPLE BUILDERS → 1,250.50 → Add; SAMPLE HOMES → -300 → Add → Post Beg. Balance → "Posted 2 beginning
+  balances dated 12/08/2026."
+
 ## Statement of Account - Customer (Report menu)
 - Click a customer: their unpaid CHARGE invoices (Customers Unpaid Inv) with amount, balance and due date; From starts
   on the oldest one and to on today. Customer - Invoice Payment History shows the payments (and returns) of the

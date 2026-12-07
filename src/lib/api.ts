@@ -619,6 +619,16 @@ export const expensesApi = {
   cashReturn: (id: number, cashReturnCents: number) => call<Expense>("expense_cash_return", { id, cashReturnCents }),
 };
 
+// ── Utility → Post Customer / Supplier Balance ──────────────────────────────
+export type BalanceRow = { id: number; code: string; name: string; openingCents: number; asOfMs: number | null };
+export type BalanceEntry = { partyId: number; amountCents: number };
+export const balancesApi = {
+  /** Customers (or suppliers) with their beginning balance, by name, a page at a time. */
+  page: (party: Party, query: string, offset: number, limit: number) => call<{ items: BalanceRow[]; total: number }>("balances_page", { party, query, offset, limit }),
+  /** Post Beg. Balance: every line in one go, dated asOfMs. */
+  post: (party: Party, asOfMs: number, entries: BalanceEntry[]) => call<number>("balances_post", { party, asOfMs, entries }),
+};
+
 // ── Report → Statement of Account - Customer ───────────────────────────────
 export type StatementLine = { saleId: number; at: number; invRef: string; dueAt: number; amountCents: number; paidCents: number; balanceCents: number; runningCents: number };
 export type Statement = { name: string; address: string; lines: StatementLine[]; totalCents: number };

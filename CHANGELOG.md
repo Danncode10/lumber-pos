@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Utility: Post Customer Balance and Post Supplier Balance, to enter what each one owed before
+  the app
 - Report: Statement of Account - Customer: pick the unpaid invoices, see what to pay, print the
   statement for the customer to sign
 - Report: Print Inventory by Location and Print Inv. Master List, on short or long bond

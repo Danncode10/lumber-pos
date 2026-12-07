@@ -154,8 +154,8 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Item | Opens |
 |---|---|
 | New Item | **Product Entry**, with the **New Item** form open |
-| Post Customer Balance | Soon |
-| Post Supplier Balance | Soon |
+| Post Customer Balance | **Post Customer Beginning Balance**: **Date** (today), the customers (Customer \| Code \| Cust. Balance, find box, 100 a page). Click a name, type its **Balance** (below zero = paid ahead), **Add** (Enter) → the list to post; **Remove** / **Cancel** take lines off; **Post Beg. Balance** asks, then posts every line at once (a balance posted before is replaced). **Exit** asks first when lines aren't posted |
+| Post Supplier Balance | **Post Supplier Beginning Balance**: the same for suppliers (Supplier \| Code \| Supplier Balance) |
 | Forward Balance - Customer | Soon |
 | Forward Balance - Supplier | Soon |
 | Post Beg. Inventory | **Product Entry**: **Edit** an item and type its counted Stock on Hand |

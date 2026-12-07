@@ -31,6 +31,33 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Post Customer / Supplier Balance (Phase 7)
+
+**What staff see:** Utility → Post Customer Balance and Post Supplier Balance (both were Soon) open their Post
+Customer / Supplier Beginning Balance: Date, the names with Code and their balance, a Balance box with Add, the list to
+post, Remove, Cancel, Post Beg. Balance, Exit.
+**How it works:** made-up example: Date 12/08/2026; click SAMPLE BUILDERS (Cust. Balance 0.00), type 1,250.50, Add;
+click SAMPLE HOMES (500.00), type -300, Enter; Post Beg. Balance → "Post 2 beginning balances dated 12/08/2026?" →
+Post → "Posted 2 beginning balances dated 12/08/2026." The list now shows 1,250.50 and -300.00; SAMPLE BUILDERS' AR
+Ledger starts with Beg. Bal 1,250.50, and Payment / Customer's Entry count it in Avail. Balance.
+**Rules and messages:** "Type the balance in pesos, e.g. 1,250.50 (below zero = paid ahead)."; "Nothing to post: add a
+balance first."; "At most 2,000 balances at a time. Post these in parts."; "That balance is too big." (over ₱10
+billion); "That customer is not in the list." — and then nothing is posted. Exit with lines not posted: "Leave without
+posting?".
+**Why this way:** the opening_balances table (one per customer / supplier, replaced when posted again, like their
+bcbal / bsbal) was already there and already counted by the balance, the ledger and the statement; this is their screen
+to fill it. All lines post in one transaction so a wrong line never leaves half of them posted. Forward Balance waits
+for the owner (PLAN.md → Questions 11): ours already counts the beginning balance, and making it payable through
+Payment is their call.
+**Where in the code:** `db/balances.rs` (`page`, `post_many`); `commands/balances.rs`; `balancesApi`;
+`src/features/balances/PostBalanceScreen.tsx`; menus in `menus.ts`; route in `App.tsx`.
+**Tests:** the list shows 0 and never posted, then the posted balance and date; one wrong line posts none; nothing to
+post refused. Screen: Add two (one below zero), Post asks then posts the right centavos and empties the list; a bad
+amount can't be added; Exit with lines asks; an error keeps the lines.
+**Commits (feat/phase-7):** "feat: post customer and supplier beginning balances".
+**Guide:** line in docs/guide/TODO.md (Phase 7).
+**Open:** Forward Balance (Questions 11).
+
 ## 2026-12-08 · Fix: Statement of Account could not load (never released)
 
 **What staff see:** Report → Statement of Account showed an error instead of computing the statement or the payment

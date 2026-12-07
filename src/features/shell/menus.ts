@@ -25,6 +25,8 @@ export type Go =
   | { screen: "invPrint"; masterList: boolean }
   /** Report → Statement of Account - Customer. */
   | { screen: "statement" }
+  /** Utility → Post Customer / Supplier Balance. */
+  | { screen: "postBalance"; party: "customer" | "supplier" }
   | { screen: "about" };
 
 export type MenuItem = {
@@ -200,8 +202,8 @@ export const MENUS: Menu[] = [
     groups: [
       [
         { id: "new-item", label: "New Item", go: { screen: "products", startNew: true } },
-        soon("post-customer-balance", "Post Customer Balance"),
-        soon("post-supplier-balance", "Post Supplier Balance"),
+        { id: "post-customer-balance", label: "Post Customer Balance", go: { screen: "postBalance", party: "customer" } },
+        { id: "post-supplier-balance", label: "Post Supplier Balance", go: { screen: "postBalance", party: "supplier" } },
       ],
       [
         soon("forward-customer", "Forward Balance - Customer"),
