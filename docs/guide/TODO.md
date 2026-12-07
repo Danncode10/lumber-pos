@@ -144,5 +144,10 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - **Monitoring → AR Ledger - Customer** (or **- Supplier**): type part of the name in the box above the list, click the
   name → **Display Ledger** (or double-click it). The newest line's **Avail Bal.** is what they owe now; scroll down for
   older lines. **Total PDC** = post-dated checks not yet due.
+- **The Monitoring View screens** (Paid and Unpaid, History, Sales Per Item, Returns, Expense by Description, Supplier's
+  DueDate…): change **Trandate** From / To, pick how to sort (**Display**, **by Description**, **by Invref**), use
+  **Select…** to see one item / customer / supplier (× to see all again). Click a sale's line to see its slip.
+  **Download CSV** saves the whole range for Excel.
 
 - [ ] 2026-12-08 · Monitoring → AR Ledger - Customer / - Supplier · new screens · guide: new section "Checking what a customer owes" · log: AR Ledger - Customer and - Supplier · feat/phase-5
+- [ ] 2026-12-08 · Monitoring → View Supplier Purchase Entry, Sales Per Item, Stock Delivery / Transfer, Paid and Unpaid (+ Supplier), History Customer / Supplier Purchases, Sales Return, Purchase Return, Expense by Description, Supplier's DueDate · new screens · guide: new section "Looking things up (Monitoring)" · log: The Monitoring View screens · feat/phase-5

@@ -31,6 +31,33 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · The Monitoring View screens (Phase 5)
+
+**What staff see:** eleven Monitoring items open their View screens (View Supplier Purchase Entry, Sales Per Item,
+Stock Delivery / Transfer, Paid and Unpaid and its supplier one, History Customer / Supplier Purchases, Sales Return,
+Purchase Return, Expense by Description, Supplier's DueDate). Before, some opened Reports or Transactions and the rest
+were Soon.
+**How it works:** made-up example: View Paid and Unpaid opens on UNPAID for this month: T0002, SAMPLE BUILDERS, Cramnt
+530.00, Paid 0.00, Balance 530.00, Datedue 30 days later; Total Cramnt / Total Balance ₱530.00. PAID shows T0001
+(paid ₱1,060). **by Invref** sorts by invoice number. History of Customer Sales Summary → SELECT CUSTOMER → SAMPLE
+BUILDERS → Select: only their invoices; the × beside the name shows everyone again. Click a sale's line: its slip.
+**Rules and messages:** 'Check the dates: "to" must be on or after "from".' (at most about ten years); "No …
+(dates, choice)." when empty; Download CSV → "Saved to …".
+**Why this way:** their eleven screens are the same window with a different SELECT, so ours is one engine
+(`db/views.rs`: per view its SQL, columns, orders and totals) and one screen (`ViewScreen` + a config per menu item).
+A new view is one Spec and one config. Totals are summed in SQL over the whole range and lines go a page at a time
+(RULES §10): the busiest year (32,246 sale lines) counts and sums in about 25 ms on the developmental database.
+Paid / Unpaid counts returns as paid, the same rule as Payment and the AR Ledger.
+**Where in the code:** `db/views.rs`; `commands/views.rs` (CSV through `save_to_downloads`); `viewsApi`;
+`src/features/views/ViewScreen.tsx`, `configs.ts`; menus in `menus.ts`.
+**Tests:** every view runs in every order with a filter and its CSV has its columns; paid / unpaid split and totals,
+customer filter; Sales Per Item pages newest first with whole-range totals, bad dates and file names refused;
+screen: tabs and sort ask again, slip on click, SELECT CUSTOMER filters, empty range.
+**Commits (feat/phase-5):** "feat: monitoring view screens with totals and CSV".
+**Guide:** line in docs/guide/TODO.md (Phase 5).
+**Open:** View Customer Sales-Agent waits for sales agents (Phase 8). Old expenses whose description is no longer in
+the Expense Description list can't be picked in Select Description (All shows them).
+
 ## 2026-12-08 · AR Ledger - Customer and - Supplier (Phase 5)
 
 **What staff see:** Monitoring → AR Ledger - Customer / - Supplier, like their Customer AR Ledger: the list on the left,

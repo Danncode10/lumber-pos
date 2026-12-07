@@ -17,6 +17,8 @@ import { TransferScreen } from "./features/transfers/TransferScreen";
 import { ReturnScreen } from "./features/returns/ReturnScreen";
 import { VoucherScreen } from "./features/vouchers/VoucherScreen";
 import { ArLedgerScreen } from "./features/ledger/ArLedgerScreen";
+import { ViewScreen } from "./features/views/ViewScreen";
+import { VIEWS } from "./features/views/configs";
 import { EditReturnScreen } from "./features/returns/EditReturnScreen";
 import { purchaseAdapter, salesAdapter } from "./features/returns/adapters";
 import { EditTransferScreen } from "./features/transfers/EditTransferScreen";
@@ -142,7 +144,7 @@ export default function App() {
         )}
       </nav>
 
-      <main className={`content${go.screen === "sell" || go.screen === "billing" || go.screen === "purchase" || go.screen === "transfer" || go.screen === "salesReturn" || go.screen === "purchaseReturn" || go.screen === "payment" || go.screen === "arLedger" || go.screen === "editPayment" || go.screen === "editAdjust" || go.screen === "salesView" || go.screen === "stockMovement" ? " content--full" : ""}`} key={view.nonce}>
+      <main className={`content${go.screen === "sell" || go.screen === "billing" || go.screen === "purchase" || go.screen === "transfer" || go.screen === "salesReturn" || go.screen === "purchaseReturn" || go.screen === "payment" || go.screen === "arLedger" || go.screen === "view" || go.screen === "editPayment" || go.screen === "editAdjust" || go.screen === "salesView" || go.screen === "stockMovement" ? " content--full" : ""}`} key={view.nonce}>
         {go.screen === "home" && <HomeScreen store={store} onPick={pick} />}
         {go.screen === "sell" && <SellScreen store={store} onGoToProducts={() => goTo("product-entry")} />}
         {go.screen === "billing" && <BillingScreen store={store} onDirty={onDirty} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
@@ -171,6 +173,7 @@ export default function App() {
         {go.screen === "salesReturn" && (
           <ReturnScreen adapter={salesAdapter} onDirty={onDirty} onEdit={() => goTo("edit-sales-return")} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}
+        {go.screen === "view" && <ViewScreen key={go.view} config={VIEWS[go.view]} store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "arLedger" && <ArLedgerScreen key={go.party} party={go.party} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "voucher" && <VoucherScreen onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "purchaseReturn" && (

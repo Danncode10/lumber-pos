@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Monitoring: View Supplier Purchase Entry, Sales Per Item, Stock Delivery / Transfer, Paid and
+  Unpaid (customers and suppliers), History of Customer / Supplier Purchases, Sales Return,
+  Purchase Return, Expense by Description and Supplier's DueDate, with totals and CSV
 - Monitoring → AR Ledger - Customer and - Supplier: every charge, payment, adjustment and return
   of one customer or supplier, with the balance after each line
 - Transaction → Expense Entry is now the Voucher, like the old program: Ref. no., Expense for,

@@ -35,6 +35,7 @@ pub mod setup_lists;
 pub mod stock;
 pub mod stock_check;
 pub mod transfers;
+pub mod views;
 pub mod vouchers;
 
 use crate::error::AppResult;

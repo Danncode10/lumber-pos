@@ -161,6 +161,8 @@ pub fn run() {
             commands::purchase_returns::purchase_return_header,
             commands::vouchers::voucher_save,
             commands::ledger::ledger_page,
+            commands::views::view_page,
+            commands::views::view_export,
             commands::vouchers::voucher_received_names,
             commands::purchase_edit::purchase_edit_find,
             commands::purchase_edit::purchase_edit_line,

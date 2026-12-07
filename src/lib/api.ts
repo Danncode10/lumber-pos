@@ -658,6 +658,40 @@ export const ledgerApi = {
   page: (party: Party, partyId: number, offset: number, limit: number) => call<ArLedger>("ledger_page", { party, partyId, offset, limit }),
 };
 
+// ── Monitoring → the View screens ───────────────────────────────────────────
+export type ViewKind =
+  | "supplierPurchases"
+  | "salesPerItem"
+  | "transfers"
+  | "salesReturns"
+  | "purchaseReturns"
+  | "expenseByDescription"
+  | "supplierDue"
+  | "supplierChecks"
+  | "paidCustomer"
+  | "unpaidCustomer"
+  | "paidSupplier"
+  | "unpaidSupplier"
+  | "historyCustomer"
+  | "historyCustomerItems"
+  | "historySupplier"
+  | "historySupplierItems";
+export type ViewSort = "date" | "description" | "ref";
+export type ViewQuery = { kind: ViewKind; fromMs: number; toMs: number; sort: ViewSort; filter: string | null };
+export type ViewColKind = "date" | "text" | "cents" | "qty" | "int";
+export type ViewPage = {
+  columns: { label: string; kind: ViewColKind }[];
+  rows: { link: number | null; cells: (string | number | null)[] }[];
+  totalRows: number;
+  totals: { label: string; kind: ViewColKind; value: number }[];
+};
+export const viewsApi = {
+  /** One page of a view (newest first), with the count and totals of the whole range. */
+  page: (query: ViewQuery, offset: number, limit: number) => call<ViewPage>("view_page", { query, offset, limit }),
+  /** The whole range as CSV in Downloads; returns where it went. */
+  exportCsv: (query: ViewQuery, tzOffsetMin: number, label: string) => call<string>("view_export", { query, tzOffsetMin, label }),
+};
+
 export const reportsApi = {
   get: (range: ReportRange) => call<Report>("report_get", { range }),
   /** Saves a CSV in Downloads; returns the full path of the file. */

@@ -156,6 +156,18 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## The View screens (Monitoring menu)
+- **View Supplier Purchase Entry**, **View Sales Per Item**, **View Stock Delivery / Stock Transfer**, **View Paid and
+  Unpaid** (customers and suppliers), **View History Customer / Supplier Purchases**, **View Sales Return**, **View
+  Purchase Return**, **View Expense by Description** and **View Supplier's DueDate** all work like theirs: Trandate
+  From / To (typed dates show at once), their Display buttons (by date, by Description, by Refno / Invref), Select
+  Description / Customer / Supplier where theirs has it, tabs where theirs has them (UNPAID / PAID; Due Date / Date
+  Issue; Display Purchase Entry / Display Purchase item Entry), the blue totals, PRINT-Summary and Exit.
+- Lines come newest first (Supplier's DueDate: soonest first), 200 at a time, more while scrolling; the totals always
+  count the whole range. Download CSV saves every line of the range to Downloads. Click a sale's line for its slip.
+- Example: View Paid and Unpaid → UNPAID: T0002 SAMPLE BUILDERS Cramnt 530.00 Paid 0.00 Balance 530.00; Total
+  Balance ₱530.00. After a ₱530 payment it moves to PAID.
+
 ## AR Ledger - Customer / - Supplier (Monitoring menu)
 - Like their **Customer AR Ledger**: the list (Customer, Code) with a find box on the left; click a name → **Display
   Ledger** (or double-click / Enter) → its ledger: Date, Inv. No., Description, Debit, Credit, **Avail Bal.** after each

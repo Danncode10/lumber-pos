@@ -4,6 +4,7 @@
  * or is not built yet (`soon`): it stays in its place, greyed, so staff find everything where they
  * always did and can see what is coming.
  */
+import type { ViewId } from "../views/configs";
 import type { TxStart } from "../transactions/TransactionsScreen";
 
 
@@ -19,6 +20,7 @@ export type Go =
   | { screen: "adjust"; party: "customer" | "supplier"; kind: "plus" | "minus" }
   | { screen: "setupList"; which: "bank_supplier" | "bank_customer" | "location" | "expense" }
   | { screen: "transactions"; start?: TxStart }
+  | { screen: "view"; view: ViewId }
   | { screen: "about" };
 
 export type MenuItem = {
@@ -149,18 +151,27 @@ export const MENUS: Menu[] = [
       [{ id: "ar-supplier", label: "AR Ledger - Supplier", go: { screen: "arLedger", party: "supplier" } }],
       [
         { id: "view-sales", label: "View Customer Sales Entry", go: { screen: "salesView" } },
-        { id: "sales-per-item", label: "View Sales Per Item", go: { screen: "reports" }, hint: "Best sellers in Reports" },
-        { id: "view-purchases", label: "View Supplier Purchase Entry", go: { screen: "transactions", start: { view: "expenses" } } },
+        { id: "sales-per-item", label: "View Sales Per Item", go: { screen: "view", view: "salesPerItem" } },
+        { id: "view-purchases", label: "View Supplier Purchase Entry", go: { screen: "view", view: "supplierPurchases" } },
       ],
-      [soon("view-transfers", "View Stock Delivery / Stock Transfer")],
-      [soon("paid-unpaid-customer", "View Paid and Unpaid"), soon("history-customer", "View History Customer Purchases")],
-      [soon("paid-unpaid-supplier", "View Paid and Unpaid - Supplier"), soon("history-supplier", "View History Supplier Purchases")],
-      [soon("view-sales-return", "View Sales Return"), soon("view-purchase-return", "View Purchase Return")],
+      [{ id: "view-transfers", label: "View Stock Delivery / Stock Transfer", go: { screen: "view", view: "transfers" } }],
+      [
+        { id: "paid-unpaid-customer", label: "View Paid and Unpaid", go: { screen: "view", view: "paidUnpaidCustomer" } },
+        { id: "history-customer", label: "View History Customer Purchases", go: { screen: "view", view: "historyCustomer" } },
+      ],
+      [
+        { id: "paid-unpaid-supplier", label: "View Paid and Unpaid - Supplier", go: { screen: "view", view: "paidUnpaidSupplier" } },
+        { id: "history-supplier", label: "View History Supplier Purchases", go: { screen: "view", view: "historySupplier" } },
+      ],
+      [
+        { id: "view-sales-return", label: "View Sales Return", go: { screen: "view", view: "salesReturns" } },
+        { id: "view-purchase-return", label: "View Purchase Return", go: { screen: "view", view: "purchaseReturns" } },
+      ],
       [
         soon("sales-agent", "View Customer Sales-Agent"),
-        { id: "expense-by-description", label: "View Expense by Description", go: { screen: "transactions", start: { view: "expenses" } } },
+        { id: "expense-by-description", label: "View Expense by Description", go: { screen: "view", view: "expenseByDescription" } },
       ],
-      [soon("supplier-due", "View Supplier's DueDate")],
+      [{ id: "supplier-due", label: "View Supplier's DueDate", go: { screen: "view", view: "supplierDue" } }],
     ],
   },
   {

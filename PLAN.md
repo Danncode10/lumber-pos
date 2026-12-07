@@ -335,18 +335,18 @@ blue total boxes, PRINT and Exit; ours adds CSV and a click on a row for its sli
 - [x] AR Ledger - Customer (`s1.scx`: customer list left, Display Ledger, CREDIT LIMIT, Total PDC)
 - [x] AR Ledger - Supplier (`slgr1.scx`)
 - [x] View Customer Sales Entry
-- [ ] View Sales Per Item (`vhsale7.scx`; today our Reports)
-- [ ] View Supplier Purchase Entry (`vhsale1.scx`)
-- [ ] View Stock Delivery / Stock Transfer (`vstktrns.scx`)
-- [ ] View Paid and Unpaid (`vspdunpd.scx`: PAID / UNPAID tabs, Credit total)
-- [ ] View Paid and Unpaid - Supplier (`vppdunpd.scx`)
-- [ ] View History Customer Purchases (`hcpntry`)
-- [ ] View History Supplier Purchases (`hspntry`: FROM / TO in red, Display Purchase Entry, Display Purchase Item Entry)
-- [ ] View Sales Return (`vsreturn`)
-- [ ] View Purchase Return (`vpreturn`)
-- [ ] View Customer Sales-Agent (`vhsale002`: SALES AGENT, ENCODER)
-- [ ] View Expense by Description (`expdsc`)
-- [ ] View Supplier's DueDate (`vsdue1`)
+- [x] View Sales Per Item (`vhsale7.scx`; today our Reports)
+- [x] View Supplier Purchase Entry (`vhsale1.scx`)
+- [x] View Stock Delivery / Stock Transfer (`vstktrns.scx`)
+- [x] View Paid and Unpaid (`vspdunpd.scx`: PAID / UNPAID tabs, Credit total)
+- [x] View Paid and Unpaid - Supplier (`vppdunpd.scx`)
+- [x] View History Customer Purchases (`hcpntry`)
+- [x] View History Supplier Purchases (`hspntry`: FROM / TO in red, Display Purchase Entry, Display Purchase Item Entry)
+- [x] View Sales Return (`vsreturn`)
+- [x] View Purchase Return (`vpreturn`)
+- [ ] View Customer Sales-Agent (`vhsale002`: SALES AGENT, ENCODER): waits for sales agents (Phase 8)
+- [x] View Expense by Description (`expdsc`)
+- [x] View Supplier's DueDate (`vsdue1`)
 - [ ] NAVIGATION, FEATURES, CHANGELOG, Parity rows; release
 
 ## Phase 6: Report menu
@@ -446,6 +446,7 @@ suggestion was right. Then build only what the owner picks.
 
 | Their screen | Ours | Difference |
 |---|---|---|
+| View Supplier Delivery Entry, View Sales Per Item, View Stock Delivery / Transfer Entry, View Sales Return, View Purchase Return, View Expense Description, View Supplier Due Date, View Paid unpaid Invoice (+ Supplier), History of Customer / Suppliers Purchases Summary | copy (Phase 5), one shared screen | Modern look; their Trandate From / To, Display buttons, Select… boxes, tabs (UNPAID / PAID, Due Date / Date Issue, Display Purchase Entry / Display Purchase item Entry) and blue totals; columns from their SELECTs in our words; newest first and more while scrolling (theirs: one order, all at once), totals of the whole range from SQL; typed dates show at once; ours adds Download CSV and a click on a sale's line shows its slip. Their Edit / Update / Delete boxes on these views stay out (Edit Delete screens do that). History's Display Ledger: use Monitoring → AR Ledger. Paid / Unpaid counts returns as paid, like Payment |
 | Customer AR Ledger, Supplier - AR Ledger | copy (Phase 5) | Modern look; same list left (Customer, Code, find box), Display Ledger, name label, CREDIT LIMIT and Total PDC; the ledger's columns are ours from their data (Date, Inv. No., Description, Debit, Credit, Avail Bal., M O P, Bank, Check No., Check Date, OR No.) because their grid's headings are set while running; newest first with more while scrolling (theirs: oldest first, all at once); double-click or Enter also displays; returns and adjustments show as their own lines |
 | Main window (Check Issue panel) | Home + the same menus | Home is ours; Check Issue list after Phase 4 |
 | (none: their program has no help) | Guide (top bar) | Ours, asked for 2026-12-05: the staff guide (`docs/guide/`) with pictures, built into the app; a button next to Settings, the menus are unchanged |
