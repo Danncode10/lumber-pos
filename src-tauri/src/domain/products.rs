@@ -72,6 +72,9 @@ pub struct ProductQuery {
     pub query: String,
     #[serde(default)]
     pub include_inactive: bool,
+    /// Only hidden (deleted) items: Utility → View Deleted Item-individual. Wins over `include_inactive`.
+    #[serde(default)]
+    pub only_inactive: bool,
     /// Only this category (any case). `None` = all.
     #[serde(default)]
     pub category: Option<String>,

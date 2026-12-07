@@ -206,7 +206,7 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
       const p = config.print;
       setError(null);
       setJob({
-        heading: [store?.storeName ?? "Store", store?.address ?? "", p.title, `From ${trandate(dayRange(from)[0])} to ${trandate(dayRange(to)[0])}${filter ? ` · ${filter.label}` : ""}`].filter(Boolean),
+        heading: [store?.storeName ?? "Store", store?.address ?? "", config.kinds.length > 1 && tab ? `${p.title} · ${tab.label}` : p.title, page.dated ? `From ${trandate(dayRange(from)[0])} to ${trandate(dayRange(to)[0])}${filter ? ` · ${filter.label}` : ""}` : ""].filter(Boolean),
         columns: p.cols.map((c) => ({ label: cols[c]?.label ?? "", num: cols[c]?.kind === "cents" || cols[c]?.kind === "qty" })),
         rows: rows.map((r) => p.cols.map((c) => cellText(r.cells[c] ?? null, cols[c]?.kind ?? "text"))),
         totals: page.totals.map((t) => [t.label.replace(/=+>$/, "").trim(), t.kind === "qty" ? showQty(t.value) : amount(Math.round(t.value))]),
@@ -267,7 +267,7 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
         </div>
       )}
       <div className="salesview__top">
-        <fieldset className="salesview__dates">
+        <fieldset className="salesview__dates" hidden={page?.dated === false}>
           <legend>Trandate</legend>
           <input type="date" className="input" aria-label="From" value={from} onChange={(e) => (setFrom(e.target.value), setSaved(null))} />
           <span>to</span>
@@ -326,7 +326,8 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
             {!loading && page?.rows.length === 0 && (
               <tr>
                 <td colSpan={Math.max(cols.length, 1)} className="muted">
-                  {config.empty} ({rangeText}{filter ? `, ${filter.label}` : ""}).
+                  {config.empty}
+                  {page?.dated === false ? "." : ` (${rangeText}${filter ? `, ${filter.label}` : ""}).`}
                 </td>
               </tr>
             )}

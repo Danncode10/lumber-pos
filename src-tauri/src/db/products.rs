@@ -128,7 +128,8 @@ pub struct ProductPage {
 const MATCHES: &str = "(?2 OR active = 1)
     AND (sku LIKE ?1 ESCAPE '\\' OR name LIKE ?1 ESCAPE '\\' OR category LIKE ?1 ESCAPE '\\'
          OR location LIKE ?1 ESCAPE '\\')
-    AND (?3 IS NULL OR category = ?3 COLLATE NOCASE)";
+    AND (?3 IS NULL OR category = ?3 COLLATE NOCASE)
+    AND (?6 = 0 OR active = 0)";
 
 /// Products whose code, name, category or Stante contains the search text (any case), by name,
 /// optionally in one category, one page at a time.
@@ -150,7 +151,14 @@ pub fn page(db: &Db, q: &ProductQuery) -> AppResult<ProductPage> {
     let (offset, limit) = q.window();
     let total = conn.query_row(
         &format!("SELECT COUNT(*) FROM products WHERE {MATCHES}"),
-        params![pattern, q.include_inactive, category],
+        params![
+            pattern,
+            q.include_inactive || q.only_inactive,
+            category,
+            limit,
+            offset,
+            q.only_inactive
+        ],
         |r| r.get(0),
     )?;
     let mut stmt = conn.prepare(&format!(
@@ -158,7 +166,14 @@ pub fn page(db: &Db, q: &ProductQuery) -> AppResult<ProductPage> {
          ORDER BY active DESC, name COLLATE NOCASE, id LIMIT ?4 OFFSET ?5"
     ))?;
     let rows = stmt.query_map(
-        params![pattern, q.include_inactive, category, limit, offset],
+        params![
+            pattern,
+            q.include_inactive || q.only_inactive,
+            category,
+            limit,
+            offset,
+            q.only_inactive
+        ],
         row_to_product,
     )?;
     Ok(ProductPage {
@@ -482,6 +497,39 @@ pub(crate) mod tests {
             levels: PriceLevels::default(),
             location: String::new(),
         }
+    }
+
+    #[test]
+    fn only_hidden_items_for_view_deleted_item_individual() {
+        let db = Db::in_memory().unwrap();
+        let kept = save(&db, &cement()).unwrap();
+        let mut other = cement();
+        other.sku = "CEM-25".into();
+        other.name = "Portland cement 25kg".into();
+        let gone = save(&db, &other).unwrap();
+        set_active(&db, gone.id, false).unwrap();
+        let q = ProductQuery {
+            query: "cement".into(),
+            only_inactive: true,
+            limit: 50,
+            ..ProductQuery::default()
+        };
+        let p = page(&db, &q).unwrap();
+        assert_eq!((p.total, p.items.len(), p.items[0].id), (1, 1, gone.id));
+        let all = page(
+            &db,
+            &ProductQuery {
+                query: "cement".into(),
+                limit: 50,
+                ..ProductQuery::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            (all.total, all.items[0].id),
+            (1, kept.id),
+            "hidden items stay out of the usual lists"
+        );
     }
 
     #[test]

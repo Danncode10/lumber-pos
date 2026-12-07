@@ -152,6 +152,16 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## View Deleted Items and View Deleted Item-individual (Utility menu)
+- **View Deleted Items** has their two tabs: **View Deleted Sales Entry** lists the sale lines deleted in Edit Delete
+  Sales Entry (Delete Item or Delete All) by the date they were deleted, with Inv. no, Customer, Description, Qty,
+  Price, Amount and the totals; **View Deleted Items** lists the items hidden from the lists (no dates). PRINT prints
+  the tab's list.
+- **View Deleted Item-individual** opens Stock Movement with only the hidden items in its list; click one to see its
+  whole ledger.
+- Example: T0001 (2 sacks at ₱265.00) deleted today → View Deleted Sales Entry: T0001, Sample Builders, Portland cement,
+  Qty 2, Price 265.00, Amount 530.00.
+
 ## Update Pricelist (Utility menu)
 - Their **Setup Price List**: type part of a **Description** and / or pick a **Stante**, **Display**: Code,
   Description, Um, Stante, Base Price, Retail Price, 30 Days, 60 Days, W S Price.

@@ -31,6 +31,33 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · View Deleted Items and View Deleted Item-individual (Phase 7)
+
+**What staff see:** Utility → View Deleted Items (was Soon) opens their View Delete item with the tabs View Deleted
+Sales Entry and View Deleted Items; Utility → View Deleted Item-individual (was Soon) opens Stock Movement-Deleted
+Items: Stock Movement whose list has only hidden items.
+**How it works:** made-up example: invoice T0001 (Sample Builders, 2 sacks of cement at ₱265.00) is deleted today in
+Edit Delete Sales Entry → Delete All. View Deleted Items → View Deleted Sales Entry (this month): today, T0001, Sample
+Builders, Portland cement 40kg, 2, 265.00, 530.00; Total Qty 2, Total Amount ₱530.00. Hide the cement in Product Entry
+→ the View Deleted Items tab lists CEM-40 (no dates); View Deleted Item-individual lists it, click it for its ledger.
+**Rules and messages:** "Nothing deleted (dates)." / "Nothing deleted." on an empty tab; "No deleted items: none was
+hidden from the lists." in Stock Movement-Deleted Items.
+**Why this way:** ours deletes sale lines for real (their SALE01 keeps them with rm = DELETED), but every deletion
+already writes a stock line (reasons `sale_delete` and `sale_edit` "…: item deleted") with the customer, price and the
+INV REF NO in its note, so the tab reads those: nothing new to store. It is a View engine kind like the Monitoring
+views; the engine learned undated kinds (`ViewKind::dated`, `ViewPage.dated`: the screen hides From / To) for the
+hidden items tab. Measured on the developmental database: about 47 ms over all 470,752 stock lines, so no new index.
+The product search learned `only_inactive` for Stock Movement-Deleted Items.
+**Where in the code:** `db/views.rs` (DeletedSales, DeletedItems, `dated`); `db/products.rs` + `domain/products.rs`
+(`only_inactive`); `src/features/views/ViewScreen.tsx` (hides the dates), `configs.ts` (deletedItems);
+`src/features/stock/StockMovementScreen.tsx` (`deleted`); menus in `menus.ts`; route in `App.tsx`.
+**Tests:** a deleted invoice shows with its Inv. no, customer and amount; a hidden item shows with no dates; only hidden
+items in the search; screen: the Deleted Items tab hides the dates and a line only gets picked; Stock Movement-Deleted
+Items asks for hidden items only.
+**Commits (feat/phase-7):** "feat: view deleted sales lines and deleted items".
+**Guide:** line in docs/guide/TODO.md (Phase 7).
+**Open:** none.
+
 ## 2026-12-08 · Update Pricelist (Phase 7)
 
 **What staff see:** Utility → Update Pricelist (was Soon) opens their Setup Price List: Description, Stante, Display,

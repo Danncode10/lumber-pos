@@ -45,6 +45,17 @@ pub enum ViewKind {
     ChecksByIssue,
     ChecksByCheckDate,
     ChecksByDueDate,
+    /// Utility → View Deleted Items: sale lines deleted (Edit Delete Sales Entry), from their stock lines.
+    DeletedSales,
+    /// Utility → View Deleted Items: the items hidden (deleted) from the lists. No dates.
+    DeletedItems,
+}
+
+impl ViewKind {
+    /// Whether From / To apply. View Deleted Items' item list has no dates.
+    pub fn dated(self) -> bool {
+        !matches!(self, ViewKind::DeletedItems)
+    }
 }
 
 /// Display (by date), Display by Description, Display by Refno.
@@ -119,6 +130,8 @@ pub struct ViewPage {
     pub rows: Vec<ViewRow>,
     pub total_rows: i64,
     pub totals: Vec<Total>,
+    /// Whether From / To apply (the screen hides them when not).
+    pub dated: bool,
 }
 
 struct Spec {
@@ -328,6 +341,33 @@ fn spec(kind: ViewKind) -> Spec {
             by_ref: "c1 COLLATE NOCASE",
             totals: &[("Total ===>", C, "SUM(c5)")],
         },
+        ViewKind::DeletedSales => Spec {
+            slug: "deleted-sales",
+            columns: &[("Date Deleted", D), ("Inv. no", T), ("Customer", T), ("Description", T), ("Qty", Q), ("Price", C), ("Amount", C)],
+            base: "SELECT m.created_at AS at, NULL AS link, CAST(m.product_id AS TEXT) AS fk, m.created_at AS c0,
+                          TRIM(REPLACE(REPLACE(SUBSTR(m.note, 12), ': item deleted', ''), ' deleted', '')) AS c1,
+                          m.party AS c2, p.name AS c3, m.delta AS c4, m.price_cents AS c5,
+                          CAST(ROUND(m.delta * m.price_cents) AS INTEGER) AS c6, m.id AS ord
+                     FROM stock_moves m JOIN products p ON p.id = m.product_id
+                    WHERE m.reason = 'sale_delete'
+                       OR (m.reason = 'sale_edit' AND m.note LIKE 'INV REF NO %: item deleted')",
+            by_date: "at DESC, ord DESC",
+            by_desc: "c3 COLLATE NOCASE, at DESC",
+            by_ref: "c1 COLLATE NOCASE, at DESC",
+            totals: &[("Total Qty ===>", Q, "SUM(c4)"), ("Total Amount ===>", C, "SUM(c6)")],
+        },
+        ViewKind::DeletedItems => Spec {
+            slug: "deleted-items",
+            columns: &[("Code", T), ("Description", T), ("Um", T), ("Stante", T), ("Unit Price", C), ("Price", C), ("Qty", Q)],
+            base: "SELECT p.updated_at AS at, NULL AS link, '' AS fk, p.sku AS c0, p.name AS c1, p.unit AS c2,
+                          p.location AS c3, p.cost_cents AS c4, p.price_cents AS c5,
+                          CASE WHEN p.stock_counted = 1 THEN p.stock END AS c6, p.id AS ord
+                     FROM products p WHERE p.active = 0",
+            by_date: "c1 COLLATE NOCASE, ord",
+            by_desc: "c1 COLLATE NOCASE, ord",
+            by_ref: "c0 COLLATE NOCASE, ord",
+            totals: &[("Items ===>", I, "COUNT(*)")],
+        },
         ViewKind::DailyExpense => Spec {
             slug: "daily-expense",
             columns: &[("Date", D), ("Ref. no.", T), ("Description Expense", T), ("Cash Out", C), ("Cash Return", C), ("Actual Exp", C), ("Name of Employee", T), ("Particulars", T)],
@@ -415,7 +455,13 @@ fn check(q: &ViewQuery) -> AppResult<()> {
 
 /// `FROM (base) WHERE range [AND filter]`, and its parameters.
 fn scope(q: &ViewQuery, s: &Spec) -> (String, Vec<rusqlite::types::Value>) {
-    let mut sql = format!("FROM ({}) WHERE at >= ?1 AND at < ?2", base_sql(s));
+    // An undated view keeps ?1 / ?2 bound (so the filter stays ?3) but doesn't look at them.
+    let range = if q.kind.dated() {
+        "at >= ?1 AND at < ?2"
+    } else {
+        "?1 IS NOT NULL AND ?2 IS NOT NULL"
+    };
+    let mut sql = format!("FROM ({}) WHERE {range}", base_sql(s));
     let mut args = vec![q.from_ms.into(), q.to_ms.into()];
     if let Some(f) = q.filter.as_ref().filter(|f| !f.is_empty()) {
         sql.push_str(" AND fk = ?3 COLLATE NOCASE");
@@ -510,6 +556,7 @@ pub fn page(db: &Db, q: &ViewQuery, offset: i64, limit: i64) -> AppResult<ViewPa
             .collect(),
         rows,
         total_rows,
+        dated: q.kind.dated(),
         totals: s
             .totals
             .iter()
@@ -577,7 +624,9 @@ mod tests {
     };
     use crate::domain::parties::Party;
 
-    const ALL: [ViewKind; 20] = [
+    const ALL: [ViewKind; 22] = [
+        ViewKind::DeletedSales,
+        ViewKind::DeletedItems,
         ViewKind::DailyExpense,
         ViewKind::ChecksByIssue,
         ViewKind::ChecksByCheckDate,
@@ -722,5 +771,46 @@ mod tests {
             .is_err()
         );
         assert!(file_name(ViewKind::SalesPerItem, "../x").is_err());
+    }
+
+    #[test]
+    fn deleted_sale_lines_and_hidden_items_show() {
+        let db = crate::db::payments::tests::store();
+        let (a, _) = crate::db::payments::tests::charge(&db, "T0001", 2.0);
+        crate::db::sale_edit::delete_invoice(&db, a).unwrap();
+        let now = crate::db::now_ms();
+        let q = ViewQuery {
+            kind: ViewKind::DeletedSales,
+            from_ms: now - DAY_MS,
+            to_ms: now + DAY_MS,
+            sort: Sort::Date,
+            filter: None,
+        };
+        let p = page(&db, &q, 0, 50).unwrap();
+        assert_eq!(p.total_rows, 1);
+        assert_eq!(
+            p.rows[0].cells[1],
+            Cell::Text("T0001".into()),
+            "the Inv. no from the stock line"
+        );
+        assert_eq!(p.rows[0].cells[2], Cell::Text("Sample Builders".into()));
+        assert_eq!(p.totals[1].value, 53_000.0);
+        assert!(p.dated);
+        crate::db::products::set_active(&db, 1, false).unwrap();
+        let hidden = page(
+            &db,
+            &ViewQuery {
+                kind: ViewKind::DeletedItems,
+                // Any dates: the item list has none.
+                from_ms: 0,
+                to_ms: 1,
+                ..q
+            },
+            0,
+            50,
+        )
+        .unwrap();
+        assert_eq!((hidden.total_rows, hidden.dated), (1, false));
+        assert_eq!(hidden.rows[0].cells[0], Cell::Text("CEM-40".into()));
     }
 }

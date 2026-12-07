@@ -139,6 +139,18 @@ export const VIEWS = {
     start: "month",
     print: { button: "Print", title: "Collected Cheque", cols: [0, 1, 2, 3, 4, 5, 6, 7] },
   },
+  deletedItems: {
+    title: "View Delete item",
+    kinds: [
+      { kind: "deletedSales", label: "View Deleted Sales Entry" },
+      { kind: "deletedItems", label: "View Deleted Items" },
+    ],
+    sorts: [byDate, byDesc, { sort: "ref", label: "Display by Inv. no / Code" }],
+    empty: "Nothing deleted",
+    start: "month",
+    onRow: "pick",
+    print: { button: "PRINT", title: "Deleted", cols: [0, 1, 2, 3, 4, 5, 6] },
+  },
 } satisfies Record<string, ViewConfig>;
 
 export type ViewId = keyof typeof VIEWS;

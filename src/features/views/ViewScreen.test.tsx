@@ -33,6 +33,7 @@ const unpaid: ViewPage = {
     { label: "Total Cramnt ===>", kind: "cents", value: 53_000 },
     { label: "Total Balance ===>", kind: "cents", value: 53_000 },
   ],
+  dated: true,
 };
 
 describe("View screens", () => {
@@ -102,6 +103,7 @@ const expensePage: ViewPage = {
   rows: [{ link: 4, cells: [at, "V-1", "GASOLINE", 150_000, 0, 150_000, "SAMPLE DRIVER", "Delivery truck"] }],
   totalRows: 1,
   totals: [{ label: "Total Expense", kind: "cents", value: 150_000 }],
+  dated: true,
 };
 
 describe("Print Daily Expense (Expense Header)", () => {
@@ -145,5 +147,27 @@ describe("Print Daily Expense (Expense Header)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Print" }));
     await vi.waitFor(() => expect(print).toHaveBeenCalled());
     print.mockRestore();
+  });
+});
+
+describe("View Deleted Items", () => {
+  it("the Deleted Items tab has no dates; a line only gets picked", async () => {
+    vi.resetAllMocks();
+    vi.mocked(viewsApi.page).mockResolvedValue({
+      columns: [
+        { label: "Code", kind: "text" },
+        { label: "Description", kind: "text" },
+      ],
+      rows: [{ link: null, cells: ["OLD-1", "SAMPLE OLD ITEM"] }],
+      totalRows: 1,
+      totals: [{ label: "Items ===>", kind: "int", value: 1 }],
+      dated: false,
+    });
+    render(<ViewScreen config={VIEWS.deletedItems} store={null} onExit={() => {}} />);
+    fireEvent.click(screen.getByRole("tab", { name: "View Deleted Items" }));
+    fireEvent.click(await screen.findByText("SAMPLE OLD ITEM"));
+    expect(salesApi.get).not.toHaveBeenCalled();
+    expect(viewsApi.page).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "deletedItems" }), 0, 200);
+    expect((document.querySelector("fieldset.salesview__dates") as HTMLFieldSetElement).hidden).toBe(true);
   });
 });

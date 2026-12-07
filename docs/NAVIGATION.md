@@ -161,8 +161,8 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Post Beg. Inventory | **Post inventory by location**: **Stante Location** (or All locations), **Display**, **Reset**, the date → the items (Code, Description, Um, Qty = Stock on Hand now, more while scrolling). Click one, type what was **Counted**, **Add** (Enter) → the list to post; **Remove** / **Cancel** take lines off; **Post** asks "Post Beg. Inventory?", then sets every item's Stock on Hand at once (logged as counts). **Exit** asks first when lines aren't posted |
 | Update Pricelist | **Setup Price List**: **Description** (code or description) and **Stante** (or All locations), **Display**, **Reset**, the date → the items: Code, Description, Um, Stante, Base Price, Retail Price, 30 Days, 60 Days, W S Price (more while scrolling). Click one, type its new prices (VAT included), **Add** (Enter) → the list to post (changed prices in bold); **Remove** / **Cancel** take lines off; **POST** asks, then changes every item at once and writes each change to its Price history. **Exit** asks first when lines aren't posted |
 | Maintenance | **Settings**: store details, appearance, import |
-| View Deleted Items | Soon (for now, Product Entry → **Show hidden**) |
-| View Deleted Item-individual | Soon |
+| View Deleted Items | **View Delete item**: tab **View Deleted Sales Entry** (sale lines deleted in Edit Delete Sales Entry, by the date deleted: Date Deleted, Inv. no, Customer, Description, Qty, Price, Amount; Total Qty, Total Amount; Trandate From / To) and tab **View Deleted Items** (items hidden from the lists: Code, Description, Um, Stante, Unit Price, Price, Qty; no dates; to bring one back: Product Entry → **Show hidden**). **Display**, **Display by Description**, **Display by Inv. no / Code**, **PRINT** (the tab's list), **Download CSV**, **Exit** |
+| View Deleted Item-individual | **Stock Movement-Deleted Items**: the Stock Movement screen, but its list has only the hidden (deleted) items; click one for its whole ledger |
 | Import from Old System | **Settings**, scrolled to **Import from old system** |
 | About and Updates | The **About** window |
 

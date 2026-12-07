@@ -12,6 +12,8 @@ import type { TxStart } from "../transactions/TransactionsScreen";
 export type Go =
   /** "sell" = our counter screen with item cards: parked (no menu opens it) until the owner wants it back. */
   | { screen: "home" | "sell" | "billing" | "salesView" | "reports" | "settings" | "stockMovement" | "guide" }
+  /** Utility → View Deleted Item-individual: Stock Movement of hidden items. */
+  | { screen: "stockMovement"; deleted: true }
   | { screen: "products"; startNew?: boolean }
   | { screen: "party"; party: "customer" | "supplier" }
   | { screen: "invoiceControl" | "editSales" | "purchase" | "editPurchase" | "editTransfer" | "salesReturn" | "editSalesReturn" | "purchaseReturn" | "editPurchaseReturn" | "voucher" }
@@ -215,8 +217,8 @@ export const MENUS: Menu[] = [
         { id: "beg-inventory", label: "Post Beg. Inventory", go: { screen: "begInventory" } },
         { id: "update-pricelist", label: "Update Pricelist", go: { screen: "priceList" } },
         { id: "maintenance", label: "Maintenance", go: { screen: "settings" }, hint: "Store details, appearance, import" },
-        soon("deleted-items", "View Deleted Items"),
-        soon("deleted-item-individual", "View Deleted Item-individual"),
+        { id: "deleted-items", label: "View Deleted Items", go: { screen: "view", view: "deletedItems" } },
+        { id: "deleted-item-individual", label: "View Deleted Item-individual", go: { screen: "stockMovement", deleted: true } },
       ],
       [
         { id: "import", label: "Import from Old System", go: { screen: "settings" } },

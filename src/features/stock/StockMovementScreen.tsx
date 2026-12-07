@@ -14,6 +14,8 @@ type Props = {
   store: StoreSettings | null;
   /** Show this item's ledger at once (the Stock Movement link in Customer Sales Entry). */
   productId?: number | null;
+  /** Utility → View Deleted Item-individual (their Stock Movement-Deleted Items): the list has only hidden items. */
+  deleted?: boolean;
   onExit: () => void;
 };
 
@@ -62,7 +64,7 @@ function rangeOf(from: string, to: string): [number, number] {
  * Download CSV, and a warning when the movements don't add up to Stock on Hand (theirs silently
  * overwrote Stock on Hand when the ledger was displayed; ours never changes it).
  */
-export function StockMovementScreen({ store, productId = null, onExit }: Props) {
+export function StockMovementScreen({ store, productId = null, deleted = false, onExit }: Props) {
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Product[] | null>(null);
   const [matches, setMatches] = useState(0);
@@ -87,14 +89,14 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
 
   const loadList = useCallback(async () => {
     try {
-      const page = await productsApi.list({ query: query.trim(), limit: LIST_ROWS });
+      const page = await productsApi.list({ query: query.trim(), limit: LIST_ROWS, ...(deleted ? { onlyInactive: true } : {}) });
       setItems(page.items);
       setMatches(page.total);
       setListError(null);
     } catch (e) {
       setListError(e as AppError);
     }
-  }, [query]);
+  }, [query, deleted]);
 
   useEffect(() => {
     const t = setTimeout(() => void loadList(), 150);
@@ -198,7 +200,7 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
   return (
     <section className="stockmove" aria-labelledby="stockmove-title">
       <h1 id="stockmove-title" className="sr-only">
-        Stock Movement
+        {deleted ? "Stock Movement-Deleted Items" : "Stock Movement"}
       </h1>
 
       <div className="stockmove__head">
@@ -275,7 +277,7 @@ export function StockMovementScreen({ store, productId = null, onExit }: Props) 
               {items?.length === 0 && (
                 <tr>
                   <td colSpan={3} className="billgrid__plain">
-                    {query.trim() ? `No item matches "${query.trim()}".` : "No items yet. Add them in Setup → Product Entry."}
+                    {query.trim() ? `No ${deleted ? "deleted " : ""}item matches "${query.trim()}".` : deleted ? "No deleted items: none was hidden from the lists." : "No items yet. Add them in Setup → Product Entry."}
                   </td>
                 </tr>
               )}

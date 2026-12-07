@@ -79,7 +79,7 @@ export type ProductInput = {
 export type StockReason = "receive" | "count";
 
 /** One page of the product list. Leave out what you don't filter on. */
-export type ProductQuery = { query?: string; includeInactive?: boolean; category?: string | null; offset?: number; limit?: number };
+export type ProductQuery = { query?: string; includeInactive?: boolean; onlyInactive?: boolean; category?: string | null; offset?: number; limit?: number };
 export type ProductPage = { items: Product[]; total: number };
 export type CategoryCount = { name: string; count: number };
 
@@ -733,7 +733,9 @@ export type ViewKind =
   | "dailyExpense"
   | "checksByIssue"
   | "checksByCheckDate"
-  | "checksByDueDate";
+  | "checksByDueDate"
+  | "deletedSales"
+  | "deletedItems";
 export type ViewSort = "date" | "description" | "ref";
 export type ViewQuery = { kind: ViewKind; fromMs: number; toMs: number; sort: ViewSort; filter: string | null };
 export type ViewColKind = "date" | "text" | "cents" | "qty" | "int";
@@ -743,6 +745,8 @@ export type ViewPage = {
   rows: ViewRow[];
   totalRows: number;
   totals: { label: string; kind: ViewColKind; value: number }[];
+  /** Whether From / To apply (View Deleted Items' item list has no dates). */
+  dated: boolean;
 };
 export const viewsApi = {
   /** One page of a view (newest first), with the count and totals of the whole range. */

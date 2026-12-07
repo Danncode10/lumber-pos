@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Utility: View Deleted Items (deleted sale lines and hidden items) and View Deleted
+  Item-individual (Stock Movement of a hidden item)
 - Utility: Update Pricelist, to change the prices of many items at once (each change kept in
   Price history)
 - Utility: Post Beg. Inventory, to post counted stock by location, all at once

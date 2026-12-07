@@ -160,3 +160,13 @@ describe("StockMovementScreen (Monitoring → Stock Movement)", () => {
     await waitFor(() => expect(stock.ledger).toHaveBeenCalledWith(2, 0, expect.any(Number)));
   });
 });
+
+describe("Stock Movement-Deleted Items (View Deleted Item-individual)", () => {
+  it("lists only hidden items", async () => {
+    vi.resetAllMocks();
+    vi.mocked(productsApi.list).mockResolvedValue({ items: [], total: 0 });
+    render(<StockMovementScreen store={null} deleted onExit={() => {}} />);
+    expect(await screen.findByText("No deleted items: none was hidden from the lists.")).toBeTruthy();
+    expect(vi.mocked(productsApi.list).mock.calls[0]![0]).toMatchObject({ onlyInactive: true });
+  });
+});
