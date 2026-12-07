@@ -11,6 +11,7 @@ import { EditSalesScreen } from "./features/billing/EditSalesScreen";
 import { PurchaseScreen } from "./features/purchases/PurchaseScreen";
 import { EditPurchaseScreen } from "./features/purchases/EditPurchaseScreen";
 import { PaymentScreen } from "./features/payments/PaymentScreen";
+import { EditPaymentScreen } from "./features/payments/EditPaymentScreen";
 import { InvoiceControlScreen } from "./features/setup/InvoiceControlScreen";
 import { SetupListScreen } from "./features/setup/SetupListScreen";
 import { PartyEntryScreen } from "./features/parties/PartyEntryScreen";
@@ -132,7 +133,7 @@ export default function App() {
         )}
       </nav>
 
-      <main className={`content${go.screen === "sell" || go.screen === "billing" || go.screen === "purchase" || go.screen === "payment" || go.screen === "salesView" || go.screen === "stockMovement" ? " content--full" : ""}`} key={view.nonce}>
+      <main className={`content${go.screen === "sell" || go.screen === "billing" || go.screen === "purchase" || go.screen === "payment" || go.screen === "editPayment" || go.screen === "salesView" || go.screen === "stockMovement" ? " content--full" : ""}`} key={view.nonce}>
         {go.screen === "home" && <HomeScreen store={store} onPick={pick} />}
         {go.screen === "sell" && <SellScreen store={store} onGoToProducts={() => goTo("product-entry")} />}
         {go.screen === "billing" && <BillingScreen store={store} onDirty={onDirty} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
@@ -144,6 +145,9 @@ export default function App() {
         {go.screen === "purchase" && <PurchaseScreen onDirty={onDirty} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "payment" && (
           <PaymentScreen key={go.party} party={go.party} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
+        )}
+        {go.screen === "editPayment" && (
+          <EditPaymentScreen key={go.party} party={go.party} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}
         {go.screen === "editPurchase" && <EditPurchaseScreen onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "editSales" && <EditSalesScreen onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}

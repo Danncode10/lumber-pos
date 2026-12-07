@@ -31,6 +31,33 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Edit/Delete Payment ▸ Customer / Supplier (Phase 4)
+
+**What staff see:** Transaction → Edit/Delete Payment ▸ Customer (or Supplier) opens their Edit / Delete Customer
+Payment: a Search box, the grid of every invoice paid (newest first), the boxes below and Edit / Cancel / Update /
+Delete / Exit.
+**How it works:** made-up example: Payment ID 7 paid ₱530 on T0001 and ₱270 on T0002 (OR-55). Click the T0002 row →
+Edit → Amount 500, Mode Check, Bank Test Bank, Check number 0042 → Update → Yes: "Successfully Updated". T0002's balance
+goes from ₱790 to ₱560, the T0001 row now also shows Check 0042 (same Payment ID), and Payment ID 7 totals ₱1,030.
+Delete the T0002 row → Yes: T0002 is unpaid ₱1,060 again; Payment ID 7 keeps only T0001.
+**Rules and messages:** "Type the Amount."; "The Amount ₱… is more than INV REF NO …'s balance (₱…)."; the same
+checks as Payment Entry (OR Number for customers and used once, bank / check number / check date, no future date);
+"Check Number … Already Exist (Payment ID N)." (theirs: one check number per customer), now also in Payment Entry;
+"That payment is no longer saved: search again.".
+**Why this way:** their grid is one row per invoice paid (chpymnt) and Update rewrites the check details on every row
+of the same Payment ID; ours keeps those details once on the payment, so editing one row changes them for all (said on
+screen). Moving a payment to another customer or invoice would break balances: delete and pay again instead.
+**Where in the code:** `db/payment_edit.rs` (`list`, `update`, `delete`, `check_unused`), `db/payments.rs` (save
+checks the check number), `commands/payment_edit.rs`, `paidApi`, `src/features/payments/EditPaymentScreen.tsx`,
+menu `edit-payment-customer` / `edit-payment-supplier`.
+**Tests:** list newest first with each row's limit, search by invoice and OR; update amount and shared details with
+balances and payment total following; too much / used OR / used check / no amount refused with nothing changed;
+delete gives the balance back and the last row takes the payment; screen: columns, Edit → Update with the check, too
+much, Delete, Search.
+**Commits (feat/phase-4):** "feat: edit or delete a customer or supplier payment".
+**Guide:** line in docs/guide/TODO.md (Phase 4).
+**Open:** none.
+
 ## 2026-12-07 · Payment ▸ Customer / Supplier, and submenus (Phase 4)
 
 **What staff see:** Transaction → Payment ▸ Customer (or Supplier) opens their Payment Entry: the list on the left, the

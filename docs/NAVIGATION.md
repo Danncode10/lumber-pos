@@ -97,8 +97,8 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Payment ▸ Customer | **Payment Entry - Customer**, like theirs: customers on the left (Customer, Code, Balance) with a Find box; click one → their unpaid CHARGE invoices on the right (Inv no., Date, Due in red when past, Inv. Total, Balance); tick them or **Select all** → **Add**; in the red **Customer - Payment Entry** band type Date of Payment, Mode of Payment (Cash / Check), Bank, Check Number, Check Date (later than the payment = PDC), **OR Number** (required), see the next Payment ID and **TOTAL AMOUNT**; type **TOTAL PAYMENT** → **Compute** (oldest invoice first) → **Save**. Cancel, Remove (a line), Exit |
 | Payment ▸ Supplier | **Payment Entry - Supplier**: the same for suppliers' unpaid CHARGE deliveries; picking a Bank fills its next Check Number (Setup → Bank Name - Supplier), which moves on after Save; OR Number is optional |
 | Edit/Delete Payment | A submenu (▸) with Customer and Supplier |
-| Edit/Delete Payment ▸ Customer | Soon |
-| Edit/Delete Payment ▸ Supplier | Soon |
+| Edit/Delete Payment ▸ Customer | **Edit / Delete Customer Payment**, like theirs: every invoice paid, newest first (Trandate, Inv. no, Customer, Amount, M O P, Bank Name, Check No., Check Date, Orno, Remarks: PDC); **Search** by customer, Inv. no, OR or check number; click one → its boxes below; **Edit** → change Trandate, Amount, Mode of Payment, Bank Name, Check number, Check Date, O.R. No. → **Update** (asks); **Delete** (asks) puts the amount back to unpaid; Cancel, Exit |
+| Edit/Delete Payment ▸ Supplier | **Edit / Delete Supplier Payment**: the same for payments to suppliers |
 | Payment Adjustment | A submenu (▸) with Customer and Supplier |
 | Payment Adjustment ▸ Customer | A submenu (▸): Adjustment +, Adjustment -, Edit/Delete |
 | Payment Adjustment ▸ Customer ▸ Adjustment + | Soon |

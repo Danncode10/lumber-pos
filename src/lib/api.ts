@@ -269,6 +269,43 @@ export const paymentsApi = {
   nextCheck: (bank: string) => call<string>("payment_next_check", { bank }),
 };
 
+// ── Transaction → Edit/Delete Payment ▸ Customer / Supplier ─────────────────
+/** One invoice paid: Trandate | Inv. no | Customer | Amount | M O P | Bank Name | Check No. | Check Date | Orno | Remarks. */
+export type PaidRow = {
+  lineId: number;
+  paymentId: number;
+  paidAt: number;
+  invRef: string;
+  partyName: string;
+  amountCents: number;
+  mode: string;
+  bank: string;
+  checkNo: string;
+  checkDate: number | null;
+  orNo: string;
+  remarks: string;
+  /** The most this row can be: the invoice's balance plus this row. */
+  maxCents: number;
+};
+export type PaidEdit = {
+  lineId: number;
+  paidAt: number;
+  mode: PayMode;
+  bank: string;
+  checkNo: string;
+  checkDate: number | null;
+  orNo: string;
+  amountCents: number;
+};
+export const paidApi = {
+  /** Every invoice paid, newest first; Search matches name, Inv. no, OR Number or Check No. */
+  list: (party: Party, query: string, offset: number, limit: number) =>
+    call<{ items: PaidRow[]; total: number }>("paid_list", { party, query, offset, limit }),
+  /** Amount is this invoice's; date, mode, bank, check and OR are shared by its whole payment. */
+  update: (party: Party, edit: PaidEdit) => call<PaidRow>("paid_update", { party, edit }),
+  delete: (party: Party, lineId: number) => call<void>("paid_delete", { party, lineId }),
+};
+
 // ── Customers ───────────────────────────────────────────────────────────────
 export type Customer = { name: string; address: string };
 

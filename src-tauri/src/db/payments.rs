@@ -224,6 +224,7 @@ pub fn save(db: &Db, input: &PaymentInput) -> AppResult<Payment> {
             )));
         }
     }
+    super::payment_edit::check_unused(&tx, party, input.party_id, &c.check_no, None)?;
     // The picked invoices, as saved now (each must still be this party's and unpaid).
     let open = unpaid_with(&tx, party, input.party_id)?;
     let mut picked: Vec<&OpenInvoice> = Vec::with_capacity(input.invoices.len());

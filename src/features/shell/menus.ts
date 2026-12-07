@@ -14,7 +14,7 @@ export type Go =
   | { screen: "products"; startNew?: boolean }
   | { screen: "party"; party: "customer" | "supplier" }
   | { screen: "invoiceControl" | "editSales" | "purchase" | "editPurchase" }
-  | { screen: "payment"; party: "customer" | "supplier" }
+  | { screen: "payment" | "editPayment"; party: "customer" | "supplier" }
   | { screen: "setupList"; which: "bank_supplier" | "bank_customer" | "location" | "expense" }
   | { screen: "transactions"; start?: TxStart }
   | { screen: "about" };
@@ -93,7 +93,10 @@ export const MENUS: Menu[] = [
         {
           id: "edit-payment",
           label: "Edit/Delete Payment",
-          items: [soon("edit-payment-customer", "Customer"), soon("edit-payment-supplier", "Supplier")],
+          items: [
+            { id: "edit-payment-customer", label: "Customer", go: { screen: "editPayment", party: "customer" } },
+            { id: "edit-payment-supplier", label: "Supplier", go: { screen: "editPayment", party: "supplier" } },
+          ],
         },
         {
           id: "payment-adjustment",

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Transaction → Edit/Delete Payment ▸ Customer / Supplier: search payments, fix an amount, date,
+  check or OR Number, or delete one so the invoice is unpaid again
 - Transaction → Payment ▸ Customer / Supplier: record payments on unpaid CHARGE invoices and
   deliveries (cash or check, PDC); Customer's Entry now shows each balance and PDC
 - Menus: Payment, Edit/Delete Payment and Payment Adjustment are submenus (▸) like before

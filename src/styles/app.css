@@ -2673,3 +2673,17 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .payment__head { margin: 0; font-size: var(--text-md); text-align: center; }
 .payment__open,
 .payment__added { flex: 1 1 0; min-height: 8rem; overflow: auto; }
+
+/* Transaction → Edit/Delete Payment (their edpymnt1): Search, grid, boxes below. */
+.edpay__search { display: flex; align-items: center; gap: var(--s-2); }
+.edpay__search .input { max-width: 28rem; }
+.edpay__grid { flex: 1 1 0; min-height: 12rem; overflow: auto; }
+.edpay__boxes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-1) var(--s-3);
+  max-width: 64rem;
+}
+.edpay__boxes label { font-size: var(--text-sm); color: var(--text-muted); }
+.edpay__boxes label[for="edpay-or"] { grid-column: 1; }
+.edpay__wide { grid-column: 2 / span 3; grid-row: span 2; align-self: center; font-size: var(--text-sm); }

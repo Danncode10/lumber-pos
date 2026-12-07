@@ -156,6 +156,20 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Edit/Delete Payment ▸ Customer / Supplier (Transaction menu)
+- Like their **Edit / Delete Customer Payment**: every invoice paid, newest first, 50 a page: Trandate, Inv. no,
+  Customer, Amount, M O P, Bank Name, Check No., Check Date, Orno, Remarks (PDC for a check dated later). **Search**
+  matches the customer, Inv. no, OR Number or check number.
+- Click a row → its boxes fill (Trandate, Inv. No., Customer's Name, Amount, Mode of Payment, Bank Name, Check number,
+  Check Date, O.R. No.). **Edit** → change them → **Update** → "Are you sure you want to Update this Customer Payment
+  Entry?" → "Successfully Updated". Trandate, Mode, Bank, Check and O.R. No. change every invoice of the same Payment
+  ID; Amount is this invoice's only and can't be more than its balance ("The Amount ₱1,060.01 is more than INV REF NO
+  T0002's balance (₱1,060.00).").
+- **Delete** → "Are you sure you want to Delete this Customer Payment Entry?" → the amount is unpaid again; a payment
+  goes when its last invoice does. The customer and invoice can't be changed: delete and pay again.
+- A check number is used once per customer / supplier, here and in Payment Entry ("Check Number 777 Already Exist
+  (Payment ID 7).").
+
 ## Payment ▸ Customer / Supplier (Transaction menu)
 - **Payment** is a submenu (▸) like theirs: click it to show **Customer** and **Supplier** under it. Edit/Delete Payment
   and Payment Adjustment are submenus too (their items still Soon).
