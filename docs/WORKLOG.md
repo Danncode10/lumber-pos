@@ -31,6 +31,29 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Check Issue panel on Home (Phase 7)
+
+**What staff see:** Home has their main window's Check Issue panel: buttons **Check Issue** and **Display all Check
+Issue**, the grid (Date Issue, Supplier, Inv no., Check Amt, Check no., Check Date, Bank Name, O.R. no.) and the blue
+total under it.
+**How it works:** made-up example: Payment ▸ Supplier pays SAMPLE SUPPLY's D-0001 with a ₱12,500.50 check dated two
+days from now → Home shows it under Check Issue, total 12,500.50. A check dated in two months shows only under Display
+all Check Issue. Oldest Check Date first, like theirs (`order by cdt`). Empty: "No checks to suppliers due from today
+to 30 days ahead." / "No checks to suppliers yet (Payment ▸ Supplier, MOP Check)."
+**Why this way:** their panel reads `shpymnt` (supplier payments) where mop = 'Check', between two dates set in
+compiled code we may not read, so ours uses today to 30 days ahead (like View Supplier Due Date) and asks the owner
+(PLAN Questions 13). It reuses the View engine's supplier checks (`supplierChecks`, sums in SQL), so no new query.
+Display all is the view's longest range (ten years back, a year ahead).
+**Data:** their supplier payments (`shpymnt`) are not loaded into the developmental database yet (they need their
+deliveries loaded as purchases first: DATA-INVENTORY), so the panel is empty there until then.
+**Where in the code:** `src/features/home/CheckIssuePanel.tsx` (on `HomeScreen.tsx`); data from `db/views.rs`
+(SupplierChecks).
+**Tests:** their columns in order, the blue total, the query (supplier checks by date, today to 30 days ahead); Display
+all asks for the long range; empty text.
+**Commits (feat/phase-7):** "feat: show the check issue panel on home".
+**Guide:** line in docs/guide/TODO.md (Phase 7).
+**Open:** Questions 13 (which checks Check Issue shows); load `shpymnt`.
+
 ## 2026-12-08 · Exit (F12) (Phase 7)
 
 **What staff see:** Utility ends with **Exit** and its key **F12**, like the old menu. Both ask "Exit the program?"

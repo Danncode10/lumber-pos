@@ -152,6 +152,15 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Check Issue panel (Home)
+- Home shows their main window's **Check Issue** panel: the checks the store gave suppliers (Payment ▸ Supplier, MOP
+  Check), by Check Date: Date Issue, Supplier, Inv no., Check Amt, Check no., Check Date, Bank Name, O.R. no., and the
+  blue total.
+- **Check Issue** (shown when Home opens) = Check Date from today to 30 days ahead; **Display all Check Issue** = all
+  of them. 200 at a time, **Show more** for the rest.
+- Example: a ₱12,500.50 check to SAMPLE SUPPLY dated two days from now shows under Check Issue; the total reads
+  12,500.50.
+
 ## Exit (Utility menu, F12)
 - **Utility → Exit** or **F12** anywhere asks "Exit the program?", then closes it. Everything saved is already in the
   database; when Customer Sales Entry has items not saved yet, the question warns that they will be lost.

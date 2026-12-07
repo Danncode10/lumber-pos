@@ -2796,3 +2796,15 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 /* Update Pricelist: the five price boxes and a changed price on the list to post. */
 .plist__price { width: 7.5rem; text-align: right; }
 .plist__changed { font-weight: 700; color: var(--brand-blue); }
+
+/* Home: their Check Issue panel, with the blue total under the grid. */
+.checkissue { display: flex; flex-direction: column; gap: var(--s-2); }
+.checkissue__grid { max-height: 18rem; overflow: auto; }
+.checkissue__total {
+  margin-left: auto;
+  padding: var(--s-1) var(--s-4);
+  background: var(--brand-blue);
+  color: var(--brand-white);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

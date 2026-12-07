@@ -31,7 +31,8 @@ Click **Home** in that line (or the logo) to go back.
 ### Home
 
 The app opens on **Home**: today's sales, expenses, sales minus expenses, how many items are low on stock,
-**Daily work** buttons (Customer Sales Entry, Purchase Entry, Expense Entry, Product Entry,
+their **Check Issue** panel (checks given to suppliers with a Check Date in the next 30 days; **Display all Check
+Issue** for all of them; blue total under the grid), **Daily work** buttons (Customer Sales Entry, Purchase Entry, Expense Entry, Product Entry,
 View Customer Sales Entry, Sales Summary and Charts) and the list of items to reorder.
 
 ### Common tasks
