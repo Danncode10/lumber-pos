@@ -25,6 +25,8 @@ pub fn kind_label(reason: &str) -> &'static str {
         "sale" => "SALES",
         "receive" => "Dlvry",
         "receive_undo" => "Dlvry deleted",
+        "sale_edit" => "SALES edited",
+        "sale_delete" => "SALES deleted",
         "count" => "Count",
         // Old system kinds (their `rm` words), loaded with the store's history.
         "transfer_out" => "STK--",

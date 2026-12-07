@@ -94,3 +94,13 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - [ ] 2026-12-07 · Setup → Bank Name - Supplier / - Customer, Setup Location, Expense Description · new list screens · guide: new section "Setup lists" · log: Bank Name, Setup Location, Expense Description · feat/phase-3
 - [ ] 2026-12-07 · Setup → Invoice Control; Customer Sales Entry save dialog · new screen; the save dialog names the booklet / warns · guide: new section "Invoice booklets", update "Customer Sales Entry" (saving) · log: Invoice Control · feat/phase-3
 - [ ] 2026-12-07 · Setup → Product Entry · new layout (boxes on top, black grid, button row; per-row buttons gone) · guide: update "Product Entry" (every picture) · log: Product Entry in the Stock Maintenance layout · feat/phase-3
+
+### Phase 4: the Transaction menu
+
+**How to get around.**
+- **Transaction → Edit/Delete Cust. Sales Entry**: type the INV REF NO in **Ref. Invoice Number**, press Enter. To fix an
+  item: click it → **Edit** (top) → change Qty or S-Price → **Update** → Yes. To take an item off: click it → **Delete
+  Item**. To fix the date, customer or CASH / CHARGE: **Edit** (bottom) → change → **Update**. To cancel the whole
+  invoice: **Delete All**. Stock always follows; Stock Movement shows "SALES edited" / "SALES deleted".
+
+- [ ] 2026-12-07 · Transaction → Edit/Delete Cust. Sales Entry · new screen: find an invoice, edit or delete items, change its date / customer / type, delete it; stock follows · guide: new section "Fixing a saved invoice" · log: Edit/Delete Cust. Sales Entry · feat/phase-4

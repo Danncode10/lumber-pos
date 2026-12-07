@@ -156,6 +156,21 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Edit/Delete Cust. Sales Entry (Transaction menu)
+- Like the old **Edit Delete Sales Entry**: type the **Ref. Invoice Number** (INV REF NO) and press Enter (or Find):
+  the invoice's items show in the grid (Stock Code, Description, Um, Qty, Unit Price, Amount) and its row below
+  (Date, Inv No., Customer, Total Amount, Inv. Type, Terms, Encode by). "There is no INV REF NO X9." when not found.
+- Click an item → **Edit** → change **Qty** and **S-Price** (Amount follows) → **Update** → "Are you sure, all detail
+  are correct and final?" with what happens to stock ("1 BAG goes back to stock."). **Delete Item** → "Are you sure,
+  you want to delete this item?": its Qty goes back to stock. The only item can't be deleted that way ("…use Delete
+  All to delete the invoice.").
+- **Edit** / **Update** on the invoice row changes the Date, Customer, Inv. Type and Terms, checked like Customer Sales
+  Entry (a CHARGE invoice needs the customer and terms; no future date). **Delete All** → "Are you sure, you want to
+  delete all item?": the invoice is deleted, every item goes back to stock, and its INV REF NO can be used again.
+- Unlike the old program, stock always follows, with a Stock Movement line ("SALES edited", "SALES deleted"); totals,
+  VAT and the invoice discount's share per line are worked out again, so View Customer Sales Entry, Reports and the
+  customer's balance follow. **Exit** asks first while an edit isn't updated.
+
 ## Invoice Control (Setup menu)
 - Like the old screen: **Start**, then **Control No.**, **Start** and **End** (the first and last INV REF NO) → **Go**
   lists booklets of 50 numbers, Control No. counting up (Start 20601, End 20750, Control No. 13 → 13: 20601–20650,

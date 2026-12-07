@@ -90,7 +90,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Item | Opens |
 |---|---|
 | Customer Sales Entry | **Customer Query & Billing Window**, like the old one: Search Stock Description, the item grid, the Qty box with Select Price (Retail, Terms 30 Days, Terms 60 Days, Override: type the Price), Customer Query Details (Qty, Uprc and Disc typed in the grid), TOTAL DUE with **Disc** for the whole invoice under it, INV TYPE, INV REF NO, TERMS, P. O. Number, CUSTOMER, ADDRESS, Encode by (greyed: Soon, fills itself with log on in Phase 8); REFRESH, REMOVE DETAIL, SAVE, CLOSE |
-| Edit/Delete Cust. Sales Entry | Soon |
+| Edit/Delete Cust. Sales Entry | **Edit Delete Sales Entry**: type the **Ref. Invoice Number** (INV REF NO) and press Enter. Click an item → **Edit** → change Qty / S-Price → **Update**, or **Delete Item**. The invoice row (Date, Inv No., Customer, Total Amount, Inv. Type, Terms) has its own **Edit** / **Update**; **Delete All** deletes the invoice. Stock always follows (theirs doesn't). Add Item, SALES AGENT, Remarks and Balance are Soon |
 | Purchase Entry | **Transactions → Expenses**, with a **Stock purchase** form open |
 | Edit/Delete Purchase | Soon (a wrong purchase can be deleted from the Expenses list) |
 | Payment | Soon |

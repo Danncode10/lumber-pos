@@ -152,6 +152,33 @@ export const bookletsApi = {
   of: (invRef: string) => call<BookletOf>("booklet_of", { invRef }),
 };
 
+// ── Transaction → Edit/Delete Cust. Sales Entry ─────────────────────────────
+export type EditLine = { id: number; productId: number; sku: string; name: string; unit: string; qty: number; priceCents: number; discountCents: number; amountCents: number };
+export type EditInvoice = {
+  saleId: number;
+  invRef: string;
+  soldAt: number;
+  customer: string;
+  address: string;
+  invType: string;
+  terms: string;
+  encodedBy: string;
+  discountCents: number;
+  totalCents: number;
+  lines: EditLine[];
+};
+export type EditHeader = { saleId: number; soldAt: number; customer: string; invType: InvType; terms: string };
+export const saleEditApi = {
+  find: (invRef: string) => call<EditInvoice>("sale_edit_find", { invRef }),
+  /** Update an item: stock follows the change of Qty. */
+  updateLine: (lineId: number, qty: number, priceCents: number) => call<EditInvoice>("sale_edit_line", { lineId, qty, priceCents }),
+  /** Delete Item: its Qty goes back to stock. */
+  deleteLine: (lineId: number) => call<EditInvoice>("sale_edit_delete_line", { lineId }),
+  /** Delete All: the invoice is deleted, every item goes back to stock. Returns its INV REF NO. */
+  deleteAll: (saleId: number) => call<string>("sale_edit_delete_all", { saleId }),
+  updateHeader: (input: EditHeader) => call<EditInvoice>("sale_edit_header", { input }),
+};
+
 // ── Customers ───────────────────────────────────────────────────────────────
 export type Customer = { name: string; address: string };
 

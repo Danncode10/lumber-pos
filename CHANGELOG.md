@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Transaction → Edit/Delete Cust. Sales Entry: change or delete a saved invoice's items,
+  or the whole invoice; stock always follows
+
 - Product Entry now looks like the old Stock Maintenance: the item's boxes on top, the
   black list below, and Add New, Edit, Delete, Exit
 

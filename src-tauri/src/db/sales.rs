@@ -419,9 +419,13 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
         inv.as_ref().map_or("", |i| i.address.as_str()),
         now,
     )?;
-    let next: i64 = tx.query_row("SELECT COALESCE(MAX(id), 0) + 1 FROM sales", [], |r| {
-        r.get(0)
-    })?;
+    // The next id ever given (a deleted invoice's slip number is never given again).
+    let next: i64 = tx.query_row(
+        "SELECT MAX(COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'sales'), 0),
+                    COALESCE((SELECT MAX(id) FROM sales), 0)) + 1",
+        [],
+        |r| r.get(0),
+    )?;
     let receipt_no = format!("{next:08}");
     let t = quote.totals;
     tx.execute(

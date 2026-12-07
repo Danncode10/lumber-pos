@@ -17,6 +17,7 @@ pub mod legacy;
 pub mod parties;
 pub mod prices;
 pub mod reports;
+pub mod sale_edit;
 pub mod sales;
 pub mod setup_lists;
 pub mod stock;

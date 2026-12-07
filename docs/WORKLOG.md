@@ -31,6 +31,39 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Edit/Delete Cust. Sales Entry (Phase 4)
+
+**What staff see:** Transaction → Edit/Delete Cust. Sales Entry opens their Edit Delete Sales Entry: a Ref. Invoice
+Number box, the invoice's items in a white grid, an item row (Code, Description, UM, Qty, S-Price, Amount) with Add
+Item (Soon), Edit, Update, Delete Item, then SALES AGENT (Soon) and Encode by, and the invoice row (Date, Inv No.,
+Customer, Total Amount, Inv. Type, Terms, Remarks and Balance (Soon)) with Edit, Update, Delete All, Cancel, Exit.
+**How it works:** made-up example: INV REF NO T0002dr, CHARGE to Sample Builders: 4 BAG cement at ₱265 and 2 KLS nails at
+₱85, less ₱10 invoice discount = ₱1,220. Click the cement → Edit → Qty 3, S-Price 250 → Update → Yes: 1 BAG goes back to
+stock (Stock Movement: "SALES edited", +1), the invoice is now ₱750 + ₱170 − ₱10 = ₱910 and VAT is worked out again; the
+₱10 discount is shared ₱8.15 / ₱1.85 over the lines. Delete Item on the nails gives 2 KLS back. Delete All gives every
+item back ("SALES deleted") and frees the number T0002dr. Edit on the invoice row → Inv. Type CASH → Update: it becomes a
+CASH invoice paid in Cash, customer Cash / Walk-in.
+**Rules and messages:** "Type the Ref. Invoice Number."; "There is no INV REF NO X9."; "Type a Qty above 0 for … (to
+take it off, use Delete Item)."; "The discount on … is more than its new amount."; "This is the invoice's only item:
+use Delete All to delete the invoice."; "The invoice discount is more than the items left. Delete the whole invoice
+(Delete All) and encode it again."; the header uses Customer Sales Entry's checks ("A CHARGE invoice needs the
+CUSTOMER.", "Choose the TERMS of this CHARGE invoice.", "The invoice date can't be in the future."). Only invoices from
+Customer Sales Entry (with an INV REF NO) are found. The invoice discount stays the peso amount it was saved with.
+**Why this way:** theirs changes the invoice but not stock (PLAN: "ours must give stock back"); every change is one
+transaction with a stock_moves row so counts can always be explained. A deleted slip number is never reused (the next
+number now comes from SQLite's sequence), so old Stock Movement lines never point at a different sale.
+**Where in the code:** `domain/sale_edit.rs` (`line_amount`, `retotal`), `db/sale_edit.rs` (`find`, `update_line`,
+`delete_line`, `delete_invoice`, `update_header`), `commands/sale_edit.rs`, `db/sales.rs` (next slip number),
+`domain/stock.rs` (kind labels), `src/features/billing/EditSalesScreen.tsx`.
+**Tests:** line amount and retotal (discount kept and spread, VAT); find, unknown numbers; edit moves the difference
+both ways with the customer on the move; Delete Item and the only item; Delete All gives everything back, frees the
+number, never reuses the slip number; header checks and CASH ↔ CHARGE. Screen: find, not found, Edit → Update with the
+stock sentence, Qty 0 refused, Delete Item / Delete All wording, header update.
+**Commits (feat/phase-4):** "feat: edit or delete a saved customer sales entry".
+**Guide:** line in docs/guide/TODO.md (Phase 4).
+**Open:** once Payment ▸ Customer exists, refuse deleting a CHARGE invoice that has payments, and show Remarks (PD/UP)
+and Balance.
+
 ## 2026-12-07 · Product Entry in the Stock Maintenance layout (Phase 3)
 
 **What staff see:** Setup → Product Entry looks like their Stock Maintenance: a row of boxes on top showing the clicked

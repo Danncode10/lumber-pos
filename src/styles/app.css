@@ -2575,3 +2575,18 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .entry__grid--tall { max-height: 60vh; }
 .entry__extra { display: inline-flex; gap: var(--s-2); margin-left: auto; }
 .billgrid tr.is-hidden td { opacity: 0.55; }
+
+/* Transaction → Edit/Delete Cust. Sales Entry: item row and invoice row, labels over boxes like theirs. */
+.edsales__item,
+.edsales__head {
+  display: grid;
+  gap: var(--s-1) var(--s-2);
+  overflow-x: auto;
+}
+.edsales__item { grid-template-columns: 9rem minmax(14rem, 2fr) 5rem 7rem 8rem 9rem; }
+.edsales__head { grid-template-columns: 10rem 8rem minmax(12rem, 2fr) 9rem 7rem 8rem 6rem 8rem; }
+.edsales__item label,
+.edsales__head label { font-size: var(--text-sm); color: var(--text-muted); white-space: nowrap; }
+.edsales__item .input,
+.edsales__head .input { min-width: 0; }
+.edsales__people { gap: var(--s-2); }

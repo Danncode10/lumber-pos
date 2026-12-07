@@ -17,6 +17,7 @@ pub mod parties;
 pub mod prices;
 pub mod products;
 pub mod reports;
+pub mod sale_edit;
 pub mod sales;
 /// Development only: sample store data (not in release builds).
 #[cfg(debug_assertions)]
