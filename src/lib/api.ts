@@ -179,6 +179,42 @@ export const saleEditApi = {
   updateHeader: (input: EditHeader) => call<EditInvoice>("sale_edit_header", { input }),
 };
 
+// ── Transaction → Purchase Entry (Product Delivery Entry) ───────────────────
+export type PurchaseLineInput = { productId: number; qty: number; costCents: number; retailCents: number; freightCents: number };
+export type PurchaseInput = {
+  lines: PurchaseLineInput[];
+  invRef: string;
+  invType: InvType;
+  poNumber: string;
+  termsDays: number;
+  supplier: string;
+  purchasedAt: number | null;
+  encodedBy: string;
+};
+export type PurchaseItem = { id: number; productId: number; sku: string; name: string; unit: string; qty: number; unitCostCents: number; retailCents: number; freightCents: number; amountCents: number };
+export type Purchase = {
+  id: number;
+  invRef: string;
+  invType: string;
+  poNumber: string;
+  supplierId: number;
+  supplier: string;
+  address: string;
+  purchasedAt: number;
+  termsDays: number;
+  dueAt: number;
+  totalCents: number;
+  freightCents: number;
+  encodedBy: string;
+  items: PurchaseItem[];
+};
+export const purchasesApi = {
+  /** SAVE: adds stock, sets Cost / Retail Price (price history), all or nothing. */
+  save: (input: PurchaseInput) => call<Purchase>("purchase_save", { input }),
+  /** Is this INV REF NO already a saved delivery? */
+  refUsed: (invRef: string) => call<boolean>("purchase_ref_used", { invRef }),
+};
+
 // ── Customers ───────────────────────────────────────────────────────────────
 export type Customer = { name: string; address: string };
 

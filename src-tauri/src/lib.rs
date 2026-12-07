@@ -122,6 +122,8 @@ pub fn run() {
             commands::sale_edit::sale_edit_delete_line,
             commands::sale_edit::sale_edit_delete_all,
             commands::sale_edit::sale_edit_header,
+            commands::purchases::purchase_save,
+            commands::purchases::purchase_ref_used,
             commands::parties::parties_list,
             commands::parties::parties_save,
             commands::parties::parties_hide,

@@ -2590,3 +2590,31 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .edsales__item .input,
 .edsales__head .input { min-width: 0; }
 .edsales__people { gap: var(--s-2); }
+
+/* Transaction → Purchase Entry (their Product Delivery Entry): red Cost / Retail Price headers like theirs. */
+.billgrid .billgrid__hd-red { background: var(--bill-hd-stock); }
+.field-error { color: var(--danger); margin: 0; }
+.purchase__bottom {
+  display: grid;
+  grid-template-columns: minmax(20rem, 1fr) minmax(24rem, 1.3fr);
+  grid-template-rows: 1fr auto auto;
+  gap: var(--s-2) var(--s-4);
+}
+.purchase__form { display: flex; flex-direction: column; gap: var(--s-1); }
+.purchase__fields {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr;
+  gap: var(--s-1) var(--s-2);
+  align-items: center;
+}
+.purchase__days { width: 5rem; }
+.purchase__lines { display: flex; flex-direction: column; gap: var(--s-2); overflow: auto; }
+.purchase__totals {
+  display: grid;
+  grid-template-columns: auto minmax(10rem, 14rem);
+  gap: var(--s-1) var(--s-2);
+  justify-content: end;
+  align-items: center;
+}
+.purchase__msgs { grid-column: 1 / -1; }
+.purchase__buttons { grid-column: 1 / -1; }

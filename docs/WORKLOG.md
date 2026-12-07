@@ -31,6 +31,38 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Purchase Entry (Product Delivery Entry) (Phase 4)
+
+**What staff see:** Transaction → Purchase Entry opens a copy of their Product Delivery Entry: the black stock list
+with red Cost Price / Retail Price headers on top; below, Search Stock Description, Date, INV TYPE, INV REF NO, P. O.
+Number, TERMS Day(s), Due date, SUPPLIER, ADDRESS, the delivery's lines with TOTAL DUE and TOTAL FR, and REFRESH,
+REMOVE DETAIL, SAVE, CLOSE. Before, this menu opened our Expenses screen with a Stock purchase form.
+**How it works:** made-up example: click TEST CEMENT (cost ₱240, retail ₱265, 50 BAG) → Qty 20, Price 250, Selling Price
+275, Freight 5 → Accept: TOTAL DUE ₱5,000.00, TOTAL FR ₱100.00. INV TYPE CHARGE, TERMS 30 → Due date 30 days after the
+Date. INV REF NO DR-1001, SUPPLIER Test Steel (ADDRESS fills in) → SAVE → Yes: cement is now 70 BAG, cost ₱250, retail
+₱275; Stock Movement shows "Dlvry" +20 from Test Steel at ₱250; Price history shows both changes with "Product Delivery
+Entry, INV REF NO DR-1001".
+**Rules and messages:** "Add an item first: click it in the list and Accept its Qty."; "Type the INV REF NO (the
+supplier's invoice or delivery receipt number)."; "INV REF NO DR-1001 Already Exist." (checked when leaving the box and
+on SAVE, unique among deliveries); "Choose the SUPPLIER."; "… is not in the supplier list: pick one from the list (new
+suppliers are added in Setup → Supplier)."; "Type the TERMS of this CHARGE delivery: 1 to 365 Day(s)."; "The delivery
+date can't be in the future."; "… has two different Selling Prices on this delivery."; "… is hidden: show it in
+Product Entry first."; Qty box: "Type a Qty above 0." etc. CASH deliveries have TERMS 0 (Due date = Date).
+**Why this way:** replica first (their dlvntry adds stock and sets list_price_g / unit_price / fr on save); one
+transaction so a failure leaves stock and prices untouched; freight kept per unit and apart from TOTAL DUE like
+their TOTAL FR. The payable (CHARGE, due date) is stored now so Payment ▸ Supplier and the supplier ledgers can use it.
+**Where in the code:** v22 in `db/migrations.rs` (purchases, purchase_items); `domain/purchase.rs` (`clean`, `line`,
+`totals`), `db/purchases.rs` (`save`, `ref_used`, `set_price`), `commands/purchases.rs`; `domain/stock.rs` (Dlvry
+labels); `src/features/purchases/PurchaseScreen.tsx`; menu in `menus.ts`.
+**Tests:** due date from terms, blank boxes, future date, line and totals limits; save adds stock, sets and logs prices,
+move with supplier and cost; same prices log nothing; Already Exist; unknown supplier, hidden item, two selling prices
+refused with nothing saved. Screen: their columns, Qty box → totals → SAVE sends the delivery, checks and Already
+Exist, REMOVE DETAIL and CLOSE guard.
+**Commits (feat/phase-4):** "feat: purchase entry like their product delivery entry".
+**Guide:** line in docs/guide/TODO.md (Phase 4).
+**Open:** Adjust Retail Price as a separate supervisor step comes with log on (8.1); is their INV REF NO unique per
+supplier or for all deliveries? (ours: all, like their MSTREF check; owner).
+
 ## 2026-12-07 · Edit/Delete Cust. Sales Entry (Phase 4)
 
 **What staff see:** Transaction → Edit/Delete Cust. Sales Entry opens their Edit Delete Sales Entry: a Ref. Invoice

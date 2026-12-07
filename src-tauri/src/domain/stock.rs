@@ -24,6 +24,9 @@ pub fn kind_label(reason: &str) -> &'static str {
     match reason {
         "sale" => "SALES",
         "receive" => "Dlvry",
+        "delivery" => "Dlvry",
+        "delivery_edit" => "Dlvry edited",
+        "delivery_delete" => "Dlvry deleted",
         "receive_undo" => "Dlvry deleted",
         "sale_edit" => "SALES edited",
         "sale_delete" => "SALES deleted",

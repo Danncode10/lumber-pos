@@ -287,7 +287,8 @@ green text** below, buttons **Add New, Cancel, Save, Edit, Update, Delete, Exit*
 
 **Checklist**
 - [x] Edit/Delete Cust. Sales Entry (stock and AR follow)
-- [ ] Purchase Entry (Product Delivery Entry), replacing our purchase expense
+- [x] Purchase Entry (Product Delivery Entry), replacing our purchase expense (the old Stock purchase expenses stay
+      as they are; the menu now opens Product Delivery Entry)
 - [ ] Edit/Delete Purchase
 - [ ] Payment ▸ Customer
 - [ ] Payment ▸ Supplier (next check no. per bank)
@@ -457,6 +458,7 @@ suggestion was right. Then build only what the owner picks.
 | Setup Location | copy (Phase 3) | Theirs fails to open (database error); ours works. Category: Start / Save only (renaming or deleting a category would change products: Soon). Unit Measurement: view only (our Um list is fixed in the app) |
 | Expense Header | copy (Phase 3) | Modern look; Find box; Remove hides, like theirs (`actv` N) |
 | Invoice Control | copy (Phase 3) | Modern look; saved booklets listed below (theirs shows only the ones being added); a booklet that clashes with a saved one is refused. Customer Sales Entry: the save dialog names the booklet and warns (doesn't refuse) when a numeric INV REF NO is in no booklet; most of their invoice numbers predate their booklets, so theirs can't have refused (owner to confirm) |
+| Product Delivery Entry | Purchase Entry (copy, Phase 4) | Modern look; the Qty box (Qty, Price, Selling Price, Freight, Total) sets the Retail Price for every line, so **Adjust Retail Price** (theirs: a supervisor log on, then a box) isn't a separate button yet (comes with log on, 8.1); SUPPLIER must be one of Setup → Supplier (typed with suggestions); INV REF NO checked as soon as it is typed ("Already Exist"); every price change goes into price history; one transaction. Our earlier "Stock purchase" expenses stay as they were |
 | Edit Delete Sales Entry | copy (Phase 4) | Modern look; white grid shows Stock Code, Description, Um, Qty, Unit Price (S-Price) and Amount (theirs: Price - Cash, Price - Credit, Freight); stock always follows an edit or delete (theirs doesn't), each with a Stock Movement line (SALES edited / SALES deleted); totals, VAT and the invoice discount's shares are worked out again; Delete Item refuses the only item (Delete All instead); a deleted invoice's slip number is never given again. Soon: Add Item, SALES AGENT, Remarks (PD/UP) and Balance (with Payment ▸ Customer) |
 | Expense Entry (Voucher) | our expense form | TO DO: their Voucher (Phase 4) |
 | Product Delivery Entry | our stock purchase expense | TO DO: their screen (Phase 4) |

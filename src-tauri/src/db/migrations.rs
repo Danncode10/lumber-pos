@@ -258,6 +258,43 @@ const MIGRATIONS: &[&str] = &[
         created_at  INTEGER NOT NULL
     );
     CREATE INDEX invoice_booklets_range ON invoice_booklets(start_no, end_no);",
+    // v22: Purchase Entry (their Product Delivery Entry): a supplier's delivery, CASH (paid) or CHARGE (a payable
+    // due after TERMS days). Each line adds stock (stock_moves reason 'delivery', note = INV REF NO) and may set the
+    // item's Cost Price and Retail Price (price_changes). Freight is per unit, kept apart from TOTAL DUE (TOTAL FR).
+    "CREATE TABLE purchases (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        inv_ref       TEXT    NOT NULL,
+        inv_type      TEXT    NOT NULL CHECK (inv_type IN ('CASH', 'CHARGE')),
+        po_number     TEXT    NOT NULL DEFAULT '',
+        supplier_id   INTEGER NOT NULL REFERENCES suppliers(id),
+        supplier      TEXT    NOT NULL,
+        address       TEXT    NOT NULL DEFAULT '',
+        purchased_at  INTEGER NOT NULL,
+        terms_days    INTEGER NOT NULL DEFAULT 0,
+        due_at        INTEGER NOT NULL,
+        total_cents   INTEGER NOT NULL,
+        freight_cents INTEGER NOT NULL DEFAULT 0,
+        encoded_by    TEXT    NOT NULL DEFAULT '',
+        created_at    INTEGER NOT NULL
+    );
+    CREATE UNIQUE INDEX purchases_ref ON purchases(inv_ref COLLATE NOCASE);
+    CREATE INDEX purchases_at ON purchases(purchased_at DESC);
+    CREATE INDEX purchases_supplier ON purchases(supplier_id, purchased_at);
+    CREATE TABLE purchase_items (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        purchase_id       INTEGER NOT NULL REFERENCES purchases(id),
+        product_id        INTEGER NOT NULL REFERENCES products(id),
+        sku               TEXT    NOT NULL,
+        name              TEXT    NOT NULL,
+        unit              TEXT    NOT NULL,
+        qty               REAL    NOT NULL,
+        unit_cost_cents   INTEGER NOT NULL,
+        retail_cents      INTEGER NOT NULL,
+        freight_cents     INTEGER NOT NULL DEFAULT 0,
+        amount_cents      INTEGER NOT NULL
+    );
+    CREATE INDEX purchase_items_purchase ON purchase_items(purchase_id);
+    CREATE INDEX purchase_items_product ON purchase_items(product_id);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

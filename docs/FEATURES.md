@@ -156,6 +156,23 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Purchase Entry (Transaction menu)
+- Like the old **Product Delivery Entry**: the stock list on top with their columns (Description, Code, Um, **Cost Price**
+  and **Retail Price** in red, Stock on Hand, Location), 50 a page; **Search Stock Description** below it.
+- Click an item (or Enter on it) → the Qty box: **Qty**, **Price** (what the supplier charges per unit, starts at the
+  item's Cost Price), **Selling Price** (starts at its Retail Price), **Freight** per unit, **Total** → **Accept**.
+- Details: **Date** (an earlier day is fine), **INV TYPE** (CASH = paid now, CHARGE = owed), **INV REF NO** (the
+  supplier's invoice or DR number: "INV REF NO DR-1 Already Exist." as soon as a used one is typed), **P. O. Number**,
+  **TERMS** Day(s) and the **Due date** it gives, **SUPPLIER** (from Setup → Supplier) and its **ADDRESS**.
+- The lines show on the right (Description, Qty, Price, Amount, Selling Price, Freight) with **TOTAL DUE** (Qty × Price)
+  and **TOTAL FR** (Qty × Freight), in blue boxes like theirs. **REMOVE DETAIL** drops the clicked line, **REFRESH**
+  starts over (asks first), **CLOSE** asks while there is work.
+- **SAVE** → "Are you sure all detail are correct and final?" → Yes: in one go, stock goes up (Stock Movement: "Dlvry"
+  with the supplier and cost), and each item's Cost Price and Retail Price become the ones typed (written in its price
+  history, "Product Delivery Entry, INV REF NO …"). Nothing is saved if something is wrong. Example: 20 BAG cement at
+  ₱250, selling ₱275, freight ₱5 → TOTAL DUE ₱5,000.00, TOTAL FR ₱100.00; stock 50 → 70.
+- A CHARGE delivery is owed to the supplier until it is paid (Payment ▸ Supplier, coming).
+
 ## Edit/Delete Cust. Sales Entry (Transaction menu)
 - Like the old **Edit Delete Sales Entry**: type the **Ref. Invoice Number** (INV REF NO) and press Enter (or Find):
   the invoice's items show in the grid (Stock Code, Description, Um, Qty, Unit Price, Amount) and its row below

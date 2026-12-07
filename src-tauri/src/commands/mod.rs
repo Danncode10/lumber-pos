@@ -16,6 +16,7 @@ pub mod invoice_control;
 pub mod legacy;
 pub mod parties;
 pub mod prices;
+pub mod purchases;
 pub mod reports;
 pub mod sale_edit;
 pub mod sales;

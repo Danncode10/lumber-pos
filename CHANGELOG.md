@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Transaction → Purchase Entry is now their Product Delivery Entry: pick items, type the
+  cost, selling price and freight; saving adds the stock and updates the prices
+
 - Transaction → Edit/Delete Cust. Sales Entry: change or delete a saved invoice's items,
   or the whole invoice; stock always follows
 

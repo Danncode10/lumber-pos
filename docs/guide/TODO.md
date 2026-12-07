@@ -102,5 +102,9 @@ Changes that staff never see (refactors, tests, build) don't go here.
   item: click it → **Edit** (top) → change Qty or S-Price → **Update** → Yes. To take an item off: click it → **Delete
   Item**. To fix the date, customer or CASH / CHARGE: **Edit** (bottom) → change → **Update**. To cancel the whole
   invoice: **Delete All**. Stock always follows; Stock Movement shows "SALES edited" / "SALES deleted".
+- **Transaction → Purchase Entry** (Product Delivery Entry): type in **Search Stock Description**, click the item → type
+  Qty, Price (cost), Selling Price, Freight → **Accept**. Repeat for each item. Fill Date, INV TYPE, INV REF NO, TERMS,
+  SUPPLIER → **SAVE** → Yes. Stock goes up and the prices change.
 
 - [ ] 2026-12-07 · Transaction → Edit/Delete Cust. Sales Entry · new screen: find an invoice, edit or delete items, change its date / customer / type, delete it; stock follows · guide: new section "Fixing a saved invoice" · log: Edit/Delete Cust. Sales Entry · feat/phase-4
+- [ ] 2026-12-07 · Transaction → Purchase Entry · now their Product Delivery Entry (was the Expenses screen's Stock purchase form): Qty box with Price / Selling Price / Freight, TOTAL DUE / TOTAL FR, SAVE adds stock and sets prices · guide: new section "Receiving a delivery" (replace any Stock purchase steps) · log: Purchase Entry (Product Delivery Entry) · feat/phase-4

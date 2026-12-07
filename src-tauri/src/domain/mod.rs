@@ -13,6 +13,7 @@ pub mod money;
 pub mod parties;
 pub mod prices;
 pub mod products;
+pub mod purchase;
 pub mod report;
 pub mod sale;
 pub mod sale_edit;

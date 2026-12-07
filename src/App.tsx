@@ -8,6 +8,7 @@ import { BillingScreen } from "./features/billing/BillingScreen";
 import { ViewSalesEntryScreen } from "./features/salesview/ViewSalesEntryScreen";
 import { StockMovementScreen } from "./features/stock/StockMovementScreen";
 import { EditSalesScreen } from "./features/billing/EditSalesScreen";
+import { PurchaseScreen } from "./features/purchases/PurchaseScreen";
 import { InvoiceControlScreen } from "./features/setup/InvoiceControlScreen";
 import { SetupListScreen } from "./features/setup/SetupListScreen";
 import { PartyEntryScreen } from "./features/parties/PartyEntryScreen";
@@ -129,7 +130,7 @@ export default function App() {
         )}
       </nav>
 
-      <main className={`content${go.screen === "sell" || go.screen === "billing" || go.screen === "salesView" || go.screen === "stockMovement" ? " content--full" : ""}`} key={view.nonce}>
+      <main className={`content${go.screen === "sell" || go.screen === "billing" || go.screen === "purchase" || go.screen === "salesView" || go.screen === "stockMovement" ? " content--full" : ""}`} key={view.nonce}>
         {go.screen === "home" && <HomeScreen store={store} onPick={pick} />}
         {go.screen === "sell" && <SellScreen store={store} onGoToProducts={() => goTo("product-entry")} />}
         {go.screen === "billing" && <BillingScreen store={store} onDirty={onDirty} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
@@ -138,6 +139,7 @@ export default function App() {
         {go.screen === "products" && (
           <ProductsScreen startNew={go.startNew ?? false} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}
+        {go.screen === "purchase" && <PurchaseScreen onDirty={onDirty} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "editSales" && <EditSalesScreen onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "invoiceControl" && <InvoiceControlScreen onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "setupList" && (
