@@ -390,6 +390,32 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX sales_return_items_return ON sales_return_items(return_id);
     CREATE INDEX sales_return_items_line ON sales_return_items(sale_item_id);",
+    // v27: Purchase Return (their prreturn, rm PRTRN): items of one delivery go back to the supplier; stock goes
+    // down and the amount comes off what the store owes on it.
+    "CREATE TABLE purchase_returns (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        purchase_id   INTEGER NOT NULL REFERENCES purchases(id),
+        reason        TEXT    NOT NULL DEFAULT '',
+        at            INTEGER NOT NULL,
+        total_cents   INTEGER NOT NULL,
+        created_at    INTEGER NOT NULL
+    );
+    CREATE INDEX purchase_returns_purchase ON purchase_returns(purchase_id);
+    CREATE INDEX purchase_returns_at ON purchase_returns(at);
+    CREATE TABLE purchase_return_items (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        return_id         INTEGER NOT NULL REFERENCES purchase_returns(id),
+        purchase_item_id  INTEGER NOT NULL REFERENCES purchase_items(id),
+        product_id        INTEGER NOT NULL REFERENCES products(id),
+        sku               TEXT    NOT NULL,
+        name              TEXT    NOT NULL,
+        unit              TEXT    NOT NULL,
+        qty               REAL    NOT NULL CHECK (qty > 0),
+        price_cents       INTEGER NOT NULL CHECK (price_cents >= 0),
+        amount_cents      INTEGER NOT NULL
+    );
+    CREATE INDEX purchase_return_items_return ON purchase_return_items(return_id);
+    CREATE INDEX purchase_return_items_line ON purchase_return_items(purchase_item_id);",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

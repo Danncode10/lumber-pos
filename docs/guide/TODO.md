@@ -122,6 +122,8 @@ Changes that staff never see (refactors, tests, build) don't go here.
   given. Fix one in **Edit /Delete Stock Transfer**: type the REF. NO → Find.
 - **Transaction → Sales Return**: type the sale's **Inv. Ref. No.** → Enter → click the item coming back → Qty and Price
   → Accept → Reason → **SAVE** → Yes. Stock goes up and the customer owes less. Fix one in **Edit Delete Sales Return**.
+- **Transaction → Purchase Return**: same steps with the delivery's **Inv. Ref. No.**: stock goes down and the store owes
+  the supplier less. Fix one in **Edit Delete Purchase Return**.
 
 - [ ] 2026-12-07 · Transaction → Edit/Delete Cust. Sales Entry · new screen: find an invoice, edit or delete items, change its date / customer / type, delete it; stock follows · guide: new section "Fixing a saved invoice" · log: Edit/Delete Cust. Sales Entry · feat/phase-4
 - [ ] 2026-12-07 · Transaction → Purchase Entry · now their Product Delivery Entry (was the Expenses screen's Stock purchase form): Qty box with Price / Selling Price / Freight, TOTAL DUE / TOTAL FR, SAVE adds stock and sets prices · guide: new section "Receiving a delivery" (replace any Stock purchase steps) · log: Purchase Entry (Product Delivery Entry) · feat/phase-4
@@ -131,3 +133,4 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - [ ] 2026-12-08 · Transaction → Payment Adjustment ▸ Customer / Supplier ▸ Adjustment + / - / Edit/Delete · new screens; Avail. Balance includes adjustments · guide: "Receiving and making payments" (adjustments), "Customers" (balance) · log: Payment Adjustment ▸ Customer / Supplier · feat/phase-4
 - [ ] 2026-12-08 · Transaction → Stock Transfer - Delivery Item In / Item Out, Edit /Delete Stock Transfer · new screens (Delivery Item In no longer opens Product Entry) · guide: new section "Moving stock in and out", update "Stock" · log: Stock Transfer In / Out and Edit /Delete Stock Transfer · feat/phase-4
 - [ ] 2026-12-08 · Transaction → Sales Return, Edit Delete Sales Return; Edit/Delete Cust. Sales Entry (returned items) · new screens; returns lower the invoice's balance · guide: new section "Returns", update "Fixing a sale" · log: Sales Return and Edit Delete Sales Return · feat/phase-4
+- [ ] 2026-12-08 · Transaction → Purchase Return, Edit Delete Purchase Return; Edit/Delete Purchase Entry (returned items) · new screens; returns lower what is owed to the supplier · guide: section "Returns", update "Fixing a delivery" · log: Purchase Return and Edit Delete Purchase Return · feat/phase-4

@@ -20,6 +20,7 @@ pub mod payments;
 pub mod prices;
 pub mod products;
 pub mod purchase_edit;
+pub mod purchase_returns;
 pub mod purchases;
 pub mod reports;
 pub mod sale_edit;

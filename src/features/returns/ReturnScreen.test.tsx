@@ -2,13 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { ReturnScreen } from "./ReturnScreen";
 import { EditReturnScreen } from "./EditReturnScreen";
-import { salesAdapter } from "./adapters";
-import { salesReturnsApi, type ReturnableInvoice, type SalesReturn } from "../../lib/api";
+import { purchaseAdapter, salesAdapter } from "./adapters";
+import { purchaseReturnsApi, salesReturnsApi, type ReturnableInvoice, type SalesReturn } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
   salesReturnsApi: { invoice: vi.fn(), nextRef: vi.fn(), save: vi.fn(), find: vi.fn(), line: vi.fn(), deleteLine: vi.fn(), deleteAll: vi.fn(), header: vi.fn() },
+  purchaseReturnsApi: { invoice: vi.fn(), nextRef: vi.fn(), save: vi.fn(), find: vi.fn(), line: vi.fn(), deleteLine: vi.fn(), deleteAll: vi.fn(), header: vi.fn() },
 }));
 const api = vi.mocked(salesReturnsApi);
+const papi = vi.mocked(purchaseReturnsApi);
 
 // Made-up invoice (never real store data).
 const inv: ReturnableInvoice = {
@@ -70,5 +72,38 @@ describe("Sales Return", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete All" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes, delete all" }));
     expect(await screen.findByText("Successfully Deleted: SRT3.")).toBeTruthy();
+  });
+});
+
+describe("Purchase Return", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    papi.nextRef.mockResolvedValue("PRT1");
+    papi.invoice.mockResolvedValue({
+      purchaseId: 4, invRef: "DR-1001", supplier: "TEST STEEL", invType: "CHARGE", boughtAt: inv.soldAt,
+      lines: [{ purchaseItemId: 12, productId: 1, sku: "CEM-40", name: "TEST CEMENT", unit: "BAG", boughtQty: 10, returnedQty: 0, priceCents: 24_000 }],
+    });
+  });
+
+  it("Inv. Ref. No. of a delivery → Supplier, Qty delivered → SAVE sends the delivery's line", async () => {
+    papi.save.mockResolvedValue({ id: 1, refNo: "PRT1", purchaseId: 4, invRef: "DR-1001", supplier: "TEST STEEL", reason: "", at: inv.soldAt, totalCents: 48_000, lines: [] });
+    render(<ReturnScreen adapter={purchaseAdapter} onClose={() => {}} onEdit={() => {}} />);
+    expect(screen.getByRole("heading", { name: "Purchase Return" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Inv. Ref. No."), { target: { value: "DR-1001" } });
+    fireEvent.keyDown(screen.getByLabelText("Inv. Ref. No."), { key: "Enter" });
+    const grid = screen.getByRole("table", { name: "Delivery items" });
+    fireEvent.click(await within(grid).findByText("TEST CEMENT"));
+    expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toContain("Qty delivered");
+    expect((screen.getByLabelText("Supplier") as HTMLInputElement).value).toBe("TEST STEEL");
+    const box = screen.getByRole("dialog", { name: "TEST CEMENT" });
+    fireEvent.change(within(box).getByLabelText("Qty"), { target: { value: "11" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    expect(within(box).getByRole("alert").textContent).toBe("Only 10 BAG of TEST CEMENT can go back.");
+    fireEvent.change(within(box).getByLabelText("Qty"), { target: { value: "2" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    expect(await screen.findByText("Successfully Save: REF. NO PRT1, ₱480.00 back on INV REF NO DR-1001 (TEST STEEL).")).toBeTruthy();
+    expect(papi.save).toHaveBeenCalledWith({ invoiceId: 4, at: null, reason: "", lines: [{ itemId: 12, qty: 2, priceCents: 24_000 }] });
   });
 });

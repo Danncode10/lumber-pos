@@ -1,4 +1,4 @@
-import { salesReturnsApi, type ReturnInput, type SalesReturn } from "../../lib/api";
+import { purchaseReturnsApi, salesReturnsApi, type PurchaseReturn, type ReturnInput, type SalesReturn } from "../../lib/api";
 
 /** One line of the invoice (or delivery) that items come back from. */
 export type SourceLine = { itemId: number; sku: string; name: string; unit: string; qty: number; backQty: number; priceCents: number };
@@ -14,6 +14,12 @@ export type ReturnAdapter = {
   partyLabel: string;
   /** "sold" or "delivered". */
   verb: string;
+  /** "invoice" or "delivery". */
+  doc: string;
+  /** "come back" or "go back". */
+  canBack: string;
+  /** "came back" or "went back". */
+  wentBack: string;
   editMenu: string;
   source: (invRef: string) => Promise<Source>;
   nextRef: () => Promise<string>;
@@ -41,6 +47,9 @@ export const salesAdapter: ReturnAdapter = {
   editTitle: "Edit Delete Sales Return",
   partyLabel: "Customer",
   verb: "sold",
+  doc: "invoice",
+  canBack: "come back",
+  wentBack: "came back",
   editMenu: "Edit Delete Sales Return",
   source: async (invRef) => {
     const inv = await salesReturnsApi.invoice(invRef);
@@ -63,4 +72,47 @@ export const salesAdapter: ReturnAdapter = {
   },
   deleteAll: (id) => salesReturnsApi.deleteAll(id),
   header: async (id, at, reason) => fromSales(await salesReturnsApi.header(id, at, reason)),
+};
+
+const fromPurchase = (r: PurchaseReturn): Saved => ({
+  id: r.id,
+  refNo: r.refNo,
+  invRef: r.invRef,
+  party: r.supplier,
+  reason: r.reason,
+  at: r.at,
+  totalCents: r.totalCents,
+  lines: r.lines.map((l) => ({ id: l.id, itemId: l.purchaseItemId, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, priceCents: l.priceCents, amountCents: l.amountCents })),
+});
+
+export const purchaseAdapter: ReturnAdapter = {
+  title: "Purchase Return",
+  editTitle: "Edit Delete Purchase Return",
+  partyLabel: "Supplier",
+  verb: "delivered",
+  doc: "delivery",
+  canBack: "go back",
+  wentBack: "went back",
+  editMenu: "Edit Delete Purchase Return",
+  source: async (invRef) => {
+    const d = await purchaseReturnsApi.invoice(invRef);
+    return {
+      id: d.purchaseId,
+      invRef: d.invRef,
+      party: d.supplier,
+      invType: d.invType,
+      at: d.boughtAt,
+      lines: d.lines.map((l) => ({ itemId: l.purchaseItemId, sku: l.sku, name: l.name, unit: l.unit, qty: l.boughtQty, backQty: l.returnedQty, priceCents: l.priceCents })),
+    };
+  },
+  nextRef: () => purchaseReturnsApi.nextRef(),
+  save: async (input) => fromPurchase(await purchaseReturnsApi.save(input)),
+  find: async (no) => fromPurchase(await purchaseReturnsApi.find(no)),
+  line: async (itemId, qty, price) => fromPurchase(await purchaseReturnsApi.line(itemId, qty, price)),
+  deleteLine: async (itemId) => {
+    const r = await purchaseReturnsApi.deleteLine(itemId);
+    return r ? fromPurchase(r) : null;
+  },
+  deleteAll: (id) => purchaseReturnsApi.deleteAll(id),
+  header: async (id, at, reason) => fromPurchase(await purchaseReturnsApi.header(id, at, reason)),
 };

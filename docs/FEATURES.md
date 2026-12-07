@@ -156,6 +156,16 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+## Purchase Return (Transaction menu)
+- Like their **Purchase Return**: type the delivery's **Inv. Ref. No.** → its Supplier and items (Qty delivered,
+  Returned, Price = its cost). Click an item → Qty and Price → Accept. Date, Reason, REF. NO (PRT1), TOTAL DUE;
+  **SAVE** → "Successfully Save: REF. NO PRT1, ₱480.00 back on INV REF NO DR-1001 (TEST STEEL)."
+- The items go out of stock (Stock Movement: PRTRN) and what the store owes on the delivery goes down: a CHARGE
+  delivery of ₱2,400 with ₱480 back is owed ₱1,920 (Payment ▸ Supplier follows).
+- Never more than delivered less already returned. **Edit Delete Purchase Return** works like the sales one.
+- Edit/Delete Purchase Entry can't cut a returned item below what went back, delete it, or delete the delivery
+  while it has a return.
+
 ## Sales Return (Transaction menu)
 - Like their **Sales Return**: type the sale's **Inv. Ref. No.** → its Customer and items (Qty sold, Returned,
   Price). Click an item → Qty (starts at what is left) and Price (what one unit was sold for) → Accept. Date, Reason,

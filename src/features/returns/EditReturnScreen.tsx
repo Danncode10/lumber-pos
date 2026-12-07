@@ -130,7 +130,7 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
             {!r && (
               <tr>
                 <td colSpan={6} className="muted">
-                  Type the REF. NO or the invoice's Inv. Ref. No. and press Find.
+                  Type the REF. NO or the {adapter.doc}'s Inv. Ref. No. and press Find.
                 </td>
               </tr>
             )}

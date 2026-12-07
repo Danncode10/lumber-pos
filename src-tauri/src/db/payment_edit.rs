@@ -74,7 +74,9 @@ fn select(party: Party) -> String {
         Party::Customer => {
             "COALESCE((SELECT SUM(r.total_cents) FROM sales_returns r WHERE r.sale_id = l.sale_id), 0)"
         }
-        Party::Supplier => "0",
+        Party::Supplier => {
+            "COALESCE((SELECT SUM(r.total_cents) FROM purchase_returns r WHERE r.purchase_id = l.purchase_id), 0)"
+        }
     };
     format!(
         "SELECT l.id, p.id, p.paid_at, i.inv_ref, p.party_name, l.amount_cents, p.mode, p.bank, p.check_no,

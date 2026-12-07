@@ -31,6 +31,29 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Purchase Return and Edit Delete Purchase Return (Phase 4)
+
+**What staff see:** Transaction → Purchase Return and Edit Delete Purchase Return: the same screens as Sales Return,
+with the supplier's words.
+**How it works:** made-up example: DR-1001 brought 10 BAG TEST CEMENT at ₱240 from TEST STEEL on CHARGE (₱2,400).
+Purchase Return → Inv. Ref. No. DR-1001 → click TEST CEMENT → Qty 2 (Price 240) → Accept → SAVE → Yes: "Successfully
+Save: REF. NO PRT1, ₱480.00 back on INV REF NO DR-1001 (TEST STEEL)." Stock −2 (PRTRN); Payment ▸ Supplier shows
+DR-1001 owing ₱1,920.
+**Rules and messages:** "Type the Inv. Ref. No. of the delivery."; "There is no delivery with INV REF NO …"; "Only N
+… can go back: N delivered, N already returned."; "Only N … is in stock." (a counted item never goes below 0);
+Edit Purchase: "N of X went back (Purchase Return): the Qty can't go below that…", "INV REF NO … has a Purchase
+Return: delete it first…".
+**Why this way:** one shared screen (`features/returns`, an adapter per kind) and the same rules as Sales Return, so
+the two can't drift apart; the return is tied to the delivery's lines (v27).
+**Where in the code:** v27 in `db/migrations.rs`; `db/purchase_returns.rs`; supplier balances in `db/payments.rs`,
+`db/payment_edit.rs`; guards in `db/purchase_edit.rs`; `commands/purchase_returns.rs`; `purchaseReturnsApi`;
+`purchaseAdapter` in `src/features/returns/adapters.ts`.
+**Tests:** return takes stock out and lowers what is owed (and caps a payment); never more than delivered less
+returned; edit / delete item / delete all, and Edit Purchase guards; screen: delivery → Qty refusal → SAVE.
+**Commits (feat/phase-4):** "feat: purchase returns, with edit and delete".
+**Guide:** line in docs/guide/TODO.md (Phase 4).
+**Open:** their old PRTRN returns aren't loaded as returns (their stock lines are).
+
 ## 2026-12-08 · Sales Return and Edit Delete Sales Return (Phase 4)
 
 **What staff see:** Transaction → Sales Return and Edit Delete Sales Return, like their screens.

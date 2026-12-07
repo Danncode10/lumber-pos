@@ -396,6 +396,24 @@ export const salesReturnsApi = {
   header: (id: number, at: number, reason: string) => call<SalesReturn>("sales_return_header", { id, at, reason }),
 };
 
+// ── Transaction → Purchase Return ───────────────────────────────────────────
+export type BoughtLine = { purchaseItemId: number; productId: number; sku: string; name: string; unit: string; boughtQty: number; returnedQty: number; priceCents: number };
+export type ReturnableDelivery = { purchaseId: number; invRef: string; supplier: string; invType: string; boughtAt: number; lines: BoughtLine[] };
+export type PurchaseReturnItem = { id: number; purchaseItemId: number; productId: number; sku: string; name: string; unit: string; qty: number; priceCents: number; amountCents: number };
+export type PurchaseReturn = { id: number; refNo: string; purchaseId: number; invRef: string; supplier: string; reason: string; at: number; totalCents: number; lines: PurchaseReturnItem[] };
+export const purchaseReturnsApi = {
+  /** The delivery typed in Inv. Ref. No., with what can still go back of each line. */
+  invoice: (invRef: string) => call<ReturnableDelivery>("purchase_return_invoice", { invRef }),
+  nextRef: () => call<string>("purchase_return_next_ref"),
+  save: (input: ReturnInput) => call<PurchaseReturn>("purchase_return_save", { input }),
+  /** By REF. NO (PRT12) or the delivery's Inv. Ref. No. */
+  find: (no: string) => call<PurchaseReturn>("purchase_return_find", { no }),
+  line: (itemId: number, qty: number, priceCents: number) => call<PurchaseReturn>("purchase_return_line", { itemId, qty, priceCents }),
+  deleteLine: (itemId: number) => call<PurchaseReturn | null>("purchase_return_delete_line", { itemId }),
+  deleteAll: (id: number) => call<void>("purchase_return_delete_all", { id }),
+  header: (id: number, at: number, reason: string) => call<PurchaseReturn>("purchase_return_header", { id, at, reason }),
+};
+
 // ── Customers ───────────────────────────────────────────────────────────────
 export type Customer = { name: string; address: string };
 

@@ -12,7 +12,7 @@ const left = (l: SourceLine) => Math.round((l.qty - l.backQty) * 1000) / 1000;
 type Line = { key: number; src: SourceLine; qty: number; priceCents: number };
 
 /** Their Qty box: Description, Qty, Price, Total; Accept / Cancel. */
-function QtyBox({ src, room, onAccept, onCancel }: { src: SourceLine; room: number; onAccept: (qty: number, priceCents: number) => void; onCancel: () => void }) {
+function QtyBox({ src, room, canBack, onAccept, onCancel }: { src: SourceLine; room: number; canBack: string; onAccept: (qty: number, priceCents: number) => void; onCancel: () => void }) {
   const [value, setValue] = useState(String(room));
   const [price, setPrice] = useState((src.priceCents / 100).toFixed(2));
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +21,7 @@ function QtyBox({ src, room, onAccept, onCancel }: { src: SourceLine; room: numb
   const total = Number.isFinite(q) && cents !== null ? Math.round(q * cents) : null;
   const accept = () => {
     if (!Number.isFinite(q) || q <= 0) return setError("Type a Qty more than 0.");
-    if (q > room + 1e-9) return setError(`Only ${showQty(room)} ${src.unit} of ${src.name} can come back.`);
+    if (q > room + 1e-9) return setError(`Only ${showQty(room)} ${src.unit} of ${src.name} can ${canBack}.`);
     if (cents === null || cents < 0) return setError("Type a Price of 0 or more.");
     onAccept(Math.round(q * 1000) / 1000, cents);
   };
@@ -116,7 +116,7 @@ export function ReturnScreen({ adapter, onClose, onEdit, onDirty }: { adapter: R
   const total = lines.reduce((s, l) => s + Math.round(l.qty * l.priceCents), 0);
 
   const trySave = () => {
-    if (!src || lines.length === 0) return setError({ kind: "invalid", message: "Pick the items coming back first: click one in the invoice's list." });
+    if (!src || lines.length === 0) return setError({ kind: "invalid", message: `Pick the items first: click one in the ${adapter.doc}'s list.` });
     setError(null);
     setAsk("save");
   };
@@ -176,7 +176,7 @@ export function ReturnScreen({ adapter, onClose, onEdit, onDirty }: { adapter: R
       </div>
 
       <div className="table-wrap entry__grid--short">
-        <table className="billgrid" aria-label="Invoice items">
+        <table className="billgrid" aria-label={adapter.doc === "invoice" ? "Invoice items" : "Delivery items"}>
           <thead>
             <tr>
               <th className="billgrid__desc">Description</th>
@@ -202,7 +202,7 @@ export function ReturnScreen({ adapter, onClose, onEdit, onDirty }: { adapter: R
                   key={l.itemId}
                   tabIndex={0}
                   className={room <= 0 ? "is-hidden" : undefined}
-                  onClick={() => (room > 0 ? setAdding(l) : setError({ kind: "invalid", message: `All of ${l.name} already came back.` }))}
+                  onClick={() => (room > 0 ? setAdding(l) : setError({ kind: "invalid", message: `All of ${l.name} already ${adapter.wentBack}.` }))}
                   onKeyDown={(e) => e.key === "Enter" && room > 0 && setAdding(l)}
                 >
                   <td className="billgrid__desc">{l.name}</td>
@@ -292,6 +292,7 @@ export function ReturnScreen({ adapter, onClose, onEdit, onDirty }: { adapter: R
         <QtyBox
           src={adding}
           room={roomOf(adding)}
+          canBack={adapter.canBack}
           onCancel={() => setAdding(null)}
           onAccept={(q, price) => {
             setLines((ls) => [...ls, { key: keyRef.current++, src: adding, qty: q, priceCents: price }]);

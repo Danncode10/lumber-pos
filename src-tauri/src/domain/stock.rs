@@ -40,6 +40,8 @@ pub fn kind_label(reason: &str) -> &'static str {
         "sales_return_edit" => "SRTRN edited",
         "sales_return_delete" => "SRTRN deleted",
         "purchase_return" => "PRTRN",
+        "purchase_return_edit" => "PRTRN edited",
+        "purchase_return_delete" => "PRTRN deleted",
         "import" => "Old system",
         "initial" => "Opening stock",
         _ => "Other",

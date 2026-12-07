@@ -113,8 +113,8 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Edit /Delete Stock Transfer | **Edit Delete Stock Transfer**: type the Ref no (STK… / DLR…) or Inv No → **Find**; click an item → **Edit** → Qty In / Qty Out → **Update** (asks), **Delete Item**, **Delete All**; **Edit Header** → Date, Inv No, Reason, Supplier → **Update Header**. Stock follows (STK edited / STK deleted) |
 | Sales Return | **Sales Return**, like theirs: type the **Inv. Ref. No.** of the sale (Enter) → its Customer and items show (Qty sold, Returned, Price); click an item → **Qty**, **Price** → **Accept**; Date, Reason; REF. NO given (SRT…); **TOTAL DUE**; **SAVE** (asks) puts the items back in stock (SRTRN) and takes the amount off the invoice's balance. REFRESH, REMOVE DETAIL, CLOSE, and a link to Edit Delete Sales Return |
 | Edit Delete Sales Return | **Edit Delete Sales Return**: type the REF. NO (SRT…) or the sale's Inv. Ref. No. in **Ref. Invoice Number** → **Find**; click an item → **Edit** → Qty, U-Price → **Update**; **Delete Item**; **Delete All**; **Edit Header** → Date, Reason → **Update Header**. Stock and the balance follow |
-| Purchase Return | Soon |
-| Edit Delete Purchase Return | Soon |
+| Purchase Return | **Purchase Return**, like theirs: type the delivery's **Inv. Ref. No.** (Enter) → its Supplier and items (Qty delivered, Returned, Price = its cost); click an item → **Qty**, **Price** → **Accept**; Date, Reason; REF. NO given (PRT…); **TOTAL DUE**; **SAVE** (asks) takes the items out of stock (PRTRN) and lowers what the store owes on that delivery. REFRESH, REMOVE DETAIL, CLOSE, and a link to Edit Delete Purchase Return |
+| Edit Delete Purchase Return | **Edit Delete Purchase Return**: type the REF. NO (PRT…) or the delivery's Inv. Ref. No. in **Ref. Invoice Number** → **Find**; click an item → **Edit** → Qty, U-Price → **Update**; **Delete Item**; **Delete All**; **Edit Header** → Date, Reason → **Update Header**. Stock and what is owed follow |
 | Expense Entry | **Transactions → Expenses**, with **Add expense** open |
 
 #### Monitoring

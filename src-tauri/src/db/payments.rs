@@ -75,7 +75,8 @@ fn open_sql(party: Party) -> &'static str {
         }
         Party::Supplier => {
             "SELECT p.id, p.inv_ref, p.purchased_at, p.terms_days, p.total_cents,
-                    COALESCE((SELECT SUM(amount_cents) FROM payment_lines WHERE purchase_id = p.id), 0) AS paid
+                    COALESCE((SELECT SUM(amount_cents) FROM payment_lines WHERE purchase_id = p.id), 0)
+                      + COALESCE((SELECT SUM(total_cents) FROM purchase_returns WHERE purchase_id = p.id), 0) AS paid
                FROM purchases p
               WHERE p.supplier_id = ?1 AND p.inv_type = 'CHARGE'"
         }
@@ -312,6 +313,8 @@ pub(crate) fn owed_with(
         Party::Supplier => {
             "SELECT COALESCE(SUM(total_cents), 0) - COALESCE((SELECT SUM(l.amount_cents) FROM payment_lines l
                       JOIN purchases p2 ON p2.id = l.purchase_id WHERE p2.supplier_id = ?1 AND p2.inv_type = 'CHARGE'), 0)
+                    - COALESCE((SELECT SUM(r.total_cents) FROM purchase_returns r
+                      JOIN purchases p3 ON p3.id = r.purchase_id WHERE p3.supplier_id = ?1 AND p3.inv_type = 'CHARGE'), 0)
                FROM purchases WHERE supplier_id = ?1 AND inv_type = 'CHARGE'"
         }
     };

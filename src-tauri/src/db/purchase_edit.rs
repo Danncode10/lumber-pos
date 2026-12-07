@@ -87,10 +87,11 @@ fn retotal(conn: &Connection, purchase_id: i64) -> AppResult<()> {
         .query_map([purchase_id], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<Result<_, _>>()?;
     let (due, fr) = totals(&figures)?;
-    let paid = super::payments::paid_on(conn, Party::Supplier, purchase_id)?;
+    let paid = super::payments::paid_on(conn, Party::Supplier, purchase_id)?
+        + super::purchase_returns::returned_on(conn, purchase_id)?;
     if due < paid {
         return Err(AppError::invalid(format!(
-            "This delivery has ₱{} in payments, so its total can't go below that. Delete the payment first (Edit/Delete Payment ▸ Supplier).",
+            "This delivery has ₱{} in payments and returns, so its total can't go below that. Delete the payment or return first (Edit/Delete Payment ▸ Supplier, Edit Delete Purchase Return).",
             pesos(paid)
         )));
     }
@@ -152,6 +153,13 @@ pub fn update_line(
     };
     let (amount, _) = line(&input, &l.name)?;
     let qty = crate::domain::stock::round_qty(qty);
+    let went_back = super::purchase_returns::returned_qty(&tx, line_id)?;
+    if qty < went_back {
+        return Err(AppError::invalid(format!(
+            "{went_back} of {} went back (Purchase Return): the Qty can't go below that. Delete the return first (Edit Delete Purchase Return).",
+            l.name
+        )));
+    }
     let more = crate::domain::stock::round_qty(qty - l.qty);
     if more != 0.0 {
         move_stock(
@@ -190,6 +198,12 @@ pub fn delete_line(db: &Db, line_id: i64) -> AppResult<Purchase> {
             "This is the delivery's only item: use Delete All to delete the delivery.",
         ));
     }
+    if super::purchase_returns::returned_qty(&tx, line_id)? > 0.0 {
+        return Err(AppError::invalid(format!(
+            "Some {} went back (Purchase Return): delete the return first (Edit Delete Purchase Return).",
+            l.name
+        )));
+    }
     move_stock(
         &tx,
         l.product_id,
@@ -212,6 +226,16 @@ pub fn delete_all(db: &Db, purchase_id: i64) -> AppResult<String> {
     let mut conn = db.conn();
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
     let p = get_with(&tx, purchase_id)?;
+    if tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM purchase_returns WHERE purchase_id = ?1)",
+        [purchase_id],
+        |r| r.get::<_, bool>(0),
+    )? {
+        return Err(AppError::invalid(format!(
+            "INV REF NO {} has a Purchase Return: delete it first (Edit Delete Purchase Return).",
+            p.inv_ref
+        )));
+    }
     if super::payments::paid_on(&tx, Party::Supplier, purchase_id)? > 0 {
         return Err(AppError::invalid(format!(
             "INV REF NO {} has payments: delete them first (Edit/Delete Payment ▸ Supplier).",
