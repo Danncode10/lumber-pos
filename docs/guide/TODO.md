@@ -202,3 +202,4 @@ Changes that staff never see (refactors, tests, build) don't go here.
   **Admin** (everything, plus **Utility → Activity Log**).
 
 - [ ] 2026-12-08 · Log on window, Log off, Setup → Employee (Username Entry), menus per level, Utility → Activity Log · new screens and a changed start · guide: "Getting started" is out of date (log on first), new section "Staff and levels" · log: Log on, staff and levels · feat/phase-8
+- [ ] 2026-12-08 · Customer Sales Entry → Encode by is filled in with whoever is logged on · changed box · guide: Customer Sales Entry section (Encode by no longer "Soon") · log: Encode by is the logged-on staff · feat/phase-8

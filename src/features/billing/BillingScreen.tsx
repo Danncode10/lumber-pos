@@ -13,6 +13,7 @@ import { InvoiceDiscountBox, type InvoiceDiscount } from "./InvoiceDiscountBox";
 import { StockMovementScreen } from "../stock/StockMovementScreen";
 import { amount } from "./format";
 import { lineMath, parseDisc, parseQty } from "./lineMath";
+import { useUser } from "../auth/AuthGate";
 
 /** "Thu, Dec 3, 2026" for a "YYYY-MM-DD" date. */
 export function longDate(date: string): string {
@@ -95,6 +96,7 @@ type Props = {
  * database side and prints the slip.
  */
 export function BillingScreen({ store, onClose, onDirty }: Props) {
+  const encoder = useUser();
   /** What was typed: filters the grid. */
   const [search, setSearch] = useState("");
   /** What the box shows: the typed text, or the picked item's description (like the old screen; it doesn't re-filter). */
@@ -358,7 +360,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
           terms,
           poNumber,
           address,
-          // Encode by comes from the logged-on user with log on (PLAN 8.1); until then it stays empty.
+          // Encode by: Rust writes in whoever is logged on (8.1); the box only shows it.
           encodedBy: "",
           soldAt: date === today() ? null : new Date(`${date}T12:00:00`).getTime(),
         },
@@ -779,17 +781,9 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
               Encode by:
             </label>
             <div className="billing__encode-row">
-              <input
-                id="bill-encode"
-                className="input billing__encode"
-                value=""
-                placeholder="Soon"
-                disabled
-                aria-describedby="bill-encode-note"
-                title="Filled in by itself with log on (Phase 8)"
-              />
+              <input id="bill-encode" className="input billing__encode" value={encoder?.username ?? ""} readOnly tabIndex={-1} aria-describedby="bill-encode-note" />
               <span id="bill-encode-note" className="billing__encode-note">
-                Soon: filled in by itself with whoever is logged on (Phase 8). The owner sees it in the activity log.
+                Whoever is logged on; Log off (top right) to change it.
               </span>
             </div>
 

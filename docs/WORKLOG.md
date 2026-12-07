@@ -31,6 +31,21 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Encode by is the logged-on staff (Phase 8.1, part 2)
+
+**What staff see:** Customer Sales Entry's **Encode by** box (was greyed "Soon") shows the logged-on username, with
+"Whoever is logged on; Log off (top right) to change it." The slip and Edit/Delete Cust. Sales Entry show it.
+**How it works:** made-up example: ana logs on and saves INV REF NO T0001 → the invoice's Encode by is `ana`, whatever
+the screen sent. Purchase Entry's papers get the same. Rust writes it (`sale_checkout`, `purchase_save` read the
+session), so a screen or a tablet can't put someone else's name.
+**Why this way:** owner's rule (2026-12-06): not typed, not changeable.
+**Where in the code:** `commands/sales.rs`, `commands/purchases.rs`; `useUser` in `src/features/auth/AuthGate.tsx`;
+`BillingScreen.tsx`.
+**Tests:** Customer Sales Entry shows Encode by read-only with the note.
+**Commits (feat/phase-8):** "feat: encode by shows the logged-on staff".
+**Guide:** line in docs/guide/TODO.md (Phase 8).
+**Open:** none.
+
 ## 2026-12-08 · Log on, staff and levels (Phase 8.1, part 1)
 
 **What staff see:** the program opens on the Log on window (BIG A, Lumber & Hardware, User Validation, Username,

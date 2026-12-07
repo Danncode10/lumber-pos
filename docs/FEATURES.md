@@ -160,6 +160,8 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Each level gets its own menus, like their three: a **Cashier** rings up sales, takes payments and enters papers;
   an **Encoder** also edits, deletes and enters returns; the **Admin** has everything. The program refuses an action
   above the staff's level even when asked another way ("Only encoders and the admin can do this. …").
+- **Encode by** in Customer Sales Entry (and on Purchase Entry's papers) is the logged-on staff, written by the
+  program; nobody types it.
 - The top bar shows who is logged on and **Log off**. **Utility → Activity Log** (admin) lists who logged on and off
   and who changed the staff, with dates.
 

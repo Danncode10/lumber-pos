@@ -1,10 +1,17 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { authApi, LOGGED_OFF, type AuthStatus, type User } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { LogOnScreen } from "./LogOnScreen";
 
 export type Session = { user: User; setUser: (u: User) => void; logOff: () => void };
+
+const UserContext = createContext<User | null>(null);
+
+/** The logged-on staff (null outside the gate, e.g. in a screen's own test). */
+export function useUser(): User | null {
+  return useContext(UserContext);
+}
 
 /**
  * Log on first (8.1): nothing of the store shows until someone logs on. A "logged off" answer from Rust (the
@@ -49,7 +56,7 @@ export function AuthGate({ children }: { children: (s: Session) => ReactNode }) 
   }
   const user = status.user;
   return (
-    <>
+    <UserContext.Provider value={user}>
       {children({
         user,
         setUser: (u) => setStatus({ needsSetup: false, user: u }),
@@ -57,6 +64,6 @@ export function AuthGate({ children }: { children: (s: Session) => ReactNode }) 
           void authApi.logOff().finally(() => setStatus({ needsSetup: false, user: null }));
         },
       })}
-    </>
+    </UserContext.Provider>
   );
 }

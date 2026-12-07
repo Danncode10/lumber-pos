@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Customer Sales Entry: Encode by is filled in with whoever is logged on
 - Log on: each staff has a username, password and level (Admin, Encoder, Cashier) and sees
   their own menus; Setup → Employee manages staff; Utility → Activity Log for the admin
 - Home: the Check Issue panel lists checks to suppliers due in the next 30 days (or all)

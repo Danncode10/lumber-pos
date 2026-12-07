@@ -1,5 +1,6 @@
 //! Selling and sales history commands. Thin wrappers over `db::sales`.
 
+use super::auth::Session;
 use crate::db::Db;
 use crate::db::sales::{self, CartLine, CheckoutInput, Quote, Sale, Summary};
 use crate::domain::sale::Discount;
@@ -32,7 +33,16 @@ pub async fn sale_vat_default(db: State<'_, Db>) -> AppResult<bool> {
 }
 
 #[tauri::command]
-pub async fn sale_checkout(db: State<'_, Db>, input: CheckoutInput) -> AppResult<Sale> {
+pub async fn sale_checkout(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    mut input: CheckoutInput,
+) -> AppResult<Sale> {
+    // Encode by is whoever is logged on (8.1), never what the screen sends.
+    let user = session.require()?;
+    if let Some(inv) = input.invoice.as_mut() {
+        inv.encoded_by = user.username;
+    }
     sales::checkout(&db, &input)
 }
 
