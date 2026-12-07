@@ -215,6 +215,17 @@ export const purchasesApi = {
   refUsed: (invRef: string) => call<boolean>("purchase_ref_used", { invRef }),
 };
 
+// ── Transaction → Edit/Delete Purchase ──────────────────────────────────────
+export type PurchaseHeader = { purchaseId: number; purchasedAt: number; supplier: string; invType: InvType; termsDays: number };
+export const purchaseEditApi = {
+  find: (invRef: string) => call<Purchase>("purchase_edit_find", { invRef }),
+  /** Update an item: stock follows the change of Qty (refused if that much was already sold). */
+  updateLine: (lineId: number, qty: number, costCents: number, freightCents: number) => call<Purchase>("purchase_edit_line", { lineId, qty, costCents, freightCents }),
+  deleteLine: (lineId: number) => call<Purchase>("purchase_edit_delete_line", { lineId }),
+  deleteAll: (purchaseId: number) => call<string>("purchase_edit_delete_all", { purchaseId }),
+  updateHeader: (input: PurchaseHeader) => call<Purchase>("purchase_edit_header", { input }),
+};
+
 // ── Customers ───────────────────────────────────────────────────────────────
 export type Customer = { name: string; address: string };
 

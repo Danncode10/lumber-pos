@@ -173,6 +173,18 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   ₱250, selling ₱275, freight ₱5 → TOTAL DUE ₱5,000.00, TOTAL FR ₱100.00; stock 50 → 70.
 - A CHARGE delivery is owed to the supplier until it is paid (Payment ▸ Supplier, coming).
 
+## Edit/Delete Purchase (Transaction menu)
+- Like the old **Edit Delete Purchase Entry**: type the supplier's INV REF NO in **Ref. Invoice Number** and press Enter.
+  The grid shows the delivery's items (Stock Code, Description, Um, Qty, Unit Price, Freight, Amount); below, the item
+  row (Code, Description, UM, Qty, U-Price, Freight, Amount) and the delivery row (Date, Inv No., Supplier, Total
+  Amount, Inv. Type, Terms).
+- Click an item → **Edit** → change Qty, U-Price or Freight → **Update** (the box says "2 BAG comes back out of stock.").
+  **Delete Item** takes its Qty back out of stock (not the only item: **Delete All**). **Delete All** deletes the
+  delivery and takes all its items back out of stock. Taking back stock that was already sold is refused: "Only 15
+  BAG of … is left: the rest of this delivery was already sold." The item's saved prices stay as they are.
+- **Edit** / **Update** on the delivery row changes the Date, Supplier (from the list), CASH / CHARGE and Terms; the Due
+  date follows.
+
 ## Edit/Delete Cust. Sales Entry (Transaction menu)
 - Like the old **Edit Delete Sales Entry**: type the **Ref. Invoice Number** (INV REF NO) and press Enter (or Find):
   the invoice's items show in the grid (Stock Code, Description, Um, Qty, Unit Price, Amount) and its row below

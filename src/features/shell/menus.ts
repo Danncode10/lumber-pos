@@ -13,7 +13,7 @@ export type Go =
   | { screen: "home" | "sell" | "billing" | "salesView" | "reports" | "settings" | "stockMovement" | "guide" }
   | { screen: "products"; startNew?: boolean }
   | { screen: "party"; party: "customer" | "supplier" }
-  | { screen: "invoiceControl" | "editSales" | "purchase" }
+  | { screen: "invoiceControl" | "editSales" | "purchase" | "editPurchase" }
   | { screen: "setupList"; which: "bank_supplier" | "bank_customer" | "location" | "expense" }
   | { screen: "transactions"; start?: TxStart }
   | { screen: "about" };
@@ -76,7 +76,7 @@ export const MENUS: Menu[] = [
           label: "Purchase Entry",
           go: { screen: "purchase" },
         },
-        soon("edit-purchase", "Edit/Delete Purchase"),
+        { id: "edit-purchase", label: "Edit/Delete Purchase", go: { screen: "editPurchase" } },
       ],
       [soon("payment", "Payment"), soon("edit-payment", "Edit/Delete Payment"), soon("payment-adjustment", "Payment Adjustment")],
       [

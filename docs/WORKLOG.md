@@ -31,6 +31,28 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-07 · Edit/Delete Purchase (Phase 4)
+
+**What staff see:** Transaction → Edit/Delete Purchase opens their Edit Delete Purchase Entry: Ref. Invoice Number, the
+delivery's items, an item row with Edit / Update / Delete Item, and the delivery row (Date, Inv No., Supplier, Total
+Amount, Inv. Type, Terms, Remarks and Balance Soon) with Edit, Update, Delete All, Cancel, Exit.
+**How it works:** made-up example: DR-1001 from Test Steel brought 20 BAG cement at ₱250 and 5 KLS nails at ₱250 with ₱2
+freight (TOTAL DUE ₱6,250, TOTAL FR ₱10). Edit the cement → Qty 18, U-Price 240 → Update: 2 BAG come back out of stock
+("Dlvry edited", −2), TOTAL DUE ₱5,570. If 60 of the 75 BAG were sold since, Delete All says "Only 15 BAG of … is left:
+the rest of this delivery was already sold." and changes nothing.
+**Rules and messages:** "There is no delivery with INV REF NO X."; "This is the delivery's only item: use Delete All to
+delete the delivery."; the already-sold refusal above (only for counted items; NaN items may go on); header: supplier
+from the list, TERMS 1 to 365 for CHARGE, no future date. An edit never changes the item's saved Cost / Retail Price.
+**Why this way:** same pattern as Edit/Delete Cust. Sales Entry; refusing to take back sold stock follows our rule for
+the old Stock purchase expenses (no minus stock from a correction).
+**Where in the code:** `db/purchase_edit.rs`, `commands/purchase_edit.rs`, `src/features/purchases/EditPurchaseScreen.tsx`.
+**Tests:** find / edit / delete line with stock and totals, prices untouched; Delete All refused when sold, else gives
+back and frees the number; header supplier, type and due date. Screen: edit with the stock sentence, refusal shown,
+header update.
+**Commits (feat/phase-4):** "feat: edit or delete a saved purchase".
+**Guide:** line in docs/guide/TODO.md (Phase 4).
+**Open:** once Payment ▸ Supplier exists, refuse deleting a paid delivery and show Remarks / Balance.
+
 ## 2026-12-07 · Purchase Entry (Product Delivery Entry) (Phase 4)
 
 **What staff see:** Transaction → Purchase Entry opens a copy of their Product Delivery Entry: the black stock list

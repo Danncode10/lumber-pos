@@ -16,6 +16,7 @@ mod migrations;
 pub mod parties;
 pub mod prices;
 pub mod products;
+pub mod purchase_edit;
 pub mod purchases;
 pub mod reports;
 pub mod sale_edit;

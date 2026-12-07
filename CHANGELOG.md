@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Transaction → Edit/Delete Purchase: fix or delete a saved delivery; stock follows
+
 - Transaction → Purchase Entry is now their Product Delivery Entry: pick items, type the
   cost, selling price and freight; saving adds the stock and updates the prices
 
