@@ -1,5 +1,6 @@
 //! Utility → Post Customer / Supplier Balance. Thin wrappers over `db::balances`.
 
+use super::auth::{Session, note};
 use crate::db::Db;
 use crate::db::balances::{self, BalanceEntry, BalancePage};
 use crate::domain::parties::Party;
@@ -22,9 +23,14 @@ pub async fn balances_page(
 #[tauri::command]
 pub async fn balances_post(
     db: State<'_, Db>,
+    session: State<'_, Session>,
     party: Party,
     as_of_ms: i64,
     entries: Vec<BalanceEntry>,
 ) -> AppResult<usize> {
-    balances::post_many(&db, party, as_of_ms, &entries)
+    let out = balances::post_many(&db, party, as_of_ms, &entries);
+    note(&db, &session, &out, "Beg. Balance posted", |n| {
+        format!("{party:?} · {n} accounts")
+    });
+    out
 }

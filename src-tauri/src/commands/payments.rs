@@ -1,7 +1,9 @@
 //! Transaction → Payment ▸ Customer / Supplier. Thin wrappers.
 
+use super::auth::{Session, note};
 use crate::db::Db;
 use crate::db::payments::{self, OpenInvoice, Owed, Payment};
+use crate::domain::money::pesos;
 use crate::domain::parties::Party;
 use crate::domain::payments::PaymentInput;
 use crate::error::AppResult;
@@ -17,8 +19,16 @@ pub async fn payments_unpaid(
 }
 
 #[tauri::command]
-pub async fn payment_save(db: State<'_, Db>, input: PaymentInput) -> AppResult<Payment> {
-    payments::save(&db, &input)
+pub async fn payment_save(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    input: PaymentInput,
+) -> AppResult<Payment> {
+    let out = payments::save(&db, &input);
+    note(&db, &session, &out, "Payment saved", |p| {
+        format!("{} · ₱{}", p.party_name, pesos(p.amount_cents))
+    });
+    out
 }
 
 #[tauri::command]

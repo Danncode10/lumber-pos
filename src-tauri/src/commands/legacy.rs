@@ -3,6 +3,7 @@
 //! The screen reads the export files the user picks (a file input: no file-system permission)
 //! and sends their text here.
 
+use super::auth::{Session, note};
 use crate::db::Db;
 use crate::db::legacy::{self, ImportSummary};
 use crate::domain::legacy::{
@@ -59,7 +60,15 @@ pub async fn legacy_preview(db: State<'_, Db>, files: LegacyFiles) -> AppResult<
 }
 
 #[tauri::command]
-pub async fn legacy_import(db: State<'_, Db>, files: LegacyFiles) -> AppResult<ImportSummary> {
+pub async fn legacy_import(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    files: LegacyFiles,
+) -> AppResult<ImportSummary> {
     let p = plan_of(&files)?;
-    legacy::import(&db, &p)
+    let out = legacy::import(&db, &p);
+    note(&db, &session, &out, "Imported from old system", |_| {
+        String::new()
+    });
+    out
 }

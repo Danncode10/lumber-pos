@@ -1,5 +1,6 @@
 //! Transaction → Purchase Return and Edit Delete Purchase Return. Thin wrappers.
 
+use super::auth::{Session, note};
 use crate::db::Db;
 use crate::db::purchase_returns::{self, PurchaseReturn, ReturnableDelivery};
 use crate::domain::money::Cents;
@@ -23,9 +24,14 @@ pub async fn purchase_return_next_ref(db: State<'_, Db>) -> AppResult<String> {
 #[tauri::command]
 pub async fn purchase_return_save(
     db: State<'_, Db>,
+    session: State<'_, Session>,
     input: ReturnInput,
 ) -> AppResult<PurchaseReturn> {
-    purchase_returns::save(&db, &input)
+    let out = purchase_returns::save(&db, &input);
+    note(&db, &session, &out, "Purchase Return saved", |r| {
+        format!("{} · INV REF NO {} · {}", r.ref_no, r.inv_ref, r.supplier)
+    });
+    out
 }
 
 #[tauri::command]
@@ -52,8 +58,16 @@ pub async fn purchase_return_delete_line(
 }
 
 #[tauri::command]
-pub async fn purchase_return_delete_all(db: State<'_, Db>, id: i64) -> AppResult<()> {
-    purchase_returns::delete_all(&db, id)
+pub async fn purchase_return_delete_all(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    id: i64,
+) -> AppResult<()> {
+    let out = purchase_returns::delete_all(&db, id);
+    note(&db, &session, &out, "Purchase Return deleted", |_| {
+        format!("#{id}")
+    });
+    out
 }
 
 #[tauri::command]

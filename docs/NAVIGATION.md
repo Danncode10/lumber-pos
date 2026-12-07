@@ -164,7 +164,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Maintenance | **Settings**: store details, appearance, import |
 | View Deleted Items | **View Delete item**: tab **View Deleted Sales Entry** (sale lines deleted in Edit Delete Sales Entry, by the date deleted: Date Deleted, Inv. no, Customer, Description, Qty, Price, Amount; Total Qty, Total Amount; Trandate From / To) and tab **View Deleted Items** (items hidden from the lists: Code, Description, Um, Stante, Unit Price, Price, Qty; no dates; to bring one back: Product Entry → **Show hidden**). **Display**, **Display by Description**, **Display by Inv. no / Code**, **PRINT** (the tab's list), **Download CSV**, **Exit** |
 | View Deleted Item-individual | **Stock Movement-Deleted Items**: the Stock Movement screen, but its list has only the hidden (deleted) items; click one for its whole ledger |
-| Activity Log | Admin only (added, 8.1): who did what and when (log on / off, staff added or changed, and more as they come), by date; **Display by Activity**, **Display by Username**, **PRINT**, **Download CSV** |
+| Activity Log | Admin only (added, 8.1): who did what and when (log on / off, sales saved, invoices and purchases changed or deleted, payments, returns, prices, stock changes, Utility posts, staff changes), by date; **Display by Activity**, **Display by Username**, **PRINT**, **Download CSV** |
 | Import from Old System | **Settings**, scrolled to **Import from old system** |
 | About and Updates | The **About** window |
 | Exit | **Exit (F12)**: asks "Exit the program?" (with a warning when Customer Sales Entry has items not saved), then closes the program. **F12** anywhere does the same |

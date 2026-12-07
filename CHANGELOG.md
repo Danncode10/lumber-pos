@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Activity Log: sales, deletes, payments, returns, price and stock changes now show who did them
 - Customer Sales Entry: Encode by is filled in with whoever is logged on
 - Log on: each staff has a username, password and level (Admin, Encoder, Cashier) and sees
   their own menus; Setup → Employee manages staff; Utility → Activity Log for the admin

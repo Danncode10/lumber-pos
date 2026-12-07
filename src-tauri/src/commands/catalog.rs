@@ -1,5 +1,6 @@
 //! Products and stock commands. Thin wrappers over `db::products`.
 
+use super::auth::{Session, note};
 use crate::db::Db;
 use crate::db::categories;
 use crate::db::products::{self, Product, ProductPage, StockReason};
@@ -27,24 +28,54 @@ pub async fn product_locations(db: State<'_, Db>) -> AppResult<Vec<String>> {
 }
 
 #[tauri::command]
-pub async fn product_save(db: State<'_, Db>, input: ProductInput) -> AppResult<Product> {
-    products::save(&db, &input)
+pub async fn product_save(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    input: ProductInput,
+) -> AppResult<Product> {
+    let out = products::save(&db, &input);
+    note(&db, &session, &out, "Item saved", |p| {
+        format!("{} {}", p.sku, p.name)
+    });
+    out
 }
 
 #[tauri::command]
-pub async fn product_set_active(db: State<'_, Db>, id: i64, active: bool) -> AppResult<Product> {
-    products::set_active(&db, id, active)
+pub async fn product_set_active(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    id: i64,
+    active: bool,
+) -> AppResult<Product> {
+    let out = products::set_active(&db, id, active);
+    note(
+        &db,
+        &session,
+        &out,
+        if active {
+            "Item brought back"
+        } else {
+            "Item deleted (hidden)"
+        },
+        |p| format!("{} {}", p.sku, p.name),
+    );
+    out
 }
 
 #[tauri::command]
 pub async fn stock_change(
     db: State<'_, Db>,
+    session: State<'_, Session>,
     id: i64,
     reason: StockReason,
     qty: f64,
     note: String,
 ) -> AppResult<Product> {
-    products::change_stock(&db, id, reason, qty, &note)
+    let out = products::change_stock(&db, id, reason, qty, &note);
+    super::auth::note(&db, &session, &out, "Stock changed", |p: &Product| {
+        format!("{} {} · {qty} · {note}", p.sku, p.name)
+    });
+    out
 }
 
 #[tauri::command]

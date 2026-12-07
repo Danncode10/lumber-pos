@@ -1,5 +1,6 @@
 //! Transaction → Sales Return and Edit Delete Sales Return. Thin wrappers.
 
+use super::auth::{Session, note};
 use crate::db::Db;
 use crate::db::sales_returns::{self, ReturnableInvoice, SalesReturn};
 use crate::domain::money::Cents;
@@ -21,8 +22,16 @@ pub async fn sales_return_next_ref(db: State<'_, Db>) -> AppResult<String> {
 }
 
 #[tauri::command]
-pub async fn sales_return_save(db: State<'_, Db>, input: ReturnInput) -> AppResult<SalesReturn> {
-    sales_returns::save(&db, &input)
+pub async fn sales_return_save(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    input: ReturnInput,
+) -> AppResult<SalesReturn> {
+    let out = sales_returns::save(&db, &input);
+    note(&db, &session, &out, "Sales Return saved", |r| {
+        format!("{} · INV REF NO {} · {}", r.ref_no, r.inv_ref, r.customer)
+    });
+    out
 }
 
 #[tauri::command]
@@ -49,8 +58,16 @@ pub async fn sales_return_delete_line(
 }
 
 #[tauri::command]
-pub async fn sales_return_delete_all(db: State<'_, Db>, id: i64) -> AppResult<()> {
-    sales_returns::delete_all(&db, id)
+pub async fn sales_return_delete_all(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    id: i64,
+) -> AppResult<()> {
+    let out = sales_returns::delete_all(&db, id);
+    note(&db, &session, &out, "Sales Return deleted", |_| {
+        format!("#{id}")
+    });
+    out
 }
 
 #[tauri::command]

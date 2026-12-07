@@ -1,8 +1,9 @@
 //! Selling and sales history commands. Thin wrappers over `db::sales`.
 
-use super::auth::Session;
+use super::auth::{Session, note};
 use crate::db::Db;
 use crate::db::sales::{self, CartLine, CheckoutInput, Quote, Sale, Summary};
+use crate::domain::money::pesos;
 use crate::domain::sale::Discount;
 use crate::error::AppResult;
 use tauri::State;
@@ -43,7 +44,25 @@ pub async fn sale_checkout(
     if let Some(inv) = input.invoice.as_mut() {
         inv.encoded_by = user.username;
     }
-    sales::checkout(&db, &input)
+    let out = sales::checkout(&db, &input);
+    note(&db, &session, &out, "Sale saved", |s| {
+        format!(
+            "{} {} · {} · ₱{}",
+            if s.inv_ref.is_empty() {
+                "Slip"
+            } else {
+                "INV REF NO"
+            },
+            if s.inv_ref.is_empty() {
+                &s.receipt_no
+            } else {
+                &s.inv_ref
+            },
+            s.customer,
+            pesos(s.totals.total_cents)
+        )
+    });
+    out
 }
 
 #[tauri::command]

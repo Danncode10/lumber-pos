@@ -1,5 +1,6 @@
 //! Stock Movement commands. Thin wrappers over `db::stock`.
 
+use super::auth::{Session, note};
 use super::reports::save_to_downloads;
 use crate::db::Db;
 use crate::db::stock::{self, StockLedger};
@@ -50,8 +51,13 @@ pub async fn stock_check_list(
 #[tauri::command]
 pub async fn stock_check_decide(
     db: State<'_, Db>,
+    session: State<'_, Session>,
     move_id: i64,
     use_history: bool,
 ) -> AppResult<()> {
-    crate::db::stock_check::decide(&db, move_id, use_history)
+    let out = crate::db::stock_check::decide(&db, move_id, use_history);
+    note(&db, &session, &out, "Stock on Hand check decided", |_| {
+        format!("stock line #{move_id}")
+    });
+    out
 }

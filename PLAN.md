@@ -395,7 +395,7 @@ owner if they want their panel instead.
   - [x] **Encode by** filled automatically with the logged-on user (owner, 2026-12-06): not typed, not
         changeable, in Customer Sales Entry and every entry screen; the admin sees it in the activity log
   - [ ] Override and discount need the supervisor level
-  - [ ] Activity log table + admin view (who, when, what)
+  - [x] Activity log table + admin view (who, when, what)
 - [ ] 8.2 Cashier tablet
   - [ ] Design: one main PC serving the other devices on the shop network (decide with the owner)
   - [ ] Tablet sell screen (from our parked Sell screen), stock deducted at once

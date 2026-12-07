@@ -169,3 +169,68 @@ pub async fn users_remove(
     users::record(&db.conn(), Some(&by), "Staff removed", &name)?;
     Ok(())
 }
+
+/// Activity log (8.1): one line for the logged-on staff when `out` succeeded. It never fails the command (the work
+/// is already saved); a failure to write it only goes to the log file.
+pub fn note<T>(
+    db: &Db,
+    session: &Session,
+    out: &AppResult<T>,
+    action: &str,
+    detail: impl FnOnce(&T) -> String,
+) {
+    if let Ok(value) = out
+        && let Err(e) = users::record(&db.conn(), session.user().as_ref(), action, &detail(value))
+    {
+        log::warn!("activity not recorded: {e}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn count(db: &Db, action: &str) -> i64 {
+        db.conn()
+            .query_row(
+                "SELECT COUNT(*) FROM activity WHERE action = ?1",
+                [action],
+                |r| r.get(0),
+            )
+            .unwrap()
+    }
+
+    #[test]
+    fn note_records_only_what_succeeded_with_who_did_it() {
+        let db = Db::in_memory().unwrap();
+        let session = Session::default();
+        session.set(Some(users::tests::admin(&db)));
+        note(
+            &db,
+            &session,
+            &Ok::<_, AppError>("T0001"),
+            "Invoice deleted",
+            |r| format!("INV REF NO {r}"),
+        );
+        note(
+            &db,
+            &session,
+            &Err::<&str, _>(AppError::invalid("no")),
+            "Invoice deleted",
+            |r| r.to_string(),
+        );
+        assert_eq!(count(&db, "Invoice deleted"), 1);
+        let (who, detail): (String, String) = db
+            .conn()
+            .query_row(
+                "SELECT username, detail FROM activity WHERE action = 'Invoice deleted'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            (who.as_str(), detail.as_str()),
+            ("boss", "INV REF NO T0001")
+        );
+    }
+}

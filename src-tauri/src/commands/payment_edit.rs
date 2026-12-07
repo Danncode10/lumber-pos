@@ -1,5 +1,6 @@
 //! Transaction → Edit/Delete Payment ▸ Customer / Supplier. Thin wrappers.
 
+use super::auth::{Session, note};
 use crate::db::Db;
 use crate::db::payment_edit::{self, PaidEdit, PaidPage, PaidRow};
 use crate::domain::parties::Party;
@@ -18,11 +19,29 @@ pub async fn paid_list(
 }
 
 #[tauri::command]
-pub async fn paid_update(db: State<'_, Db>, party: Party, edit: PaidEdit) -> AppResult<PaidRow> {
-    payment_edit::update(&db, party, &edit)
+pub async fn paid_update(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    party: Party,
+    edit: PaidEdit,
+) -> AppResult<PaidRow> {
+    let out = payment_edit::update(&db, party, &edit);
+    note(&db, &session, &out, "Payment changed", |_| {
+        format!("{party:?}")
+    });
+    out
 }
 
 #[tauri::command]
-pub async fn paid_delete(db: State<'_, Db>, party: Party, line_id: i64) -> AppResult<()> {
-    payment_edit::delete(&db, party, line_id)
+pub async fn paid_delete(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    party: Party,
+    line_id: i64,
+) -> AppResult<()> {
+    let out = payment_edit::delete(&db, party, line_id);
+    note(&db, &session, &out, "Payment deleted", |_| {
+        format!("{party:?} · line #{line_id}")
+    });
+    out
 }

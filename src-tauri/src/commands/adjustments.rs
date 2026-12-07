@@ -1,5 +1,6 @@
 //! Transaction → Payment Adjustment ▸ Customer / Supplier. Thin wrappers.
 
+use super::auth::{Session, note};
 use crate::db::Db;
 use crate::db::adjustments::{self, Adjustment, AdjustmentPage};
 use crate::domain::adjustments::AdjustmentInput;
@@ -26,13 +27,27 @@ pub async fn adjustments_list(
 #[tauri::command]
 pub async fn adjustment_update(
     db: State<'_, Db>,
+    session: State<'_, Session>,
     id: i64,
     input: AdjustmentInput,
 ) -> AppResult<Adjustment> {
-    adjustments::update(&db, id, &input)
+    let out = adjustments::update(&db, id, &input);
+    note(&db, &session, &out, "Adjustment changed", |_| {
+        format!("#{id}")
+    });
+    out
 }
 
 #[tauri::command]
-pub async fn adjustment_delete(db: State<'_, Db>, party: Party, id: i64) -> AppResult<()> {
-    adjustments::delete(&db, party, id)
+pub async fn adjustment_delete(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    party: Party,
+    id: i64,
+) -> AppResult<()> {
+    let out = adjustments::delete(&db, party, id);
+    note(&db, &session, &out, "Adjustment deleted", |_| {
+        format!("{party:?} #{id}")
+    });
+    out
 }

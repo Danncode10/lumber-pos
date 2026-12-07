@@ -1,8 +1,10 @@
 //! Price history commands. Thin wrappers over `db::prices`.
 
+use super::auth::{Session, note};
 use crate::db::Db;
 use crate::db::prices::{self, DatedPrices, PriceHistory, SimilarItem};
 use crate::domain::money::Cents;
+use crate::domain::money::pesos;
 use crate::domain::prices::PriceField;
 use crate::error::AppResult;
 use tauri::State;
@@ -27,17 +29,22 @@ pub async fn products_prices_at(
 #[tauri::command]
 pub async fn product_set_price(
     db: State<'_, Db>,
+    session: State<'_, Session>,
     product_id: i64,
     field: PriceField,
     cents: Cents,
 ) -> AppResult<()> {
-    prices::set_one(
+    let out = prices::set_one(
         &db,
         product_id,
         field,
         cents,
         "Customer Sales Entry (price list)",
-    )
+    );
+    note(&db, &session, &out, "Price changed", |_| {
+        format!("item #{product_id} · {field:?} · ₱{}", pesos(cents))
+    });
+    out
 }
 
 /// Items whose description looks like `name` (Product Entry's "same item?" hint).

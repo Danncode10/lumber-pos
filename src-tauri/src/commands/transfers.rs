@@ -1,5 +1,6 @@
 //! Transaction → Stock Transfer - Delivery Item In / Item Out, Edit /Delete Stock Transfer. Thin wrappers.
 
+use super::auth::{Session, note};
 use crate::db::Db;
 use crate::db::transfers::{self, Transfer, TransferHeadInput};
 use crate::domain::transfers::{Direction, TransferInput};
@@ -32,8 +33,16 @@ pub async fn transfer_delete_line(db: State<'_, Db>, item_id: i64) -> AppResult<
 }
 
 #[tauri::command]
-pub async fn transfer_delete_all(db: State<'_, Db>, transfer_id: i64) -> AppResult<()> {
-    transfers::delete_all(&db, transfer_id)
+pub async fn transfer_delete_all(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    transfer_id: i64,
+) -> AppResult<()> {
+    let out = transfers::delete_all(&db, transfer_id);
+    note(&db, &session, &out, "Stock Transfer deleted", |_| {
+        format!("#{transfer_id}")
+    });
+    out
 }
 
 #[tauri::command]

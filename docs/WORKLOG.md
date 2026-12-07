@@ -31,6 +31,26 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-08 · Activity log records the store's work (Phase 8.1, part 3)
+
+**What staff see:** Utility → Activity Log (admin) now lists, besides log on / off and staff changes: Sale saved,
+Invoice item changed / deleted, Invoice changed / deleted, Payment saved / changed / deleted, Sales Return and Purchase
+Return saved / deleted, Purchase item changed / deleted, Purchase deleted, Stock Transfer deleted, Adjustment changed /
+deleted, Expense deleted, Cash Return changed, Item saved, Item deleted (hidden) / brought back, Stock changed, Price
+changed, Update Pricelist / Beg. Inventory / Beg. Balance posted, Stock on Hand check decided, Store details changed,
+Imported from old system.
+**How it works:** made-up example: ana saves T0001 for Sample Builders (₱530.00) → "Sale saved · INV REF NO T0001 ·
+Sample Builders · ₱530.00" with ana and the time. Later boss deletes it → "Invoice deleted · INV REF NO T0001". A
+refused action writes nothing.
+**Why this way:** one helper (`commands::auth::note`) after the work is saved: it records only success and never
+turns a saved sale into an error (a failure to write the line goes to the log file). The details are what the admin
+needs to find the paper (INV REF NO, REF. NO, name, amount), never a password.
+**Where in the code:** `note` in `commands/auth.rs`, called from the commands in `commands/` that change data.
+**Tests:** the helper records only what succeeded, with who did it and the details.
+**Commits (feat/phase-8):** "feat: the activity log shows who saved, changed or deleted".
+**Guide:** line in docs/guide/TODO.md (Phase 8).
+**Open:** price changes show the item number (not its name) when made from Customer Sales Entry's price list.
+
 ## 2026-12-08 · Encode by is the logged-on staff (Phase 8.1, part 2)
 
 **What staff see:** Customer Sales Entry's **Encode by** box (was greyed "Soon") shows the logged-on username, with
