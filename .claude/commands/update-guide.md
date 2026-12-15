@@ -1,6 +1,6 @@
 ---
 description: Write everything waiting in docs/guide/TODO.md into the staff guide (shown in the app under Guide), with annotated screenshots, then clear those lines
-argument-hint: "[optional: only the lines matching this word, e.g. Stock Movement]"
+argument-hint: "[optional: section <explore-guide section>, e.g. section Selling; or a word to match pending lines]"
 ---
 
 # /update-guide $ARGUMENTS
@@ -9,6 +9,23 @@ The staff guide lives in `docs/guide/*.md` with pictures in `docs/guide/img/`. T
 **Guide** (top bar), built in, so it must be right for the version it ships with. Changes that are not
 written up yet are listed under **Pending** in `docs/guide/TODO.md`. This command writes them up and
 removes them from that list. With an argument: only the pending lines that match it.
+
+## Section mode: `/update-guide section <name>`
+
+The user explored one section of the explore guide (link and slug at the top of `PLAN.md`) and wants that part of the
+guide written **the way they explain it**. The steps below still apply, with these differences:
+
+1. Read the section's marks (`db_list items`, all pages). The section's last card is `doc-<key>`: its `note` is how the user
+   explains the section, its `say` is what confused them and what made it click. On the other items `say` is their own
+   sentence for the owner and `note` what happened. Read the Claude memory note `how-the-user-gets-concepts` too, and use
+   what they said in this conversation.
+2. If both the card and the conversation hold no explanation from them, ask the card's question first (one question), then write.
+3. Their words lead: keep their examples, comparisons, order and language (English, Tagalog or Taglish). Fix only what is
+   wrong about the app, and tell them what you corrected. Where they were confused, the guide answers that first.
+4. Write one chapter for the section, for the screens they explored. Unfixed Problems: say so and don't document that
+   step as working. Remove only the `TODO.md` lines this chapter covers.
+5. Afterwards: set `reply` on the `doc-<key>` item ("Written: docs/guide/…"), keeping every other field as read, `say`
+   included. Show them the text, ask what isn't how they'd say it, fix it, and save what you learned in the memory note.
 
 ## 1. Before starting
 
@@ -47,19 +64,18 @@ For people who have never used a program like this:
 
 The repo is public: **sample data only.** No real customers, items, prices, address or TIN, and no
 computer user names (blur file paths with `hide`).
-1. Open the **dev app** only: `pnpm tauri dev --config '{"identifier":"com.dann.lumberpos.dev"}'` (in the
-   background). Never the installed app, never the store's data.
-2. Back up the dev database (copy `app.db` in the dev data folder to `app.db.bak-before-guide`), then
-   Settings → Developer tools → **Clear all data** → **Load sample data**. Set up what the step needs with
-   made-up names. Put the window at 40,40, 1280×820 (`shot.sh` expects it).
+1. Use a **separate copy of the dev app with its own data**, so the user's exploring data is never touched. Ask them to
+   close their dev app, then: `pnpm tauri dev --config '{"identifier":"com.dann.lumberpos.guide"}'` (in the background).
+   Never the installed app, and never clear or restore the data of `com.dann.lumberpos.dev`.
+2. The first start asks for an administrator: make a made-up one. Settings → Developer tools → **Load sample data**. Set up
+   what the step needs with made-up names. Put the window at 40,40, 1280×820 (`shot.sh` expects it).
 3. For each screen state: get it on screen, then `scripts/guide/shot.sh <chapter>-<name>` → raw picture in
    `docs/guide/img/raw/` (git-ignored).
 4. Read the raw picture, write `docs/guide/shots/<chapter>-<name>.json` (numbered boxes / arrows, short
    notes, raw pixel positions; keep notes off what they point at and arrows short), run
    `python3 -I scripts/guide/annotate.py docs/guide/shots/<chapter>-<name>.json`, then Read the result and
    fix overlaps until it is clear. Redo old pictures whose screen changed; delete pictures no chapter uses.
-5. Restore the dev database from the backup (stop the dev app first, remove `app.db-wal` / `app.db-shm`)
-   and say so.
+5. Close the guide copy and tell the user they can open their dev app again.
 
 ## 3. Finish
 

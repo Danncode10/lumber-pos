@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Screenshot of the dev app's window for the staff guide (docs/guide).
 #   scripts/guide/shot.sh <name>   →  docs/guide/img/raw/<name>.png (git-ignored; annotate.py makes the real picture)
-# The dev app must be open (pnpm tauri dev --config '{"identifier":"com.dann.lumberpos.dev"}') with SAMPLE DATA only.
+# The dev app must be open (pnpm tauri dev --config '{"identifier":"com.dann.lumberpos.guide"}') with SAMPLE DATA only.
 # macOS only. The first run may ask to allow Screen Recording for the terminal app.
 set -euo pipefail
 name="${1:?usage: shot.sh <name>}"
