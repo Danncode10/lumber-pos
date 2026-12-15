@@ -74,8 +74,6 @@ describe("EditSalesScreen (Transaction → Edit/Delete Cust. Sales Entry)", () =
   it("Edit → Qty and S-Price → Update asks, says what happens to stock, and saves", async () => {
     api.updateLine.mockResolvedValue(invoice({ totalCents: 92_000 }));
     fireEvent.click(await open());
-    const [editItem] = screen.getAllByRole("button", { name: "Edit" });
-    fireEvent.click(editItem!);
     fireEvent.change(screen.getByLabelText("Qty"), { target: { value: "3" } });
     fireEvent.change(screen.getByLabelText("S-Price"), { target: { value: "250" } });
     expect((screen.getByLabelText("Amount") as HTMLInputElement).value).toBe("750.00");
@@ -91,7 +89,6 @@ describe("EditSalesScreen (Transaction → Edit/Delete Cust. Sales Entry)", () =
 
   it("a Qty of 0 is refused: Delete Item takes an item off", async () => {
     fireEvent.click(await open());
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
     fireEvent.change(screen.getByLabelText("Qty"), { target: { value: "0" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Update" })[0]!);
     expect((await screen.findByRole("alert")).textContent).toContain("Delete Item");
@@ -118,8 +115,6 @@ describe("EditSalesScreen (Transaction → Edit/Delete Cust. Sales Entry)", () =
   it("Edit on the invoice row changes Customer, Inv. Type and Terms", async () => {
     api.updateHeader.mockResolvedValue(invoice({ invType: "CASH", terms: "CASH", customer: "Cash / Walk-in" }));
     await open();
-    const edits = screen.getAllByRole("button", { name: "Edit" });
-    fireEvent.click(edits[1]!);
     fireEvent.change(screen.getByLabelText("Inv. Type"), { target: { value: "CASH" } });
     fireEvent.change(screen.getByLabelText("Customer"), { target: { value: "" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Update" })[1]!);

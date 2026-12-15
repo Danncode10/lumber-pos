@@ -3,6 +3,7 @@ import { partiesApi, purchaseEditApi, type InvType, type PartyRow, type Purchase
 import type { AppError } from "../../lib/errors";
 import { qty as showQty, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { AddPartyDialog } from "../parties/AddPartyDialog";
 import { Modal } from "../../components/Modal";
 import { amount } from "../billing/format";
 
@@ -18,8 +19,8 @@ type Ask = { kind: "update" | "deleteItem" | "deleteAll" | "header" | "exit"; te
 
 /**
  * Transaction → Edit/Delete Purchase, like the old Edit Delete Purchase Entry (`edcntry3`): Ref. Invoice Number →
- * the delivery's items; Edit → Qty / U-Price / Freight → Update, or Delete Item; the delivery row (Date, Inv No.,
- * Supplier, Total Amount, Inv. Type, Terms) has its own Edit / Update; Delete All deletes the delivery. Stock follows.
+ * the delivery's items; type over Qty / U-Price / Freight → Update, or Delete Item; the delivery row (Date, Inv No.,
+ * Supplier, Total Amount, Inv. Type, Terms) has its own Update; Delete All deletes the delivery. Stock follows.
  */
 export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; onDirty?: (dirty: boolean) => void }) {
   const [ref, setRef] = useState("");
@@ -35,6 +36,7 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
   const [suppliers, setSuppliers] = useState<PartyRow[]>([]);
   const [invType, setInvType] = useState<InvType>("CHARGE");
   const [days, setDays] = useState("");
+  const [addingSupplier, setAddingSupplier] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
@@ -83,8 +85,34 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
       show(await purchaseEditApi.find(ref));
     });
 
+  /** Typing in the picked item's boxes, or in the delivery row, starts the change: no Edit first. One at a time. */
+  const editLine = (set: (v: string) => void, v: string) => {
+    set(v);
+    setEditingLine(true);
+    setDone(null);
+  };
+  const editHead = (set: () => void) => {
+    if (!p) return;
+    if (!editingHead) {
+      setDate(ymd(p.purchasedAt));
+      setSupplier(p.supplier);
+      setInvType(p.invType === "CASH" ? "CASH" : "CHARGE");
+      setDays(String(p.termsDays || 30));
+      setEditingHead(true);
+    }
+    set();
+    setDone(null);
+  };
+  const lineShut = !picked || editingHead || busy;
+  const headShut = !p || editingLine || busy;
+  const newSupplier = editingHead && supplier.trim() !== "" && supplier !== p?.supplier && !suppliers.some((s) => s.name.toLowerCase() === supplier.trim().toLowerCase());
+
   const pick = (l: PurchaseItem) => {
-    if (editingLine) return;
+    if (dirty) return setError({ kind: "invalid", message: "Press Update to keep the change, or Cancel, before going to another one." });
+    setError(null);
+    fill(l);
+  };
+  const fill = (l: PurchaseItem) => {
     setPicked(l);
     setQty(String(l.qty));
     setPrice((l.unitCostCents / 100).toFixed(2));
@@ -222,24 +250,12 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
         <input id="ep-code" className="input" readOnly value={picked?.sku ?? ""} />
         <input id="ep-desc" className="input" readOnly value={picked?.name ?? ""} />
         <input id="ep-um" className="input" readOnly value={picked?.unit ?? ""} />
-        <input id="ep-qty" ref={qtyBox} className="input num" inputMode="decimal" readOnly={!editingLine} value={picked ? qty : ""} onChange={(e) => setQty(e.target.value)} />
-        <input id="ep-uprice" className="input num" inputMode="decimal" readOnly={!editingLine} value={picked ? price : ""} onChange={(e) => setPrice(e.target.value)} />
-        <input id="ep-freight" className="input num" inputMode="decimal" readOnly={!editingLine} value={picked ? freight : ""} onChange={(e) => setFreight(e.target.value)} />
+        <input id="ep-qty" ref={qtyBox} className="input num" inputMode="decimal" disabled={lineShut} value={picked ? qty : ""} onChange={(e) => editLine(setQty, e.target.value)} />
+        <input id="ep-uprice" className="input num" inputMode="decimal" disabled={lineShut} value={picked ? price : ""} onChange={(e) => editLine(setPrice, e.target.value)} />
+        <input id="ep-freight" className="input num" inputMode="decimal" disabled={lineShut} value={picked ? freight : ""} onChange={(e) => editLine(setFreight, e.target.value)} />
         <input id="ep-amount" className="input num" readOnly tabIndex={-1} value={picked ? (newAmount !== null && newAmount >= 0 ? plain(newAmount) : "—") : ""} />
       </div>
       <div className="entry__buttons">
-        <button
-          type="button"
-          className="btn"
-          disabled={!picked || editingLine || editingHead || busy}
-          onClick={() => {
-            setEditingLine(true);
-            setDone(null);
-            window.setTimeout(() => qtyBox.current?.select(), 0);
-          }}
-        >
-          Edit
-        </button>
         <button type="button" className="btn btn--primary" disabled={!editingLine || busy} onClick={askUpdate}>
           Update
         </button>
@@ -257,7 +273,8 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
             className="btn"
             onClick={() => {
               setEditingLine(false);
-              if (picked) pick(picked);
+              setError(null);
+              if (picked) fill(picked);
             }}
           >
             Cancel
@@ -271,19 +288,19 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
         <label htmlFor="ep-supplier">Supplier</label>
         <label htmlFor="ep-total">Total Amount</label>
         <label htmlFor="ep-invtype">Inv. Type</label>
-        <label htmlFor="ep-terms">Terms</label>
+        <label htmlFor="ep-terms">Terms, Day(s)</label>
         <label htmlFor="ep-remarks">Remarks</label>
         <label htmlFor="ep-balance">Balance</label>
-        <input id="ep-date" className="input" type="date" max={today()} readOnly={!editingHead} value={editingHead ? date : p ? ymd(p.purchasedAt) : ""} onChange={(e) => setDate(e.target.value)} />
+        <input id="ep-date" className="input" type="date" max={today()} disabled={headShut} value={editingHead ? date : p ? ymd(p.purchasedAt) : ""} onChange={(e) => editHead(() => setDate(e.target.value))} />
         <input id="ep-invno" className="input" readOnly value={p?.invRef ?? ""} />
-        <input id="ep-supplier" className="input" list="ep-suppliers" autoComplete="off" readOnly={!editingHead} value={editingHead ? supplier : (p?.supplier ?? "")} onChange={(e) => setSupplier(e.target.value)} />
+        <input id="ep-supplier" className="input" list="ep-suppliers" autoComplete="off" disabled={headShut} value={editingHead ? supplier : (p?.supplier ?? "")} onChange={(e) => editHead(() => setSupplier(e.target.value))} />
         <datalist id="ep-suppliers">
           {suppliers.map((s) => (
             <option key={s.id} value={s.name} />
           ))}
         </datalist>
         <input id="ep-total" className="input num" readOnly value={p ? plain(p.totalCents) : ""} />
-        <select id="ep-invtype" className="input" disabled={!editingHead} value={editingHead ? invType : (p?.invType ?? "")} onChange={(e) => setInvType(e.target.value as InvType)}>
+        <select id="ep-invtype" className="input" disabled={headShut} value={editingHead ? invType : (p?.invType ?? "")} onChange={(e) => editHead(() => setInvType(e.target.value as InvType))}>
           {!p && <option value="" />}
           <option value="CASH">CASH</option>
           <option value="CHARGE">CHARGE</option>
@@ -292,9 +309,9 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
           id="ep-terms"
           className="input num"
           inputMode="numeric"
-          readOnly={!editingHead || invType === "CASH"}
-          value={editingHead ? (invType === "CASH" ? "0" : days) : p ? `${p.termsDays} Day(s)` : ""}
-          onChange={(e) => setDays(e.target.value)}
+          disabled={headShut || (editingHead ? invType : p.invType) === "CASH"}
+          value={editingHead ? (invType === "CASH" ? "0" : days) : p ? String(p.termsDays) : ""}
+          onChange={(e) => editHead(() => setDays(e.target.value))}
         />
         <select id="ep-remarks" className="input" disabled title="Soon (with Payment ▸ Supplier)">
           <option />
@@ -302,21 +319,11 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
         <input id="ep-balance" className="input num" readOnly value={p ? "—" : ""} title="Soon (with Payment ▸ Supplier)" />
       </div>
       <div className="entry__buttons">
-        <button
-          type="button"
-          className="btn"
-          disabled={!p || editingHead || editingLine || busy}
-          onClick={() => {
-            if (!p) return;
-            setDate(ymd(p.purchasedAt));
-            setSupplier(p.supplier);
-            setInvType(p.invType === "CASH" ? "CASH" : "CHARGE");
-            setDays(String(p.termsDays || 30));
-            setEditingHead(true);
-          }}
-        >
-          Edit
-        </button>
+        {newSupplier && (
+          <button type="button" className="btn" onClick={() => setAddingSupplier(true)}>
+            + Add supplier
+          </button>
+        )}
         <button type="button" className="btn btn--primary" disabled={!editingHead || busy} onClick={() => setAsk({ kind: "header", text: "Save the new Date, Supplier, Inv. Type and Terms (the Due date follows)." })}>
           Update
         </button>
@@ -336,6 +343,18 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
         </button>
       </div>
 
+      {addingSupplier && (
+        <AddPartyDialog
+          party="supplier"
+          name={supplier}
+          onClose={() => setAddingSupplier(false)}
+          onAdded={(s) => {
+            setSuppliers((all) => [s, ...all]);
+            setSupplier(s.name);
+            setAddingSupplier(false);
+          }}
+        />
+      )}
       {ask && (
         <Modal title={ask.kind === "exit" ? "Exit without saving?" : ask.kind === "deleteItem" || ask.kind === "deleteAll" ? "Delete Purchase Entry" : "Update Purchase Entry"} onClose={() => setAsk(null)}>
           <p>

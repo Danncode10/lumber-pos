@@ -31,6 +31,49 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Boxes open right away, everywhere
+
+**What staff see:** no screen waits for New, Start or Edit any more. Payment Adjustment + / - and Invoice Control: type at
+once. Edit/Delete Cust. Sales Entry, Purchase, Payment, Adjustment, Stock Transfer, Sales and Purchase Return: click a row, type
+over it, **Update**. A box is something to type in; plain text is only shown; gray is off for now.
+**How it works:** made-up example: INV REF NO T0002 has 3 bags. Click the line, type 2 in Qty, Update: "1 BAG goes back to
+stock." The first key typed starts the change; Update saves it, Cancel puts the old values back.
+**Rules and checks:** one change at a time: while an item is being changed the invoice's own row is gray, and the other way
+round. Clicking another row then says "Press Update to keep the change, or Cancel, before going to another one." (it did
+nothing before). Every question, refusal and rule from Rust is the same.
+**Why this way:** the user, on Expense Entry: "first of all it isn't editable", and that they keep finding the same issue. The
+lock came from the old program; Update and its question already protect the record.
+**Where in the code:** `AdjustmentScreen`, `InvoiceControlScreen`, `EditSalesScreen`, `EditPurchaseScreen`, `EditPaymentScreen`,
+`EditAdjustmentScreen`, `EditTransferScreen`, `EditReturnScreen`; `.input[readonly]` in `app.css`; rule in `docs/RULES.md` §6.
+Fixed on the way: Cancel in Edit Sales and Edit Purchase left the typed numbers in the boxes; Purchase Entry couldn't scroll to
+SUPPLIER in a short window; Edit/Delete Payment and Adjustment sat against the window's edge.
+**Tests:** each screen's own test now types without Edit; `EditAdjustmentScreen.test.tsx`: the message and Cancel.
+**Commits:** (this commit) feat: type in a picked row right away, without Edit first.
+**Guide:** line added to docs/guide/TODO.md.
+**Open:** Add Item, Remarks and Balance in Edit Sales / Edit Purchase are still "Soon".
+
+## 2026-12-15 · Add it where you are, no trip to Setup
+
+**What staff see:** Transaction → Expense Entry: new look, open right away, and the last choice in **Expense for** is **+ Add
+new expense…**. Purchase Entry: **+ Add supplier** and **+ Add new item**. Customer Sales Entry and Stock Transfer: **+ Add new
+item** beside Search. Payment Adjustment, Utility → Post Customer / Supplier Balance: **+ Add customer / supplier**.
+**How it works:** made-up example: a delivery from TEST DEPOT, a supplier not in the list. Type the name, + Add supplier, its
+address, Add supplier: it is picked and the delivery typed so far is still there. A new item opens the Product Entry form with
+the searched words as its Description, then its Qty box.
+**Rules and checks:** a name already in the list is picked, not added twice. Expense, supplier, customer: every staff. Item:
+encoders and the admin, as in Product Entry; a cashier reads "A new item? An encoder or the admin adds it." On a delivery the
+form says to leave Stock on Hand empty, because the delivery adds its Qty.
+**Why this way:** the user: "I don't want users to go to the setup and log something so they can choose the way they want."
+Banks had the same problem earlier the same day, so this time every list in the app was checked. Customer Sales Entry already
+adds a new customer by itself on SAVE.
+**Where in the code:** `components/AddSelect.tsx` (also behind `BankSelect`), `features/parties/AddPartyDialog.tsx`,
+`features/products/AddItem.tsx`, `VoucherScreen.tsx`; command `expense_description_add` (cashier, only adds),
+`domain/access.rs`. No migration.
+**Tests:** `VoucherScreen`, `PurchaseScreen` (supplier, item, cashier), `AdjustmentScreen`; `access.rs`.
+**Commits:** 14bbd95 feat: add a supplier, item or expense without leaving the entry.
+**Guide:** line added to docs/guide/TODO.md.
+**Open:** units (Um) are a fixed list in the program; the SALES AGENT list is the staff list (Setup → Employee, admin).
+
 ## 2026-12-15 · Setup lists: a pencil and Add New
 
 **What staff see:** Setup → Setup Location: each list has **Add New** at the top. Point at a Stante Location or Category and a
@@ -51,7 +94,7 @@ Renaming onto an existing name is refused, not merged: merging can't be undone, 
 `src/features/setup/SetupListPanel.tsx`; `app.css` (`rowedit`, `rowform`). No migration.
 **Tests:** Rust: items follow, hidden too; same name refused; only an empty category is deleted; Lumber stays.
 `SetupListScreen.test.tsx`: add, pencil, a refused name stays open, delete, nothing lost without asking.
-**Commits:** (this commit) feat: edit setup lists with a pencil, add new at the top.
+**Commits:** f8b2e1d feat: edit setup lists with a pencil, add new at the top.
 **Guide:** line added to docs/guide/TODO.md.
 **Open:** joining two that mean the same (BULB and BULBS): ask the user.
 

@@ -14,12 +14,11 @@ describe("InvoiceControlScreen (Setup → Invoice Control)", () => {
     api.list.mockResolvedValue({ items: [b(12, 20551)], total: 1 });
   });
 
-  it("Start → Go lists the booklets, Remove drops one, Save asks and saves the rest", async () => {
+  it("Go lists the booklets, Remove drops one, Save asks and saves the rest", async () => {
     api.plan.mockResolvedValue([b(13, 20601), b(14, 20651), b(15, 20701)]);
     api.save.mockResolvedValue(2);
     render(<InvoiceControlScreen onExit={() => {}} />);
     expect(await within(screen.getByRole("table", { name: "Saved booklets" })).findByText("20551")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
     fireEvent.change(screen.getByLabelText("Control No."), { target: { value: "13" } });
     fireEvent.change(screen.getByLabelText("Start"), { target: { value: "20601" } });
     fireEvent.change(screen.getByLabelText("End"), { target: { value: "20750" } });
@@ -27,10 +26,10 @@ describe("InvoiceControlScreen (Setup → Invoice Control)", () => {
     const grid = screen.getByRole("table", { name: "Booklets to save" });
     expect(await within(grid).findByText("20701")).toBeTruthy();
     expect(api.plan).toHaveBeenCalledWith(13, 20601, 20750);
-    expect((screen.getByLabelText("No of Booklet") as HTMLInputElement).value).toBe("3");
+    expect(screen.getByTestId("ic-count").textContent).toBe("3");
 
     fireEvent.click(within(grid).getByText("20701"));
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove 15" }));
     expect(within(grid).queryByText("20701")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByRole("dialog").textContent).toContain("Are you sure you want to Save this Control number?");
@@ -40,13 +39,12 @@ describe("InvoiceControlScreen (Setup → Invoice Control)", () => {
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
   });
 
-  it("numbers are checked; the server's message shows; Exit asks while started", async () => {
+  it("numbers are checked; the server's message shows; Exit asks first", async () => {
     api.plan.mockRejectedValue({ kind: "invalid", message: "Start to End must be whole booklets of 50 (e.g. 20601 to 20650): this is 40 numbers." });
     const onExit = vi.fn();
     render(<InvoiceControlScreen onExit={onExit} />);
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
     fireEvent.click(screen.getByRole("button", { name: "Go" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("as numbers");
+    expect((await screen.findByRole("alert")).textContent).toBe("Type the Control No. as a number.");
     fireEvent.change(screen.getByLabelText("Control No."), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("Start"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("End"), { target: { value: "40" } });
@@ -55,5 +53,15 @@ describe("InvoiceControlScreen (Setup → Invoice Control)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Exit" }));
     fireEvent.click(screen.getByRole("button", { name: "Exit without saving" }));
     expect(onExit).toHaveBeenCalledOnce();
+  });
+
+  it("the boxes are open right away; Save says what to do first", async () => {
+    render(<InvoiceControlScreen onExit={() => {}} />);
+    await screen.findByText("20551");
+    for (const label of ["Control No.", "Start", "End"]) expect(screen.getByLabelText(label)).toHaveProperty("readOnly", false);
+    expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("alert").textContent).toBe("Type the Control No., Start and End, then press Go.");
+    expect(api.save).not.toHaveBeenCalled();
   });
 });

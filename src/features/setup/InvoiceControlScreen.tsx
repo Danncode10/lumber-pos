@@ -1,19 +1,22 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { bookletsApi, type Booklet } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { Field, noteId } from "../../components/Field";
 import { Modal } from "../../components/Modal";
 import { Pager } from "../../components/Pager";
+import { LeaveDialog, WorkSay, type Tip } from "../../components/Work";
 
 const PAGE = 50;
+type Box = "control" | "start" | "end";
+const GO_FIRST = "Type the Control No., Start and End, then press Go.";
 
 /**
- * Setup → Invoice Control, like the old one: Start → Control No., Start and End → Go lists the booklets of 50
- * (No of Booklet) → Remove any you don't want → Save ("Are you sure you want to Save this Control number").
- * Ours also lists the saved booklets below.
+ * Setup → Invoice Control, like the old one: Control No., Start and End → Go lists the booklets of 50 (No of Booklet)
+ * → Remove any you don't want → Save ("Are you sure you want to Save this Control number"). The boxes are open right
+ * away (no Start first), each button shows when it has something to do, and the saved booklets are listed below.
  */
 export function InvoiceControlScreen({ onExit, onDirty }: { onExit: () => void; onDirty?: (dirty: boolean) => void }) {
-  const [started, setStarted] = useState(false);
   const [controlNo, setControlNo] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -22,7 +25,12 @@ export function InvoiceControlScreen({ onExit, onDirty }: { onExit: () => void; 
   const [asking, setAsking] = useState<"save" | "exit" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
+  const [tip, setTip] = useState<Tip<Box> | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const controlBox = useRef<HTMLInputElement>(null);
+  const startBox = useRef<HTMLInputElement>(null);
+  const endBox = useRef<HTMLInputElement>(null);
+  const dirty = Boolean(controlNo || start || end || planned.length);
   const [saved, setSaved] = useState<Booklet[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -47,27 +55,34 @@ export function InvoiceControlScreen({ onExit, onDirty }: { onExit: () => void; 
     void load(0);
   }, [load]);
 
-  useEffect(() => onDirty?.(started), [started, onDirty]);
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
   useEffect(() => () => onDirty?.(false), [onDirty]);
 
+  const quiet = () => {
+    setError(null);
+    setTip(null);
+    setDone(null);
+  };
+  const say = (message: string, at: Box | null = null) => {
+    quiet();
+    setTip({ message, at });
+    if (at) ({ control: controlBox, start: startBox, end: endBox })[at].current?.focus();
+  };
   const reset = () => {
-    setStarted(false);
     setControlNo("");
     setStart("");
     setEnd("");
     setPlanned([]);
     setPicked(null);
-    setError(null);
+    quiet();
   };
-
   const go = async () => {
+    const boxes: [Box, string, string][] = [["control", "Control No.", controlNo], ["start", "Start", start], ["end", "End", end]];
+    const wrong = boxes.find(([, , v]) => !/^\d+$/.test(v.trim()));
+    if (wrong) return say(`Type the ${wrong[1]} as a number.`, wrong[0]);
     const nums = [controlNo, start, end].map((v) => Number(v.trim()));
-    if ([controlNo, start, end].some((v) => !/^\d+$/.test(v.trim()))) {
-      setError({ kind: "invalid", message: "Type the Control No., Start and End as numbers." });
-      return;
-    }
+    quiet();
     setBusy(true);
-    setError(null);
     try {
       setPlanned(await bookletsApi.plan(nums[0]!, nums[1]!, nums[2]!));
       setPicked(null);
@@ -82,11 +97,11 @@ export function InvoiceControlScreen({ onExit, onDirty }: { onExit: () => void; 
   const save = async () => {
     setAsking(null);
     setBusy(true);
-    setError(null);
+    quiet();
     try {
       const n = await bookletsApi.save(planned);
-      setDone(`Saved ${n} ${n === 1 ? "booklet" : "booklets"}.`);
       reset();
+      setDone(`Saved ${n} ${n === 1 ? "booklet" : "booklets"}.`);
       await load(0);
     } catch (e) {
       setError(e as AppError);
@@ -96,117 +111,172 @@ export function InvoiceControlScreen({ onExit, onDirty }: { onExit: () => void; 
   };
 
   const remove = () => {
-    if (picked === null) return;
+    quiet();
     setPlanned((p) => p.filter((b) => b.controlNo !== picked));
     setPicked(null);
   };
 
+  const askSave = () => {
+    if (planned.length === 0) return say(GO_FIRST);
+    quiet();
+    setAsking("save");
+  };
+  const box = (at: Box, label: string, value: string, set: (v: string) => void, ref: React.RefObject<HTMLInputElement | null>) => (
+    <Field id={`ic-${at}`} label={label} error={tip?.at === at ? tip.message : null}>
+      <input
+        id={`ic-${at}`}
+        aria-describedby={noteId(`ic-${at}`)}
+        aria-invalid={tip?.at === at}
+        ref={ref}
+        className="input num"
+        inputMode="numeric"
+        autoFocus={at === "control"}
+        value={value}
+        onChange={(e) => {
+          set(e.target.value);
+          quiet();
+        }}
+      />
+    </Field>
+  );
+
   return (
-    <section className="page entry" aria-labelledby="invctrl-title">
-      <h1 id="invctrl-title" className="entry__title">
-        Invoice Control
-      </h1>
-      <div className="entry__boxes">
-        <label htmlFor="ic-control">Control No.</label>
-        <input id="ic-control" className="input entry__code" inputMode="numeric" value={controlNo} onChange={(e) => setControlNo(e.target.value)} readOnly={!started} />
-        <label htmlFor="ic-start">Start</label>
-        <input id="ic-start" className="input entry__money" inputMode="numeric" value={start} onChange={(e) => setStart(e.target.value)} readOnly={!started} />
-        <label htmlFor="ic-end">End</label>
-        <input id="ic-end" className="input entry__money" inputMode="numeric" value={end} onChange={(e) => setEnd(e.target.value)} readOnly={!started} />
-        <label htmlFor="ic-count">No of Booklet</label>
-        <input id="ic-count" className="input entry__code" value={planned.length ? String(planned.length) : ""} readOnly tabIndex={-1} />
-      </div>
-      {error && <ErrorBanner error={error} />}
-      {done && (
-        <p className="banner banner--ok" role="status">
-          {done}
-        </p>
-      )}
-      <div className="entry__grid entry__grid--short">
-        <table className="billgrid" aria-label="Booklets to save">
-          <thead>
-            <tr>
-              <th>Control No.</th>
-              <th>Start</th>
-              <th>End</th>
-            </tr>
-          </thead>
-          <tbody>
-            {planned.length === 0 && (
-              <tr>
-                <td colSpan={3} className="billgrid__plain">
-                  {started ? "Type the Control No., Start and End, then press Go." : "Press Start to add booklets."}
-                </td>
-              </tr>
-            )}
-            {planned.map((b) => (
-              <tr key={b.controlNo} className={picked === b.controlNo ? "is-pick" : undefined} aria-selected={picked === b.controlNo} onClick={() => setPicked(b.controlNo)}>
-                <td className="num">{b.controlNo}</td>
-                <td className="num">{b.startNo}</td>
-                <td className="num">{b.endNo}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="entry__buttons">
-        <button type="button" className="btn" onClick={() => { setStarted(true); setDone(null); }} disabled={started || busy}>
-          Start
-        </button>
-        <button type="button" className="btn" onClick={() => void go()} disabled={!started || busy}>
-          Go
-        </button>
-        <button type="button" className="btn btn--primary" onClick={() => setAsking("save")} disabled={planned.length === 0 || busy}>
-          Save
-        </button>
-        <button type="button" className="btn" onClick={remove} disabled={picked === null || busy}>
-          Remove
-        </button>
-        <button type="button" className="btn" onClick={reset} disabled={!started || busy}>
-          Cancel
-        </button>
-        <button type="button" className="btn" onClick={() => (started ? setAsking("exit") : onExit())} disabled={busy}>
-          Exit
-        </button>
+    <section className="page" aria-labelledby="invctrl-title">
+      <header className="page__head">
+        <h1 id="invctrl-title">Invoice Control</h1>
+      </header>
+
+      <div className="work">
+        <div className="work__body">
+          <div
+            className="work__pane"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+                e.preventDefault();
+                void go();
+              }
+            }}
+          >
+            <div className="work__two">
+              {box("control", "Control No.", controlNo, setControlNo, controlBox)}
+              <span />
+              {box("start", "Start", start, setStart, startBox)}
+              {box("end", "End", end, setEnd, endBox)}
+            </div>
+            <div>
+              <button type="button" className={`btn${planned.length ? "" : " btn--primary"}`} onClick={() => void go()} disabled={busy}>
+                Go
+              </button>
+            </div>
+          </div>
+
+          <div className="work__pane">
+            <div className="work__head work__head--add">
+              <h2>
+                No of Booklet: <span data-testid="ic-count">{planned.length}</span>
+              </h2>
+              {picked !== null && (
+                <button type="button" className="btn btn--danger-quiet" onClick={remove} disabled={busy}>
+                  Remove {picked}
+                </button>
+              )}
+            </div>
+            <div className="work__list">
+              <table className="table table--click" aria-label="Booklets to save">
+                <thead>
+                  <tr>
+                    <th className="num">Control No.</th>
+                    <th className="num">Start</th>
+                    <th className="num">End</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {planned.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="muted">
+                        {GO_FIRST}
+                      </td>
+                    </tr>
+                  )}
+                  {planned.map((b) => (
+                    <tr
+                      key={b.controlNo}
+                      className={picked === b.controlNo ? "is-pick" : undefined}
+                      aria-selected={picked === b.controlNo}
+                      tabIndex={0}
+                      onClick={() => setPicked(b.controlNo)}
+                      onKeyDown={(e) => e.key === "Enter" && setPicked(b.controlNo)}
+                    >
+                      <td className="num">{b.controlNo}</td>
+                      <td className="num">{b.startNo}</td>
+                      <td className="num">{b.endNo}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div className="work__foot">
+          <WorkSay error={error} tip={tip} done={done} />
+          <div className="work__bar">
+            <button type="button" className={`btn${planned.length ? " btn--primary" : ""}`} onClick={askSave} disabled={busy}>
+              Save
+            </button>
+            <button type="button" className="btn" onClick={reset} disabled={busy}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn--ghost work__close" onClick={() => (dirty ? setAsking("exit") : onExit())} disabled={busy}>
+              Exit
+            </button>
+          </div>
+        </div>
       </div>
 
-      <h2 className="panel-box__title">Saved booklets</h2>
-      {loadError && <ErrorBanner error={loadError} onRetry={() => void load(offset)} />}
-      <div className="table-wrap">
-        <table className="table" aria-label="Saved booklets">
-          <thead>
-            <tr>
-              <th className="num">Control No.</th>
-              <th className="num">Start</th>
-              <th className="num">End</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading && saved.length === 0 && (
-              <tr>
-                <td colSpan={3} className="muted">
-                  Loading…
-                </td>
-              </tr>
-            )}
-            {!loading && !loadError && saved.length === 0 && (
-              <tr>
-                <td colSpan={3} className="muted">
-                  No booklets saved yet.
-                </td>
-              </tr>
-            )}
-            {saved.map((b) => (
-              <tr key={b.controlNo}>
-                <td className="num">{b.controlNo}</td>
-                <td className="num">{b.startNo}</td>
-                <td className="num">{b.endNo}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="work">
+        <div className="work__pane">
+          <div className="work__head">
+            <h2>Saved booklets</h2>
+          </div>
+          {loadError && <ErrorBanner error={loadError} onRetry={() => void load(offset)} />}
+          <div className="work__list work__list--stack">
+            <table className="table" aria-label="Saved booklets">
+              <thead>
+                <tr>
+                  <th className="num">Control No.</th>
+                  <th className="num">Start</th>
+                  <th className="num">End</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading && saved.length === 0 && (
+                  <tr>
+                    <td colSpan={3} className="muted">
+                      Loading…
+                    </td>
+                  </tr>
+                )}
+                {!loading && !loadError && saved.length === 0 && (
+                  <tr>
+                    <td colSpan={3} className="muted">
+                      No booklets saved yet.
+                    </td>
+                  </tr>
+                )}
+                {saved.map((b) => (
+                  <tr key={b.controlNo}>
+                    <td className="num">{b.controlNo}</td>
+                    <td className="num">{b.startNo}</td>
+                    <td className="num">{b.endNo}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pager offset={offset} limit={PAGE} total={total} onPage={(at) => void load(at)} label="Saved booklet pages" />
+        </div>
       </div>
-      <Pager offset={offset} limit={PAGE} total={total} onPage={(at) => void load(at)} label="Saved booklet pages" />
 
       {asking === "save" && (
         <Modal title="Invoice Control" onClose={() => setAsking(null)}>
@@ -224,19 +294,7 @@ export function InvoiceControlScreen({ onExit, onDirty }: { onExit: () => void; 
           </div>
         </Modal>
       )}
-      {asking === "exit" && (
-        <Modal title="Exit without saving?" onClose={() => setAsking(null)}>
-          <p>The booklets not saved yet will be lost.</p>
-          <div className="dialog__actions">
-            <button className="btn" onClick={() => setAsking(null)} autoFocus>
-              Keep working
-            </button>
-            <button className="btn btn--danger" onClick={onExit}>
-              Exit without saving
-            </button>
-          </div>
-        </Modal>
-      )}
+      {asking === "exit" && <LeaveDialog verb="Exit" text="The booklets not saved yet will be lost." onStay={() => setAsking(null)} onLeave={onExit} />}
     </section>
   );
 }

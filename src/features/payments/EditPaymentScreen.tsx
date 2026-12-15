@@ -36,7 +36,7 @@ function formOf(r: PaidRow): Form {
 /**
  * Transaction → Edit/Delete Payment ▸ Customer / Supplier, like the old `edpymnt1` / `edpymnts`: every invoice paid
  * in a grid (Trandate, Inv. no, Customer, Amount, M O P, Bank Name, Check No., Check Date, Orno, Remarks) with a
- * Search box; click one → its boxes below; Edit → Update, or Delete; Cancel, Exit.
+ * Search box; click one → its boxes below; type over → Update, or Delete; Cancel, Exit.
  */
 export function EditPaymentScreen({ party, onExit, onDirty }: { party: Party; onExit: () => void; onDirty?: (dirty: boolean) => void }) {
   const who = party === "customer" ? "Customer" : "Supplier";
@@ -73,7 +73,7 @@ export function EditPaymentScreen({ party, onExit, onDirty }: { party: Party; on
   }, [load]);
 
   const pick = (r: PaidRow) => {
-    if (editing) return;
+    if (editing) return setError({ kind: "invalid", message: "Press Update to keep the change, or Cancel, before going to another one." });
     setPicked(r);
     setForm(formOf(r));
     setError(null);
@@ -86,7 +86,13 @@ export function EditPaymentScreen({ party, onExit, onDirty }: { party: Party; on
     setError(null);
   };
 
-  const set = (patch: Partial<Form>) => setForm((f) => (f ? { ...f, ...patch } : f));
+  /** Typing in a picked one's boxes starts the change: no Edit first. */
+  const set = (patch: Partial<Form>) => {
+    setForm((f) => (f ? { ...f, ...patch } : f));
+    setEditing(true);
+    setDone(null);
+    setError(null);
+  };
 
   const tryUpdate = () => {
     if (!form || !picked) return;
@@ -145,7 +151,7 @@ export function EditPaymentScreen({ party, onExit, onDirty }: { party: Party; on
     }
   };
 
-  const off = !editing || busy;
+  const off = !picked || busy;
   const check = form?.mode === "Check";
 
   return (
@@ -240,7 +246,7 @@ export function EditPaymentScreen({ party, onExit, onDirty }: { party: Party; on
         <input id="edpay-checkno" className="input" maxLength={30} disabled={off || !check} value={check ? form?.checkNo ?? "" : ""} onChange={(e) => set({ checkNo: e.target.value })} />
         <input id="edpay-checkdate" className="input" type="date" disabled={off || !check} value={check ? form?.checkDate ?? "" : ""} onChange={(e) => set({ checkDate: e.target.value || today() })} />
         <label htmlFor="edpay-or">O.R. No.</label>
-        <span className="edpay__wide muted">{picked && editing ? `Trandate, Mode, Bank, Check and O.R. No. change every invoice of Payment ID ${picked.paymentId}.` : ""}</span>
+        <span className="edpay__wide muted">{picked ? `Trandate, Mode, Bank, Check and O.R. No. change every invoice of Payment ID ${picked.paymentId}.` : ""}</span>
         <input id="edpay-or" className="input" maxLength={20} disabled={off} value={form?.orNo ?? ""} onChange={(e) => set({ orNo: e.target.value })} />
       </div>
 
@@ -251,9 +257,6 @@ export function EditPaymentScreen({ party, onExit, onDirty }: { party: Party; on
         </p>
       )}
       <div className="entry__buttons">
-        <button type="button" className="btn" disabled={!picked || editing || busy} onClick={() => { setEditing(true); setDone(null); }}>
-          Edit
-        </button>
         <button type="button" className="btn" disabled={!editing || busy} onClick={cancel}>
           Cancel
         </button>

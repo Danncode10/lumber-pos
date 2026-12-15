@@ -14,6 +14,8 @@ users feel at home; where things sit and how many there are on screen may change
 - **No button that does nothing here.** Not gray: gone, or it says what to do first. One main (blue) button per place.
 - **Something you can't type in never looks like a box.** Show it as text.
 - **Most used first and big, rarely used smaller or after the click.** A column that is empty on most rows goes in the details.
+- **No trips to Setup.** Every dropdown or name box fed by a list gets "+ Add new …" (`AddSelect`, `AddPartyDialog`, `AddItem`).
+  Look for it in every screen you touch, and search the rest of the app for the same problem: fix them together.
 - **Finding comes first** on a long list: the Find box at the top with the cursor in it, a filter when the data has one.
 - **Empty says so:** "Not set", "Click an item in the list…", never a blank space.
 

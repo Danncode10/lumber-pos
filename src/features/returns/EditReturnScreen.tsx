@@ -17,7 +17,7 @@ type Ask = "update" | "deleteItem" | "deleteAll" | "header" | "exit";
 /**
  * Transaction → Edit Delete Sales Return / Purchase Return (their `edsrtrn1` / `edprtrn1`): Ref. Invoice Number (the
  * REF. NO or the invoice's Inv. Ref. No.) → the items (Code, Description, UM, Qty, S-Price, Amount); click one →
- * Edit → Qty / U-Price → Update; Delete Item; Delete All; Date and Reason with Edit Header. Stock and the balance
+ * Qty / U-Price typed over → Update; Delete Item; Delete All; Date and Reason typed over → Update Header. Stock and the balance
  * follow.
  */
 export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: ReturnAdapter; onExit: () => void; onDirty?: (dirty: boolean) => void }) {
@@ -63,6 +63,22 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
       setDone(null);
       show(await adapter.find(no));
     });
+
+  /** Typing in the picked item's boxes, or in the header, starts the change: no Edit first. One at a time. */
+  const editLine = (set: (v: string) => void, v: string) => {
+    set(v);
+    setEditingLine(true);
+    setDone(null);
+    onDirty?.(true);
+  };
+  const editHead = (patch: Partial<{ date: string; reason: string }>) => {
+    if (!r) return;
+    setHead({ ...(head ?? { date: ymd(r.at), reason: r.reason }), ...patch });
+    setDone(null);
+    onDirty?.(true);
+  };
+  const lineShut = !picked || head !== null || busy;
+  const headShut = !r || editingLine || busy;
 
   const askUpdate = () => {
     const q = Number(qty);
@@ -140,7 +156,8 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
                 className={picked?.id === l.id ? "is-pick" : undefined}
                 aria-selected={picked?.id === l.id}
                 onClick={() => {
-                  if (dirty) return;
+                  if (dirty) return setError({ kind: "invalid", message: "Press Update to keep the change, or Cancel, before going to another one." });
+                  setError(null);
                   setPicked(l);
                   setQty(String(l.qty));
                   setPrice((l.priceCents / 100).toFixed(2));
@@ -165,23 +182,11 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
         <label htmlFor="er-amount">Amount</label>
         <span />
         <input id="er-desc" className="input" readOnly value={picked?.name ?? ""} />
-        <input id="er-qty" className="input num" inputMode="decimal" readOnly={!editingLine} value={picked ? qty : ""} onChange={(e) => setQty(e.target.value)} />
-        <input id="er-price" className="input num" inputMode="decimal" readOnly={!editingLine} value={picked ? price : ""} onChange={(e) => setPrice(e.target.value)} />
+        <input id="er-qty" className="input num" inputMode="decimal" disabled={lineShut} value={picked ? qty : ""} onChange={(e) => editLine(setQty, e.target.value)} />
+        <input id="er-price" className="input num" inputMode="decimal" disabled={lineShut} value={picked ? price : ""} onChange={(e) => editLine(setPrice, e.target.value)} />
         <input id="er-amount" className="input num" readOnly tabIndex={-1} value={picked && newAmount !== null && newAmount >= 0 ? plain(newAmount) : ""} />
       </div>
       <div className="entry__buttons">
-        <button
-          type="button"
-          className="btn"
-          disabled={!picked || dirty || busy}
-          onClick={() => {
-            setEditingLine(true);
-            setDone(null);
-            onDirty?.(true);
-          }}
-        >
-          Edit
-        </button>
         <button type="button" className="btn btn--primary" disabled={!editingLine || busy} onClick={askUpdate}>
           Update
         </button>
@@ -217,23 +222,10 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
         <label htmlFor="er-reason">Reason</label>
         <span />
         <span />
-        <input id="er-date" className="input" type="date" max={today()} readOnly={!head} value={head ? head.date : r ? ymd(r.at) : ""} onChange={(e) => head && setHead({ ...head, date: e.target.value || today() })} />
-        <input id="er-reason" className="input" maxLength={200} readOnly={!head} value={head ? head.reason : (r?.reason ?? "")} onChange={(e) => head && setHead({ ...head, reason: e.target.value })} />
+        <input id="er-date" className="input" type="date" max={today()} disabled={headShut} value={head ? head.date : r ? ymd(r.at) : ""} onChange={(e) => editHead({ date: e.target.value || today() })} />
+        <input id="er-reason" className="input" maxLength={200} disabled={headShut} value={head ? head.reason : (r?.reason ?? "")} onChange={(e) => editHead({ reason: e.target.value })} />
       </div>
       <div className="entry__buttons">
-        <button
-          type="button"
-          className="btn"
-          disabled={!r || dirty || busy}
-          onClick={() => {
-            if (!r) return;
-            setHead({ date: ymd(r.at), reason: r.reason });
-            setDone(null);
-            onDirty?.(true);
-          }}
-        >
-          Edit Header
-        </button>
         <button type="button" className="btn btn--primary" disabled={!head || busy} onClick={() => setAsk("header")}>
           Update Header
         </button>

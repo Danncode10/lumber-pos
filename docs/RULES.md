@@ -117,6 +117,13 @@ error (message + retry), success, and busy (controls disabled while saving).
   status changes use `role="status"`, errors use `role="alert"`.
 - **Plain words.** Buttons say what happens ("Update and restart", not "OK").
   Errors say what to do next. No jargon, no codes.
+- **No trips to Setup.** A box whose choices are kept in a list (bank, expense, supplier, customer, item, category)
+  has "+ Add new …" in it or beside it: it adds the new one, picks it, and what was typed stays. Never a message that
+  sends people to another screen first. Someone whose level may not add it reads who can. (`AddSelect`,
+  `AddPartyDialog`, `AddItem`.)
+- **Boxes are open.** No New / Start / Edit button before typing: an empty form is ready, a picked row's boxes can be
+  typed in at once. A box that can't be used now is gray (`disabled`); a value that is only shown is plain text
+  (`readOnly`), never something that looks like a box.
 - **Never lose input.** Failed saves keep what the user typed. Destructive actions on
   important data get a confirm or an undo.
 - **Desktop feel:** no text selection on chrome (`user-select: none` on body; inputs

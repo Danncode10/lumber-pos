@@ -21,7 +21,7 @@ type Ask = { kind: "update" | "deleteItem" | "deleteAll" | "header" | "exit"; te
 
 /**
  * Transaction → Edit/Delete Cust. Sales Entry, like the old screen (`edcntry1`): type the Ref. Invoice
- * Number, pick an item → Edit → change Qty / S-Price → Update, or Delete Item; Edit / Update on the
+ * Number, pick an item → type over Qty / S-Price → Update, or Delete Item; type over and Update the
  * invoice row changes Date, Customer, Inv. Type and Terms; Delete All deletes the invoice. Unlike
  * theirs, stock always follows (an item deleted or made smaller goes back to stock).
  */
@@ -92,7 +92,11 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
     });
 
   const pick = (l: EditLine) => {
-    if (editingLine) return;
+    if (dirty) return setError({ kind: "invalid", message: "Press Update to keep the change, or Cancel, before going to another one." });
+    setError(null);
+    fill(l);
+  };
+  const fill = (l: EditLine) => {
     setPicked(l);
     setQty(String(l.qty));
     setPrice((l.priceCents / 100).toFixed(2));
@@ -110,6 +114,18 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
     setTerms(inv.terms);
     setEditingHead(true);
   };
+  /** Typing in the picked item's boxes, or in the invoice row, starts the change: no Edit first. One at a time. */
+  const editLine = (set: (v: string) => void, v: string) => {
+    set(v);
+    setEditingLine(true);
+    setDone(null);
+  };
+  const editHead = (set: () => void) => {
+    if (!editingHead) startHead();
+    set();
+    setDone(null);
+  };
+  const headShut = !inv || editingLine || busy;
 
   const confirm = async () => {
     const a = ask;
@@ -159,7 +175,7 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
     });
   };
 
-  const lineBoxes = !editingLine;
+  const lineBoxes = !picked || editingHead || busy;
 
   return (
     <section className="page page--wide entry" aria-labelledby="edsales-title">
@@ -241,25 +257,13 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
         <input id="ed-code" className="input" readOnly value={picked?.sku ?? ""} />
         <input id="ed-desc" className="input" readOnly value={picked?.name ?? ""} />
         <input id="ed-um" className="input" readOnly value={picked?.unit ?? ""} />
-        <input id="ed-qty" ref={qtyBox} className="input num" inputMode="decimal" readOnly={lineBoxes} value={picked ? qty : ""} onChange={(e) => setQty(e.target.value)} />
-        <input id="ed-sprice" className="input num" inputMode="decimal" readOnly={lineBoxes} value={picked ? price : ""} onChange={(e) => setPrice(e.target.value)} />
+        <input id="ed-qty" ref={qtyBox} className="input num" inputMode="decimal" disabled={lineBoxes} value={picked ? qty : ""} onChange={(e) => editLine(setQty, e.target.value)} />
+        <input id="ed-sprice" className="input num" inputMode="decimal" disabled={lineBoxes} value={picked ? price : ""} onChange={(e) => editLine(setPrice, e.target.value)} />
         <input id="ed-amount" className="input num" readOnly tabIndex={-1} value={picked ? (newAmount !== null && newAmount >= 0 ? plain(newAmount) : "—") : ""} />
       </div>
       <div className="entry__buttons">
         <button type="button" className="btn" disabled title="Soon">
           Add Item
-        </button>
-        <button
-          type="button"
-          className="btn"
-          disabled={!picked || editingLine || editingHead || busy}
-          onClick={() => {
-            setEditingLine(true);
-            setDone(null);
-            window.setTimeout(() => qtyBox.current?.select(), 0);
-          }}
-        >
-          Edit
         </button>
         <button type="button" className="btn btn--primary" disabled={!editingLine || busy} onClick={askUpdate}>
           Update
@@ -278,7 +282,8 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
             className="btn"
             onClick={() => {
               setEditingLine(false);
-              if (picked) pick(picked);
+              setError(null);
+              if (picked) fill(picked);
             }}
           >
             Cancel
@@ -314,29 +319,31 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
           className="input"
           type="date"
           max={today()}
-          readOnly={!editingHead}
+          disabled={headShut}
           value={editingHead ? date : inv ? ymd(inv.soldAt) : ""}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={(e) => editHead(() => setDate(e.target.value))}
         />
         <input id="ed-invno" className="input" readOnly value={inv?.invRef ?? ""} />
-        <input id="ed-customer" className="input" readOnly={!editingHead} value={editingHead ? customer : (inv?.customer ?? "")} onChange={(e) => setCustomer(e.target.value)} />
+        <input id="ed-customer" className="input" disabled={headShut} value={editingHead ? customer : (inv?.customer ?? "")} onChange={(e) => editHead(() => setCustomer(e.target.value))} />
         <input id="ed-total" className="input num" readOnly value={inv ? plain(inv.totalCents) : ""} />
         <select
           id="ed-invtype"
           className="input"
-          disabled={!editingHead}
+          disabled={headShut}
           value={editingHead ? invType : (inv?.invType ?? "")}
           onChange={(e) => {
             const t = e.target.value as InvType;
-            setInvType(t);
-            setTerms(t === "CASH" ? "CASH" : "");
+            editHead(() => {
+              setInvType(t);
+              setTerms(t === "CASH" ? "CASH" : "");
+            });
           }}
         >
           {!inv && <option value="" />}
           <option value="CASH">CASH</option>
           <option value="CHARGE">CHARGE</option>
         </select>
-        <select id="ed-terms" className="input" disabled={!editingHead || invType === "CASH"} value={editingHead ? terms : (inv?.terms ?? "")} onChange={(e) => setTerms(e.target.value)}>
+        <select id="ed-terms" className="input" disabled={headShut || (editingHead ? invType : inv.invType) === "CASH"} value={editingHead ? terms : (inv?.terms ?? "")} onChange={(e) => editHead(() => setTerms(e.target.value))}>
           <option value="">{inv ? "—" : ""}</option>
           <option value="CASH">CASH</option>
           {CHARGE_TERMS.map((t) => (
@@ -352,9 +359,6 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
         <input id="ed-balance" className="input num" readOnly value={inv ? "—" : ""} title="Soon (with Payment ▸ Customer)" />
       </div>
       <div className="entry__buttons">
-        <button type="button" className="btn" disabled={!inv || editingHead || editingLine || busy} onClick={startHead}>
-          Edit
-        </button>
         <button type="button" className="btn btn--primary" disabled={!editingHead || busy} onClick={() => setAsk({ kind: "header", text: "Save the new Date, Customer, Inv. Type and Terms." })}>
           Update
         </button>

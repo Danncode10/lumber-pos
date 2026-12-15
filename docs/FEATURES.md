@@ -312,8 +312,8 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   (CHARGE deliveries, payments to them, adjustments, Purchase Returns).
 
 ## Expense Entry: Voucher (Transaction menu)
-- Like their **Voucher**: **New** unlocks the boxes: Transaction Date, Ref. no., Expense for (their Expense Description
-  list), Received by (names from earlier vouchers), Amount, M O P (Cash or Check: Check no., Check Date, Bank) and
+- Like their **Voucher**: the boxes are open right away: Transaction Date, Ref. no., Expense for (their Expense Description
+  list; **+ Add new expense…** adds one there, every staff may), Received by (names from earlier vouchers), Amount, M O P (Cash or Check: Check no., Check Date, Bank) and
   Particulars (max 254 characters, with how many are left). **Save** → "Save this Voucher?" → "Successfully Save:
   Ref. no. V-0001, LIGHT BILL, ₱1,500.00 received by TEST CLERK."
 - Ref. no. is required and never used twice ("Ref. no. V-0001 Already Exist."). An Expense for that was removed from
@@ -339,7 +339,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   invoice of ₱1,060 with ₱530 back owes ₱530 (Payment's unpaid list and Avail. Balance follow).
 - Never more than sold less already returned ("Only 1 sack of … can come back: 4 sold, 3 already returned.").
 - **Edit Delete Sales Return**: Ref. Invoice Number (SRT3 or T0001) → Find; Edit → Qty, U-Price → Update; Delete
-  Item; Delete All; Edit Header → Date, Reason. Stock and the balance follow.
+  Item; Delete All; type over Date, Reason → Update Header. Stock and the balance follow.
 - Edit/Delete Cust. Sales Entry can't cut a returned item below what came back, delete it, or delete the invoice
   while it has a return.
 
@@ -352,17 +352,17 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Item Out never takes more than a counted item has ("Only 5 BAG of TEST CEMENT is in stock.").
 - Stock Movement shows them as STK-+ / STK-- with the Inv. Ref. No. (or REF. NO) and the supplier or reason.
 - **Edit /Delete Stock Transfer**: Ref no (STK7 / DLR7) or Inv No → Find; click an item → Edit → Qty In / Qty Out →
-  Update; Delete Item; Delete All; Edit Header → Date, Inv No, Reason, Supplier → Update Header. Stock follows
+  Update; Delete Item; Delete All; type over Date, Inv No, Reason, Supplier → Update Header. Stock follows
   (STK edited / STK deleted); taking back stock that was already sold is refused.
 
 ## Payment Adjustment ▸ Customer / Supplier (Transaction menu)
-- **Adjustment +** (their "Adjust Payment + for Customers"): **Start** → type the Company / Customer's Name and pick it
-  (its code shows) → Date, Inv No., Description, **Interest Amount** → **Save** → "Are you sure all detail are correct
+- **Adjustment +** (their "Adjust Payment + for Customers"): type the Company / Customer's Name and pick it
+  (its code shows; **+ Add customer** adds a new one) → Date, Inv No., Description, **Interest Amount** → **Save** → "Are you sure all detail are correct
   and final?" → "Successfully Save". The customer owes that much more (Setup → Customer's Avail. Balance).
 - **Adjustment -** ("Adjust Payment Less"): the same with **Adjust Payment less Amount**: owed that much less.
 - The Inv No. is used once per customer / supplier ("Inv No. INT-1 Already Exist.").
 - **Edit/Delete**: grid Trandate, Inv. no, Customer, Amount, Description, Adjust Type, newest first, with Search;
-  click one → Date, Ref Inv No., Description, Adjust, Adjust Type (Less / Plus) → **Edit** → **Update**, or **Delete**.
+  click one → Date, Ref Inv No., Description, Adjust, Adjust Type (Less / Plus): type over them → **Update**, or **Delete**.
 - Example: Sample Builders owes ₱530; Adjustment + ₱150 (interest) → ₱680; Adjustment - ₱50 → ₱630.
 
 ## Edit/Delete Payment ▸ Customer / Supplier (Transaction menu)
@@ -370,7 +370,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   Customer, Amount, M O P, Bank Name, Check No., Check Date, Orno, Remarks (PDC for a check dated later). **Search**
   matches the customer, Inv. no, OR Number or check number.
 - Click a row → its boxes fill (Trandate, Inv. No., Customer's Name, Amount, Mode of Payment, Bank Name, Check number,
-  Check Date, O.R. No.). **Edit** → change them → **Update** → "Are you sure you want to Update this Customer Payment
+  Check Date, O.R. No.). Type over them → **Update** → "Are you sure you want to Update this Customer Payment
   Entry?" → "Successfully Updated". Trandate, Mode, Bank, Check and O.R. No. change every invoice of the same Payment
   ID; Amount is this invoice's only and can't be more than its balance ("The Amount ₱1,060.01 is more than INV REF NO
   T0002's balance (₱1,060.00).").
@@ -402,6 +402,8 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   paid invoice or bring its total below what was paid.
 
 ## Purchase Entry (Transaction menu)
+- Not in the list yet? **+ Add new item** beside Search (encoders and the admin; also in Customer Sales Entry and Stock
+  Transfer) and **+ Add supplier** beside SUPPLIER (every staff) add it on the spot; the delivery being typed stays.
 - Like the old **Product Delivery Entry**: the stock list on top with their columns (Description, Code, Um, **Cost Price**
   and **Retail Price** in red, Stock on Hand, Location), 50 a page; **Search Stock Description** below it.
 - Click an item (or Enter on it) → the Qty box: **Qty**, **Price** (what the supplier charges per unit, starts at the
@@ -423,22 +425,22 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   The grid shows the delivery's items (Stock Code, Description, Um, Qty, Unit Price, Freight, Amount); below, the item
   row (Code, Description, UM, Qty, U-Price, Freight, Amount) and the delivery row (Date, Inv No., Supplier, Total
   Amount, Inv. Type, Terms).
-- Click an item → **Edit** → change Qty, U-Price or Freight → **Update** (the box says "2 BAG comes back out of stock.").
+- Click an item → change Qty, U-Price or Freight → **Update** (the box says "2 BAG comes back out of stock.").
   **Delete Item** takes its Qty back out of stock (not the only item: **Delete All**). **Delete All** deletes the
   delivery and takes all its items back out of stock. Taking back stock that was already sold is refused: "Only 15
   BAG of … is left: the rest of this delivery was already sold." The item's saved prices stay as they are.
-- **Edit** / **Update** on the delivery row changes the Date, Supplier (from the list), CASH / CHARGE and Terms; the Due
+- Typing in the delivery row, then its **Update**, changes the Date, Supplier (from the list), CASH / CHARGE and Terms; the Due
   date follows.
 
 ## Edit/Delete Cust. Sales Entry (Transaction menu)
 - Like the old **Edit Delete Sales Entry**: type the **Ref. Invoice Number** (INV REF NO) and press Enter (or Find):
   the invoice's items show in the grid (Stock Code, Description, Um, Qty, Unit Price, Amount) and its row below
   (Date, Inv No., Customer, Total Amount, Inv. Type, Terms, Encode by). "There is no INV REF NO X9." when not found.
-- Click an item → **Edit** → change **Qty** and **S-Price** (Amount follows) → **Update** → "Are you sure, all detail
+- Click an item → change **Qty** and **S-Price** (Amount follows) → **Update** → "Are you sure, all detail
   are correct and final?" with what happens to stock ("1 BAG goes back to stock."). **Delete Item** → "Are you sure,
   you want to delete this item?": its Qty goes back to stock. The only item can't be deleted that way ("…use Delete
   All to delete the invoice.").
-- **Edit** / **Update** on the invoice row changes the Date, Customer, Inv. Type and Terms, checked like Customer Sales
+- Typing in the invoice row, then its **Update**, changes the Date, Customer, Inv. Type and Terms, checked like Customer Sales
   Entry (a CHARGE invoice needs the customer and terms; no future date). **Delete All** → "Are you sure, you want to
   delete all item?": the invoice is deleted, every item goes back to stock, and its INV REF NO can be used again.
 - Unlike the old program, stock always follows, with a Stock Movement line ("SALES edited", "SALES deleted"); totals,
@@ -446,7 +448,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   customer's balance follow. **Exit** asks first while an edit isn't updated.
 
 ## Invoice Control (Setup menu)
-- Like the old screen: **Start**, then **Control No.**, **Start** and **End** (the first and last INV REF NO) → **Go**
+- Like the old screen, ready to type in (no Start first): **Control No.**, **Start** and **End** (the first and last INV REF NO) → **Go**
   lists booklets of 50 numbers, Control No. counting up (Start 20601, End 20750, Control No. 13 → 13: 20601–20650,
   14: 20651–20700, 15: 20701–20750; No of Booklet 3). Click one and **Remove** to leave it out; **Save** asks "Are you
   sure you want to Save this Control number?" and saves them all, or none if one clashes with a saved booklet.

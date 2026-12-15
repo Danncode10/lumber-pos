@@ -61,7 +61,9 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
   Write every intended difference in the screen's row of `PLAN.md` → **Parity**.
 - **Modern look (the user, 2026-12-15): `/modernize-ui <screen>` = simple to find your way in.** Everything the old screen could
   do stays, with its words and rules; its layout doesn't have to. Buttons sit beside what they act on, no dead buttons, rarely
-  used details after the click. Models: Setup → Employee (a form), Setup → Product Entry (a long list). Progress: `PLAN.md` →
+  used details after the click. **Nobody is sent to Setup in the middle of an entry** ("+ Add new …" in the box) and **no box
+  waits for New / Start / Edit** (`docs/RULES.md` §6). The user finds one problem: search the whole app for the same one and fix
+  them together. Models: Setup → Employee (a form), Setup → Product Entry (a long list). Progress: `PLAN.md` →
   Modern look. New screens are built this way from the start.
 - Not allowed until the owner asks: new features, extra fields, merged or renamed screens,
   wizards or any layout outside `/modernize-ui`. Something we can't build yet stays in its place, disabled,

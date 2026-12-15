@@ -1,10 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { adjustmentsApi, partiesApi, type AdjKind, type Party, type PartyRow } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { toCents, today } from "../../lib/format";
-import { ErrorBanner } from "../../components/ErrorBanner";
+import { Field, noteId } from "../../components/Field";
 import { Modal } from "../../components/Modal";
+import { LeaveDialog, WorkSay, type Tip } from "../../components/Work";
 import { amount } from "../billing/format";
+import { AddPartyDialog } from "../parties/AddPartyDialog";
+
+type Box = "adj-name" | "adj-ref" | "adj-amount";
 
 /** Their captions: Adjust Payment + / Less for Customers / Supplier, and the amount box of each. */
 export function adjustWords(party: Party, kind: AdjKind) {
@@ -18,12 +22,12 @@ export function adjustWords(party: Party, kind: AdjKind) {
 
 /**
  * Transaction → Payment Adjustment ▸ Customer / Supplier ▸ Adjustment + / Adjustment - (the old `adjpyc1/2`,
- * `adjpys1/2`): Company / Customer's Name (with its code), Date, Inv No., Description and the amount; Start → Save.
+ * `adjpys1/2`): Company / Customer's Name (with its code), Date, Inv No., Description and the amount → Save. The boxes are open right
+ * away (no Start first); a name not in the list is added with + Add.
  * Plus adds to what they owe, Less takes off.
  */
 export function AdjustmentScreen({ party, kind, onExit, onDirty }: { party: Party; kind: AdjKind; onExit: () => void; onDirty?: (dirty: boolean) => void }) {
   const words = adjustWords(party, kind);
-  const [started, setStarted] = useState(false);
   const [name, setName] = useState("");
   const [matches, setMatches] = useState<PartyRow[]>([]);
   const [chosen, setChosen] = useState<PartyRow | null>(null);
@@ -31,17 +35,20 @@ export function AdjustmentScreen({ party, kind, onExit, onDirty }: { party: Part
   const [refNo, setRefNo] = useState("");
   const [description, setDescription] = useState("");
   const [money, setMoney] = useState("");
-  const [ask, setAsk] = useState<"save" | "exit" | null>(null);
+  const [ask, setAsk] = useState<"save" | "cancel" | "exit" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
+  const [tip, setTip] = useState<Tip<Box> | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const nameBox = useRef<HTMLInputElement>(null);
 
-  const dirty = started && Boolean(chosen || refNo || description || money);
+  const dirty = Boolean(name || refNo || description || money);
   useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
   useEffect(() => () => onDirty?.(false), [onDirty]);
 
   useEffect(() => {
-    if (!started || !name.trim() || chosen?.name === name) {
+    if (!name.trim() || chosen?.name === name) {
       setMatches([]);
       return;
     }
@@ -52,7 +59,13 @@ export function AdjustmentScreen({ party, kind, onExit, onDirty }: { party: Part
         .catch((e) => setError(e as AppError));
     }, 120);
     return () => window.clearTimeout(t);
-  }, [name, party, started, chosen]);
+  }, [name, party, chosen]);
+
+  const quiet = () => {
+    setError(null);
+    setTip(null);
+    setDone(null);
+  };
 
   const clear = () => {
     setName("");
@@ -62,28 +75,30 @@ export function AdjustmentScreen({ party, kind, onExit, onDirty }: { party: Part
     setRefNo("");
     setDescription("");
     setMoney("");
-    setError(null);
+    quiet();
+    nameBox.current?.focus();
   };
 
-  const start = () => {
-    clear();
-    setDone(null);
-    setStarted(true);
-  };
-
-  const cancel = () => {
-    clear();
-    setStarted(false);
+  const choose = (p: PartyRow) => {
+    setChosen(p);
+    setName(p.name);
+    setMatches([]);
+    quiet();
   };
 
   const trySave = () => {
-    const invalid = (message: string) => setError({ kind: "invalid", message });
-    if (!chosen) return invalid(`Pick the ${words.who.toLowerCase()} from the list.`);
-    if (!refNo.trim()) return invalid("Type the Inv No.");
     const cents = toCents(money);
-    if (cents === null || cents <= 0) return invalid(`Type the ${words.amountLabel}.`);
-    setError(null);
-    setAsk("save");
+    const missing: [Box, string] | null = !chosen
+      ? ["adj-name", `Pick the ${words.who.toLowerCase()} from the list.`]
+      : !refNo.trim()
+        ? ["adj-ref", "Type the Inv No."]
+        : cents === null || cents <= 0
+          ? ["adj-amount", `Type the ${words.amountLabel}.`]
+          : null;
+    quiet();
+    if (!missing) return setAsk("save");
+    setTip({ at: missing[0], message: missing[1] });
+    document.getElementById(missing[0])?.focus();
   };
 
   const save = async () => {
@@ -101,7 +116,6 @@ export function AdjustmentScreen({ party, kind, onExit, onDirty }: { party: Part
         amountCents: toCents(money) ?? 0,
       });
       clear();
-      setStarted(false);
       setDone(`Successfully Save: ${kind === "plus" ? "+" : "less"} ${amount(a.amountCents)} for ${a.partyName} (Inv No. ${a.refNo}).`);
     } catch (e) {
       setError(e as AppError);
@@ -110,79 +124,108 @@ export function AdjustmentScreen({ party, kind, onExit, onDirty }: { party: Part
     }
   };
 
-  const off = !started || busy;
+  const wrong = (at: Box) => (tip?.at === at ? tip.message : null);
+  const edit = (set: (v: string) => void) => (e: { target: { value: string } }) => {
+    set(e.target.value);
+    quiet();
+  };
 
   return (
-    <section className="entry adjust" aria-labelledby="adjust-title">
-      <h1 id="adjust-title" className="entry__title">
-        {words.title}
-      </h1>
-      <div className="adjust__boxes">
-        <label htmlFor="adj-name">Company / {words.who}'s Name</label>
-        <div className="adjust__pick">
-          <input
+    <section className="page" aria-labelledby="adjust-title">
+      <header className="page__head">
+        <h1 id="adjust-title">{words.title}</h1>
+      </header>
+      <div className="work adjust">
+        <div className="work__pane">
+          <Field
             id="adj-name"
-            className="input"
-            disabled={off}
-            autoComplete="off"
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setChosen(null);
-            }}
-          />
-          {matches.length > 0 && (
-            <ul className="adjust__matches" role="listbox" aria-label={`${words.who}s found`}>
-              {matches.map((m) => (
-                <li key={m.id} role="option" aria-selected={false}>
-                  <button
-                    type="button"
-                    className="btn btn--ghost"
-                    onClick={() => {
-                      setChosen(m);
-                      setName(m.name);
-                      setMatches([]);
-                    }}
-                  >
-                    {m.name} <span className="muted">{m.code}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+            label={`Company / ${words.who}'s Name`}
+            error={wrong("adj-name")}
+            hint={
+              chosen ? (
+                <>
+                  Code <output aria-label="Code">{chosen.code}</output>
+                </>
+              ) : (
+                "Type part of the name, then click it in the list."
+              )
+            }
+          >
+            <div className="row adjust__pick">
+              <input
+                id="adj-name"
+                ref={nameBox}
+                className="input"
+                autoComplete="off"
+                autoFocus
+                aria-describedby={noteId("adj-name")}
+                aria-invalid={wrong("adj-name") !== null}
+                value={name}
+                onChange={edit((v) => {
+                  setName(v);
+                  setChosen(null);
+                })}
+              />
+              {!chosen && (
+                <button type="button" className="btn" onClick={() => setAdding(true)}>
+                  + Add {party}
+                </button>
+              )}
+              {matches.length > 0 && (
+                <ul className="adjust__matches" role="listbox" aria-label={`${words.who}s found`}>
+                  {matches.map((m) => (
+                    <li key={m.id} role="option" aria-selected={false}>
+                      <button type="button" className="btn btn--ghost" onClick={() => choose(m)}>
+                        {m.name} <span className="muted">{m.code}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </Field>
+          <div className="work__two">
+            <Field id="adj-date" label="Date">
+              <input id="adj-date" className="input" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} />
+            </Field>
+            <Field id="adj-ref" label="Inv No." error={wrong("adj-ref")}>
+              <input id="adj-ref" className="input" maxLength={20} aria-describedby={noteId("adj-ref")} aria-invalid={wrong("adj-ref") !== null} value={refNo} onChange={edit(setRefNo)} />
+            </Field>
+          </div>
+          <Field id="adj-desc" label="Description">
+            <input id="adj-desc" className="input" maxLength={120} value={description} onChange={edit(setDescription)} />
+          </Field>
+          <Field id="adj-amount" label={words.amountLabel} hint={kind === "plus" ? `Adds to what the ${party === "customer" ? "customer owes us" : "store owes the supplier"}.` : `Takes off what the ${party === "customer" ? "customer owes us" : "store owes the supplier"}.`} error={wrong("adj-amount")}>
+            <input id="adj-amount" className="input num" inputMode="decimal" aria-describedby={noteId("adj-amount")} aria-invalid={wrong("adj-amount") !== null} value={money} onChange={edit(setMoney)} />
+          </Field>
         </div>
-        <span className="muted">Code</span>
-        <output aria-label="Code">{chosen?.code ?? ""}</output>
-        <label htmlFor="adj-date">Date</label>
-        <input id="adj-date" className="input" type="date" max={today()} disabled={off} value={date} onChange={(e) => setDate(e.target.value || today())} />
-        <label htmlFor="adj-ref">Inv No.</label>
-        <input id="adj-ref" className="input" maxLength={20} disabled={off} value={refNo} onChange={(e) => setRefNo(e.target.value)} />
-        <label htmlFor="adj-desc">Description</label>
-        <input id="adj-desc" className="input" maxLength={120} disabled={off} value={description} onChange={(e) => setDescription(e.target.value)} />
-        <label htmlFor="adj-amount">{words.amountLabel}</label>
-        <input id="adj-amount" className="input num entry__money" inputMode="decimal" disabled={off} value={money} onChange={(e) => setMoney(e.target.value)} />
-      </div>
-      {error && <ErrorBanner error={error} />}
-      {done && (
-        <p className="banner banner--ok" role="status">
-          {done}
-        </p>
-      )}
-      <div className="entry__buttons">
-        <button type="button" className="btn" disabled={started || busy} onClick={start} autoFocus>
-          Start
-        </button>
-        <button type="button" className="btn" disabled={!started || busy} onClick={cancel}>
-          Cancel
-        </button>
-        <button type="button" className="btn btn--primary" disabled={!started || busy} onClick={trySave}>
-          {busy ? "Saving…" : "Save"}
-        </button>
-        <button type="button" className="btn" onClick={() => (dirty ? setAsk("exit") : onExit())}>
-          Exit
-        </button>
+        <div className="work__foot">
+          <WorkSay error={error} tip={tip} done={done} />
+          <div className="work__bar">
+            <button type="button" className="btn btn--primary" disabled={busy} onClick={trySave}>
+              {busy ? "Saving…" : "Save"}
+            </button>
+            <button type="button" className="btn" disabled={busy} onClick={() => (dirty ? setAsk("cancel") : clear())}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn--ghost work__close" disabled={busy} onClick={() => (dirty ? setAsk("exit") : onExit())}>
+              Exit
+            </button>
+          </div>
+        </div>
       </div>
 
+      {adding && (
+        <AddPartyDialog
+          party={party}
+          name={name}
+          onClose={() => setAdding(false)}
+          onAdded={(p) => {
+            setAdding(false);
+            choose(p);
+          }}
+        />
+      )}
       {ask === "save" && chosen && (
         <Modal title={words.title} onClose={() => setAsk(null)}>
           <p>Are you sure all detail are correct and final?</p>
@@ -200,18 +243,17 @@ export function AdjustmentScreen({ party, kind, onExit, onDirty }: { party: Part
           </div>
         </Modal>
       )}
-      {ask === "exit" && (
-        <Modal title="Exit without saving?" onClose={() => setAsk(null)}>
-          <p>The adjustment not saved yet will be lost.</p>
-          <div className="dialog__actions">
-            <button className="btn" onClick={() => setAsk(null)} autoFocus>
-              Keep working
-            </button>
-            <button className="btn btn--danger" onClick={onExit}>
-              Exit without saving
-            </button>
-          </div>
-        </Modal>
+      {(ask === "exit" || ask === "cancel") && (
+        <LeaveDialog
+          verb={ask === "exit" ? "Exit" : "Clear"}
+          text="The adjustment not saved yet will be lost."
+          onStay={() => setAsk(null)}
+          onLeave={() => {
+            setAsk(null);
+            if (ask === "exit") onExit();
+            else clear();
+          }}
+        />
       )}
     </section>
   );

@@ -22,7 +22,7 @@ describe("EditPaymentScreen (Transaction → Edit/Delete Payment ▸ Customer)",
     vi.mocked(setupListsApi).list.mockResolvedValue({ items: [{ id: 1, name: "TEST BANK", number: "" }], total: 1 } as never);
   });
 
-  it("shows their columns; click → Edit → Update asks and saves the new amount and check", async () => {
+  it("shows their columns; click → type → Update asks and saves the new amount and check", async () => {
     api.update.mockResolvedValue({ ...row, amountCents: 50_000, mode: "Check" });
     render(<EditPaymentScreen party="customer" onExit={() => {}} />);
     const grid = screen.getByRole("table", { name: "Customer payments" });
@@ -31,8 +31,7 @@ describe("EditPaymentScreen (Transaction → Edit/Delete Payment ▸ Customer)",
     ]);
     fireEvent.click(await within(grid).findByText("T0002"));
     expect((screen.getByLabelText("Amount") as HTMLInputElement).value).toBe("270.00");
-    expect((screen.getByLabelText("Amount") as HTMLInputElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect((screen.getByLabelText("Amount") as HTMLInputElement).disabled).toBe(false);
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "1,060.01" } });
     fireEvent.click(screen.getByRole("button", { name: "Update" }));
     expect(screen.getByRole("alert").textContent).toContain("more than INV REF NO T0002's balance (₱1,060.00)");

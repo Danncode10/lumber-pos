@@ -31,7 +31,6 @@ describe("EditTransferScreen (Edit /Delete Stock Transfer)", () => {
     expect(api.find).toHaveBeenCalledWith("stk7");
     expect((screen.getByLabelText("Inv Type") as HTMLInputElement).value).toBe("STK TRA");
     expect((screen.getByLabelText("Qty Out") as HTMLInputElement).value).toBe("2");
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Qty Out"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Update" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));

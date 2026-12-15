@@ -15,7 +15,7 @@ type Ask = "update" | "deleteItem" | "deleteAll" | "header" | "exit";
 
 /**
  * Transaction → Edit /Delete Stock Transfer (their `edstrns1`): find a transfer by Ref no (DLR12 / STK12) or Inv No;
- * its items (Stock Code, Description, Um, Qty); the picked item's Code, Description, UM, Qty In / Qty Out; Edit →
+ * its items (Stock Code, Description, Um, Qty); the picked item's Code, Description, UM, Qty In / Qty Out; type over →
  * Update, Delete Item, Delete All; the header (Date, Inv No, Ref no, Inv Type, Reason, Supplier) can be edited too.
  * Stock follows every change.
  */
@@ -61,6 +61,22 @@ export function EditTransferScreen({ onExit, onDirty }: { onExit: () => void; on
       setDone(null);
       show(await transfersApi.find(no));
     });
+
+  /** Typing in the picked item's boxes, or in the header, starts the change: no Edit first. One at a time. */
+  const editLine = (set: (v: string) => void, v: string) => {
+    set(v);
+    setEditingLine(true);
+    setDone(null);
+    mark(true);
+  };
+  const editHead = (patch: Partial<Head>) => {
+    if (!t) return;
+    setHead({ ...(head ?? { date: ymd(t.at), invRef: t.invRef, reason: t.reason, supplier: t.supplier }), ...patch });
+    setDone(null);
+    mark(true);
+  };
+  const lineShut = !picked || head !== null || busy;
+  const headShut = !t || editingLine || busy;
 
   const askUpdate = () => {
     const q = Number(qty);
@@ -127,7 +143,8 @@ export function EditTransferScreen({ onExit, onDirty }: { onExit: () => void; on
                 className={picked?.id === l.id ? "is-pick" : undefined}
                 aria-selected={picked?.id === l.id}
                 onClick={() => {
-                  if (dirty) return;
+                  if (dirty) return setError({ kind: "invalid", message: "Press Update to keep the change, or Cancel, before going to another one." });
+                  setError(null);
                   setPicked(l);
                   setQty(String(l.qty));
                 }}
@@ -151,22 +168,10 @@ export function EditTransferScreen({ onExit, onDirty }: { onExit: () => void; on
         <input id="et-code" className="input" readOnly value={picked?.sku ?? ""} />
         <input id="et-desc" className="input" readOnly value={picked?.name ?? ""} />
         <input id="et-um" className="input" readOnly value={picked?.unit ?? ""} />
-        <input id="et-in" className="input num" inputMode="decimal" readOnly={!editingLine || out} value={picked && !out ? qty : ""} onChange={(e) => setQty(e.target.value)} />
-        <input id="et-out" className="input num" inputMode="decimal" readOnly={!editingLine || !out} value={picked && out ? qty : ""} onChange={(e) => setQty(e.target.value)} />
+        <input id="et-in" className="input num" inputMode="decimal" disabled={lineShut || out} value={picked && !out ? qty : ""} onChange={(e) => editLine(setQty, e.target.value)} />
+        <input id="et-out" className="input num" inputMode="decimal" disabled={lineShut || !out} value={picked && out ? qty : ""} onChange={(e) => editLine(setQty, e.target.value)} />
       </div>
       <div className="entry__buttons">
-        <button
-          type="button"
-          className="btn"
-          disabled={!picked || dirty || busy}
-          onClick={() => {
-            setEditingLine(true);
-            setDone(null);
-            mark(true);
-          }}
-        >
-          Edit
-        </button>
         <button type="button" className="btn btn--primary" disabled={!editingLine || busy} onClick={askUpdate}>
           Update
         </button>
@@ -199,31 +204,18 @@ export function EditTransferScreen({ onExit, onDirty }: { onExit: () => void; on
         <label htmlFor="et-invno">Inv No</label>
         <label htmlFor="et-ref">Ref no</label>
         <label htmlFor="et-type">Inv Type</label>
-        <input id="et-date" className="input" type="date" max={today()} readOnly={!head} value={head ? head.date : t ? ymd(t.at) : ""} onChange={(e) => head && setHead({ ...head, date: e.target.value || today() })} />
-        <input id="et-invno" className="input" maxLength={20} readOnly={!head} value={head ? head.invRef : (t?.invRef ?? "")} onChange={(e) => head && setHead({ ...head, invRef: e.target.value })} />
+        <input id="et-date" className="input" type="date" max={today()} disabled={headShut} value={head ? head.date : t ? ymd(t.at) : ""} onChange={(e) => editHead({ date: e.target.value || today() })} />
+        <input id="et-invno" className="input" maxLength={20} disabled={headShut} value={head ? head.invRef : (t?.invRef ?? "")} onChange={(e) => editHead({ invRef: e.target.value })} />
         <input id="et-ref" className="input" readOnly tabIndex={-1} value={t?.refNo ?? ""} />
         <input id="et-type" className="input" readOnly tabIndex={-1} value={t?.invType ?? ""} />
         <label htmlFor="et-reason">Reason</label>
         <label htmlFor="et-supplier">Supplier</label>
         <span />
         <span />
-        <input id="et-reason" className="input" maxLength={200} readOnly={!head} value={head ? head.reason : (t?.reason ?? "")} onChange={(e) => head && setHead({ ...head, reason: e.target.value })} />
-        <input id="et-supplier" className="input" maxLength={120} readOnly={!head} value={head ? head.supplier : (t?.supplier ?? "")} onChange={(e) => head && setHead({ ...head, supplier: e.target.value })} />
+        <input id="et-reason" className="input" maxLength={200} disabled={headShut} value={head ? head.reason : (t?.reason ?? "")} onChange={(e) => editHead({ reason: e.target.value })} />
+        <input id="et-supplier" className="input" maxLength={120} disabled={headShut} value={head ? head.supplier : (t?.supplier ?? "")} onChange={(e) => editHead({ supplier: e.target.value })} />
       </div>
       <div className="entry__buttons">
-        <button
-          type="button"
-          className="btn"
-          disabled={!t || dirty || busy}
-          onClick={() => {
-            if (!t) return;
-            setHead({ date: ymd(t.at), invRef: t.invRef, reason: t.reason, supplier: t.supplier });
-            setDone(null);
-            mark(true);
-          }}
-        >
-          Edit Header
-        </button>
         <button type="button" className="btn btn--primary" disabled={!head || busy} onClick={() => setAsk("header")}>
           Update Header
         </button>

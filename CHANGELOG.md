@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Edit/Delete Sales, Purchase, Payment, Adjustment, Stock Transfer and Returns: click a row and type,
+  no Edit button first; Payment Adjustment and Invoice Control no longer need Start
+- What can be typed in looks like a box, what is only shown is plain text, and what is off is gray
+- Expense Entry has the new look: type right away, and a new kind of expense is added right there
+  with "+ Add new expense…"
+- New supplier, customer or item? Add it from the screen you are on (Purchase Entry, Customer Sales
+  Entry, Stock Transfer, Payment Adjustment, Post Balance), without going to Setup
 - Setup Location: rename or delete a Category, and rename a Stante Location; the items in it move
   to the new name by themselves
 - Setup Location, Bank Name and Expense Description are simpler: point at a row and click its pencil

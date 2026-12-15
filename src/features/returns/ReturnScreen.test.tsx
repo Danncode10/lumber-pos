@@ -63,7 +63,6 @@ describe("Sales Return", () => {
     const grid = screen.getByRole("table", { name: "Returned items" });
     expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Code", "Description", "UM", "Qty", "S-Price", "Amount"]);
     fireEvent.click(await within(grid).findByText("TEST CEMENT"));
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByLabelText("Qty"), { target: { value: "1" } });
     fireEvent.click(screen.getByRole("button", { name: "Update" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));

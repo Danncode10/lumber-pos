@@ -49,8 +49,7 @@ describe("EditPurchaseScreen (Transaction → Edit/Delete Purchase)", () => {
     api.updateLine.mockResolvedValue(delivery({ totalCents: 575_000 }));
     fireEvent.click(await open());
     expect((screen.getByLabelText("Supplier") as HTMLInputElement).value).toBe("Test Steel");
-    expect((screen.getByLabelText("Terms") as HTMLInputElement).value).toBe("30 Day(s)");
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
+    expect((screen.getByLabelText("Terms, Day(s)") as HTMLInputElement).value).toBe("30");
     fireEvent.change(screen.getByLabelText("Qty"), { target: { value: "18" } });
     fireEvent.change(screen.getByLabelText("U-Price"), { target: { value: "240" } });
     expect((screen.getByLabelText("Amount") as HTMLInputElement).value).toBe("4,320.00");
@@ -73,9 +72,8 @@ describe("EditPurchaseScreen (Transaction → Edit/Delete Purchase)", () => {
   it("Edit on the delivery row changes the supplier and terms", async () => {
     api.updateHeader.mockResolvedValue(delivery({ supplier: "Other Supply", termsDays: 60 }));
     await open();
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]!);
     fireEvent.change(screen.getByLabelText("Supplier"), { target: { value: "Other Supply" } });
-    fireEvent.change(screen.getByLabelText("Terms"), { target: { value: "60" } });
+    fireEvent.change(screen.getByLabelText("Terms, Day(s)"), { target: { value: "60" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Update" })[1]!);
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     expect((await screen.findByRole("status")).textContent).toBe("Delivery INV REF NO DR-1001 updated.");

@@ -21,7 +21,7 @@ const formOf = (a: Adjustment): Form => ({ date: ymd(a.at), refNo: a.refNo, desc
 /**
  * Transaction → Payment Adjustment ▸ Customer / Supplier ▸ Edit/Delete (the old `edaplc1` / `edapls1`): the grid
  * (Trandate, Inv. no, Customer, Amount, Description, + Adjust Type), and below Date, Ref Inv No., Description,
- * Adjust, Adjust Type (Less / Plus), Customer's Name; Edit → Update, Delete, Cancel, Exit.
+ * Adjust, Adjust Type (Less / Plus), Customer's Name; type over → Update, Delete, Cancel, Exit.
  */
 export function EditAdjustmentScreen({ party, onExit, onDirty }: { party: Party; onExit: () => void; onDirty?: (dirty: boolean) => void }) {
   const who = party === "customer" ? "Customer" : "Supplier";
@@ -58,13 +58,19 @@ export function EditAdjustmentScreen({ party, onExit, onDirty }: { party: Party;
   }, [load]);
 
   const pick = (a: Adjustment) => {
-    if (editing) return;
+    if (editing) return setError({ kind: "invalid", message: "Press Update to keep the change, or Cancel, before going to another one." });
     setPicked(a);
     setForm(formOf(a));
     setError(null);
     setDone(null);
   };
-  const set = (patch: Partial<Form>) => setForm((f) => (f ? { ...f, ...patch } : f));
+  /** Typing in a picked one's boxes starts the change: no Edit first. */
+  const set = (patch: Partial<Form>) => {
+    setForm((f) => (f ? { ...f, ...patch } : f));
+    setEditing(true);
+    setDone(null);
+    setError(null);
+  };
 
   const tryUpdate = () => {
     if (!form) return;
@@ -118,7 +124,7 @@ export function EditAdjustmentScreen({ party, onExit, onDirty }: { party: Party;
     }
   };
 
-  const off = !editing || busy;
+  const off = !picked || busy;
 
   return (
     <section className="entry" aria-labelledby="edadj-title">
@@ -210,9 +216,6 @@ export function EditAdjustmentScreen({ party, onExit, onDirty }: { party: Party;
         </p>
       )}
       <div className="entry__buttons">
-        <button type="button" className="btn" disabled={!picked || editing || busy} onClick={() => { setEditing(true); setDone(null); }}>
-          Edit
-        </button>
         <button type="button" className="btn" disabled={!editing || busy} onClick={() => { setEditing(false); setForm(picked ? formOf(picked) : null); setError(null); }}>
           Cancel
         </button>

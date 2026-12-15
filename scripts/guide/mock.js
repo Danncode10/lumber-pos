@@ -52,6 +52,23 @@
     payments_unpaid: () => [],
     payment_next_check: () => "000120",
     customer_bank_add: ({ name }) => ({ id: 99, name, number: "" }),
+    expense_description_add: ({ name }) => ({ id: 99, name: name.toUpperCase(), number: "", items: 0 }),
+    voucher_received_names: () => ["Sample Ana", "Sample Ben"],
+    booklets_plan: ({ controlNo, startNo }) => [0, 1, 2, 3].map((i) => ({ controlNo: controlNo + i, startNo: startNo + i * 50, endNo: startNo + i * 50 + 49 })),
+    booklets_list: () => ({ items: [0, 1, 2].map((i) => ({ controlNo: 12 - i, startNo: 551 - i * 50, endNo: 600 - i * 50 })), total: 3 }),
+    adjustments_list: () => ({
+      items: [1, 2].map((i) => ({ id: i, party: "customer", partyId: 2, partyName: "SAMPLE BUILDERS", kind: "plus", at: now - i * DAY, refNo: `INT-${i}`, description: "Interest", amountCents: 15000 * i })), total: 2,
+    }),
+    balances_page: () => ({ items: [{ id: 2, code: "12", name: "SAMPLE BUILDERS", openingCents: 0, asOfMs: null }], total: 1 }),
+    purchase_ref_used: () => false,
+    parties_save: ({ input }) => ({ ...input, id: 99, code: "161", balanceCents: 0, pdcCents: 0 }),
+    sale_edit_find: () => ({
+      saleId: 7, invRef: "T0002", soldAt: now - DAY, customer: "SAMPLE BUILDERS", invType: "CHARGE", terms: "30 Days", totalCents: 79500, agent: "", encodedBy: "ana",
+      lines: [{ id: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", qty: 3, priceCents: 26500, discountCents: 0, amountCents: 79500 }],
+    }),
+    customers_search: () => [{ name: "SAMPLE BUILDERS", address: "Sample Street" }],
+    sale_vat_default: () => true,
+    sales_people: () => ({ agents: ["Sample Ana", "Sample Ben"], encoders: ["Sample Ben"] }),
     setup_list: ({ kind, query, offset, limit }) => {
       const items = SETUP_LISTS[kind].filter((r) => r.name.toLowerCase().includes(query.toLowerCase()));
       return { items: items.slice(offset, offset + limit), total: items.length };
