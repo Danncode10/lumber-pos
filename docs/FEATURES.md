@@ -157,6 +157,8 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   one says "Wrong Username or Password." The very first start asks for the administrator instead.
 - **Setup → Employee** (admin): their Username Entry: Username, Password, Confirm Password, Staff Name and **Level**
   (Admin, Encoder, Cashier); RETRIEVE by staff name; New, Save, Edit, Update, Remove, Cancel, Close.
+  The boxes are always open: empty = a new staff (**Save**), click a staff in the list = change them (**Update**). A button
+  that can't do anything yet says what to do first, and typed text is never lost without asking.
 - Each level gets its own menus, like their three: a **Cashier** rings up sales, takes payments and enters papers;
   an **Encoder** also edits, deletes and enters returns; the **Admin** has everything. The program refuses an action
   above the staff's level even when asked another way ("Only encoders and the admin can do this. …").

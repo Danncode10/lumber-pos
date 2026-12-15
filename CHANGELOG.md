@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Employee: type in the boxes right away, click a staff to change them, and every button says
+  what to do when it can't be used yet
 - Guide: step-by-step lessons with a "You should see" check and Mark as done; Lesson 1 is
   Getting around
 - Connected Devices: steps for connecting a tablet or phone, and the list of every device that has

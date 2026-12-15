@@ -31,6 +31,27 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Employee: boxes open right away
+
+**What staff see:** Setup → Employee (admin): the boxes can be typed in as soon as the screen opens, and no button is grey.
+A line on top says what is happening ("New staff: fill in the boxes, then Save…" or "Changing ana: type over what is
+wrong, then Update…"), and a line under Level says what that level may do.
+**How it works:** made-up example: the admin types ben, a password twice, Sample Ben, Encoder, **Save** → Yes: "Saved: ben
+can log on." and the boxes are empty for the next staff. Clicking ana in the list puts ana in the boxes; change the
+Staff Name, **Update** → Yes. Password left empty keeps the old one.
+**Rules and messages:** "Click a staff in the list first." (Edit, Update, Remove with nobody picked), "This is a new staff:
+press Save.", "Nothing to save: change something in …'s boxes first.", "You can't remove yourself.". Missing boxes are
+named and the cursor goes there. Picking another staff, New, RETRIEVE, Remove or Close with something typed asks
+"Leave without saving?". Leaving through a menu at the top doesn't ask yet.
+**Why this way:** the user pressed the boxes while exploring and nothing happened: they were locked until **New**, and
+nothing said so. Same boxes and buttons as the old program, only never locked (PLAN.md → Parity). After Save the boxes
+empty, so typing the next staff can't change the one just saved.
+**Where in the code:** `src/features/users/UsernameEntryScreen.tsx` (screen only; the rules stay in `domain/users.rs`).
+**Tests:** `UsernameEntryScreen.test.tsx` (open boxes, add, change, what each button says, asks before losing text).
+**Commits:** (this commit) fix: type in the employee boxes right away.
+**Guide:** the Log on / staff line in docs/guide/TODO.md (Phase 8).
+**Open:** Customer, Supplier and the other Setup lists still lock their boxes until Add New / Edit, like the old program.
+
 ## 2026-12-15 · Guide: step-by-step lessons, Lesson 1 Getting around
 
 **What staff see:** **Guide** (top right) opens on **Lesson 1: Getting around**, seven short cards: log on, Home, open a

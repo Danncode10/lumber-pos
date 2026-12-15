@@ -42,8 +42,79 @@ describe("Setup → Employee (Username Entry)", () => {
     fireEvent.change(screen.getByLabelText("STAFF NICK NAME TO RETRIEVE"), { target: { value: "owner" } });
     fireEvent.click(screen.getByRole("button", { name: "RETRIEVE" }));
     expect((screen.getByLabelText("Username") as HTMLInputElement).value).toBe("boss");
-    expect(screen.getByRole("button", { name: "Remove" })).toHaveProperty("disabled", true);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    expect(screen.getByRole("alert").textContent).toBe("You can't remove yourself.");
     fireEvent.click(screen.getByText("Sample Ana"));
-    expect(screen.getByRole("button", { name: "Remove" })).toHaveProperty("disabled", false);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Yes" }));
+    expect(await screen.findByText("Removed: ana can't log on any more.")).toBeTruthy();
+    expect(usersApi.remove).toHaveBeenCalledWith(2);
+  });
+
+  const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const open = async (onExit = () => {}) => {
+    render(<UsernameEntryScreen me={boss} onMe={() => {}} onExit={onExit} />);
+    await screen.findByText("Sample Ana");
+  };
+
+  it("the boxes are open right away: type a new staff and Save, then the boxes are ready for the next one", async () => {
+    vi.mocked(usersApi.create).mockResolvedValue({ ...ana, id: 3, username: "ben" });
+    await open();
+    for (const label of ["Username", "Password", "Confirm Password", "Staff Name"]) expect(screen.getByLabelText(label)).toHaveProperty("readOnly", false);
+    expect(screen.getByLabelText("Level")).toHaveProperty("disabled", false);
+    screen.getAllByRole("button").forEach((b) => expect(b).toHaveProperty("disabled", false));
+    type("Username", "ben");
+    type("Password", "1234");
+    type("Confirm Password", "1234");
+    type("Staff Name", "Sample Ben");
+    press("Save");
+    press("Yes");
+    expect(await screen.findByText("Saved: ben can log on.")).toBeTruthy();
+    expect((screen.getByLabelText("Username") as HTMLInputElement).value).toBe("");
+  });
+
+  it("click a staff, type over it, Update (an empty Password keeps the old one)", async () => {
+    vi.mocked(usersApi.update).mockResolvedValue({ ...ana, staffName: "Sample Anna" });
+    await open();
+    fireEvent.click(screen.getByText("Sample Ana"));
+    type("Staff Name", "Sample Anna");
+    press("Update");
+    press("Yes");
+    expect(await screen.findByText("Updated: ana.")).toBeTruthy();
+    expect(usersApi.update).toHaveBeenCalledWith(2, { username: "ana", staffName: "Sample Anna", level: "cashier", password: "", confirm: "" });
+  });
+
+  it("a button that can't do anything yet says what to do", async () => {
+    await open();
+    for (const name of ["Edit", "Update", "Remove"]) {
+      press(name);
+      expect(screen.getByRole("alert").textContent).toBe("Click a staff in the list first.");
+    }
+    press("Save");
+    expect(screen.getByRole("alert").textContent).toBe("Type the Username.");
+    type("Username", "ben");
+    press("Save");
+    expect(screen.getByRole("alert").textContent).toBe("The Password needs at least 4 letters or numbers.");
+    expect(document.activeElement).toBe(screen.getByLabelText("Password"));
+    press("Update");
+    expect(screen.getByRole("alert").textContent).toBe("This is a new staff: press Save.");
+    press("RETRIEVE");
+    expect(screen.getByRole("alert").textContent).toBe("Type the staff's name first, or click them in the list.");
+    expect(usersApi.create).not.toHaveBeenCalled();
+  });
+
+  it("asks before losing what was typed", async () => {
+    const onExit = vi.fn();
+    await open(onExit);
+    type("Username", "ben");
+    fireEvent.click(screen.getByText("Sample Ana"));
+    press("Keep working");
+    expect((screen.getByLabelText("Username") as HTMLInputElement).value).toBe("ben");
+    fireEvent.click(screen.getByText("Sample Ana"));
+    press("Leave without saving");
+    expect((screen.getByLabelText("Username") as HTMLInputElement).value).toBe("ana");
+    press("Close");
+    expect(onExit).toHaveBeenCalled();
   });
 });

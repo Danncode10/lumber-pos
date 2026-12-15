@@ -21,6 +21,7 @@
     store_get: () => ({ storeName: "Sample Lumber and Hardware", address: "Sample Street", tin: "", phone: "", receiptFooter: "Thank you!", developerEmail: "" }),
     lan_status: () => ({ enabled: false, running: false, port: 8787, address: null, problem: null, devices: [] }),
     lan_history: () => [],
+    users_list: () => Object.values(USERS),
     cash_flow: () => ({ salesCount: 12, salesCents: 1845000, expenseCount: 2, expenseCents: 170000, netCents: 1675000 }),
     products_low_stock: () => ({ items: [item(1, "HW-0001", "SAMPLE NAIL 3", "kg", 4, 10), item(2, "CEM-0001", "SAMPLE CEMENT 40KG", "bag", 8, 20)], total: 2, notCounted: 0 }),
     view_page: () => ({

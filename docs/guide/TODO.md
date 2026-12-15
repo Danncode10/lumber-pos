@@ -193,14 +193,14 @@ Changes that staff never see (refactors, tests, build) don't go here.
 **How to get around.**
 - The program opens on **Log on**: type your **Username** and **Password**, **OK**. The first time, it asks the owner
   to make the administrator. **Log off** is at the top right, next to your name.
-- **Setup → Employee** (admin): **New**, type Username, Password twice, Staff Name, pick the **Level**, **Save**.
-  To change someone: **RETRIEVE** them (or click them), **Edit**, **Update**.
+- **Setup → Employee** (admin): type Username, Password twice, Staff Name, pick the **Level**, **Save**.
+  To change someone: click them in the list (or **RETRIEVE** them), type over it, **Update**.
 - Each level has its own menus: **Cashier** (sales, payments, entries), **Encoder** (also edits, deletes, returns),
   **Admin** (everything, plus **Utility → Activity Log**).
 - **Utility → Connected Devices** (admin): **Let tablets connect**, then on the tablet open the address it shows
   in Chrome or Safari, log on, tap items, type the **INV REF NO**, **SAVE**.
 
-- [ ] 2026-12-08 · Log on window, Log off, Setup → Employee (Username Entry), menus per level, Utility → Activity Log · new screens and a changed start · guide: new lesson "Staff and levels" (logging on and off is in Lesson 1) · log: Log on, staff and levels · feat/phase-8
+- [ ] 2026-12-08 · Log on window, Log off, Setup → Employee (Username Entry), menus per level, Utility → Activity Log · new screens and a changed start · guide: new lesson "Staff and levels" (logging on and off is in Lesson 1) · log: Log on, staff and levels + Employee: boxes open right away · feat/phase-8
 - [ ] 2026-12-08 · Customer Sales Entry → Encode by is filled in with whoever is logged on · changed box · guide: Customer Sales Entry section (Encode by no longer "Soon") · log: Encode by is the logged-on staff · feat/phase-8
 - [ ] 2026-12-08 · Utility → Activity Log lists sales, deletes, payments, returns, price and stock changes · more lines in the log · guide: section "Staff and levels" (what the admin sees) · log: Activity log records the store's work · feat/phase-8
 - [ ] 2026-12-08 · Edit/Delete Cust. Sales Entry → SALES AGENT works (saved at once); Monitoring → View Customer Sales-Agent (SALES AGENT / ENCODER + Display) · changed box and a new screen · guide: Edit/Delete Cust. Sales Entry section, new "View Customer Sales-Agent" under Monitoring · log: Sales agents · feat/phase-8
