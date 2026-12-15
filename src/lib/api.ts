@@ -94,7 +94,7 @@ export type Product = {
   lumber: LumberSpec | null;
   active: boolean;
   lowStock: boolean;
-  /** Credit, Price A, Price B with VAT (0 = not set). Sell charges the Cash Price (priceCents). */
+  /** Credit, Price A, Price B with VAT (0 = not set): Terms 30 Days, Terms 60 Days, wholesale. */
   levels: PriceLevels;
   /** The same, as typed (before VAT when priceHasVat is false). */
   typedLevels: PriceLevels;

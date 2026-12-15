@@ -476,7 +476,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - **Can't be empty**, new or edited: Category, Stock Code, Description, Um, Cash Price, Unit Price. Save turns each empty box
   red with what to type under it ("Type the Description."), puts the cursor in the first one and saves nothing. A Unit Price of
   0 counts as empty. An old item that came without a Unit Price asks for it the next time it is edited.
-- Credit, Price A and Price B are typed the same way as the Cash Price (with or without VAT) and kept for reference: Sell charges the Cash Price.
+- Credit, Price A and Price B are typed the same way as the Cash Price (with or without VAT) when selling, Credit is the Terms 30 Days price and Price A the Terms 60 Days price; Price B (wholesale) is only kept.
 - Add, edit, hide and show products. Hidden products can't be sold but stay on old slips.
 - **Generate** next to Stock Code makes a free code from the category: Lumber → LUM-0001, Plywood & Boards → PB-0001, then the next number (no category → ITM-0001). Codes of hidden products are never reused. Changing the category afterwards makes a new code (a code you typed yourself is kept).
 - Category is picked from a list. **+ Add new category…** at the bottom of the list adds your own (e.g. Glass & Aluminum); it is then in the list for every product. "paint" and "Paint" count as the same category.
@@ -485,7 +485,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - A new product starts with empty boxes (no 0 to erase): a blank stock or reorder level counts as 0.
 - Units: pc, length, sheet, sack, box, roll, set, pair, gal, can, bottle, bag, pack, kg, m, ft, bd ft, cu m, L, yd, load (the last few are units the store's old system uses).
 - **Edit** shows **Stock on Hand**: change it to what you counted and save. It is recorded as a physical count, together with the other changes (if the number is refused, nothing is saved).
-- **Add stock** (beside the list) adds what arrived: "Now 65 → after 115". To also record what you paid, use Transactions → Add expense → Stock purchase instead (it adds the stock too). To correct the number after counting, use **Edit** and type the stock you counted. Every change is recorded.
+- **Add stock** (beside the list) adds what arrived: "Now 65 → after 115". To also record what you paid, use Transaction → Purchase Entry instead (it adds the stock too). To correct the number after counting, use **Edit** and type the stock you counted. Every change is recorded.
 - Reorder warning level per product.
 - **Price history** (owner's request; button on each item): every change of the Cash Price, Unit Price,
   Credit, Price A and Price B with its date and where it came from (New item, Product Entry, the old

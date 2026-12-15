@@ -52,7 +52,7 @@ export function StockDialog({ product, onSaved, onClose }: Props) {
           )}
         </p>
         <p className="form__hint">
-          This only adds to the stock. To also record what you paid, use Transactions → Add expense → Stock purchase instead (it adds the stock too). If the number is wrong after counting, use Edit.
+          This only adds to the stock. To also record what you paid, use Transaction → Purchase Entry instead (it adds the stock too). If the number is wrong after counting, use Edit.
         </p>
         {error && <ErrorBanner error={error} />}
         <div className="dialog__actions">

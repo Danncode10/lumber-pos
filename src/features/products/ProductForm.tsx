@@ -413,7 +413,7 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
             </Field>
           </div>
           <p className="form__hint">
-            Typed {f.priceHasVat ? "with" : "before"} VAT, like the Cash Price. Sell charges the Cash Price; these are kept for reference.
+            Typed {f.priceHasVat ? "with" : "before"} VAT, like the Cash Price. When selling, Credit is the price for Terms 30 Days and Price A for Terms 60 Days. Price B (wholesale) is only kept here.
           </p>
         </fieldset>
 
