@@ -62,6 +62,20 @@ pub async fn product_set_active(
     out
 }
 
+/// Delete a hidden, never used item for good (one added by mistake).
+#[tauri::command]
+pub async fn product_delete_forever(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    id: i64,
+) -> AppResult<Product> {
+    let out = products::delete_forever(&db, id);
+    note(&db, &session, &out, "Item deleted forever", |p| {
+        format!("{} {}", p.sku, p.name)
+    });
+    out
+}
+
 #[tauri::command]
 pub async fn stock_change(
     db: State<'_, Db>,

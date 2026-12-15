@@ -21,7 +21,8 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
 - Expenses (`domain::expenses`, `db::expenses`): a "Stock purchase" may list products; saving adds them to
   stock (`stock_moves` reason `receive`, note `Expense #N`) in the same transaction, and deleting it takes them
   back out (`receive_undo`), refused if they were already sold.
-- Stock changes always write a `stock_moves` row. Products are hidden, never deleted (old slips point at them).
+- Stock changes always write a `stock_moves` row. Products are hidden, not deleted (old slips point at them); the admin can delete a
+  hidden one forever only if it was never on any paper (`db::products::delete_forever`; the user, 2026-12-15).
 - The slip must keep saying "THIS IS NOT AN OFFICIAL RECEIPT" (not BIR-accredited).
 - Schema v1 (template sample `tasks`) shipped in the first release and stays.
 - Sample data is for development only: Settings → Developer tools → **Load sample data** / **Clear all data** show only in

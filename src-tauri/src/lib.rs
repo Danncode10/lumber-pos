@@ -119,6 +119,7 @@ pub fn run() {
             commands::catalog::product_locations,
             commands::catalog::product_save,
             commands::catalog::product_set_active,
+            commands::catalog::product_delete_forever,
             commands::catalog::stock_change,
             commands::catalog::lumber_quote,
             commands::catalog::price_preview,

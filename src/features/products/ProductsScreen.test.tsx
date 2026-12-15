@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ProductsScreen } from "./ProductsScreen";
-import { categoriesApi, pricesApi, productsApi, type Product } from "../../lib/api";
+import { categoriesApi, pricesApi, productsApi, type Product, type User } from "../../lib/api";
+import { UserContext } from "../auth/AuthGate";
 
 const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
 
-vi.mock("../../lib/api", () => ({ productsApi: { list: vi.fn(), units: vi.fn(), setActive: vi.fn() }, categoriesApi: { inUse: vi.fn() }, pricesApi: { history: vi.fn() } }));
+vi.mock("../../lib/api", () => ({ productsApi: { list: vi.fn(), units: vi.fn(), setActive: vi.fn(), deleteForever: vi.fn() }, categoriesApi: { inUse: vi.fn() }, pricesApi: { history: vi.fn() } }));
 const products = vi.mocked(productsApi);
 const prices = vi.mocked(pricesApi);
 const cats = vi.mocked(categoriesApi);
@@ -73,6 +74,40 @@ describe("ProductsScreen", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     await waitFor(() => expect(products.setActive).toHaveBeenCalledWith(1, false));
     expect(await screen.findByRole("button", { name: "Bring back" })).toBeTruthy();
+  });
+
+  it("a hidden item can be deleted forever; one already used says why it stays", async () => {
+    products.list.mockResolvedValue({ items: [{ ...item(1), active: false }], total: 1 });
+    products.deleteForever.mockRejectedValueOnce({ kind: "invalid", message: "Item 1 was already used." });
+    products.deleteForever.mockResolvedValue({ ...item(1), active: false });
+    render(<ProductsScreen />);
+    fireEvent.click(await screen.findByText("Item 1 (hidden)"));
+    const ask = () => fireEvent.click(screen.getByRole("button", { name: "Delete forever" }));
+    ask();
+    expect(screen.getByRole("dialog").textContent).toContain("It can't be brought back.");
+    fireEvent.click(screen.getByRole("button", { name: "No" }));
+    expect(products.deleteForever).not.toHaveBeenCalled();
+    ask();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, delete forever" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Item 1 was already used.");
+    fireEvent.click(screen.getByRole("button", { name: "OK" }));
+    ask();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, delete forever" }));
+    expect(await screen.findByText("Item 1 was deleted forever.")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete forever" })).toBeNull();
+  });
+
+  it("only the admin is offered Delete forever", async () => {
+    products.list.mockResolvedValue({ items: [{ ...item(1), active: false }], total: 1 });
+    render(
+      <UserContext.Provider value={{ level: "encoder" } as User}>
+        <ProductsScreen />
+      </UserContext.Provider>,
+    );
+    fireEvent.click(await screen.findByText("Item 1 (hidden)"));
+    expect(screen.getByRole("button", { name: "Bring back" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Delete forever" })).toBeNull();
   });
 
   it("shows 50 products a page with Previous / Next", async () => {

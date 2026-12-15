@@ -384,6 +384,41 @@ pub fn set_active(db: &Db, id: i64, active: bool) -> AppResult<Product> {
     get(db, id)
 }
 
+/// Delete a hidden item for good, with its price history and stock counts: for one added by mistake. Refused once it
+/// was on any paper (sold, bought, returned, transferred, also one deleted since): papers and reports point at it.
+pub fn delete_forever(db: &Db, id: i64) -> AppResult<Product> {
+    let mut conn = db.conn();
+    let tx = conn.transaction()?;
+    let product = get_with(&tx, id)?;
+    if product.active {
+        return Err(AppError::invalid(
+            "Press Delete first: only a hidden item can be deleted forever.",
+        ));
+    }
+    let used: bool = tx.query_row(
+        "SELECT EXISTS (SELECT 1 FROM sale_items WHERE product_id = ?1)
+             OR EXISTS (SELECT 1 FROM purchase_items WHERE product_id = ?1)
+             OR EXISTS (SELECT 1 FROM expense_items WHERE product_id = ?1)
+             OR EXISTS (SELECT 1 FROM sales_return_items WHERE product_id = ?1)
+             OR EXISTS (SELECT 1 FROM purchase_return_items WHERE product_id = ?1)
+             OR EXISTS (SELECT 1 FROM stock_transfer_items WHERE product_id = ?1)
+             OR EXISTS (SELECT 1 FROM stock_moves WHERE product_id = ?1 AND reason NOT IN ('initial', 'count', 'receive'))",
+        [id],
+        |r| r.get(0),
+    )?;
+    if used {
+        return Err(AppError::invalid(format!(
+            "{} was already used (sold, bought, returned or moved), so it can't be deleted forever. It stays hidden, and old invoices still show it.",
+            product.name
+        )));
+    }
+    tx.execute("DELETE FROM stock_moves WHERE product_id = ?1", [id])?;
+    tx.execute("DELETE FROM price_changes WHERE product_id = ?1", [id])?;
+    tx.execute("DELETE FROM products WHERE id = ?1", [id])?;
+    tx.commit()?;
+    Ok(product)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum StockReason {
@@ -704,6 +739,37 @@ pub(crate) mod tests {
         )
         .unwrap();
         assert_eq!((q.price_has_vat, q.typed_price_cents), (true, 26_500));
+    }
+
+    #[test]
+    fn only_a_hidden_item_never_used_can_be_deleted_forever() {
+        let db = Db::in_memory().unwrap();
+        let p = save(&db, &cement()).unwrap();
+        change_stock(&db, p.id, StockReason::Count, 12.0, "").unwrap();
+        assert!(
+            delete_forever(&db, p.id)
+                .unwrap_err()
+                .to_string()
+                .contains("Press Delete first")
+        );
+        set_active(&db, p.id, false).unwrap();
+        assert_eq!(delete_forever(&db, p.id).unwrap().name, p.name);
+        assert!(get(&db, p.id).is_err());
+        for table in ["stock_moves", "price_changes"] {
+            let left: i64 = db
+                .conn()
+                .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
+                .unwrap();
+            assert_eq!(left, 0, "{table}");
+        }
+
+        // Its code is free again. Once sold, even if that sale is deleted later, it stays.
+        let p = save(&db, &cement()).unwrap();
+        record_move(&db.conn(), p.id, -1.0, "sale", "").unwrap();
+        set_active(&db, p.id, false).unwrap();
+        let err = delete_forever(&db, p.id).unwrap_err().to_string();
+        assert!(err.contains("was already used"), "{err}");
+        assert_eq!(get(&db, p.id).unwrap().stock, 50.0);
     }
 
     #[test]

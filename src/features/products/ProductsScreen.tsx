@@ -5,6 +5,7 @@ import { NOT_COUNTED_HINT, stockText, peso } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
 import { Pager } from "../../components/Pager";
+import { useUser } from "../auth/AuthGate";
 import { ProductForm } from "./ProductForm";
 import { StockDialog } from "./StockDialog";
 import { PriceHistoryDialog } from "./PriceHistoryDialog";
@@ -54,6 +55,12 @@ export function ProductsScreen({ startNew = false, onExit }: Props = {}) {
   const [pricing, setPricing] = useState<Product | null>(null);
   const [stocking, setStocking] = useState<Product | null>(null);
   const [asking, setAsking] = useState(false);
+  /** "Delete forever" (the admin, a hidden item): the question, why it was refused, and the note after it. */
+  const [erasing, setErasing] = useState(false);
+  const [eraseError, setEraseError] = useState<AppError | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const level = useUser()?.level;
+  const mayErase = level === undefined || level === "admin";
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -104,6 +111,23 @@ export function ProductsScreen({ startNew = false, onExit }: Props = {}) {
     }
   };
 
+  const eraseForever = async () => {
+    if (!picked) return;
+    setBusy(true);
+    setEraseError(null);
+    try {
+      const gone = await productsApi.deleteForever(picked.id);
+      setErasing(false);
+      setPicked(null);
+      setDone(`${gone.name} was deleted forever.`);
+      await load();
+    } catch (e) {
+      setEraseError(e as AppError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const emptyCatalog = items?.length === 0 && total === 0 && !query && !category && !showHidden;
   const p = picked;
 
@@ -111,6 +135,11 @@ export function ProductsScreen({ startNew = false, onExit }: Props = {}) {
     <section className="page page--wide" aria-labelledby="products-title">
       <header className="page__head">
         <h1 id="products-title">Product Entry</h1>
+        {done && !picked && (
+          <p className="page__done" role="status">
+            {done}
+          </p>
+        )}
         <div className="row">
           <button type="button" className="btn btn--primary" onClick={() => setEditing("new")} disabled={busy}>
             Add New
@@ -273,6 +302,19 @@ export function ProductsScreen({ startNew = false, onExit }: Props = {}) {
                   <button type="button" className={`btn${p.active ? " btn--danger-quiet" : ""}`} onClick={() => setAsking(true)} disabled={busy}>
                     {p.active ? "Delete" : "Bring back"}
                   </button>
+                  {!p.active && mayErase && (
+                    <button
+                      type="button"
+                      className="btn btn--danger-quiet"
+                      onClick={() => {
+                        setEraseError(null);
+                        setErasing(true);
+                      }}
+                      disabled={busy}
+                    >
+                      Delete forever
+                    </button>
+                  )}
                 </div>
                 <dl className="item__facts">
                   <Fact label="Unit Price" value={money(p.costCents)} />
@@ -302,6 +344,36 @@ export function ProductsScreen({ startNew = false, onExit }: Props = {}) {
               Yes
             </button>
           </div>
+        </Modal>
+      )}
+      {erasing && p && (
+        <Modal title="Delete forever" onClose={() => setErasing(false)} locked={busy}>
+          {eraseError ? (
+            <>
+              <ErrorBanner error={eraseError} />
+              <div className="dialog__actions">
+                <span />
+                <button className="btn" onClick={() => setErasing(false)} autoFocus>
+                  OK
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                Delete <strong>{p.name}</strong> ({p.sku}) forever?
+              </p>
+              <p className="muted">It can't be brought back.</p>
+              <div className="dialog__actions">
+                <button className="btn" onClick={() => setErasing(false)} disabled={busy} autoFocus>
+                  No
+                </button>
+                <button className="btn btn--danger" onClick={() => void eraseForever()} disabled={busy}>
+                  {busy ? "Deleting…" : "Yes, delete forever"}
+                </button>
+              </div>
+            </>
+          )}
         </Modal>
       )}
       {editing && (

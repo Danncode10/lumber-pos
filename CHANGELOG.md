@@ -4,6 +4,7 @@
 
 - An item can't be saved without its Category, Stock Code, Description, Um, Cash Price and Unit Price;
   the empty boxes turn red and say what to type
+- Product Entry: a hidden item that was never used can be deleted forever (the admin only)
 - Price by board foot now shows for every lumber category (GOOD LUMBER, COCO LUMBER), not only "Lumber"
 - A new item always starts with "Price includes VAT (12%)" ticked
 - Edit/Delete Sales, Purchase, Payment, Adjustment, Stock Transfer and Returns: click a row and type,

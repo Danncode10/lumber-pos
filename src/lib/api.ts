@@ -146,6 +146,8 @@ export const productsApi = {
   locations: () => call<string[]>("product_locations"),
   save: (input: ProductInput) => call<Product>("product_save", { input }),
   setActive: (id: number, active: boolean) => call<Product>("product_set_active", { id, active }),
+  /** Only a hidden item that was never sold, bought, returned or moved; the admin only. */
+  deleteForever: (id: number) => call<Product>("product_delete_forever", { id }),
   changeStock: (id: number, reason: StockReason, qty: number, note: string) =>
     call<Product>("stock_change", { id, reason, qty, note }),
   /** Board feet and the piece price (VAT included) for a price per board foot typed with or without VAT. */

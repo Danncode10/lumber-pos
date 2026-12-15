@@ -31,6 +31,24 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Product Entry: Delete forever
+
+**What staff see:** Product Entry → tick **Show hidden** → click a hidden item → **Delete forever** (the admin only), beside
+Bring back. It asks "It can't be brought back." Then: "TEST CEMENT was deleted forever."
+**How it works:** made-up example: TEST CEMENT was added twice by mistake and never sold. Delete hides it, Delete forever erases
+it with its price history and counts. Its Stock Code can be used again.
+**Rules and checks:** hidden first. Refused when the item was ever on a sale, purchase, expense, return or stock transfer, even
+one deleted since: "TEST CEMENT was already used (sold, bought, returned or moved), so it can't be deleted forever. It stays
+hidden, and old invoices still show it." The Activity Log keeps who deleted it.
+**Why this way:** the user: "no option for totally delete". Erasing a used item would leave old invoices and reports pointing at
+nothing, so only mistakes can go. Hiding stays the normal Delete.
+**Where in the code:** `db/products.rs` (`delete_forever`) → `commands/catalog.rs` (`product_delete_forever`, admin in
+`domain/access.rs`) → `ProductsScreen.tsx`. No migration.
+**Tests:** Rust: not hidden, never used, used by a sale; screen: the question, refused, done, encoder isn't offered it.
+**Commits:** (this commit) feat: delete a hidden item that was never used for good.
+**Guide:** a new line in docs/guide/TODO.md.
+**Open:** nothing.
+
 ## 2026-12-15 · Price by board foot for every lumber category
 
 **What staff see:** Product Entry → Add New → Category GOOD LUMBER or COCO LUMBER: **Price by board foot** shows, ticked, with
@@ -42,7 +60,7 @@ per piece. Items already saved don't change: editing one shows the box unticked.
 user: "I also dont see lumber category"). A word in the name needs no new setting.
 **Where in the code:** `isLumberCategory` in `src/features/products/ProductForm.tsx`.
 **Tests:** both names show the boxes; PLYWOOD doesn't.
-**Commits:** (this commit) fix: offer price by board foot in every lumber category.
+**Commits:** de8cb3d fix: offer price by board foot in every lumber category.
 **Guide:** a new line in docs/guide/TODO.md.
 **Open:** the app's own starting categories with no items (Lumber, Plywood & Boards…) are still in the list beside the store's.
 

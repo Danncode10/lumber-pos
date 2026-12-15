@@ -75,7 +75,9 @@
     },
     products_list: ({ filter }) => {
       const q = (filter.query ?? "").toLowerCase();
-      const items = PRODUCTS.filter((p) => (p.name + p.sku + p.location).toLowerCase().includes(q) && (!filter.category || p.category === filter.category));
+      // Show hidden: one hidden item on top (made up, added by mistake).
+      const all = filter.includeInactive ? [{ ...PRODUCTS[0], id: 999, sku: "NF-0001", name: "SAMPLE CEMENT (TWICE)", stock: 0, active: false }, ...PRODUCTS] : PRODUCTS;
+      const items = all.filter((p) => (p.name + p.sku + p.location).toLowerCase().includes(q) && (!filter.category || p.category === filter.category));
       return { items: items.slice(filter.offset, filter.offset + filter.limit), total: items.length };
     },
     product_locations: () => ["FRONT001", "RACK1", "YARD"],

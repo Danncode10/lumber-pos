@@ -467,6 +467,9 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   history**, **Delete**, then Unit Price, Credit, Price A, Price B, Um and Stante Location ("Not set" when empty).
 - **Add New** (top right) and Edit (or a double-click on a row) open the item window, where Save and Cancel are. **Delete**
   asks and hides the item; with Show hidden, **Bring back** undoes it.
+- **Delete forever** (a hidden item, the admin only) erases an item added by mistake, with its price history and counts, and
+  frees its code; it asks first and can't be undone. An item that was ever sold, bought, returned or moved is refused, even if
+  that paper was deleted since: "… was already used …, so it can't be deleted forever." It is in the Activity Log.
 - **New Item** form, in the old screen's order: Category first (picking it fills a free Stock Code), Stock Code, Description, Um (starts empty),
   Cash Price, then **Other prices** (Credit, Price A, Price B, optional), **Unit Price** (cost), **Stante Location** (suggests the
   shelves already used), Stock on Hand and the reorder warning.

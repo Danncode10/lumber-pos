@@ -147,6 +147,7 @@ pub fn need(command: &str) -> Option<Need> {
 
         // Staff, the activity log, beginning balances and inventory, price lists, Maintenance, import, export.
         "users_list"
+        | "product_delete_forever"
         | "users_create"
         | "users_update"
         | "users_remove"
