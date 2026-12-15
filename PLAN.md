@@ -1,5 +1,8 @@
 # Plan: finish the replacement of Big A's old back-office program
 
+> **Explore guide:** https://claude.ai/artifact/13tLPcd8pSXwDdP1BbgUcn (slug 00671f99-38c9-4cdd-8303-fb120b90965f): your setup checklist and feature tour; mark each feature and run /explore-prototype read.
+> Each item's `say` field holds the user's own words for the owner: keep it when writing a `reply`, and use it in `/update-guide`.
+
 Goal: Big A does all its back-office work in Lumber POS, **in their own words, screens and order**, with
 their real data loaded, plus the features the owner asked for. How the old program works:
 `docs/OLD-SYSTEM.md`. The checklist below is the open work (there is no separate TODO file).
