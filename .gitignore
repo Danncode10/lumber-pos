@@ -35,3 +35,4 @@ capture/
 
 # Staff guide: raw screenshots (only the annotated pictures are kept)
 docs/guide/img/raw/
+.claude/task-log.md
