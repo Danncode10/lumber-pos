@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { ConnectedDevicesScreen } from "./ConnectedDevicesScreen";
 import { lanApi, type LanStatus } from "../../lib/api";
 
-vi.mock("../../lib/api", () => ({ lanApi: { status: vi.fn(), set: vi.fn(), disconnect: vi.fn() } }));
+vi.mock("../../lib/api", () => ({ lanApi: { status: vi.fn(), set: vi.fn(), disconnect: vi.fn(), history: vi.fn() } }));
 
 // Made-up device and staff (never real store data).
 const off: LanStatus = { enabled: false, running: false, port: 8787, address: null, problem: null, devices: [] };
@@ -17,7 +17,31 @@ const on: LanStatus = {
 };
 
 describe("Utility → Connected Devices", () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(lanApi.history).mockResolvedValue([]);
+  });
+
+  it("shows how to connect while tablets are off, and the devices that logged on before", async () => {
+    vi.mocked(lanApi.status).mockResolvedValue(off);
+    vi.mocked(lanApi.history).mockResolvedValue([
+      { name: "Android phone · Chrome", address: "192.168.1.40", username: "ben", staffName: "Sample Ben", times: 3, firstMs: Date.now(), lastMs: Date.now() },
+    ]);
+    render(<ConnectedDevicesScreen onExit={() => {}} />);
+    expect((await screen.findByRole("list", { name: "How to connect" })).textContent).toContain("same Wi-Fi");
+    const row = (await screen.findByText("Android phone · Chrome")).closest("tr")!;
+    expect(row.textContent).toContain("Sample Ben (ben)");
+    expect(row.textContent).toContain("3");
+  });
+
+  it("no device yet says so; a history that can't load shows Try again", async () => {
+    vi.mocked(lanApi.status).mockResolvedValue(off);
+    vi.mocked(lanApi.history).mockRejectedValueOnce({ kind: "database", message: "The list couldn't be read." });
+    render(<ConnectedDevicesScreen onExit={() => {}} />);
+    expect(await screen.findByText(/The list couldn't be read/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /again|retry/i }));
+    expect(await screen.findByText("No tablet or phone has logged on yet.")).toBeTruthy();
+  });
 
   it("turns tablets on and shows the address to open and who is connected", async () => {
     vi.mocked(lanApi.status).mockResolvedValue(off);

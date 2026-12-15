@@ -1,7 +1,7 @@
 //! Utility → Connected Devices (8.2): the tablet switch and the devices on the shop Wi-Fi.
 
 use super::auth::{Session, note};
-use crate::db::{Db, settings};
+use crate::db::{Db, settings, users};
 use crate::error::AppResult;
 use crate::lan::{self, Lan, LanStatus};
 use tauri::{AppHandle, State};
@@ -35,6 +35,12 @@ pub async fn lan_set(
     );
     out?;
     lan::apply(&app)
+}
+
+/// The devices that have logged on, now or before, and who used them (admin).
+#[tauri::command]
+pub async fn lan_history(db: State<'_, Db>) -> AppResult<Vec<users::DeviceUse>> {
+    users::device_history(&db)
 }
 
 /// Disconnect: the device goes back to its Log on page.

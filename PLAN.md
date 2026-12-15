@@ -402,6 +402,8 @@ owner if they want their panel instead.
 - [x] 8.2 Cashier tablet
   - [x] Design: the store PC serves tablets on the shop Wi-Fi (below); the owner can still change it (Question 15)
   - [x] Tablet sell screen, stock deducted at once; Utility → Connected Devices lists the tablets
+  - [x] Connected Devices: how to connect, and every device that has logged on (user, 2026-12-15)
+  - [ ] Try it on a real Android tablet, a phone and the store's Windows PC
 - [ ] 8.3 Payroll (after asking what they compute today; admin only)
 - [ ] 8.4 Sales agents and commission; several PCs; printers
   - [x] SALES AGENT on each sale (Edit Delete Sales Entry) and Monitoring → View Customer Sales-Agent

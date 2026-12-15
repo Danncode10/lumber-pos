@@ -31,6 +31,27 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Connected Devices: how to connect and device history (Phase 8.2)
+
+**What staff see:** Utility → Connected Devices (admin) always shows five steps for connecting a tablet or phone, also
+while tablets are off. Below the devices connected now there is a new list, **Devices that have logged on**: Device,
+Address, Staff, Log ons, First, Last.
+**How it works:** made-up example: ana logs on from an Android tablet on Monday and Tuesday, boss from an iPhone on
+Tuesday. The list shows "iPhone · Safari · boss · 1" and "Android tablet · Chrome · ana · 2", the latest first. After a
+Disconnect or a restart the device leaves "Connected now" but stays in this list.
+**Rules and messages:** one row per device, address and staff; at most 100; "No tablet or phone has logged on yet.".
+Log ons on the PC itself aren't in it (they are in the Activity Log). A device is known only by its browser and
+address: two phones of the same kind look alike, and one that gets a new address from the router shows as a new row.
+**Why this way:** every tablet log on was already written in the activity log, so the list reads that: no new table,
+and the past is there from the first day. The user asked for the connection guide and the past devices on this screen.
+**Where in the code:** `db/users.rs` (`device_history`, `TABLET_LOG_ON`) → `commands/lan.rs::lan_history` (admin in
+`domain/access.rs`) → `lanApi.history` → `src/features/devices/ConnectedDevicesScreen.tsx`.
+**Tests:** `db::users` (grouped per device and staff, latest first, PC log ons left out);
+`ConnectedDevicesScreen.test.tsx` (steps shown while off, the list, empty, error and Try again).
+**Commits:** (this commit) feat: show how to connect a tablet and which devices were used.
+**Guide:** line in docs/guide/TODO.md (Phase 8).
+**Open:** not tried yet on a real tablet and the store's Windows PC.
+
 ## 2026-12-08 · Sales agents (Phase 8.4, part 1)
 
 **What staff see:** Edit/Delete Cust. Sales Entry → **SALES AGENT** (was greyed "Soon"): find an invoice, pick a name,

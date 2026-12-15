@@ -157,7 +157,7 @@ pub fn need(command: &str) -> Option<Need> {
         // The store's name and address head every slip and print; the top bar shows connected tablets.
         "store_get" | "lan_status" => AtLeast(C),
         // Tablets on the shop Wi-Fi (8.2).
-        "lan_set" | "lan_disconnect" => AtLeast(A),
+        "lan_set" | "lan_disconnect" | "lan_history" => AtLeast(A),
         _ => return None,
     })
 }

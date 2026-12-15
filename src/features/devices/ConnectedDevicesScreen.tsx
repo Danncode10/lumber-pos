@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { lanApi, type LanStatus } from "../../lib/api";
+import { lanApi, type DeviceUse, type LanStatus } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
@@ -8,6 +8,7 @@ import { Modal } from "../../components/Modal";
 const REFRESH_MS = 5_000;
 
 const when = (ms: number) => new Date(ms).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" });
+const day = (ms: number) => new Date(ms).toLocaleString("en-PH", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 const ago = (ms: number) => {
   const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
   return s < 60 ? "just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : `${Math.floor(s / 3600)} h ago`;
@@ -15,7 +16,8 @@ const ago = (ms: number) => {
 
 /**
  * Utility → Connected Devices (8.2, admin; ours, the owner's request): turn tablets on the shop Wi-Fi on or off, the
- * address to open on a tablet, and the devices connected now (Disconnect sends one back to its Log on page).
+ * steps and address to open on a tablet or phone, the devices connected now (Disconnect sends one back to its Log on
+ * page) and every device that has logged on before.
  */
 export function ConnectedDevicesScreen({ onExit }: { onExit: () => void }) {
   const [status, setStatus] = useState<LanStatus | null>(null);
@@ -23,6 +25,8 @@ export function ConnectedDevicesScreen({ onExit }: { onExit: () => void }) {
   const [port, setPort] = useState("");
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<"off" | null>(null);
+  const [history, setHistory] = useState<DeviceUse[] | null>(null);
+  const [historyError, setHistoryError] = useState<AppError | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -40,6 +44,21 @@ export function ConnectedDevicesScreen({ onExit }: { onExit: () => void }) {
     const t = setInterval(() => void load(), REFRESH_MS);
     return () => clearInterval(t);
   }, [load]);
+
+  const loadHistory = useCallback(async () => {
+    try {
+      setHistory(await lanApi.history());
+      setHistoryError(null);
+    } catch (e) {
+      setHistoryError(e as AppError);
+    }
+  }, []);
+
+  // Again whenever a device connects or leaves.
+  const connected = status?.devices.map((d) => d.id).sort((a, b) => a - b).join(",");
+  useEffect(() => {
+    if (connected !== undefined) void loadHistory();
+  }, [connected, loadHistory]);
 
   const portNo = Number(port);
   const badPort = !Number.isInteger(portNo) || portNo < 1024 || portNo > 65535;
@@ -71,9 +90,17 @@ export function ConnectedDevicesScreen({ onExit }: { onExit: () => void }) {
           <div className="panel-box">
             <h2 className="panel-box__title">Tablets on the shop Wi-Fi</h2>
             <p className="muted">
-              A tablet on the same Wi-Fi as this PC can ring up sales: it opens an address in its browser and logs on with a staff's Username and Password.
-              Sales and stock are saved on this PC at once. Keep this program open on the PC while tablets are used.
+              Tablets and phones can ring up sales. Nothing to install, and no internet needed: only the shop Wi-Fi. Sales and stock are saved on this PC at once.
             </p>
+            <ol className="devices__steps" aria-label="How to connect">
+              <li>Connect the tablet or phone to the same Wi-Fi (or router) as this PC.</li>
+              <li>
+                Here, press <strong>Let tablets connect</strong>. An address shows below.
+              </li>
+              <li>On the tablet or phone, open Chrome or Safari and type that address.</li>
+              <li>Log on with a staff's Username and Password (Setup → Employee).</li>
+              <li>Keep this PC on and this program open while tablets are used.</li>
+            </ol>
             <div className="row">
               <label className="field--inline">
                 <span className="label">Port</span>
@@ -103,7 +130,7 @@ export function ConnectedDevicesScreen({ onExit }: { onExit: () => void }) {
               <div className="devices__how">
                 {status.address ? (
                   <>
-                    <p>On the tablet, open the browser (Chrome or Safari) and go to:</p>
+                    <p>Type this address on the tablet or phone, all of it:</p>
                     <p className="devices__address" aria-label="Tablet address">
                       {status.address}
                     </p>
@@ -120,7 +147,7 @@ export function ConnectedDevicesScreen({ onExit }: { onExit: () => void }) {
           </div>
 
           <h2 className="home__title">
-            Devices ({online} online{status.devices.length > online ? `, ${status.devices.length - online} away` : ""})
+            Connected now ({online} online{status.devices.length > online ? `, ${status.devices.length - online} away` : ""})
           </h2>
           <div className="table-wrap">
             <table className="table" aria-label="Devices">
@@ -165,6 +192,45 @@ export function ConnectedDevicesScreen({ onExit }: { onExit: () => void }) {
               </tbody>
             </table>
           </div>
+
+          <h2 className="home__title">Devices that have logged on</h2>
+          {historyError && <ErrorBanner error={historyError} onRetry={() => void loadHistory()} />}
+          {history === null && !historyError && <p className="muted">Loading…</p>}
+          {history && (
+            <div className="table-wrap">
+              <table className="table" aria-label="Devices that have logged on">
+                <thead>
+                  <tr>
+                    <th>Device</th>
+                    <th>Address</th>
+                    <th>Staff</th>
+                    <th>Log ons</th>
+                    <th>First</th>
+                    <th>Last</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {history.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="muted">
+                        No tablet or phone has logged on yet.
+                      </td>
+                    </tr>
+                  )}
+                  {history.map((d) => (
+                    <tr key={`${d.name}|${d.address}|${d.username}`}>
+                      <td>{d.name}</td>
+                      <td>{d.address}</td>
+                      <td>{d.staffName ? `${d.staffName} (${d.username})` : d.username}</td>
+                      <td>{d.times}</td>
+                      <td>{day(d.firstMs)}</td>
+                      <td>{day(d.lastMs)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           <div className="row">
             <button type="button" className="btn" onClick={onExit}>
               Exit

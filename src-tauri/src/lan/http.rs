@@ -225,7 +225,7 @@ async fn log_on<R: Runtime>(
     users::record(
         &db.conn(),
         Some(&user),
-        "Tablet log on",
+        users::TABLET_LOG_ON,
         &format!("{name} · {}", addr.ip()),
     )?;
     let cookie = format!("{COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200");

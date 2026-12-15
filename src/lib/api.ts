@@ -44,10 +44,14 @@ export type Device = { id: number; name: string; address: string; username: stri
 /** `address`: what to open on a tablet (null when the PC has no network); `problem`: why it isn't running. */
 export type LanStatus = { enabled: boolean; running: boolean; port: number; address: string | null; problem: string | null; devices: Device[] };
 
+/** A device that has logged on (one per device, address and staff), from the activity log. */
+export type DeviceUse = { name: string; address: string; username: string; staffName: string; times: number; firstMs: number; lastMs: number };
+
 export const lanApi = {
   status: () => call<LanStatus>("lan_status"),
   set: (enabled: boolean, port: number) => call<LanStatus>("lan_set", { enabled, port }),
   disconnect: (id: number) => call<LanStatus>("lan_disconnect", { id }),
+  history: () => call<DeviceUse[]>("lan_history"),
 };
 
 /** Setup → Employee (their Username Entry). Admin only. */

@@ -183,6 +183,9 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   open on a tablet, e.g. `http://192.168.1.20:8787`, and the devices: Device (from its browser, e.g. "Android tablet ·
   Chrome"), Address, Staff, Connected, Last seen, Status (**Online** / **Away** after 45 seconds), **Disconnect**.
   **Turn tablets off** asks first when tablets are online. The top bar shows **Tablets: N** while tablets are on.
+- The screen always shows the steps to connect (same Wi-Fi, Let tablets connect, type the address, log on, keep the PC
+  on). **Devices that have logged on** lists every tablet or phone used, now or before: Device, Address, Staff, Log ons
+  (how many times), First, Last; newest first, at most 100. Phones work the same way as tablets.
 - On the tablet: **User Validation** (Username, Password, OK), then a touch screen: search items (Code, Description,
   stock, Cash Price), tap to add, − / + or type the Qty, **TOTAL DUE** priced by the PC, **CASH** / **CHARGE**,
   **INV REF NO**, CUSTOMER and TERMS for CHARGE, **SAVE** → "Are you sure all details are correct and final?" → Yes.

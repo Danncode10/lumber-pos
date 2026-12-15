@@ -248,6 +248,51 @@ pub fn record(conn: &Connection, who: Option<&User>, action: &str, detail: &str)
     Ok(())
 }
 
+/// The activity a tablet's log on writes; its detail is "<device> · <address>" (`lan::http`).
+pub const TABLET_LOG_ON: &str = "Tablet log on";
+/// Utility → Connected Devices shows at most this many earlier devices.
+const MAX_DEVICE_USES: i64 = 100;
+
+/// A device that has logged on, with the staff who used it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceUse {
+    pub name: String,
+    pub address: String,
+    pub username: String,
+    pub staff_name: String,
+    pub times: i64,
+    pub first_ms: i64,
+    pub last_ms: i64,
+}
+
+/// Every device that has logged on (one row per device, address and staff), the latest first, from the activity log.
+pub fn device_history(db: &Db) -> AppResult<Vec<DeviceUse>> {
+    let conn = db.conn();
+    let mut stmt = conn.prepare(
+        "SELECT a.detail, a.username, COALESCE(u.staff_name, ''), COUNT(*), MIN(a.at), MAX(a.at)
+           FROM activity a LEFT JOIN users u ON u.id = a.user_id
+          WHERE a.action = ?1
+          GROUP BY a.detail, a.user_id
+          ORDER BY MAX(a.at) DESC, MAX(a.id) DESC
+          LIMIT ?2",
+    )?;
+    let rows = stmt.query_map(params![TABLET_LOG_ON, MAX_DEVICE_USES], |r| {
+        let detail: String = r.get(0)?;
+        let (name, address) = detail.rsplit_once(" · ").unwrap_or((&detail, ""));
+        Ok(DeviceUse {
+            name: name.to_string(),
+            address: address.to_string(),
+            username: r.get(1)?,
+            staff_name: r.get(2)?,
+            times: r.get(3)?,
+            first_ms: r.get(4)?,
+            last_ms: r.get(5)?,
+        })
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -275,6 +320,36 @@ pub(crate) mod tests {
         assert_eq!(a.level, Level::Admin, "the first user is always the admin");
         assert!(!needs_setup(&db).unwrap());
         assert!(setup_admin(&db, &input("other", Level::Admin)).is_err());
+    }
+
+    #[test]
+    fn device_history_groups_each_device_and_staff_latest_first() {
+        let db = Db::in_memory().unwrap();
+        let boss = admin(&db);
+        let ana = create(&db, &input("ana", Level::Cashier)).unwrap();
+        assert!(device_history(&db).unwrap().is_empty());
+        let tablet = "Android tablet · Chrome · 192.168.1.31";
+        for (who, detail) in [
+            (&ana, tablet),
+            (&boss, "iPhone · Safari · 192.168.1.40"),
+            (&ana, tablet),
+            (&boss, tablet),
+        ] {
+            record(&db.conn(), Some(who), TABLET_LOG_ON, detail).unwrap();
+        }
+        record(&db.conn(), Some(&ana), "Log on", "").unwrap();
+        let h = device_history(&db).unwrap();
+        assert_eq!(h.len(), 3, "log ons on the PC aren't devices");
+        assert_eq!(
+            (h[0].name.as_str(), h[0].address.as_str(), h[0].times),
+            ("Android tablet · Chrome", "192.168.1.31", 1)
+        );
+        assert_eq!(h[0].username, "boss");
+        assert_eq!(
+            (h[1].username.as_str(), h[1].staff_name.as_str(), h[1].times),
+            ("ana", "Sample ana", 2)
+        );
+        assert_eq!(h[2].name, "iPhone · Safari");
     }
 
     #[test]

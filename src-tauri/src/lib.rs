@@ -113,6 +113,7 @@ pub fn run() {
             commands::lan::lan_status,
             commands::lan::lan_set,
             commands::lan::lan_disconnect,
+            commands::lan::lan_history,
             commands::catalog::products_list,
             commands::catalog::products_low_stock,
             commands::catalog::product_locations,
