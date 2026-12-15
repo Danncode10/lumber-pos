@@ -31,6 +31,21 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Price by board foot for every lumber category
+
+**What staff see:** Product Entry → Add New → Category GOOD LUMBER or COCO LUMBER: **Price by board foot** shows, ticked, with
+Thickness, Width, Length and Cash Price per board foot. Before, only a category named exactly "Lumber" had it.
+**How it works:** 2 in × 4 in × 10 ft ÷ 12 = 6.67 board feet × ₱55.00 = ₱366.85 a piece.
+**Rules and checks:** any category with the word "lumber" in its name. Untick it for lumber sold with Um bd ft or at a set price
+per piece. Items already saved don't change: editing one shows the box unticked.
+**Why this way:** the store splits its lumber into two categories and has nothing in "Lumber", so the boxes never showed (the
+user: "I also dont see lumber category"). A word in the name needs no new setting.
+**Where in the code:** `isLumberCategory` in `src/features/products/ProductForm.tsx`.
+**Tests:** both names show the boxes; PLYWOOD doesn't.
+**Commits:** (this commit) fix: offer price by board foot in every lumber category.
+**Guide:** a new line in docs/guide/TODO.md.
+**Open:** the app's own starting categories with no items (Lumber, Plywood & Boards…) are still in the list beside the store's.
+
 ## 2026-12-15 · "Price includes VAT" always starts ticked
 
 **What staff see:** Product Entry → Add New: **Price includes VAT (12%)** is ticked every time.
@@ -41,7 +56,7 @@ ticked again: ₱100.00 typed there means customers pay ₱100.00.
 without VAT would quietly add 12% to the next ones.
 **Where in the code:** `src/features/products/ProductForm.tsx`.
 **Tests:** after saving one unticked, the next new item is ticked.
-**Commits:** (this commit) fix: start new items with price includes VAT ticked.
+**Commits:** 775568e fix: start new items with price includes VAT ticked.
 **Guide:** a new line in docs/guide/TODO.md.
 **Open:** nothing.
 

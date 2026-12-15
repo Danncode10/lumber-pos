@@ -4,6 +4,7 @@
 
 - An item can't be saved without its Category, Stock Code, Description, Um, Cash Price and Unit Price;
   the empty boxes turn red and say what to type
+- Price by board foot now shows for every lumber category (GOOD LUMBER, COCO LUMBER), not only "Lumber"
 - A new item always starts with "Price includes VAT (12%)" ticked
 - Edit/Delete Sales, Purchase, Payment, Adjustment, Stock Transfer and Returns: click a row and type,
   no Edit button first; Payment Adjustment and Invoice Control no longer need Start

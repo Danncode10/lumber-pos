@@ -9,8 +9,9 @@ import { Field, noteId } from "../../components/Field";
 /** Select value that opens the "new category" box instead of picking a category. */
 const NEW_CATEGORY = "__new__";
 
-/** Board-foot pricing is offered for this category (sawn lumber: 2x2, 2x3, 2x4…). */
-const isLumberCategory = (category: string) => category.trim().toLowerCase() === "lumber";
+/** Board-foot pricing is offered for sawn lumber (2x2, 2x3, 2x4…): any category with the word "lumber" in its name,
+ *  because stores split it ("GOOD LUMBER", "COCO LUMBER"). */
+const isLumberCategory = (category: string) => /\blumber\b/i.test(category);
 
 /** The boxes that can be wrong, top to bottom, with their ids: Save puts the cursor in the first one. */
 const BOXES = { category: "p-cat", sku: "p-sku", name: "p-name", unit: "p-unit", price: "p-price", credit: "p-credit", priceA: "p-pa", priceB: "p-pb", cost: "p-cost", stock: "p-stock" } as const;

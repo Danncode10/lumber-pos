@@ -72,6 +72,16 @@ describe("ProductForm", () => {
     expect(screen.queryByLabelText("Thickness (in)")).toBeNull();
   });
 
+  it.each(["GOOD LUMBER", "Coco Lumber"])("board-foot pricing is offered for %s too", async (name) => {
+    categories.list.mockResolvedValue([name, "PLYWOOD"]);
+    renderForm();
+    await pickCategory(name);
+    expect((screen.getByLabelText(/Price by board foot/) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByLabelText("Thickness (in)")).toBeTruthy();
+    await pickCategory("PLYWOOD");
+    expect(screen.queryByLabelText(/Price by board foot/)).toBeNull();
+  });
+
   it("a generated code follows a category change, a typed one is kept", async () => {
     products.suggestSku.mockImplementation(async (c) => (c === "Lumber" ? "LUM-0001" : c === "Electrical" ? "ELE-0001" : "ITM-0001"));
     renderForm();
