@@ -31,6 +31,21 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Guide: Lesson 2 Staff and log on
+
+**What staff see:** **Guide** → **Lesson 2: Staff and log on** (for the admin), six cards: add a new staff, pick the right Level,
+let them try it, change a name or a Level, someone forgot their password, someone stops working here.
+**How it works:** made-up example: the admin adds carla as Cashier, carla logs on beside them, and later gets a new
+password. The start says why each person has their own name: the program writes down who did what.
+**Rules and checks:** checked in the code before writing: an old password can't be looked up, a changed level or a removed staff
+counts at once (on a tablet too), the last admin stays, a removed Username can be added again.
+**Why this way:** the user finished this section of the explore guide. The Activity Log itself waits for the Utility lesson.
+**Where in the code:** `docs/guide/lesson-02-staff-and-log-on.md`, `docs/guide/shots/lesson-02.json`.
+**Tests:** `GuideScreen.test.tsx` (every picture exists, no notes for the owner).
+**Commits:** (this commit) docs: guide lesson 2, staff and log on.
+**Guide:** its line is cleared from docs/guide/TODO.md.
+**Open:** the user still has to say which wording isn't how they'd explain it.
+
 ## 2026-12-15 · Modern look: Employee first, and /modernize-ui
 
 **What staff see:** Setup → Employee is one clean card: Staff Information on the left, **Staff nick name to retrieve** and the
@@ -46,7 +61,7 @@ model and `/modernize-ui` carries it to the others one at a time, so each can be
 **Where in the code:** `UsernameEntryScreen.tsx`, `src/components/Field.tsx`, `app.css` → "Modern screens" (`work…`);
 `.claude/commands/modernize-ui.md`; progress in `PLAN.md` → Modern look.
 **Tests:** `UsernameEntryScreen.test.tsx` (same behavior; Level as radio buttons).
-**Commits:** (this commit) feat: modern look for the employee screen.
+**Commits:** 0007ced feat: modern look for the employee screen.
 **Guide:** nothing new: the Employee steps in docs/guide/TODO.md are the same.
 **Open:** the other screens keep the old layout until `/modernize-ui` reaches them.
 

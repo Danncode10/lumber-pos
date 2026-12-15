@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Guide: Lesson 2, Staff and log on (add a staff, levels, a forgotten password, someone leaving)
 - Employee has a new, modern look: the boxes on the left, the staff list on the right, the same
   buttons always in view
 - Employee: type in the boxes right away, click a staff to change them, and every button says
