@@ -76,32 +76,9 @@ Changes that staff never see (refactors, tests, build) don't go here.
 
 ### Phase 3: the Setup menu
 
-**How to get around.**
-- **Setup → Supplier** (Supplier's Entry) and **Setup → Customer** (Customer's Entry): type in **Find** to look someone
-  up, click their row to see it in the boxes. **Add New** → type → **Save**; **Edit** → change → **Update**; **Delete**
-  removes them from the list (old invoices keep the name). **Exit** goes back Home.
-- **Setup → Bank Name - Supplier / Bank Name - Customer / Setup Location / Expense Description**: **Add New** → type
-  → **Save**. Point at a row, click its **pencil**, change it → **Save**. **Delete** (Remove in Expense Header) is in the same
-  place. Renaming a Stante Location or Category moves its items too. Setup Location has three lists side by side: Stante Location, Category, Unit Measurement.
-- **Setup → Invoice Control**: Control No., Start, End of the new invoice pads → **Go** → **Save**. When saving
-  an invoice in Customer Sales Entry, the Yes / No box now says which booklet the INV REF NO is in.
-- **Setup → Product Entry**: type in **Find** (or pick a Category), click the item, and it opens on the right with its prices and
-  stock: **Edit** (or double-click) to change it, **Add stock**, **Price history**, **Delete** to hide it. **Add New** is at the top.
-
-- [ ] 2026-12-07 · Setup → Supplier, Setup → Customer · new screens Supplier's Entry and Customer's Entry (Credit Limit) · guide: new section "Suppliers and customers" · log: Supplier's Entry and Customer's Entry · feat/phase-3
-- [ ] 2026-12-07 · Setup → Bank Name - Supplier / - Customer, Setup Location, Expense Description · new list screens · guide: new section "Setup lists" · log: Bank Name, Setup Location, Expense Description · feat/phase-3
-- **Explanation to use for "Invoice Control" (the user asked "what does this even do?", 2026-12-15; write it when they say so).**
-  Start from the screen that uses it, Customer Sales Entry, then the Setup page:
-  1. The store writes sales on paper invoice pads. Each pad has 50 sheets with numbers already printed, e.g. 20601 to 20650.
-  2. Invoice Control is the list of pads the store has: "Pad 13 = numbers 20601 to 20650."
-  3. In Customer Sales Entry you copy the number from the paper into INV REF NO. On SAVE the program looks in the list. It is
-     there: "INV REF NO 20605 (Booklet 13)". It isn't (you typed 26005 by mistake): a red warning to check the number.
-  4. It only warns; you can still save. Nothing in stock, prices or money changes. With no pads listed it never warns.
-  5. When: only when new pads arrive from the printer. Control No. = the pad's number, Start = the first sheet's number,
-     End = the last sheet's number → Go → Save. Several pads at once: 20601 to 20750 makes 3 pads (13, 14, 15).
-  Words: booklet = pad; Control No. = the pad's own number; one line to keep: "a list of our invoice pads, to catch a wrongly typed number".
-- [ ] 2026-12-07 · Setup → Invoice Control; Customer Sales Entry save dialog · new screen; the save dialog names the booklet / warns · guide: new section "Invoice booklets", update "Customer Sales Entry" (saving) · log: Invoice Control · feat/phase-3
-- [ ] 2026-12-07 · Setup → Product Entry · new layout (boxes on top, black grid, button row; per-row buttons gone) · guide: update "Product Entry" (every picture) · log: Product Entry in the Stock Maintenance layout · feat/phase-3
+Written: `lesson-03-setup.md` (2026-12-15). Left for other lessons:
+- [ ] 2026-12-07 · Customer Sales Entry save dialog · names the booklet of the INV REF NO, or warns when no pad has it · guide: the Selling lesson (saving) · log: Invoice Control · feat/phase-3
+- [ ] 2026-12-15 · Part 1 → 6 and 7 · their pictures show the old Product Entry and New Item · guide: new pictures, or move both cards into the Selling lesson · log: Product Entry made simple
 
 ### Phase 4: the Transaction menu
 
@@ -215,15 +192,7 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - [ ] 2026-12-08 · Utility → Connected Devices (admin): Let tablets connect, the address to open, the device list with Disconnect; the top bar shows Tablets: N; the tablet page (Log on, search, tap to add, CASH / CHARGE, INV REF NO, SAVE) · new screen and a new way to sell · guide: new section "Selling from a tablet" (with the Windows "Allow on private networks" question) · log: Tablets on the shop Wi-Fi · feat/phase-8
 - [ ] 2026-12-08 · Customer Sales Entry → SAVE asks a supervisor (encoder or admin) for a cashier's override or discount · new box in the save dialog · guide: Customer Sales Entry section (prices and discounts) · log: A cashier's override or discount needs a supervisor · feat/phase-8
 - [ ] 2026-12-15 · Utility → Connected Devices · the steps to connect are always on the screen; new list "Devices that have logged on" (who used which tablet or phone, and when) · guide: section "Selling from a tablet" · log: Connected Devices: how to connect and device history · feat/device-history
-- [ ] 2026-12-15 · Setup → Supplier / Customer · new look; the boxes are open right away (no Add New or Edit needed first), and they empty after Save; Cust. no. is now Code and can be typed or changed, and the sparkle in the box gives the next free one · guide: the Setup lesson, Supplier and Customer · log: Modern look: Supplier and Customer, and Supplier and Customer: type the Code · feat/modern-supplier
 - [ ] 2026-12-15 · Transaction → Payment ▸ Customer / Supplier · with Cash, Bank, Check Number and Check Date are gray ("Check only") · guide: the Payment lesson · log: Locked boxes look locked · fix/gray-locked-boxes
-- [ ] 2026-12-15 · Setup → Bank Name - Supplier / - Customer, Setup Location, Expense Description · new look; boxes open right away, they empty after Save; Setup Location's Exit is at the top right · guide: the Setup lesson, "Bank Name" (start with what it is for: the store's own checkbooks and the next check number; the user asked "what does this page even do?"; write it when they say so) and "Setup lists" · log: Modern look: Bank Name, Setup Location, Expense Description · feat/modern-setup-lists
-- [ ] 2026-12-15 · Setup → Product Entry → Show hidden · **Delete forever** for a hidden item never used (the admin only) · guide: the Product Entry lesson, "Delete an item" · log: Product Entry: Delete forever · feat/delete-item-forever
-- [ ] 2026-12-15 · Setup → Product Entry → Add New · Price by board foot shows for GOOD LUMBER and COCO LUMBER too · guide: the Product Entry lesson, "Lumber by board foot" · log: Price by board foot for every lumber category · fix/board-foot-lumber-categories
-- [ ] 2026-12-15 · Setup → Product Entry → Add New · "Price includes VAT (12%)" always starts ticked (it used to copy the last item) · guide: the Product Entry lesson, "Add an item" · log: "Price includes VAT" always starts ticked · fix/vat-ticked-by-default
-- [ ] 2026-12-15 · Setup → Product Entry → Add New / Edit, Utility → New Item, "+ Add new item" · Category, Stock Code (was "Item code"), Description, Um (starts empty), Cash Price and Unit Price can't be empty: red message under each · guide: the Product Entry lesson, "Add an item" (picture, and say which boxes are required) · log: An item needs its Stock Code, Description, Um and Unit Price · fix/item-required-boxes
-- [ ] 2026-12-15 · Setup → Product Entry · new, simpler layout: find left, the picked item and its buttons right; Category filter; Credit / Price A / Price B in the panel · guide: the Product Entry lesson (every picture; Part 1 → 6 and "Add an item" too) · log: Product Entry made simple · feat/modern-product-entry
 - [ ] 2026-12-15 · Transaction → Payment and Edit/Delete Payment · "+ Add new bank…" at the end of Bank (our own banks: encoders and the admin only); the Setup menu has a line under both Bank Names · guide: the Payment lesson, "Bank Name", and pictures of the Setup menu · log: Add a bank while paying · feat/add-bank-while-paying
-- [ ] 2026-12-15 · Setup → Setup Location, Bank Name - Supplier / - Customer, Expense Description · simpler: Add New at the top, a pencil on the row pointed at, Save / Cancel / Delete in a small window (Start, Edit, Update are gone); a Category can be renamed and deleted; items follow a new name · guide: the Setup lesson, "Bank Name" and "Setup lists" (every picture) · log: Setup lists: a pencil and Add New · feat/modern-setup-location
 - [ ] 2026-12-15 · Transaction → Expense Entry, Purchase Entry, Customer Sales Entry, Stock Transfer, Payment Adjustment; Utility → Post Balance · "+ Add new …" for an expense, supplier, customer or item, right in the screen; Expense Entry has a new look and no New button · guide: the Expense Entry lesson (start with an example: gas money for the driver), Purchase Entry, Setup lists · log: Add it where you are, no trip to Setup · feat/no-trips-to-setup
 - [ ] 2026-12-15 · every Edit/Delete screen, Payment Adjustment, Setup → Invoice Control · no Edit or Start button: click a row and type, then Update · guide: every lesson that says "press Edit" or "press Start" · log: Boxes open right away, everywhere · feat/no-trips-to-setup

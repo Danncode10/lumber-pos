@@ -29,6 +29,8 @@
   a new one gets the next number; the sparkle button fills it in)
 - Supplier and Customer have the new, modern look: type in the boxes right away, click a row to
   change it, and the list and buttons fit in the window
+- Guide: Lesson 3, Setup before the first sale (items, prices, stock, customers, shelves, banks, invoice pads)
+- New Item and Add stock: the hints name the right prices and the right screen
 - Guide: Lesson 2, Staff and log on (add a staff, levels, a forgotten password, someone leaving)
 - Employee has a new, modern look: the boxes on the left, the staff list on the right, the same
   buttons always in view

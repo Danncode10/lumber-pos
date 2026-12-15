@@ -15,7 +15,7 @@
     typedLevels: { creditCents: 0, priceACents: 0, priceBCents: 0 }, location: "RACK1", stockCounted: true,
   });
   const PRODUCTS = [
-    { ...item(1, "CEM-0001", "SAMPLE CEMENT 40KG", "bag", 66, 20), category: "Cement", levels: { creditCents: 27500, priceACents: 26000, priceBCents: 0 }, location: "FRONT001" },
+    { ...item(1, "CEM-0001", "SAMPLE CEMENT 40KG", "bag", 66, 20), category: "Cement", levels: { creditCents: 27500, priceACents: 28500, priceBCents: 0 }, location: "FRONT001" },
     { ...item(2, "HAR-0001", "SAMPLE ADJUSTABLE WRENCH 10\" HEAVY DUTY CHROME", "pc", 0, 0), stockCounted: false },
     item(3, "HAR-0002", "SAMPLE COMMON NAILS 2\"", "kg", 3, 10),
     ...Array.from({ length: 60 }, (_, i) => item(i + 4, `HAR-${String(i + 3).padStart(4, "0")}`, `SAMPLE ITEM ${i + 1}`, "pc", (i * 7) % 40, 0)),
@@ -54,7 +54,7 @@
     customer_bank_add: ({ name }) => ({ id: 99, name, number: "" }),
     expense_description_add: ({ name }) => ({ id: 99, name: name.toUpperCase(), number: "", items: 0 }),
     voucher_received_names: () => ["Sample Ana", "Sample Ben"],
-    booklets_plan: ({ controlNo, startNo }) => [0, 1, 2, 3].map((i) => ({ controlNo: controlNo + i, startNo: startNo + i * 50, endNo: startNo + i * 50 + 49 })),
+    booklets_plan: ({ controlNo, startNo, endNo }) => Array.from({ length: Math.ceil((endNo - startNo + 1) / 50) }, (_, i) => i).map((i) => ({ controlNo: controlNo + i, startNo: startNo + i * 50, endNo: startNo + i * 50 + 49 })),
     booklets_list: () => ({ items: [0, 1, 2].map((i) => ({ controlNo: 12 - i, startNo: 551 - i * 50, endNo: 600 - i * 50 })), total: 3 }),
     adjustments_list: () => ({
       items: [1, 2].map((i) => ({ id: i, party: "customer", partyId: 2, partyName: "SAMPLE BUILDERS", kind: "plus", at: now - i * DAY, refNo: `INT-${i}`, description: "Interest", amountCents: 15000 * i })), total: 2,
@@ -80,13 +80,19 @@
       const items = all.filter((p) => (p.name + p.sku + p.location).toLowerCase().includes(q) && (!filter.category || p.category === filter.category));
       return { items: items.slice(filter.offset, filter.offset + filter.limit), total: items.length };
     },
+    product_suggest_sku: ({ category }) => `${category.slice(0, 3).toUpperCase()}-0002`,
+    products_similar: () => [],
+    lumber_quote: ({ spec }) => {
+      const boardFeet = Math.round((spec.thicknessIn * spec.widthIn * spec.lengthFt * 100) / 12) / 100;
+      return { boardFeet, piecePriceCents: Math.round(boardFeet * spec.rateCents) };
+    },
     product_locations: () => ["FRONT001", "RACK1", "YARD"],
     price_preview: ({ cents }) => ({ shelfCents: cents, vatableCents: Math.round(cents / 1.12), vatCents: cents - Math.round(cents / 1.12) }),
     categories_in_use: () => [{ name: "Cement", count: 4 }, { name: "Hardware", count: 120 }, { name: "Lumber", count: 36 }],
     setup_list_save: ({ id, name, number }) => ({ id: id ?? 99, name: name.toUpperCase(), number, items: id ? 12 : 0 }),
     category_rename: ({ name }) => ({ name, items: 12 }),
     category_remove: ({ name }) => Promise.reject({ kind: "invalid", message: `4 items are in ${name} (hidden ones count too). Change their Category in Product Entry first.` }),
-    categories_list: () => ["Cement", "Electrical", "Hardware", "Lumber", "Paint", "Plumbing", "Plywood", "Roofing", "Steel", "Tiles", "Tools"],
+    categories_list: () => ["Cement", "Electrical", "Good Lumber", "Hardware", "Lumber", "Paint", "Plumbing", "Plywood", "Roofing", "Steel", "Tiles", "Tools"],
     units_list: () => [["bag", false], ["bd.ft", true], ["gal", true], ["kg", true], ["pc", false], ["roll", false]],
     parties_next_code: () => "161",
     parties_list: ({ party, query, offset, limit }) => {

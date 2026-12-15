@@ -31,6 +31,25 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Guide: Lesson 3 Setup, before the first sale
+
+**What staff see:** **Guide** → **Lesson 3: Setup, before the first sale** (encoder or admin), eleven cards: what is needed first, add an
+item, which price is which, find and change, NaN, delete and bring back, board foot, customer and supplier, shelves and
+categories, the two bank lists, Invoice Control. Two old hints are fixed: Add stock names Transaction → Purchase Entry (it named
+a menu that is gone), and Other prices says which price is for Terms 30 Days and Terms 60 Days.
+**How it works:** made-up example: TEST CEMENT costs ₱240, sells for ₱265, 50 bags. Only the item must exist before a first sale;
+a customer only for a CHARGE sale; the other lists can mostly be added while working.
+**Rules and checks:** checked in the code before writing: who may save what, the Credit Limit doesn't stop a sale, Price B isn't
+offered in Select Price, Invoice Control only warns and never with an empty list.
+**Why this way:** the user finished this section of the explore guide. The bank card starts with who writes the check and the pad
+card with the paper pad, the explanations that worked in chat; board foot is explained before its boxes.
+**Where in the code:** `docs/guide/lesson-03-setup.md`, `docs/guide/shots/lesson-03.json`, `scripts/guide/mock.js`,
+`ProductForm.tsx`, `StockDialog.tsx`.
+**Tests:** `GuideScreen.test.tsx` (every picture exists, no notes for the owner).
+**Commits:** (this commit) docs: guide lesson 3, setup before the first sale.
+**Guide:** its lines are cleared from docs/guide/TODO.md.
+**Open:** the user still has to say which wording isn't how they'd explain it.
+
 ## 2026-12-15 · Product Entry: Delete forever
 
 **What staff see:** Product Entry → tick **Show hidden** → click a hidden item → **Delete forever** (the admin only), beside
@@ -45,7 +64,7 @@ nothing, so only mistakes can go. Hiding stays the normal Delete.
 **Where in the code:** `db/products.rs` (`delete_forever`) → `commands/catalog.rs` (`product_delete_forever`, admin in
 `domain/access.rs`) → `ProductsScreen.tsx`. No migration.
 **Tests:** Rust: not hidden, never used, used by a sale; screen: the question, refused, done, encoder isn't offered it.
-**Commits:** (this commit) feat: delete a hidden item that was never used for good.
+**Commits:** 79eb29f feat: delete a hidden item that was never used for good.
 **Guide:** a new line in docs/guide/TODO.md.
 **Open:** nothing.
 
