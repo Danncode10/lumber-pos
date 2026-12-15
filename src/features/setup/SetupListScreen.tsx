@@ -46,12 +46,13 @@ const TITLES: Record<SetupListWhich, string> = {
 
 /**
  * Setup → Bank Name - Supplier, Bank Name - Customer, Setup Location (Stante Location, Category, Unit
- * Measurement) and Expense Description (the Expense Header): the old screens' lists, each changed in place (the
- * pencil) or added to (Add New). Exit goes Home and asks first while a box is being typed in.
+ * Measurement) and Expense Description (the Expense Header): the old screens' lists, each changed (the
+ * pencil) or added to (Add New) in a small window. Exit goes Home and asks first while a box is being typed in.
  */
 export function SetupListScreen({ which, onExit, onDirty }: { which: SetupListWhich; onExit: () => void; onDirty?: (dirty: boolean) => void }) {
   const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const [asking, setAsking] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
   const anyDirty = Object.values(dirty).some(Boolean);
   useEffect(() => onDirty?.(anyDirty), [anyDirty, onDirty]);
   useEffect(() => () => onDirty?.(false), [onDirty]);
@@ -64,23 +65,28 @@ export function SetupListScreen({ which, onExit, onDirty }: { which: SetupListWh
     <section className={`page${which === "location" ? "" : " page--narrow"}`} aria-labelledby="setup-title">
       <header className="page__head">
         <h1 id="setup-title">{TITLES[which]}</h1>
+        {done && (
+          <p className="page__done" role="status">
+            {done}
+          </p>
+        )}
         <button type="button" className="btn btn--ghost" onClick={exit}>
           Exit
         </button>
       </header>
       {which === "bank_supplier" && (
-        <SetupListPanel title="Bank Name" nameLabel="Bank Name" numberLabel="Starting Bank Account No." numberHint="The number on the next check you will write from this bank." source={sources.list} onDirty={trackers.a} />
+        <SetupListPanel title="Bank Name" nameLabel="Bank Name" numberLabel="Starting Bank Account No." numberHint="The number on the next check you will write from this bank." source={sources.list} onDirty={trackers.a} onDone={setDone} />
       )}
       {which === "bank_customer" && (
-        <SetupListPanel title="Customer Bank Name" nameLabel="Bank Name" numberLabel="Starting Check Account No." source={sources.list} onDirty={trackers.a} />
+        <SetupListPanel title="Customer Bank Name" nameLabel="Bank Name" numberLabel="Starting Check Account No." source={sources.list} onDirty={trackers.a} onDone={setDone} />
       )}
       {which === "expense" && (
-        <SetupListPanel title="Expense" nameLabel="Description" removeLabel="Remove" source={sources.list} onDirty={trackers.a} />
+        <SetupListPanel title="Expense" nameLabel="Description" removeLabel="Remove" source={sources.list} onDirty={trackers.a} onDone={setDone} />
       )}
       {which === "location" && (
         <div className="setup-lists__three">
-          <SetupListPanel title="Stante Location" nameLabel="Stante Location" removeNote="It disappears from this list; the items on it keep it. Adding the same name again brings it back." source={sources.list} onDirty={trackers.a} />
-          <SetupListPanel title="Category" nameLabel="Category" removeNote="Only a Category with no items can be deleted." source={categories} onDirty={trackers.b} />
+          <SetupListPanel title="Stante Location" nameLabel="Stante Location" removeNote="It disappears from this list; the items on it keep it. Adding the same name again brings it back." source={sources.list} onDirty={trackers.a} onDone={setDone} />
+          <SetupListPanel title="Category" nameLabel="Category" removeNote="Only a Category with no items can be deleted." source={categories} onDirty={trackers.b} onDone={setDone} />
           <SetupListPanel title="Unit Measurement" nameLabel="Unit Measurement" note="View only" source={units} />
         </div>
       )}

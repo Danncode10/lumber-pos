@@ -2892,7 +2892,7 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .work__head--add {
   min-height: var(--control-h);
 }
-/* The Setup lists: a pencil on the row pointed at, and the row itself opens to change it. */
+/* The Setup lists: a pencil on the row pointed at opens a small window to change it. */
 .work__list.work__list--rows {
   max-height: max(12rem, calc(100vh - 28.5rem)); /* what the titles, Find and the pager leave */
 }
@@ -2930,24 +2930,17 @@ tr:hover .rowedit__btn,
     opacity: 1;
   }
 }
-.rowform {
-  display: grid;
-  gap: var(--s-3);
+.dialog__remove {
+  margin-right: auto;
 }
-.work__pane > .rowform {
-  padding: var(--s-3);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-}
-.rowform__bar {
-  display: flex;
-  gap: var(--s-2);
-}
-.rowform__remove {
-  margin-left: auto;
-}
-.table--click tbody tr.is-open {
-  cursor: default;
+/* "… was saved." in the title row, so the lists stay where they are. */
+.page__done {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--ok);
+  font-size: var(--text-sm);
+  text-align: right;
 }
 .work__find {
   display: flex;

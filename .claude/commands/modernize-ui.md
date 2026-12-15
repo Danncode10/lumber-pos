@@ -22,7 +22,7 @@ users feel at home; where things sit and how many there are on screen may change
 Three models: **a form with a short list** → Setup → Employee (`src/features/users/UsernameEntryScreen.tsx`); **a long list you
 look things up in** → Setup → Product Entry (`src/features/products/ProductsScreen.tsx`: find left, the picked one right).
 **Short lists of names** → Setup → Setup Location (`src/features/setup/SetupListPanel.tsx`: Add New at the top, a pencil on the
-row pointed at, the row itself opens). Open the one that fits, and its test, first.
+row pointed at; both open a small window, never a form that pushes the list down). Open the one that fits, and its test, first.
 
 No argument: take the first unticked line of `PLAN.md` → **Modern look** and say which one. A menu name: do its screens
 one by one, a commit each. A screenshot from the user: that screen, and fix what they point at first.

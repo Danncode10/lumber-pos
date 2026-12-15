@@ -30,6 +30,7 @@ describe("SetupListScreen (Setup → Bank Name, Setup Location, Expense Descript
     expect(lists.list).toHaveBeenCalledWith("bank_supplier", "", 0, 50);
 
     fireEvent.click(screen.getByRole("button", { name: "Add New" }));
+    expect(screen.getByRole("dialog", { name: "Add New Bank Name" })).toBeTruthy(); // a window; the list stays as it was
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Type the Bank Name.");
     const box = () => screen.getByRole("textbox", { name: "Bank Name" }) as HTMLInputElement;
@@ -38,9 +39,10 @@ describe("SetupListScreen (Setup → Bank Name, Setup Location, Expense Descript
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect((await screen.findByRole("status")).textContent).toBe("OTHER BANK was saved.");
     expect(lists.save).toHaveBeenCalledWith("bank_supplier", null, "OTHER BANK", "500");
-    expect(box().value).toBe(""); // ready for the next one
+    expect(screen.queryByRole("dialog")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Edit TEST BANK" }));
+    expect(screen.getByRole("dialog", { name: "Edit Bank Name" })).toBeTruthy();
     expect(box().value).toBe("TEST BANK");
     fireEvent.change(screen.getByLabelText("Starting Bank Account No."), { target: { value: "0009" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -81,14 +83,14 @@ describe("SetupListScreen (Setup → Bank Name, Setup Location, Expense Descript
     fireEvent.click(await stante.findByRole("button", { name: "Edit RACK1" }));
     fireEvent.change(stante.getByRole("textbox", { name: "Stante Location" }), { target: { value: "rack2" } });
     fireEvent.click(stante.getByRole("button", { name: "Save" }));
-    expect((await stante.findByText(/was updated/)).textContent).toBe("RACK2 was updated. 12 items moved with it.");
+    expect((await screen.findByText(/was updated/)).textContent).toBe("RACK2 was updated. 12 items moved with it.");
     expect(lists.save).toHaveBeenCalledWith("location", 5, "rack2", "");
 
     fireEvent.click(category.getByRole("button", { name: "Add New" }));
     fireEvent.change(category.getByRole("textbox", { name: "Category" }), { target: { value: "Glass" } });
     fireEvent.click(category.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(cats.add).toHaveBeenCalledWith("Glass"));
-    await category.findByText("Glass was saved.");
+    await screen.findByText("Glass was saved.");
 
     fireEvent.click(category.getByRole("button", { name: "Edit Tools" }));
     const box = category.getByRole("textbox", { name: "Category" }) as HTMLInputElement;
@@ -98,13 +100,14 @@ describe("SetupListScreen (Setup → Bank Name, Setup Location, Expense Descript
     expect(box.value).toBe("Lumber"); // still open, to type another
     fireEvent.change(box, { target: { value: "Hand Tools" } });
     fireEvent.click(category.getByRole("button", { name: "Save" }));
-    expect(await category.findByText("Hand Tools was updated. 1 item moved with it.")).toBeTruthy();
+    expect(await screen.findByText("Hand Tools was updated. 1 item moved with it.")).toBeTruthy();
     expect(cats.rename).toHaveBeenLastCalledWith("Tools", "Hand Tools");
 
     fireEvent.click(category.getByRole("button", { name: "Edit Tools" }));
     fireEvent.click(category.getByRole("button", { name: "Delete" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     expect((await category.findByRole("alert")).textContent).toBe("1 item is in Tools.");
+    expect((category.getByRole("textbox", { name: "Category" }) as HTMLInputElement).value).toBe("Tools");
   });
 
   it("Exit asks first while a box is being typed in; load errors can be retried", async () => {
@@ -118,12 +121,12 @@ describe("SetupListScreen (Setup → Bank Name, Setup Location, Expense Descript
     expect(screen.getByLabelText("Starting Check Account No.")).toBeTruthy();
     fireEvent.change(screen.getByRole("textbox", { name: "Bank Name" }), { target: { value: "HALF TYPED" } });
     fireEvent.click(screen.getByRole("button", { name: "Exit" }));
-    expect(screen.getByRole("dialog").textContent).toContain("What you typed in the boxes will be lost.");
+    expect(screen.getByRole("dialog", { name: "Exit without saving?" }).textContent).toContain("What you typed in the boxes will be lost.");
     fireEvent.click(screen.getByRole("button", { name: "Exit without saving" }));
     expect(onExit).toHaveBeenCalledOnce();
   });
 
-  it("nothing typed is lost without asking; Esc closes a row that wasn't changed", async () => {
+  it("nothing typed is lost without asking; Esc closes a window that wasn't changed", async () => {
     render(<SetupListScreen which="bank_supplier" onExit={() => {}} />);
     fireEvent.click(await screen.findByRole("button", { name: "Edit TEST BANK" }));
     const box = () => screen.queryByRole("textbox", { name: "Bank Name" }) as HTMLInputElement | null;
@@ -132,7 +135,8 @@ describe("SetupListScreen (Setup → Bank Name, Setup Location, Expense Descript
 
     fireEvent.click(screen.getByRole("button", { name: "Add New" }));
     fireEvent.change(box()!, { target: { value: "OTHER BANK" } });
-    fireEvent.click(screen.getByText("TEST BANK"));
+    fireEvent.keyDown(box()!, { key: "Escape" });
+    expect(box()).toBeNull(); // the question takes the window's place
     fireEvent.click(screen.getByRole("button", { name: "Keep working" }));
     expect(box()!.value).toBe("OTHER BANK");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));

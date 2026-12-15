@@ -31,6 +31,24 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Setup lists: Add New and the pencil open a small window
+
+**What staff see:** Setup → Bank Name - Supplier / - Customer, Setup Location, Expense Description: **Add New** and the pencil
+open a small window in the middle. The list behind it doesn't move. "MEALS was saved." shows in the title row, beside Exit.
+**How it works:** the same boxes, buttons and messages as before, now in the window. Save closes it; a mistake ("Type the
+Description.", a name already in the list) shows under the box and the window stays open.
+**Rules and checks:** Esc, Cancel or a click outside closes it; when something was typed it asks "Leave without saving?" first,
+and Keep working brings the window back as it was. Delete / Remove still asks.
+**Why this way:** the form opened inside the page and pushed the list down; the user: "it is a pop up, not make the ui bad".
+The pencil had the same problem, so it changed too. Save of a new one used to keep the form open for the next; a window that
+stays after Save looks like nothing happened, so it closes.
+**Where in the code:** `src/features/setup/SetupListPanel.tsx` (shared by all four), `SetupListScreen.tsx` (the message),
+`app.css` (`page__done`, `dialog__remove`). No Rust change.
+**Tests:** `SetupListScreen.test.tsx`: both open a window, Save closes it, the question takes its place, a refused delete comes back to it.
+**Commits:** (this commit) feat: open add and edit in a pop-up in the setup lists.
+**Guide:** the Setup lists line in docs/guide/TODO.md (changed).
+**Open:** nothing.
+
 ## 2026-12-15 · Boxes open right away, everywhere
 
 **What staff see:** no screen waits for New, Start or Edit any more. Payment Adjustment + / - and Invoice Control: type at
@@ -48,7 +66,7 @@ lock came from the old program; Update and its question already protect the reco
 Fixed on the way: Cancel in Edit Sales and Edit Purchase left the typed numbers in the boxes; Purchase Entry couldn't scroll to
 SUPPLIER in a short window; Edit/Delete Payment and Adjustment sat against the window's edge.
 **Tests:** each screen's own test now types without Edit; `EditAdjustmentScreen.test.tsx`: the message and Cancel.
-**Commits:** (this commit) feat: type in a picked row right away, without Edit first.
+**Commits:** 243b44d feat: type in a picked row right away, without Edit first.
 **Guide:** line added to docs/guide/TODO.md.
 **Open:** Add Item, Remarks and Balance in Edit Sales / Edit Purchase are still "Soon".
 

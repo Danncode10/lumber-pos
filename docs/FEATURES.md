@@ -146,9 +146,10 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - **Bank Name - Supplier** (Bank Name Entry, the banks the store writes checks from: Bank Name, Starting Bank Account No.) and **Bank Name - Customer**
   (Customer Bank Name Entry: Bank Name, Starting Check Account No.); **Expense Description** (Expense Header:
   Description, grid Expense, Remove instead of Delete). Each is one list, A–Z, 50 a page, with a Find box.
-- **Add New** (top right) opens an empty box: type → **Save** (or Enter); it stays open for the next one. Point at a row and a
-  **pencil** shows: click it (or the row) and the row opens to change it → **Save**, **Cancel** (Esc) or **Delete / Remove**,
-  which asks, then hides it (adding the same name again brings it back). **Exit** asks first while typing.
+- **Add New** (top right) opens a small window: type → **Save** (or Enter). Point at a row and a **pencil** shows: click it
+  (or the row) and the same window opens to change it → **Save**, **Cancel** (Esc) or **Delete / Remove**, which asks, then
+  hides it (adding the same name again brings it back). Closing it asks first when something was typed. "… was saved."
+  shows in the title row, so the list never moves.
 - **Setup Location**: three parts like theirs: **Stante Location** (starts with every Stante already typed on products; saved
   in capitals like on the items), **Category** and **Unit Measurement** (view only).
 - Renaming a Stante Location or a Category takes its items along, hidden ones too: "RACK2 was updated. 12 items moved with it."
