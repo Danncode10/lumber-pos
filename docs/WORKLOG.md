@@ -31,6 +31,25 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Modern look: Employee first, and /modernize-ui
+
+**What staff see:** Setup → Employee is one clean card: Staff Information on the left, **Staff nick name to retrieve** and the
+staff list on the right, and New, Save, Edit, Update, Remove, Cancel, Close in a bar that is always in view. Password and
+Confirm Password are side by side, Level is three buttons (Admin, Encoder, Cashier), and a mark says "New staff" or
+"Changing ana".
+**How it works:** made-up example: type carla and press **Save**: the Password box turns red with "The Password needs at least 4
+letters or numbers." under it and the cursor is there. Everything else works as before.
+**Rules and checks:** none changed. A message about a box is under that box; the others are above the buttons.
+**Why this way:** the user wants old users to feel at home (same words, boxes, buttons, order) in an app that looks modern for
+years. The old layout was one long column with green text on black and the buttons far from the boxes. One screen is the
+model and `/modernize-ui` carries it to the others one at a time, so each can be looked at before the next.
+**Where in the code:** `UsernameEntryScreen.tsx`, `src/components/Field.tsx`, `app.css` → "Modern screens" (`work…`);
+`.claude/commands/modernize-ui.md`; progress in `PLAN.md` → Modern look.
+**Tests:** `UsernameEntryScreen.test.tsx` (same behavior; Level as radio buttons).
+**Commits:** (this commit) feat: modern look for the employee screen.
+**Guide:** nothing new: the Employee steps in docs/guide/TODO.md are the same.
+**Open:** the other screens keep the old layout until `/modernize-ui` reaches them.
+
 ## 2026-12-15 · Employee: boxes open right away
 
 **What staff see:** Setup → Employee (admin): the boxes can be typed in as soon as the screen opens, and no button is grey.
@@ -48,7 +67,7 @@ nothing said so. Same boxes and buttons as the old program, only never locked (P
 empty, so typing the next staff can't change the one just saved.
 **Where in the code:** `src/features/users/UsernameEntryScreen.tsx` (screen only; the rules stay in `domain/users.rs`).
 **Tests:** `UsernameEntryScreen.test.tsx` (open boxes, add, change, what each button says, asks before losing text).
-**Commits:** (this commit) fix: type in the employee boxes right away.
+**Commits:** f75cf1a fix: type in the employee boxes right away.
 **Guide:** the Log on / staff line in docs/guide/TODO.md (Phase 8).
 **Open:** Customer, Supplier and the other Setup lists still lock their boxes until Add New / Edit, like the old program.
 

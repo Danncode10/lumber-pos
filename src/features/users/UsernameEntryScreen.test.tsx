@@ -29,7 +29,7 @@ describe("Setup → Employee (Username Entry)", () => {
     expect(screen.getByRole("alert").textContent).toBe("Password and Confirm Password are not the same.");
     fireEvent.change(screen.getByLabelText("Confirm Password"), { target: { value: "1234" } });
     fireEvent.change(screen.getByLabelText("Staff Name"), { target: { value: "Sample Ben" } });
-    fireEvent.change(screen.getByLabelText("Level"), { target: { value: "encoder" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Encoder" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Yes" }));
     expect(await screen.findByText("Saved: ben can log on.")).toBeTruthy();
@@ -39,8 +39,8 @@ describe("Setup → Employee (Username Entry)", () => {
   it("RETRIEVE finds by staff name; nobody removes themself", async () => {
     render(<UsernameEntryScreen me={boss} onMe={() => {}} onExit={() => {}} />);
     await screen.findByText("Sample Ana");
-    fireEvent.change(screen.getByLabelText("STAFF NICK NAME TO RETRIEVE"), { target: { value: "owner" } });
-    fireEvent.click(screen.getByRole("button", { name: "RETRIEVE" }));
+    fireEvent.change(screen.getByLabelText("Staff nick name to retrieve"), { target: { value: "owner" } });
+    fireEvent.click(screen.getByRole("button", { name: "Retrieve" }));
     expect((screen.getByLabelText("Username") as HTMLInputElement).value).toBe("boss");
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(screen.getByRole("alert").textContent).toBe("You can't remove yourself.");
@@ -62,7 +62,7 @@ describe("Setup → Employee (Username Entry)", () => {
     vi.mocked(usersApi.create).mockResolvedValue({ ...ana, id: 3, username: "ben" });
     await open();
     for (const label of ["Username", "Password", "Confirm Password", "Staff Name"]) expect(screen.getByLabelText(label)).toHaveProperty("readOnly", false);
-    expect(screen.getByLabelText("Level")).toHaveProperty("disabled", false);
+    expect(screen.getByRole("radio", { name: "Cashier" })).toHaveProperty("checked", true);
     screen.getAllByRole("button").forEach((b) => expect(b).toHaveProperty("disabled", false));
     type("Username", "ben");
     type("Password", "1234");
@@ -99,7 +99,7 @@ describe("Setup → Employee (Username Entry)", () => {
     expect(document.activeElement).toBe(screen.getByLabelText("Password"));
     press("Update");
     expect(screen.getByRole("alert").textContent).toBe("This is a new staff: press Save.");
-    press("RETRIEVE");
+    press("Retrieve");
     expect(screen.getByRole("alert").textContent).toBe("Type the staff's name first, or click them in the list.");
     expect(usersApi.create).not.toHaveBeenCalled();
   });

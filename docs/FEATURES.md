@@ -156,7 +156,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - The program opens on their **Log on** window (BIG A, User Validation): Username, Password, **OK**, **Exit**. A wrong
   one says "Wrong Username or Password." The very first start asks for the administrator instead.
 - **Setup → Employee** (admin): their Username Entry: Username, Password, Confirm Password, Staff Name and **Level**
-  (Admin, Encoder, Cashier); RETRIEVE by staff name; New, Save, Edit, Update, Remove, Cancel, Close.
+  (Admin, Encoder, Cashier); Retrieve by staff name; New, Save, Edit, Update, Remove, Cancel, Close.
   The boxes are always open: empty = a new staff (**Save**), click a staff in the list = change them (**Update**). A button
   that can't do anything yet says what to do first, and typed text is never lost without asking.
 - Each level gets its own menus, like their three: a **Cashier** rings up sales, takes payments and enters papers;

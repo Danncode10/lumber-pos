@@ -59,8 +59,11 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
 - Allowed differences: the modern look (colors, fonts, spacing from `tokens.css`), correctness fixes
   (one transaction, no lost stock on edit, exact centavos) and safety (confirm before losing work).
   Write every intended difference in the screen's row of `PLAN.md` → **Parity**.
-- Not allowed until the owner asks: new features, extra fields, merged or renamed screens, our own
-  layouts (cards, wizards) in place of theirs. Something we can't build yet stays in its place, disabled,
+- **Modern look (the user, 2026-12-15): `/modernize-ui <screen>`.** A screen that went through it keeps the old one's words, boxes,
+  columns, buttons, order, keys and rules, but not its layout: one card, boxes left, list right, buttons in a bar at the
+  bottom. Model: Setup → Employee. Progress: `PLAN.md` → Modern look. New screens are built in this look from the start.
+- Not allowed until the owner asks: new features, extra fields, merged or renamed screens,
+  wizards or any layout outside `/modernize-ui`. Something we can't build yet stays in its place, disabled,
   with "Soon".
 - **The owner has asked for features (2026-12-04):** `PLAN.md` → Phase 1 (do first) and
   Phase 8. Their old screen stays the base look; a feature adds to it (extra column at the end, button in

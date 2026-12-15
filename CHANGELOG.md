@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Employee has a new, modern look: the boxes on the left, the staff list on the right, the same
+  buttons always in view
 - Employee: type in the boxes right away, click a staff to change them, and every button says
   what to do when it can't be used yet
 - Guide: step-by-step lessons with a "You should see" check and Mark as done; Lesson 1 is

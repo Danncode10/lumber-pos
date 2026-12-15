@@ -194,7 +194,7 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - The program opens on **Log on**: type your **Username** and **Password**, **OK**. The first time, it asks the owner
   to make the administrator. **Log off** is at the top right, next to your name.
 - **Setup → Employee** (admin): type Username, Password twice, Staff Name, pick the **Level**, **Save**.
-  To change someone: click them in the list (or **RETRIEVE** them), type over it, **Update**.
+  To change someone: click them in the list (or **Retrieve** them), type over it, **Update**.
 - Each level has its own menus: **Cashier** (sales, payments, entries), **Encoder** (also edits, deletes, returns),
   **Admin** (everything, plus **Utility → Activity Log**).
 - **Utility → Connected Devices** (admin): **Let tablets connect**, then on the tablet open the address it shows
