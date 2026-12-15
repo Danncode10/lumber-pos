@@ -23,12 +23,17 @@ Everyone has their own name and password, so the store knows who did what.
 Home is the store today, on one page.
 
 1. Read the boxes: what you sold today, what you spent, and how many items are running low.
-2. **Check Issue** lists the checks the store gave to suppliers that are due in the next 30 days.
+2. Look at **Check Issue**: the bank checks the store gave to its suppliers, due in the next 30 days.
 3. **Daily work** has big buttons for the jobs you do most. Click one to go straight there.
 
 ![Home: today's numbers, Check Issue and Daily work](img/l01-home.png)
 
 **You should see:** today's date at the top. Scroll down for the items that need reordering.
+
+**What does "Check Issue" mean?** It isn't a problem. "Check" is a bank check, and "issue" means to give out.
+- Example: the store buys cement for ₱12,500.50 and pays with a check dated Friday. The supplier can cash it from Friday on, so that money must be in the bank by then.
+- **Date Issue** is the day you gave the check. **Check Date** is the day the supplier can cash it.
+- The blue number is the total of the checks in the list.
 
 A yellow note about *NaN* means some items haven't been counted yet. You can still sell them.
 
@@ -101,5 +106,6 @@ To close the whole program, press **F12** (or **Utility → Exit**), then **Exit
 
 - "The menus are the same as the old program, so nobody has to learn new places."
 - "Home is the store today: what came in, what went out, and what needs reordering."
+- "Check Issue shows the checks we gave suppliers, so we know how much must be in the bank, and when."
 - "Each person logs on with their own name, so we know who did what."
 - "If you're lost, click the logo. You can't break anything by looking around."

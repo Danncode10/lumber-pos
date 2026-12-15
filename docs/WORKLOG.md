@@ -49,7 +49,7 @@ needs the store's data, a password, or closing the dev app.
 `mock.js` + `docs/guide/shots/lesson-01.json`.
 **Tests:** `GuideScreen.test.tsx` (the box, marking, kept for next time, "Lesson finished", no marks on other chapters,
 every picture exists).
-**Commits:** (this commit) feat: learn the program step by step in the guide.
+**Commits:** 0d2899b feat: learn the program step by step in the guide · the next commit explains "Check Issue" in it.
 **Guide:** this is the guide; its lines for Guide, Exit and Check Issue are cleared from docs/guide/TODO.md.
 **Open:** the user still has to say which wording isn't how they'd explain it. Next lessons follow the explore guide.
 
