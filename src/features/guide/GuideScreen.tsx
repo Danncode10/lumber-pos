@@ -23,8 +23,8 @@ function cards(blocks: Block[]): Block[][] {
   return out.filter((c) => c.length > 0);
 }
 
-/** The steps of a lesson: every section but the owner's notes at the end. */
-const stepsOf = (c: Chapter) => (c.lesson ? c.sections.filter((s) => !s.text.startsWith("For the owner")) : []);
+/** The steps of a lesson: its sections. */
+const stepsOf = (c: Chapter) => (c.lesson ? c.sections : []);
 
 /** Which steps each staff finished, kept on this computer ("lesson-01-….md#1-log-on"). */
 function useDone(username: string) {

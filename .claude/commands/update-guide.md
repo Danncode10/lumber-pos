@@ -55,8 +55,7 @@ For people who have never used a program like this:
   - **What you see**: what each important column or box means, one line each.
   - **If something goes wrong**: the exact messages they may see (copy them from the code) and what to do.
   - **What is different from the old program**: one or two lines, only if it matters to them.
-- A chapter starts with `# title`, then **In short:** (3 bullets), and ends with
-  **For the owner: how to explain it** (3 to 6 bullets).
+- A chapter starts with `# title`, then **In short:** (3 bullets).
 - Anchors are GitHub's (`#1-see-where-an-items-stock-went`), so links work on GitHub and in the app.
 - Keep `docs/guide/README.md`'s table of chapters up to date.
 
@@ -71,7 +70,8 @@ progress bar in the app. It replaces the longer section layout above:
 - A store or accounting word (Check Issue, PDC, AR Ledger, Charge) is explained the first time it appears: what it means
   in everyday words, then a small peso example. The user is a programmer, not a bookkeeper (2026-12-15).
 - Every step must work for the lowest level that uses the screen (`LEVEL_OF` in `menus.ts`).
-- Last: `## For the owner: how to explain it`, sentences they can say out loud.
+- **Never put "for the owner" / "how to explain it" notes in the guide:** the store reads it (the user, 2026-12-15; a test
+  checks). Sentences the user can say to the owner go in the `reply` of the private explore guide's `doc-…` card.
 
 ### Pictures for lessons: `page-shot.mjs` (no app needed)
 

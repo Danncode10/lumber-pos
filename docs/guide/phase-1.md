@@ -201,12 +201,3 @@ If Customer Query Details has lines that are not saved and you click another men
 **Settings**, the app asks **Leave without saving?** Click **Keep working** to go back, or **Leave** to
 throw the lines away. **CLOSE** asks the same.
 
----
-
-## For the owner: how to explain it
-
-- "Stock Movement is the item's notebook: every sale and delivery, and what is left after each one."
-- "You can give a suki price or a discount on one line. Write why; the app remembers it."
-- "If the price is under our cost, the app asks you to tick a box first."
-- "Price history shows every price an item has had. Old sales keep their old price."
-- "If something looks wrong, press Settings → Export all data and send the file to the developer."

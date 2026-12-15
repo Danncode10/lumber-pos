@@ -101,11 +101,3 @@ If you have a sale that isn't saved yet, the program asks first. Press **Keep wo
 **You should see:** after Log off, the Log on window again.
 
 To close the whole program, press **F12** (or **Utility → Exit**), then **Exit**. Everything you saved stays saved.
-
-## For the owner: how to explain it
-
-- "The menus are the same as the old program, so nobody has to learn new places."
-- "Home is the store today: what came in, what went out, and what needs reordering."
-- "Check Issue shows the checks we gave suppliers, so we know how much must be in the bank, and when."
-- "Each person logs on with their own name, so we know who did what."
-- "If you're lost, click the logo. You can't break anything by looking around."

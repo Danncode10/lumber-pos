@@ -36,10 +36,10 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 **What staff see:** **Guide** (top right) opens on **Lesson 1: Getting around**, seven short cards: log on, Home, open a
 screen, a menu inside a menu, finding your way back, light or dark, Guide and Log off. Each has numbered steps, a
 picture with the same red numbers, a green **You should see** box and **Mark as done**. The bar at the top counts them
-("3 of 7 done", then "Lesson finished"). The last card, **For the owner**, has sentences to say out loud.
+("3 of 7 done", then "Lesson finished").
 **How it works:** ana does card 1 and presses Mark as done: card 1 gets a tick in the list on the left and the bar says
 "1 of 7 done". Boss logs on at the same computer and starts at 0 of 7. Pressing **✓ Done** takes the mark off again.
-**Rules and checks:** only files named `lesson-…` have marks; the owner's card isn't counted. Marks are kept per username
+**Rules and checks:** only files named `lesson-…` have marks. Marks are kept per username
 on that computer, not in the database (not in a backup, not shared between computers).
 **Why this way:** the user liked the explore guide's format (do it, check it, mark it) and asked for the same here. Part 1
 stays until its topics are lessons. Pictures are drawn from the real screens with made-up answers, so making them never
@@ -49,7 +49,8 @@ needs the store's data, a password, or closing the dev app.
 `mock.js` + `docs/guide/shots/lesson-01.json`.
 **Tests:** `GuideScreen.test.tsx` (the box, marking, kept for next time, "Lesson finished", no marks on other chapters,
 every picture exists).
-**Commits:** 0d2899b feat: learn the program step by step in the guide · the next commit explains "Check Issue" in it.
+**Commits:** 0d2899b feat: learn the program step by step in the guide · the next commit explains "Check Issue" in it ·
+the one after takes the "For the owner" notes out: the store reads the guide, so how to explain it stays in the private explore guide.
 **Guide:** this is the guide; its lines for Guide, Exit and Check Issue are cleared from docs/guide/TODO.md.
 **Open:** the user still has to say which wording isn't how they'd explain it. Next lessons follow the explore guide.
 

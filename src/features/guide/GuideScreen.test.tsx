@@ -68,7 +68,7 @@ describe("GuideScreen", () => {
 
   it("a lesson is done step by step: You should see, Mark as done, kept for the next time", () => {
     localStorage.clear();
-    const lesson = chaptersFrom({ "/docs/guide/lesson-09-test.md": "# Lesson 9: test\n\nHello.\n\n## 1. Do a thing\n\n1. Click.\n\n**You should see:** a box.\n\n## 2. Another\n\nText.\n\n## For the owner: how to explain it\n\n- Easy." });
+    const lesson = chaptersFrom({ "/docs/guide/lesson-09-test.md": "# Lesson 9: test\n\nHello.\n\n## 1. Do a thing\n\n1. Click.\n\n**You should see:** a box.\n\n## 2. Another\n\nText." });
     const first = render(<GuideScreen chapters={lesson} />);
     expect(screen.getByText("You should see:").closest("p")?.className).toBe("guide__see");
     expect(screen.getByText("0 of 2 done")).toBeTruthy();
@@ -90,6 +90,10 @@ describe("GuideScreen", () => {
   it("says so when there is no guide yet", () => {
     render(<GuideScreen chapters={[]} />);
     expect(screen.getByText("No guide yet.")).toBeTruthy();
+  });
+
+  it("keeps notes for explaining the app to the owner out of the guide (the store reads it)", () => {
+    expect(chapters.flatMap((c) => c.sections.map((s) => s.text)).filter((t) => /for the owner|how to explain/i.test(t))).toEqual([]);
   });
 
   it("has every picture the real guide points to", () => {
