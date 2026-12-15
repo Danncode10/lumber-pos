@@ -145,11 +145,15 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 ## Bank Name, Setup Location, Expense Description (Setup menu)
 - **Bank Name - Supplier** (Bank Name Entry, the banks the store writes checks from: Bank Name, Starting Bank Account No.) and **Bank Name - Customer**
   (Customer Bank Name Entry: Bank Name, Starting Check Account No.); **Expense Description** (Expense Header:
-  Description, grid Expense, Remove instead of Delete). Each: the box(es), always open, a Find box, the list A–Z (50 a page),
-  type a new one → **Save** (**Start** empties the boxes); click a row, change it → **Update**; **Delete / Remove** asks, then
-  hides it (saving the same name again brings it back); **Cancel**; **Exit** (asks first while typing).
-- **Setup Location**: three parts like theirs: **Stante Location** (starts with every Stante already typed on
-  products), **Category** (Start → Save adds a category; Edit / Delete Soon) and **Unit Measurement** (view only).
+  Description, grid Expense, Remove instead of Delete). Each is one list, A–Z, 50 a page, with a Find box.
+- **Add New** (top right) opens an empty box: type → **Save** (or Enter); it stays open for the next one. Point at a row and a
+  **pencil** shows: click it (or the row) and the row opens to change it → **Save**, **Cancel** (Esc) or **Delete / Remove**,
+  which asks, then hides it (adding the same name again brings it back). **Exit** asks first while typing.
+- **Setup Location**: three parts like theirs: **Stante Location** (starts with every Stante already typed on products; saved
+  in capitals like on the items), **Category** and **Unit Measurement** (view only).
+- Renaming a Stante Location or a Category takes its items along, hidden ones too: "RACK2 was updated. 12 items moved with it."
+  A name already in the list is refused. A Category can be deleted only when no item is in it. **Lumber** can't be renamed or
+  deleted (the board-foot price needs it). Renames that moved items and Category deletes are in the Activity Log.
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 

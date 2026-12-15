@@ -43,6 +43,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Add a new item | **Utility → New Item** (or Product Entry → **New Item**) |
 | Change a price, the Stante or the description | **Setup → Product Entry** → find the item → **Edit** |
 | See an item's old prices and what it was sold at | **Setup → Product Entry** → find the item → **Price history** |
+| Rename a shelf (Stante) or a Category | **Setup → Setup Location** → point at it → the pencil → type the new name → **Save** (its items follow) |
 | Find what is on a shelf | **Setup → Product Entry** → type the Stante (e.g. FRONT003) in the search box |
 | Record a delivery from a supplier, with what we paid | **Transaction → Purchase Entry** (adds the stock too) |
 | Just add stock that arrived | **Transaction → Stock Transfer - Delivery Item In** → **Add stock** on the item |
@@ -79,12 +80,12 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Supplier | **Supplier's Entry**, like the old one: Code (their Cust. no.), Company, Address, Contact no. on top; the grid (Supplier, Code, Address, Contact No.) below with a **Find** box; Add New, Cancel, Save, Edit, Update, Delete, Exit. The boxes are always open: type a new one and Save, or click a row, change it and Update. Delete hides the supplier (old purchases keep it) |
 | Customer | **Customer's Entry**, like the old one, plus **Credit Limit**; grid Customer, Code, Address, Avail. Balance, PDC (both shown as — until Payment is built), Credit Limit; same buttons. Delete hides the customer |
 | Product Entry | **Product Entry** (their Stock Maintenance): **Find**, a Category filter and **Show hidden** over the list (Stock Code, Description, UM, Unit Price, Cash Price, Stante, Stock on Hand); click an item and it opens on the right: Cash Price, Stock on Hand, **Edit**, **Add stock**, **Price history**, **Delete**, then Unit Price, Credit, Price A, Price B, Um, Stante Location. **Add New** and Exit are at the top right. Double-click a row to edit it |
-| Bank Name - Supplier | **Bank Name Entry**: the store's own banks, the ones it writes checks from, with the **Starting Bank Account No.** = the number on the next check (Payment ▸ Supplier fills it in and moves it up); Start, Save, Edit, Update, Delete, Cancel, Exit. The boxes are always open |
-| Bank Name - Customer | **Customer Bank Name Entry**: customers' banks with the **Starting Check Account No.**; same buttons |
-| Setup Location | **Setup Location** in three parts: **Stante Location** (the shelf list), **Category** (Start → Save adds one; Edit / Delete Soon) and **Unit Measurement** (the fixed Um list, view only) |
+| Bank Name - Supplier | **Bank Name Entry**: the store's own banks, the ones it writes checks from, with the **Starting Bank Account No.** = the number on the next check (Payment ▸ Supplier fills it in and moves it up). **Add New** at the top; point at a row and click its pencil to change it (Save, Cancel, Delete); Find; Exit |
+| Bank Name - Customer | **Customer Bank Name Entry**: customers' banks with the **Starting Check Account No.**; works the same |
+| Setup Location | **Setup Location** in three parts: **Stante Location** (the shelf list), **Category**, and **Unit Measurement** (the fixed Um list, view only). **Add New** at the top of each; point at a row and click its pencil to rename or delete it. Items move to the new name by themselves |
 | Invoice Control | **Invoice Control**, like the old one: **Start** → Control No., Start, End → **Go** lists the booklets of 50 (No of Booklet) → **Remove** any you don't want → **Save**; Cancel, Exit. Ours also lists the saved booklets. Customer Sales Entry's save dialog then names the booklet of the INV REF NO |
 | Update Description | Soon |
-| Expense Description | **Expense Header**: the list of expense descriptions (Description box, grid Expense); Start, Save, Edit, Update, **Remove**, Cancel, Exit |
+| Expense Description | **Expense Header**: the list of expense descriptions; **Add New**, the pencil on a row (Save, Cancel, **Remove**), Find, Exit |
 
 #### Transaction
 

@@ -127,6 +127,8 @@ pub fn run() {
             commands::catalog::categories_list,
             commands::catalog::categories_in_use,
             commands::catalog::category_add,
+            commands::catalog::category_rename,
+            commands::catalog::category_remove,
             commands::customers::customers_search,
             commands::sales::cart_quote,
             commands::sales::sale_vat_default,

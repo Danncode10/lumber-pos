@@ -17,9 +17,10 @@ users feel at home; where things sit and how many there are on screen may change
 - **Finding comes first** on a long list: the Find box at the top with the cursor in it, a filter when the data has one.
 - **Empty says so:** "Not set", "Click an item in the list…", never a blank space.
 
-Two models: **a form with a short list** → Setup → Employee (`src/features/users/UsernameEntryScreen.tsx`); **a long list you
+Three models: **a form with a short list** → Setup → Employee (`src/features/users/UsernameEntryScreen.tsx`); **a long list you
 look things up in** → Setup → Product Entry (`src/features/products/ProductsScreen.tsx`: find left, the picked one right).
-Open the one that fits, and its test, first.
+**Short lists of names** → Setup → Setup Location (`src/features/setup/SetupListPanel.tsx`: Add New at the top, a pencil on the
+row pointed at, the row itself opens). Open the one that fits, and its test, first.
 
 No argument: take the first unticked line of `PLAN.md` → **Modern look** and say which one. A menu name: do its screens
 one by one, a commit each. A screenshot from the user: that screen, and fix what they point at first.

@@ -36,6 +36,19 @@ pub fn clean_category(raw: &str) -> AppResult<String> {
     Ok(name)
 }
 
+/// The board-foot price is offered for this category only (`ProductForm`).
+const LUMBER: &str = "Lumber";
+
+/// Lumber can't be deleted or get another name (`new` = None: delete); its capitals may change.
+pub fn check_category_change(old: &str, new: Option<&str>) -> AppResult<()> {
+    if old.eq_ignore_ascii_case(LUMBER) && !new.is_some_and(|n| n.eq_ignore_ascii_case(LUMBER)) {
+        return Err(AppError::invalid(
+            "Lumber can't be renamed or deleted: the price by board foot needs it.",
+        ));
+    }
+    Ok(())
+}
+
 /// Item code prefix for a category: one word → its first 3 letters, several words → their
 /// initials (up to 3, skipping "and"). Only A–Z and 0–9, so the code always passes validation.
 pub fn sku_prefix(category: &str) -> String {

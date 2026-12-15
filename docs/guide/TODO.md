@@ -80,9 +80,9 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - **Setup → Supplier** (Supplier's Entry) and **Setup → Customer** (Customer's Entry): type in **Find** to look someone
   up, click their row to see it in the boxes. **Add New** → type → **Save**; **Edit** → change → **Update**; **Delete**
   removes them from the list (old invoices keep the name). **Exit** goes back Home.
-- **Setup → Bank Name - Supplier / Bank Name - Customer / Setup Location / Expense Description**: **Start** empties the
-  boxes for a new one → type → **Save**. Click a row → **Edit** → change → **Update**. **Delete** (Remove in Expense
-  Header) takes it off the list. Setup Location has three lists side by side: Stante Location, Category, Unit Measurement.
+- **Setup → Bank Name - Supplier / Bank Name - Customer / Setup Location / Expense Description**: **Add New** → type
+  → **Save**. Point at a row, click its **pencil**, change it → **Save**. **Delete** (Remove in Expense Header) is in the same
+  place. Renaming a Stante Location or Category moves its items too. Setup Location has three lists side by side: Stante Location, Category, Unit Measurement.
 - **Setup → Invoice Control**: **Start** → Control No., Start, End of the new invoice pads → **Go** → **Save**. When saving
   an invoice in Customer Sales Entry, the Yes / No box now says which booklet the INV REF NO is in.
 - **Setup → Product Entry**: type in **Find** (or pick a Category), click the item, and it opens on the right with its prices and
@@ -210,3 +210,4 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - [ ] 2026-12-15 · Setup → Bank Name - Supplier / - Customer, Setup Location, Expense Description · new look; boxes open right away, they empty after Save; Setup Location's Exit is at the top right · guide: the Setup lesson, "Bank Name" (start with what it is for: the store's own checkbooks and the next check number; the user asked "what does this page even do?"; write it when they say so) and "Setup lists" · log: Modern look: Bank Name, Setup Location, Expense Description · feat/modern-setup-lists
 - [ ] 2026-12-15 · Setup → Product Entry · new, simpler layout: find left, the picked item and its buttons right; Category filter; Credit / Price A / Price B in the panel · guide: the Product Entry lesson (every picture; Part 1 → 6 and "Add an item" too) · log: Product Entry made simple · feat/modern-product-entry
 - [ ] 2026-12-15 · Transaction → Payment and Edit/Delete Payment · "+ Add new bank…" at the end of Bank (our own banks: encoders and the admin only); the Setup menu has a line under both Bank Names · guide: the Payment lesson, "Bank Name", and pictures of the Setup menu · log: Add a bank while paying · feat/add-bank-while-paying
+- [ ] 2026-12-15 · Setup → Setup Location, Bank Name - Supplier / - Customer, Expense Description · simpler: Add New at the top, a pencil on the row pointed at, Save / Cancel / Delete in the row (Start, Edit, Update are gone); a Category can be renamed and deleted; items follow a new name · guide: the Setup lesson, "Bank Name" and "Setup lists" (every picture) · log: Setup lists: a pencil and Add New · feat/modern-setup-location

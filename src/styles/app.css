@@ -2891,17 +2891,66 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .work__list.work__list--stack {
   max-height: max(10rem, calc(100vh - 37.5rem)); /* what the boxes, Find and the button bar leave */
 }
-/* Lists beside each other (Setup Location): each its own card, with two rows of buttons. */
-.work__list.work__list--narrow {
-  max-height: max(10rem, calc(100vh - 41.5rem));
+/* As tall with its Add New as without, so nothing jumps and cards beside each other line up. */
+.work__head--add {
+  min-height: var(--control-h);
 }
-.work__bar.work__bar--three {
+/* The Setup lists: a pencil on the row pointed at, and the row itself opens to change it. */
+.work__list.work__list--rows {
+  max-height: max(12rem, calc(100vh - 28.5rem)); /* what the titles, Find and the pager leave */
+}
+.work__list .table .rowedit {
+  width: var(--control-h);
+  padding: 0 var(--s-2) 0 0;
+  text-align: right;
+}
+.rowedit__btn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  opacity: 0;
+}
+tr:hover .rowedit__btn,
+.rowedit__btn:focus-visible {
+  opacity: 1;
+}
+.rowedit__btn:hover {
+  background: var(--accent-soft);
+}
+.rowedit__btn:focus-visible {
+  outline: 2px solid var(--focus);
+}
+/* No mouse to point with (a touch screen): the pencils always show. */
+@media (hover: none) {
+  .rowedit__btn {
+    opacity: 1;
+  }
+}
+.rowform {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3);
 }
-.work__bar--three .btn {
-  padding-inline: var(--s-1);
-  font-size: var(--text-xs);
+.work__pane > .rowform {
+  padding: var(--s-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+.rowform__bar {
+  display: flex;
+  gap: var(--s-2);
+}
+.rowform__remove {
+  margin-left: auto;
+}
+.table--click tbody tr.is-open {
+  cursor: default;
 }
 .work__find {
   display: flex;
@@ -3160,8 +3209,8 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
   .work__list.work__list--stack {
     max-height: max(10rem, calc(100vh - 34.5rem));
   }
-  .work__list.work__list--narrow {
-    max-height: max(10rem, calc(100vh - 37rem));
+  .work__list.work__list--rows {
+    max-height: max(12rem, calc(100vh - 26.5rem));
   }
   .work__list.work__list--full {
     height: calc(100vh - 22.5rem);

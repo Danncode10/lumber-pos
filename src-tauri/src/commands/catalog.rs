@@ -114,3 +114,29 @@ pub async fn categories_in_use(db: State<'_, Db>) -> AppResult<Vec<categories::C
 pub async fn category_add(db: State<'_, Db>, name: String) -> AppResult<String> {
     categories::add(&db, &name)
 }
+
+/// Setup Location → the pencil on a Category: its items follow.
+#[tauri::command]
+pub async fn category_rename(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    old: String,
+    name: String,
+) -> AppResult<categories::Renamed> {
+    let out = categories::rename(&db, &old, &name);
+    note(&db, &session, &out, "Category renamed", |r| {
+        format!("{old} → {} · {} items", r.name, r.items)
+    });
+    out
+}
+
+#[tauri::command]
+pub async fn category_remove(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    name: String,
+) -> AppResult<()> {
+    let out = categories::remove(&db, &name);
+    note(&db, &session, &out, "Category deleted", |()| name.clone());
+    out
+}

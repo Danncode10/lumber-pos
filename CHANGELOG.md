@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Setup Location: rename or delete a Category, and rename a Stante Location; the items in it move
+  to the new name by themselves
+- Setup Location, Bank Name and Expense Description are simpler: point at a row and click its pencil
+  to change it, or press Add New at the top
 - Payment: a bank that isn't in the list can be added right there with "+ Add new bank…", for
   customers' checks and for our own; the Setup menu says which Bank Name list is which
 - Product Entry is simpler: find an item on the left, click it, and its prices, stock and buttons are

@@ -2,8 +2,8 @@
 //! Names are unique in any case ("paint" and "Paint" are the same category).
 
 use super::{Db, now_ms};
-use crate::domain::catalog::clean_category;
-use crate::error::AppResult;
+use crate::domain::catalog::{check_category_change, clean_category};
+use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 
@@ -60,6 +60,77 @@ pub(crate) fn ensure(conn: &Connection, raw: &str) -> AppResult<String> {
         )
         .optional()?;
     Ok(stored.unwrap_or(name))
+}
+
+/// A renamed category and how many items (hidden ones too) moved to the new name with it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Renamed {
+    pub name: String,
+    pub items: i64,
+}
+
+/// Change a category's name; its items follow in the same transaction. A name another category has is refused.
+pub fn rename(db: &Db, old: &str, new: &str) -> AppResult<Renamed> {
+    let name = clean_category(new)?;
+    check_category_change(old, Some(&name))?;
+    let mut conn = db.conn();
+    let tx = conn.transaction()?;
+    let taken: Option<String> = tx
+        .query_row(
+            "SELECT name FROM categories WHERE name = ?1 AND name <> ?2 COLLATE NOCASE",
+            [&name, old],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if let Some(other) = taken {
+        return Err(AppError::invalid(format!(
+            "Category {other} is already in the list."
+        )));
+    }
+    if tx.execute(
+        "UPDATE categories SET name = ?1 WHERE name = ?2",
+        [&name, old],
+    )? == 0
+    {
+        return Err(gone());
+    }
+    let items = tx.execute(
+        "UPDATE products SET category = ?1, updated_at = ?3 WHERE category = ?2 COLLATE NOCASE AND category <> ?1",
+        params![name, old, now_ms()],
+    )?;
+    tx.commit()?;
+    Ok(Renamed {
+        name,
+        items: i64::try_from(items).unwrap_or(i64::MAX),
+    })
+}
+
+/// Delete a category no item is in (hidden items count too: they can be brought back).
+pub fn remove(db: &Db, name: &str) -> AppResult<()> {
+    check_category_change(name, None)?;
+    let mut conn = db.conn();
+    let tx = conn.transaction()?;
+    let items: i64 = tx.query_row(
+        "SELECT COUNT(*) FROM products WHERE category = ?1 COLLATE NOCASE",
+        [name],
+        |r| r.get(0),
+    )?;
+    if items > 0 {
+        return Err(AppError::invalid(format!(
+            "{items} {} in {name} (hidden ones count too). Change their Category in Product Entry first.",
+            if items == 1 { "item is" } else { "items are" }
+        )));
+    }
+    if tx.execute("DELETE FROM categories WHERE name = ?1", [name])? == 0 {
+        return Err(gone());
+    }
+    tx.commit()?;
+    Ok(())
+}
+
+fn gone() -> AppError {
+    AppError::not_found("That Category is no longer in the list.")
 }
 
 #[cfg(test)]
@@ -123,6 +194,54 @@ mod tests {
         q.category = "Wire".into();
         products::save(&db, &q).unwrap();
         assert!(list(&db).unwrap().contains(&"Wire".to_string()));
+    }
+
+    #[test]
+    fn renaming_takes_the_items_along_and_never_makes_two_of_a_name() {
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap();
+        products::set_active(&db, p.id, false).unwrap(); // hidden items follow too
+        let out = rename(&db, "Cement & Aggregates", " Cement  & Sand ").unwrap();
+        assert_eq!((out.name.as_str(), out.items), ("Cement & Sand", 1));
+        assert_eq!(
+            products::set_active(&db, p.id, true).unwrap().category,
+            "Cement & Sand"
+        );
+        assert!(
+            !list(&db)
+                .unwrap()
+                .contains(&"Cement & Aggregates".to_string())
+        );
+        assert_eq!(
+            rename(&db, "Cement & Sand", "tools")
+                .unwrap_err()
+                .user_message(),
+            "Category Tools is already in the list."
+        );
+        // Only the capitals change: the same category.
+        assert_eq!(
+            rename(&db, "Cement & Sand", "CEMENT & SAND").unwrap().items,
+            1
+        );
+        assert!(rename(&db, "Not There", "X").is_err());
+    }
+
+    #[test]
+    fn only_an_empty_category_can_be_deleted_and_lumber_stays() {
+        let db = Db::in_memory().unwrap();
+        products::save(&db, &cement()).unwrap();
+        assert_eq!(
+            remove(&db, "Cement & Aggregates")
+                .unwrap_err()
+                .user_message(),
+            "1 item is in Cement & Aggregates (hidden ones count too). Change their Category in Product Entry first."
+        );
+        remove(&db, "Tools").unwrap();
+        assert!(!list(&db).unwrap().contains(&"Tools".to_string()));
+        assert!(remove(&db, "Tools").is_err());
+        assert!(remove(&db, "Lumber").is_err());
+        assert!(rename(&db, "Lumber", "Wood").is_err());
+        assert_eq!(rename(&db, "Lumber", "LUMBER").unwrap().name, "LUMBER");
     }
 
     #[test]

@@ -1,6 +1,7 @@
 //! The small Setup lists (the old Bank Name Entry, Customer Bank Name Entry, Setup Location's Stante
 //! Location and Expense Header): a name, and for banks the starting account / check number. Pure rules.
 
+use super::products::clean_location;
 use crate::error::{AppError, AppResult};
 use serde::{Deserialize, Serialize};
 
@@ -51,6 +52,10 @@ pub fn clean(kind: ListKind, name: &str, number: &str) -> AppResult<(String, Str
     if name.is_empty() {
         return Err(AppError::invalid(format!("Type the {label}.")));
     }
+    if kind == ListKind::Location {
+        // Spelled as on the items (FRONT003), so both always match.
+        return Ok((clean_location(&name)?, String::new()));
+    }
     if name.chars().count() > MAX_NAME {
         return Err(AppError::invalid(format!(
             "{label} must be at most {MAX_NAME} characters."
@@ -95,6 +100,10 @@ mod tests {
             "Type the Bank Name."
         );
         assert!(clean(ListKind::Expense, &"x".repeat(MAX_NAME + 1), "").is_err());
+        assert_eq!(
+            clean(ListKind::Location, " front  003 ", "").unwrap().0,
+            "FRONT 003"
+        );
     }
 
     #[test]

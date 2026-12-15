@@ -16,6 +16,15 @@ pub struct ListRow {
     pub number: String,
 }
 
+/// What Save / Update stored, and how many items (hidden ones too) moved to a renamed Stante Location.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Saved {
+    #[serde(flatten)]
+    pub row: ListRow,
+    pub items: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ListPage {
@@ -65,14 +74,14 @@ pub fn list(db: &Db, kind: ListKind, query: &str, offset: i64, limit: i64) -> Ap
     Ok(ListPage { items, total })
 }
 
-/// Save a new entry (`id` None) or Update one.
+/// Save a new entry (`id` None) or Update one. A renamed Stante Location takes its items along.
 pub fn save(
     db: &Db,
     kind: ListKind,
     id: Option<i64>,
     name: &str,
     number: &str,
-) -> AppResult<ListRow> {
+) -> AppResult<Saved> {
     let (name, number) = clean(kind, name, number)?;
     let mut conn = db.conn();
     let tx = conn.transaction()?;
@@ -88,6 +97,17 @@ pub fn save(
             "{} {name} is already in the list.",
             kind.name_label()
         ))
+    };
+    // The name items have now, when this renames a Stante Location.
+    let old: Option<String> = match (kind, id) {
+        (ListKind::Location, Some(id)) => tx
+            .query_row(
+                "SELECT name FROM setup_lists WHERE id = ?1 AND list = ?2",
+                params![id, kind.as_str()],
+                |r| r.get(0),
+            )
+            .optional()?,
+        _ => None,
     };
     let id = match (id, same) {
         (Some(id), Some((other, _))) if other != id => return Err(taken()),
@@ -109,8 +129,19 @@ pub fn save(
     if changed == 0 {
         return Err(AppError::not_found("That entry is no longer in the list."));
     }
+    let items = match old {
+        Some(old) => tx.execute(
+            "UPDATE products SET location = ?1, updated_at = ?3
+              WHERE trim(location) = trim(?2) COLLATE NOCASE AND location <> ?1",
+            params![name, old, now_ms()],
+        )?,
+        None => 0,
+    };
     tx.commit()?;
-    Ok(ListRow { id, name, number })
+    Ok(Saved {
+        row: ListRow { id, name, number },
+        items: i64::try_from(items).unwrap_or(i64::MAX),
+    })
 }
 
 /// Delete / Remove: hidden from the list (old records that name it keep it).
@@ -132,7 +163,9 @@ mod tests {
     #[test]
     fn save_update_and_lists_kept_apart() {
         let db = Db::in_memory().unwrap();
-        let bdo = save(&db, ListKind::BankSupplier, None, "Test Bank", "0001").unwrap();
+        let bdo = save(&db, ListKind::BankSupplier, None, "Test Bank", "0001")
+            .unwrap()
+            .row;
         save(&db, ListKind::BankCustomer, None, "Test Bank", "9").unwrap();
         save(&db, ListKind::Expense, None, "Electric Bill", "").unwrap();
         assert_eq!(
@@ -150,7 +183,8 @@ mod tests {
             "Test Bank Two",
             "0002",
         )
-        .unwrap();
+        .unwrap()
+        .row;
         assert_eq!((upd.id, upd.number.as_str()), (bdo.id, "0002"));
         // An id from another list is not this list's entry.
         let exp = list(&db, ListKind::Expense, "", 0, 50).unwrap().items[0].id;
@@ -160,18 +194,47 @@ mod tests {
     #[test]
     fn remove_hides_and_saving_the_name_again_brings_it_back() {
         let db = Db::in_memory().unwrap();
-        let a = save(&db, ListKind::Expense, None, "BIR", "").unwrap();
+        let a = save(&db, ListKind::Expense, None, "BIR", "").unwrap().row;
         save(&db, ListKind::Expense, None, "Cable", "").unwrap();
         hide(&db, ListKind::Expense, a.id).unwrap();
         assert_eq!(list(&db, ListKind::Expense, "", 0, 50).unwrap().total, 1);
         assert!(hide(&db, ListKind::Expense, a.id).is_err());
         assert_eq!(
-            save(&db, ListKind::Expense, None, "bir", "").unwrap().id,
+            save(&db, ListKind::Expense, None, "bir", "")
+                .unwrap()
+                .row
+                .id,
             a.id
         );
         assert_eq!(
             list(&db, ListKind::Expense, "ca", 0, 50).unwrap().items[0].name,
             "Cable"
+        );
+    }
+
+    #[test]
+    fn renaming_a_stante_takes_its_items_along() {
+        use crate::db::products::{self, tests::cement};
+        let db = Db::in_memory().unwrap();
+        let rack = save(&db, ListKind::Location, None, "rack1", "")
+            .unwrap()
+            .row;
+        assert_eq!(rack.name, "RACK1");
+        save(&db, ListKind::Location, None, "RACK3", "").unwrap();
+        let mut p = cement();
+        p.location = "RACK1".into();
+        let p = products::save(&db, &p).unwrap();
+        let out = save(&db, ListKind::Location, Some(rack.id), "rack 2", "").unwrap();
+        assert_eq!((out.row.name.as_str(), out.items), ("RACK 2", 1));
+        assert_eq!(
+            products::set_active(&db, p.id, true).unwrap().location,
+            "RACK 2"
+        );
+        assert_eq!(
+            save(&db, ListKind::Location, Some(rack.id), "RACK3", "")
+                .unwrap_err()
+                .user_message(),
+            "Stante Location RACK3 is already in the list."
         );
     }
 

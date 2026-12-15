@@ -101,6 +101,8 @@ pub fn need(command: &str) -> Option<Need> {
         | "product_set_active"
         | "stock_change"
         | "category_add"
+        | "category_rename"
+        | "category_remove"
         | "product_set_price"
         | "setup_list_save"
         | "setup_list_hide"

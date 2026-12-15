@@ -31,6 +31,30 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Setup lists: a pencil and Add New
+
+**What staff see:** Setup → Setup Location: each list has **Add New** at the top. Point at a Stante Location or Category and a
+**pencil** shows; click it and the row opens with the name, **Save, Cancel, Delete**. Unit Measurement says "View only" and has
+no buttons. Bank Name - Supplier / - Customer and Expense Description work the same way. Start, Edit, Update and the gray
+"(Soon)" buttons are gone.
+**How it works:** made-up example: 12 items are on RACK1. Pencil → type rack2 → Save: "RACK2 was updated. 12 items moved with
+it." Product Entry now shows RACK2 on all 12.
+**Rules and checks:** "Stante Location RACK3 is already in the list." (same for Category). Deleting a Category with items:
+"4 items are in Cement (hidden ones count too). Change their Category in Product Entry first." Lumber can't be renamed or
+deleted: the price by board foot needs it (its capitals may change). A Stante is saved in capitals, like on the items.
+Leaving a half-typed row asks first; Esc closes it.
+**Why this way:** the user asked for a pencil on hover and a way to add. A Category's name is written on each item, so a rename
+that left the items behind would split them; it was "Soon" for that reason. Now list and items change in one transaction.
+Renaming onto an existing name is refused, not merged: merging can't be undone, so it waits for the user's word.
+**Where in the code:** `domain/catalog.rs` (`check_category_change`), `domain/setup_lists.rs` → `db/categories.rs` (`rename`,
+`remove`), `db/setup_lists.rs` (`Saved.items`) → `category_rename`, `category_remove` (encoder) →
+`src/features/setup/SetupListPanel.tsx`; `app.css` (`rowedit`, `rowform`). No migration.
+**Tests:** Rust: items follow, hidden too; same name refused; only an empty category is deleted; Lumber stays.
+`SetupListScreen.test.tsx`: add, pencil, a refused name stays open, delete, nothing lost without asking.
+**Commits:** (this commit) feat: edit setup lists with a pencil, add new at the top.
+**Guide:** line added to docs/guide/TODO.md.
+**Open:** joining two that mean the same (BULB and BULBS): ask the user.
+
 ## 2026-12-15 · Add a bank while paying
 
 **What staff see:** Transaction → Payment, Mode of Payment Check: the last choice in **Bank** is **+ Add new bank…**. A small
@@ -48,7 +72,7 @@ store's own checkbooks stay with encoders and the admin. The old names stay, wit
 **Where in the code:** `src/features/payments/BankSelect.tsx` (used by both payment screens); command `customer_bank_add`
 (cashier, only adds) beside `setup_list_save` (encoder); `domain/access.rs`; hints in `menus.ts`. No migration.
 **Tests:** `PaymentScreen.test.tsx` (add and pick, already there, next check number, cashier); `access.rs` (who may add which).
-**Commits:** (this commit) feat: add a bank while recording a payment.
+**Commits:** 02b6ba5 feat: add a bank while recording a payment.
 **Guide:** line added to docs/guide/TODO.md.
 **Open:** the tablet has no payments, so nothing there.
 

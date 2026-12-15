@@ -162,6 +162,10 @@ export const categoriesApi = {
   inUse: () => call<CategoryCount[]>("categories_in_use"),
   /** Adds the category and returns its stored name (an existing one in another case is reused). */
   add: (name: string) => call<string>("category_add", { name }),
+  /** Changes its name; `items` = how many items moved with it. */
+  rename: (old: string, name: string) => call<{ name: string; items: number }>("category_rename", { old, name }),
+  /** Refused while an item (hidden or not) is in it. */
+  remove: (name: string) => call<void>("category_remove", { name }),
 };
 
 // ── Setup → Customer / Supplier (Customer's Entry, Supplier's Entry) ────────
@@ -189,10 +193,10 @@ export type ListRow = { id: number; name: string; number: string };
 export const setupListsApi = {
   list: (kind: ListKind, query: string, offset: number, limit: number) =>
     call<{ items: ListRow[]; total: number }>("setup_list", { kind, query, offset, limit }),
-  /** Save (id null) or Update. `number` is the bank's starting account / check no. (blank for others). */
-  save: (kind: ListKind, id: number | null, name: string, number: string) => call<ListRow>("setup_list_save", { kind, id, name, number }),
+  /** Save (id null) or Update; `items` = how many moved with a renamed Stante. `number` is the bank's starting account / check no. (blank for others). */
+  save: (kind: ListKind, id: number | null, name: string, number: string) => call<ListRow & { items: number }>("setup_list_save", { kind, id, name, number }),
   /** A customer's bank added while taking their check: every staff may (Setup itself needs an encoder). */
-  addCustomerBank: (name: string) => call<ListRow>("customer_bank_add", { name }),
+  addCustomerBank: (name: string) => call<ListRow & { items: number }>("customer_bank_add", { name }),
   /** Delete / Remove: hidden from the list. */
   hide: (kind: ListKind, id: number) => call<void>("setup_list_hide", { kind, id }),
 };

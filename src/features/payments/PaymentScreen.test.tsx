@@ -97,7 +97,7 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
   });
 
   it("+ Add new bank… adds a customer's bank and picks it, without leaving the payment", async () => {
-    vi.mocked(setupListsApi).addCustomerBank.mockResolvedValue({ id: 9, name: "SAMPLE BANK", number: "" });
+    vi.mocked(setupListsApi).addCustomerBank.mockResolvedValue({ id: 9, name: "SAMPLE BANK", number: "", items: 0 });
     render(<PaymentScreen party="customer" onExit={() => {}} />);
     fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Check" } });
     await screen.findByRole("option", { name: "TEST BANK" });
@@ -122,7 +122,7 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
   });
 
   it("our own new bank also takes the next check number, and fills it in", async () => {
-    vi.mocked(setupListsApi).save.mockResolvedValue({ id: 9, name: "SAMPLE BANK", number: "000501" });
+    vi.mocked(setupListsApi).save.mockResolvedValue({ id: 9, name: "SAMPLE BANK", number: "000501", items: 0 });
     payments.nextCheck.mockResolvedValue("000501");
     render(<PaymentScreen party="supplier" onExit={() => {}} />);
     fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Check" } });
