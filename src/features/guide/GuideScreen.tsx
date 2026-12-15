@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Modal } from "../../components/Modal";
 import { Icon } from "../../components/Icon";
 import { Render, type Block } from "./markdown";
+import { useUser } from "../auth/AuthGate";
 import { chapters as allChapters, pictureUrl, type Chapter } from "./guides";
 
 type Props = { chapters?: Chapter[]; image?: (src: string) => string | undefined };
@@ -22,9 +23,40 @@ function cards(blocks: Block[]): Block[][] {
   return out.filter((c) => c.length > 0);
 }
 
-/** Guide (top bar): the staff guide with its pictures, built into the app so it works offline. */
+/** The steps of a lesson: every section but the owner's notes at the end. */
+const stepsOf = (c: Chapter) => (c.lesson ? c.sections.filter((s) => !s.text.startsWith("For the owner")) : []);
+
+/** Which steps each staff finished, kept on this computer ("lesson-01-….md#1-log-on"). */
+function useDone(username: string) {
+  const key = `lumber-pos.guide.${username}`;
+  const [done, setDone] = useState<Set<string>>(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+      return new Set(Array.isArray(saved) ? saved.filter((x): x is string => typeof x === "string") : []);
+    } catch {
+      return new Set();
+    }
+  });
+  const toggle = (id: string) => {
+    const next = new Set(done);
+    if (!next.delete(id)) next.add(id);
+    setDone(next);
+    try {
+      localStorage.setItem(key, JSON.stringify([...next]));
+    } catch {
+      // No storage: the marks last until the Guide closes.
+    }
+  };
+  return { done, toggle };
+}
+
+/**
+ * Guide (top bar): the staff guide with its pictures, built into the app so it works offline. A lesson is learned step
+ * by step: do the steps, compare with "You should see", mark it done.
+ */
 export function GuideScreen({ chapters = allChapters, image = pictureUrl }: Props) {
   const [file, setFile] = useState(chapters[0]?.file ?? "");
+  const { done, toggle } = useDone(useUser()?.username ?? "");
   const [zoom, setZoom] = useState<{ url: string; alt: string } | null>(null);
   const chapter = chapters.find((c) => c.file === file) ?? chapters[0];
 
@@ -45,6 +77,10 @@ export function GuideScreen({ chapters = allChapters, image = pictureUrl }: Prop
     );
   }
 
+  const idOf = (s: { id: string }, c = chapter) => `${c.file}#${s.id}`;
+  const steps = stepsOf(chapter);
+  const finished = steps.filter((s) => done.has(idOf(s))).length;
+
   return (
     <section className="guide" aria-label="Guide">
       <nav className="guide__side" aria-label="Guide contents">
@@ -57,17 +93,38 @@ export function GuideScreen({ chapters = allChapters, image = pictureUrl }: Prop
               c.sections.map((s) => (
                 <button key={s.id} type="button" className="guide__sectionbtn" onClick={() => jump(s.id)}>
                   {s.text}
+                  {done.has(idOf(s)) && (
+                    <span className="guide__tick" role="img" aria-label="done">
+                      ✓
+                    </span>
+                  )}
                 </button>
               ))}
           </div>
         ))}
       </nav>
       <article className="guide__body">
-        {cards(chapter.blocks).map((card, k) => (
-          <div key={k} className={k === 0 ? "guide__intro" : "guide__card"}>
-            <Render blocks={card} opts={opts} />
-          </div>
-        ))}
+        {cards(chapter.blocks).map((card, k) => {
+          const head = card[0];
+          const step = head?.kind === "heading" ? steps.find((s) => s.id === head.id) : undefined;
+          const isDone = step !== undefined && done.has(idOf(step));
+          return (
+            <div key={k} className={k === 0 ? "guide__intro" : `guide__card${isDone ? " is-done" : ""}`}>
+              <Render blocks={card} opts={opts} />
+              {k === 0 && steps.length > 0 && (
+                <div className="guide__progress">
+                  <progress max={steps.length} value={finished} aria-label="Steps done" />
+                  <span>{finished === steps.length ? "Lesson finished" : `${finished} of ${steps.length} done`}</span>
+                </div>
+              )}
+              {step && (
+                <button type="button" className={`btn guide__mark${isDone ? "" : " btn--primary"}`} aria-pressed={isDone} aria-label={`${step.text}: ${isDone ? "done" : "mark as done"}`} onClick={() => toggle(idOf(step))}>
+                  {isDone ? "✓ Done" : "Mark as done"}
+                </button>
+              )}
+            </div>
+          );
+        })}
       </article>
       {zoom && (
         <Modal title={zoom.alt || "Picture"} onClose={() => setZoom(null)} wide>

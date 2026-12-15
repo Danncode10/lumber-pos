@@ -65,7 +65,7 @@ View Customer Sales Entry, Sales Summary and Charts) and the list of items to re
 | Bring in the products and customers from the old program | **Utility → Import from Old System** (choose `stock_mstr.txt`, `category.txt` and `dbo.c1.txt` together) |
 | Send the store's data to the developer (something looks wrong) | **Settings** → **Send data to developer** → drag the .zip from the folder that opens into the email that opens → **Send** (the developer's email is typed once in **Store details**) |
 | Update the app | **Utility → About and Updates** (or **About**, top right) |
-| Learn how to do something, with pictures | **Guide** (top right) → pick a part on the left → click a picture to see it bigger |
+| Learn how to do something, with pictures | **Guide** (top right) → pick a lesson on the left → do the steps → **Mark as done** (click a picture to see it bigger) |
 
 ### Every menu item
 

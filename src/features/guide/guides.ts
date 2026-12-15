@@ -5,7 +5,8 @@
  */
 import { parse, type Block } from "./markdown";
 
-export type Chapter = { file: string; title: string; blocks: Block[]; sections: { id: string; text: string }[] };
+/** `lesson`: a lesson-NN file, learned step by step: each section can be marked done. */
+export type Chapter = { file: string; title: string; lesson: boolean; blocks: Block[]; sections: { id: string; text: string }[] };
 
 const files = import.meta.glob("/docs/guide/*.md", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const pictures = import.meta.glob("/docs/guide/img/*.png", { query: "?url", import: "default", eager: true }) as Record<string, string>;
@@ -21,7 +22,7 @@ export function chaptersFrom(sources: Record<string, string>): Chapter[] {
       const blocks = parse(text);
       const h1 = blocks.find((b) => b.kind === "heading" && b.level === 1);
       const sections = blocks.flatMap((b) => (b.kind === "heading" && b.level === 2 ? [{ id: b.id, text: b.text }] : []));
-      return { file, title: h1?.kind === "heading" ? h1.text : file, blocks, sections };
+      return { file, title: h1?.kind === "heading" ? h1.text : file, lesson: file.startsWith("lesson-"), blocks, sections };
     });
 }
 

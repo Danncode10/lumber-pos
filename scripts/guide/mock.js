@@ -1,0 +1,112 @@
+// Runs in the page before the program (page-shot.mjs): made-up answers in place of Rust, then the clicks and the
+// numbered red marks of one picture. Sample data only, never anything of a real store.
+(() => {
+  const shot = window.__SHOT__;
+  const DAY = 86_400_000;
+  const now = Date.now();
+  const USERS = {
+    cashier: { id: 2, username: "ana", staffName: "Sample Ana", level: "cashier" },
+    encoder: { id: 3, username: "ben", staffName: "Sample Ben", level: "encoder" },
+    admin: { id: 1, username: "boss", staffName: "Sample Boss", level: "admin" },
+  };
+  const item = (id, sku, name, unit, stock, reorderLevel) => ({
+    id, sku, name, category: "Hardware", unit, priceCents: 26500, priceHasVat: true, typedPriceCents: 26500, costCents: 24000, stock, reorderLevel,
+    lumber: null, active: true, lowStock: stock <= reorderLevel, levels: { creditCents: 0, priceACents: 0, priceBCents: 0 },
+    typedLevels: { creditCents: 0, priceACents: 0, priceBCents: 0 }, location: "RACK1", stockCounted: true,
+  });
+  const ANSWERS = {
+    auth_status: () => ({ needsSetup: false, user: shot.user ? USERS[shot.user] : null }),
+    auth_log_on: () => Promise.reject({ kind: "invalid", message: "Wrong Username or Password." }),
+    app_info: () => ({ name: "Lumber POS", version: "1.0.0", logDir: "", dataDir: "" }),
+    store_get: () => ({ storeName: "Sample Lumber and Hardware", address: "Sample Street", tin: "", phone: "", receiptFooter: "Thank you!", developerEmail: "" }),
+    lan_status: () => ({ enabled: false, running: false, port: 8787, address: null, problem: null, devices: [] }),
+    lan_history: () => [],
+    cash_flow: () => ({ salesCount: 12, salesCents: 1845000, expenseCount: 2, expenseCents: 170000, netCents: 1675000 }),
+    products_low_stock: () => ({ items: [item(1, "HW-0001", "SAMPLE NAIL 3", "kg", 4, 10), item(2, "CEM-0001", "SAMPLE CEMENT 40KG", "bag", 8, 20)], total: 2, notCounted: 0 }),
+    view_page: () => ({
+      columns: [], totalRows: 1, dated: true, totals: [{ label: "Check Amt", kind: "cents", value: 1250050 }],
+      rows: [{ link: null, cells: [now + 2 * DAY, now - DAY, "SAMPLE SUPPLY", "D-0001", 1250050, "000120", "SAMPLE BANK", ""] }],
+    }),
+  };
+  const unknown = new Set();
+  window.__TAURI_INTERNALS__ = {
+    metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } },
+    transformCallback: () => 0,
+    invoke: async (cmd) => {
+      if (cmd.startsWith("plugin:")) return null;
+      if (ANSWERS[cmd]) return ANSWERS[cmd]();
+      unknown.add(cmd);
+      throw { kind: "internal", message: `No sample answer for ${cmd}` };
+    },
+  };
+  try {
+    localStorage.clear();
+    localStorage.setItem("lumber-pos.theme", shot.theme ?? "light");
+  } catch { /* no storage: the default look */ }
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const find = (target) => {
+    if (!target.startsWith("text=")) return document.querySelector(target);
+    const text = target.slice(5);
+    const clean = (s) => s.replace(/[▸▾]/g, "").replace(/\s+/g, " ").trim();
+    return [...document.querySelectorAll("button, a, h1, h2, h3, label, strong")].find((e) => clean(e.textContent) === text) ?? null;
+  };
+  const need = async (target) => {
+    for (let i = 0; i < 40; i++) {
+      const el = find(target);
+      if (el) return el;
+      await wait(50);
+    }
+    throw new Error(`nothing on the screen matches ${target}`);
+  };
+  const type = (el, value) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, value);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  // Outside the box, so the number never covers the words it points at.
+  const mark = (el, { n, side = "left" }) => {
+    const r = el.getBoundingClientRect();
+    const pad = 4;
+    const size = 30;
+    const box = document.createElement("div");
+    box.style.cssText = `position:fixed;z-index:9998;pointer-events:none;border:3px solid #dc2626;border-radius:8px;box-shadow:0 0 0 2px #fff;left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + 2 * pad}px;height:${r.height + 2 * pad}px;box-sizing:border-box`;
+    const x = side === "left" ? r.left - pad - size + 5 : side === "right" ? r.right + pad - 5 : r.left + r.width / 2 - size / 2;
+    const y = side === "top" ? r.top - pad - size + 5 : side === "bottom" ? r.bottom + pad - 5 : r.top + r.height / 2 - size / 2;
+    const dot = document.createElement("div");
+    dot.textContent = n;
+    dot.style.cssText = `position:fixed;z-index:9999;pointer-events:none;width:${size}px;height:${size}px;border-radius:50%;background:#dc2626;color:#fff;border:2px solid #fff;box-sizing:border-box;display:grid;place-items:center;font:700 16px/1 system-ui,sans-serif;left:${Math.max(2, x)}px;top:${Math.max(2, y)}px`;
+    box.className = dot.className = "shot-mark";
+    document.body.append(box, dot);
+  };
+
+  window.addEventListener("load", async () => {
+    const style = document.createElement("style");
+    // The practice-data note of the dev app isn't in the store's program.
+    style.textContent = ".statusbar__dev{display:none!important}*{animation:none!important;transition:none!important;caret-color:transparent!important}";
+    document.head.append(style);
+    try {
+      await need(shot.user ? ".topbar" : ".logon__card");
+      await wait(400);
+      for (const [what, target, value] of shot.do ?? []) {
+        const el = await need(target);
+        if (what === "click") el.click();
+        else if (what === "type") type(el, value);
+        else if (what === "scroll") el.scrollIntoView({ block: "start" });
+        else throw new Error(`unknown step ${what}`);
+        await wait(250);
+      }
+      const marks = [];
+      for (const m of shot.marks ?? []) marks.push([await need(m.at), m]);
+      const draw = () => {
+        document.querySelectorAll(".shot-mark").forEach((e) => e.remove());
+        marks.forEach(([el, m]) => mark(el, m));
+      };
+      draw();
+      // Headless Chrome changes the window's height just before the picture: put the marks back in place.
+      window.addEventListener("resize", draw);
+      if (unknown.size) throw new Error(`mock.js has no sample answer for: ${[...unknown].join(", ")}`);
+    } catch (e) {
+      document.documentElement.setAttribute("data-shot-problem", e.message.replace(/"/g, "'"));
+    }
+  });
+})();

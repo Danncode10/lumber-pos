@@ -60,6 +60,24 @@ For people who have never used a program like this:
 - Anchors are GitHub's (`#1-see-where-an-items-stock-went`), so links work on GitHub and in the app.
 - Keep `docs/guide/README.md`'s table of chapters up to date.
 
+### Lessons: the format to write in
+
+`docs/guide/lesson-01-getting-around.md` is the model (the user asked for this format, 2026-12-15). New help goes in
+`docs/guide/lesson-<NN>-<topic>.md`, in the explore guide's section order; a `lesson-` file gets **Mark as done** and a
+progress bar in the app. It replaces the longer section layout above:
+- `# Lesson N: <topic>`, one or two sentences on what they can do afterwards, then the cards.
+- A card: `## 1. <what they do>`, one plain sentence, numbered steps (one action each), one picture whose red numbers
+  match the steps, `**You should see:** …`, then at most one short note (a message they may meet, copied from the code).
+- Every step must work for the lowest level that uses the screen (`LEVEL_OF` in `menus.ts`).
+- Last: `## For the owner: how to explain it`, sentences they can say out loud.
+
+### Pictures for lessons: `page-shot.mjs` (no app needed)
+
+`node scripts/guide/page-shot.mjs docs/guide/shots/lesson-<NN>.json` draws the real screens in headless Chrome with the
+made-up answers in `scripts/guide/mock.js`: no database, no password, and the user's dev app can stay open. It stops
+with the name of any command that has no sample answer yet: add one there (made-up data only). Read every picture after.
+The steps below (a separate copy of the app) are only for what this can't show.
+
 ### Screenshots (from our app, never from the store's computers)
 
 The repo is public: **sample data only.** No real customers, items, prices, address or TIN, and no

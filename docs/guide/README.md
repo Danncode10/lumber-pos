@@ -1,12 +1,13 @@
 # Lumber POS: guide for the store
 
-Step-by-step help for the people using Lumber POS at the store, with pictures. Each part covers the
-screens added in one phase of the work. The red numbers on each picture match the numbered steps.
+Step-by-step help for the people using Lumber POS at the store, with pictures. The lessons go step by step,
+in the order a new staff member learns the program; Part 1 is older and moves into the lessons one by one. The red numbers on each picture match the numbered steps.
 
 New to the app? Start with [Finding your way around](../NAVIGATION.md) (menus and where everything is).
 
 | Part | What it covers | Who uses it |
 |---|---|---|
+| [Lesson 1: Getting around](lesson-01-getting-around.md) | Log on, Home, the menus, finding your way back, light or dark, Guide, Log off | Everyone |
 | [Part 1](phase-1.md) | Stock Movement, changing a line's price or discount, selling below cost, Price history, "Same item?", Export all data | Cashier, owner |
 
 Pictures use made-up sample items and customers, never the store's real data.

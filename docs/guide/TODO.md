@@ -34,7 +34,6 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - **Monitoring → View Customer Sales Entry** lists every line sold, with Mode of Payment and Ref No. at the end.
 - **Settings → Export all data** saves everything in one .zip in Downloads.
 
-- [ ] 2026-12-05 · Guide (top bar) · new Guide button opens this help with pictures; click a picture to see it bigger · guide: new section "Getting help" (where the Guide is, how to use it) · log: Guide inside the app · a9ae5fc
 - [ ] 2026-12-05 · Reports · "Discounts given" now includes line discounts from Customer Sales Entry (the number may be higher than before) · guide: update "Reports" tiles, if it lists them · log: Reports: "Discounts given" counts line discounts too · 99a9d2f
 - [ ] 2026-12-05 · Monitoring → View Customer Sales Entry · a discount on the whole invoice is taken off each line's Cash / Credit and profit (in proportion), so Total Cash = what was paid · guide: update "View Customer Sales Entry" (reading the columns) · log: Discount on the whole invoice · baa6b22
 - [ ] 2026-12-05 · Reports · Sales by category and Best sellers are now after discounts (hint under the list says so) and add up to Total sales · guide: update "Reports" if it explains these lists · log: Discount on the whole invoice · 763d26b
@@ -188,8 +187,6 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - [ ] 2026-12-08 · Utility → Post Beg. Inventory (was Products → Edit) · changed menu item, new screen · guide: section on counting stock is out of date · log: Post Beg. Inventory · feat/phase-7
 - [ ] 2026-12-08 · Utility → Update Pricelist (Setup Price List) · new screen · guide: new section "Changing many prices at once" · log: Update Pricelist · feat/phase-7
 - [ ] 2026-12-08 · Utility → View Deleted Items, View Deleted Item-individual · new screens · guide: new section "Finding what was deleted" · log: View Deleted Items and View Deleted Item-individual · feat/phase-7
-- [ ] 2026-12-08 · Utility → Exit (F12) · new menu item and key · guide: "Getting started" (closing the program) · log: Exit (F12) · feat/phase-7
-- [ ] 2026-12-08 · Home → Check Issue panel · new panel · guide: "Getting started" (Home) · log: Check Issue panel on Home · feat/phase-7
 
 ### Phase 8: log on, staff and the owner's later features
 
@@ -203,7 +200,7 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - **Utility → Connected Devices** (admin): **Let tablets connect**, then on the tablet open the address it shows
   in Chrome or Safari, log on, tap items, type the **INV REF NO**, **SAVE**.
 
-- [ ] 2026-12-08 · Log on window, Log off, Setup → Employee (Username Entry), menus per level, Utility → Activity Log · new screens and a changed start · guide: "Getting started" is out of date (log on first), new section "Staff and levels" · log: Log on, staff and levels · feat/phase-8
+- [ ] 2026-12-08 · Log on window, Log off, Setup → Employee (Username Entry), menus per level, Utility → Activity Log · new screens and a changed start · guide: new lesson "Staff and levels" (logging on and off is in Lesson 1) · log: Log on, staff and levels · feat/phase-8
 - [ ] 2026-12-08 · Customer Sales Entry → Encode by is filled in with whoever is logged on · changed box · guide: Customer Sales Entry section (Encode by no longer "Soon") · log: Encode by is the logged-on staff · feat/phase-8
 - [ ] 2026-12-08 · Utility → Activity Log lists sales, deletes, payments, returns, price and stock changes · more lines in the log · guide: section "Staff and levels" (what the admin sees) · log: Activity log records the store's work · feat/phase-8
 - [ ] 2026-12-08 · Edit/Delete Cust. Sales Entry → SALES AGENT works (saved at once); Monitoring → View Customer Sales-Agent (SALES AGENT / ENCODER + Display) · changed box and a new screen · guide: Edit/Delete Cust. Sales Entry section, new "View Customer Sales-Agent" under Monitoring · log: Sales agents · feat/phase-8

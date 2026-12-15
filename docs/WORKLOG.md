@@ -31,6 +31,28 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Guide: step-by-step lessons, Lesson 1 Getting around
+
+**What staff see:** **Guide** (top right) opens on **Lesson 1: Getting around**, seven short cards: log on, Home, open a
+screen, a menu inside a menu, finding your way back, light or dark, Guide and Log off. Each has numbered steps, a
+picture with the same red numbers, a green **You should see** box and **Mark as done**. The bar at the top counts them
+("3 of 7 done", then "Lesson finished"). The last card, **For the owner**, has sentences to say out loud.
+**How it works:** ana does card 1 and presses Mark as done: card 1 gets a tick in the list on the left and the bar says
+"1 of 7 done". Boss logs on at the same computer and starts at 0 of 7. Pressing **✓ Done** takes the mark off again.
+**Rules and checks:** only files named `lesson-…` have marks; the owner's card isn't counted. Marks are kept per username
+on that computer, not in the database (not in a backup, not shared between computers).
+**Why this way:** the user liked the explore guide's format (do it, check it, mark it) and asked for the same here. Part 1
+stays until its topics are lessons. Pictures are drawn from the real screens with made-up answers, so making them never
+needs the store's data, a password, or closing the dev app.
+**Where in the code:** `docs/guide/lesson-01-getting-around.md` → `src/features/guide/guides.ts` (`lesson`),
+`GuideScreen.tsx` (marks, progress), `markdown.tsx` ("You should see"); pictures: `scripts/guide/page-shot.mjs` +
+`mock.js` + `docs/guide/shots/lesson-01.json`.
+**Tests:** `GuideScreen.test.tsx` (the box, marking, kept for next time, "Lesson finished", no marks on other chapters,
+every picture exists).
+**Commits:** (this commit) feat: learn the program step by step in the guide.
+**Guide:** this is the guide; its lines for Guide, Exit and Check Issue are cleared from docs/guide/TODO.md.
+**Open:** the user still has to say which wording isn't how they'd explain it. Next lessons follow the explore guide.
+
 ## 2026-12-15 · Connected Devices: how to connect and device history (Phase 8.2)
 
 **What staff see:** Utility → Connected Devices (admin) always shows five steps for connecting a tablet or phone, also

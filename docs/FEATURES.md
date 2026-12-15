@@ -522,7 +522,8 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 ## Guide
 - **Guide** (top right): the staff guide with pictures, one part per screen area, built into the app so it
   works offline and matches the installed version. The list on the left jumps to each task; click a picture
-  to see it bigger. Written from `docs/guide/*.md` (changes waiting to be written up: `docs/guide/TODO.md`).
+  to see it bigger. A **lesson** goes step by step: do the steps, compare with the green **You should see** box,
+  press **Mark as done**; the bar at the top counts them (kept per staff on that computer). Written from `docs/guide/*.md` (changes waiting to be written up: `docs/guide/TODO.md`).
 
 ## About
 - **About** (top right): version, **Check for updates**, and where the log files are (**Copy log folder** to send when reporting a problem).

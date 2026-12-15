@@ -66,6 +66,27 @@ describe("GuideScreen", () => {
     expect(screen.getByRole("dialog", { name: "The thing" })).toBeTruthy();
   });
 
+  it("a lesson is done step by step: You should see, Mark as done, kept for the next time", () => {
+    localStorage.clear();
+    const lesson = chaptersFrom({ "/docs/guide/lesson-09-test.md": "# Lesson 9: test\n\nHello.\n\n## 1. Do a thing\n\n1. Click.\n\n**You should see:** a box.\n\n## 2. Another\n\nText.\n\n## For the owner: how to explain it\n\n- Easy." });
+    const first = render(<GuideScreen chapters={lesson} />);
+    expect(screen.getByText("You should see:").closest("p")?.className).toBe("guide__see");
+    expect(screen.getByText("0 of 2 done")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /mark as done/ }).length).toBe(2);
+    fireEvent.click(screen.getByRole("button", { name: "1. Do a thing: mark as done" }));
+    expect(screen.getByText("1 of 2 done")).toBeTruthy();
+    first.unmount();
+    render(<GuideScreen chapters={lesson} />);
+    expect(screen.getByText("1 of 2 done")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "2. Another: mark as done" }));
+    expect(screen.getByText("Lesson finished")).toBeTruthy();
+  });
+
+  it("a chapter that isn't a lesson has nothing to mark", () => {
+    render(<GuideScreen chapters={fake} image={() => "/x.png"} />);
+    expect(screen.queryByRole("button", { name: /mark as done/ })).toBeNull();
+  });
+
   it("says so when there is no guide yet", () => {
     render(<GuideScreen chapters={[]} />);
     expect(screen.getByText("No guide yet.")).toBeTruthy();

@@ -2518,6 +2518,40 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
   display: grid;
   place-items: center;
 }
+.guide__body .guide__see {
+  margin: var(--s-3) 0 var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface-2);
+  border-left: 4px solid var(--ok);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.guide__body .guide__see > strong:first-child {
+  color: var(--ok);
+}
+.guide__mark {
+  margin-top: var(--s-4);
+}
+.guide__card.is-done {
+  border-color: var(--ok);
+}
+.guide__tick {
+  margin-left: var(--s-2);
+  color: var(--ok);
+  font-weight: 700;
+}
+.guide__progress {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  font-weight: 600;
+}
+.guide__progress progress {
+  flex: 1;
+  max-width: 24rem;
+  height: 12px;
+  accent-color: var(--ok);
+}
 .guide__shot {
   display: block;
   width: 100%;

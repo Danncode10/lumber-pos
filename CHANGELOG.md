@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Guide: step-by-step lessons with a "You should see" check and Mark as done; Lesson 1 is
+  Getting around
 - Connected Devices: steps for connecting a tablet or phone, and the list of every device that has
   logged on, with who used it and when
 - Sales agents: pick the SALES AGENT in Edit/Delete Cust. Sales Entry; Monitoring → View

@@ -143,7 +143,12 @@ export function Render({ blocks, opts }: { blocks: Block[]; opts: Opts }) {
             );
           }
           case "para":
-            return <p key={k}>{inline(b.text, opts)}</p>;
+            // "**You should see:** …" is the check at the end of a step-by-step card.
+            return (
+              <p key={k} className={b.text.startsWith("**You should see:**") ? "guide__see" : undefined}>
+                {inline(b.text, opts)}
+              </p>
+            );
           case "rule":
             return null;
           case "image": {
