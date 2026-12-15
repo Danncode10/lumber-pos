@@ -31,6 +31,26 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Modern look: Supplier and Customer
+
+**What staff see:** Setup → Supplier and Setup → Customer are one clean card: Cust. no., Company, Address, Contact no. (and
+Credit Limit for customers) in two rows on top, **Find** and the list under them, and Add New, Cancel, Save, Edit, Update,
+Delete, Exit always in view. A mark says "New supplier" or "Changing SAMPLE SUPPLY".
+**How it works:** made-up example: type SAMPLE SUPPLY in Company, **Save** → Yes: "SAMPLE SUPPLY was added (Cust. no. 104)."
+and the boxes are empty for the next one. Click it in the list, change the Address, **Update** → Yes.
+**Rules and checks:** what is saved and refused is the same. New messages: "Click a supplier in the list first." (Edit,
+Update, Delete with nobody picked), "This is a new supplier: press Save.", "Nothing to save: change something in … first.",
+and "Leave without saving?" when another row or Add New would lose what was typed. Enter in a box is the same as Save / Update.
+**Why this way:** the user asked for Supplier; Customer is the same screen in the code, so both changed. The list is under
+the boxes, not beside them as in Employee, because Customer has six columns. Previous / Next sit beside Find so a long list
+never hides them.
+**Where in the code:** `src/features/parties/PartyEntryScreen.tsx`; shared pieces `src/components/Work.tsx` (`WorkSay`,
+`LeaveDialog`, now used by Employee too); `app.css` → "Modern screens" (`work__body--stack`, `work__find`).
+**Tests:** `PartyEntryScreen.test.tsx` (open boxes, buttons that say what to do, nothing typed is lost without asking).
+**Commits:** (this commit) feat: modern look for supplier and customer.
+**Guide:** line added to docs/guide/TODO.md.
+**Open:** the other Setup screens keep the old layout until `/modernize-ui` reaches them.
+
 ## 2026-12-15 · Guide: Lesson 2 Staff and log on
 
 **What staff see:** **Guide** → **Lesson 2: Staff and log on** (for the admin), six cards: add a new staff, pick the right Level,
@@ -42,7 +62,7 @@ counts at once (on a tablet too), the last admin stays, a removed Username can b
 **Why this way:** the user finished this section of the explore guide. The Activity Log itself waits for the Utility lesson.
 **Where in the code:** `docs/guide/lesson-02-staff-and-log-on.md`, `docs/guide/shots/lesson-02.json`.
 **Tests:** `GuideScreen.test.tsx` (every picture exists, no notes for the owner).
-**Commits:** (this commit) docs: guide lesson 2, staff and log on.
+**Commits:** ef71e31 docs: guide lesson 2, staff and log on.
 **Guide:** its line is cleared from docs/guide/TODO.md.
 **Open:** the user still has to say which wording isn't how they'd explain it.
 

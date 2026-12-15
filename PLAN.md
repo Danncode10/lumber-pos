@@ -468,7 +468,7 @@ suggestion was right. Then build only what the owner picks.
 Same words, boxes, buttons, order and rules as the old program, in a modern layout. Model: Employee. One line at a time:
 
 - [x] Setup → Employee
-- [ ] Setup → Customer, Supplier
+- [x] Setup → Customer, Supplier
 - [ ] Setup → Bank Name (Supplier, Customer), Setup Location, Expense Description
 - [ ] Setup → Invoice Control
 - [ ] Setup → Product Entry
@@ -506,7 +506,7 @@ Same words, boxes, buttons, order and rules as the old program, in a modern layo
 | Stock Maintenance | Product Entry | Their layout (Phase 3): boxes on top, black grid, their buttons. Add New / Edit open our item window (lumber price, VAT, stock count, reorder boxes theirs lacks), so Cancel / Save / Update in the row stay grey; Delete hides; Find box, Show hidden, Stock on Hand column at the end, Add stock. Added (owner): Price history button per item (graph over the whole history, changes, sold at) and the "Same item?" hint; "who" stays empty until log on (8.1) |
 | View Customer Sales Entry | copy | Modern look; no Display button: a typed Trandate shows at once and greys Daily / Monthly / Yearly; Display by Description is an on / off sort; newest day first (theirs oldest first); Download CSV; click a row for its slip; Daily / Monthly / Yearly; newest 200 lines first, more while scrolling; Total Cost = Cash + Credit − Profit (matches theirs) |
 | Stock Movement | copy (1.1) | Modern look; never overwrites stock when viewed, shows the difference instead; Show (All / year / month / week / today / Custom From-To); Stock on Hand column and beside the name; newest line on top on screen, print and CSV (Beg. Bal at the bottom); Table / Graph of Avail Bal.; Type column; Download CSV; newest 1,000 lines on screen (older ones in Beg. Bal); opens on top of Customer Sales Entry from its link; Agent stays empty until sales agents (8.4) |
-| Supplier's Entry | copy (Phase 3) | Modern look; a **Find** box over the grid and 50 rows a page; Delete hides (old purchases keep the name), and adding a hidden name again brings it back; the same name twice is refused |
+| Supplier's Entry | copy (Phase 3) | Modern look (`/modernize-ui`): boxes on top in two rows, always open (theirs: locked until Add New / Edit), empty after Save of a new one; Enter in a box saves (asks first); a **Find** box over the grid and 50 rows a page; Delete hides (old purchases keep the name), and adding a hidden name again brings it back; the same name twice is refused |
 | Customer's Entry | copy (Phase 3) | As Supplier's Entry; Avail. Balance = what the customer owes now (opening balance + CHARGE invoices − payments), PDC = their checks dated later than today; Credit Limit can't be below zero. Their hidden Location / Address Grp boxes are left out (hidden in theirs too) |
 | Bank Name Entry / Customer Bank Name Entry | copy (Phase 3) | Modern look; Find box; Delete hides (cheques that name the bank keep it) and saving the name again brings it back |
 | Setup Location | copy (Phase 3) | Theirs fails to open (database error); ours works. Category: Start / Save only (renaming or deleting a category would change products: Soon). Unit Measurement: view only (our Um list is fixed in the app) |

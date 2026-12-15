@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LEVELS, usersApi, type Level, type User, type UserInput } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
-import { ErrorBanner } from "../../components/ErrorBanner";
 import { Field, noteId } from "../../components/Field";
 import { Modal } from "../../components/Modal";
+import { LeaveDialog, WorkSay, type Tip } from "../../components/Work";
 
 type Boxes = { username: string; staffName: string; level: Level; password: string; confirm: string };
 const EMPTY: Boxes = { username: "", staffName: "", level: "cashier", password: "", confirm: "" };
@@ -41,7 +41,7 @@ export function UsernameEntryScreen({ me, onMe, onExit }: { me: User; onMe: (u: 
   const [retrieve, setRetrieve] = useState("");
   const [error, setError] = useState<AppError | null>(null);
   /** What to do first, under the box it belongs to (or above the buttons). */
-  const [tip, setTip] = useState<{ message: string; at: Box | null } | null>(null);
+  const [tip, setTip] = useState<Tip<Box> | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<"save" | "update" | "remove" | null>(null);
@@ -294,22 +294,7 @@ export function UsernameEntryScreen({ me, onMe, onExit }: { me: User; onMe: (u: 
         </div>
 
         <div className="work__foot">
-          {(error || done || (tip && !tip.at)) && (
-            <div className="work__say">
-              {error && <ErrorBanner error={error} onRetry={staff === null ? () => void load() : undefined} />}
-              {tip && !tip.at && (
-                <p className="banner banner--warn" role="alert">
-                  {tip.message}
-                </p>
-              )}
-              {done && (
-                <p className="banner banner--ok" role="status">
-                  {done}
-                </p>
-              )}
-            </div>
-          )}
-
+          <WorkSay error={error} tip={tip} done={done} onRetry={staff === null ? () => void load() : undefined} />
           <div className="work__bar">
             <button type="button" className="btn" onClick={addNew} disabled={busy}>
               New
@@ -337,23 +322,13 @@ export function UsernameEntryScreen({ me, onMe, onExit }: { me: User; onMe: (u: 
       </div>
 
       {leaving && (
-        <Modal title="Leave without saving?" onClose={() => setLeaving(null)}>
-          <p>What you typed in the boxes will be lost.</p>
-          <div className="dialog__actions">
-            <button className="btn" onClick={() => setLeaving(null)} autoFocus>
-              Keep working
-            </button>
-            <button
-              className="btn btn--danger"
-              onClick={() => {
-                setLeaving(null);
-                leaving.go();
-              }}
-            >
-              Leave without saving
-            </button>
-          </div>
-        </Modal>
+        <LeaveDialog
+          onStay={() => setLeaving(null)}
+          onLeave={() => {
+            setLeaving(null);
+            leaving.go();
+          }}
+        />
       )}
       {asking && (
         <Modal title={asking === "save" ? "Save new Username" : asking === "update" ? "Update Username" : "Remove Username"} onClose={() => setAsking(null)} locked={busy}>

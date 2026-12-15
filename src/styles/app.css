@@ -2885,6 +2885,43 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .work__pane + .work__pane {
   border-left: 1px solid var(--border);
 }
+/* Wide lists: the boxes on top, the list under them over the full width. */
+.work__body--stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+.work__body--stack > .work__pane + .work__pane {
+  border-left: 0;
+  border-top: 1px solid var(--border);
+}
+.work__list--stack {
+  max-height: max(10rem, calc(100vh - 37rem)); /* what the boxes, Find and the button bar leave */
+}
+.work__find {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.work__find .input {
+  max-width: 24rem;
+}
+.work__find .pager {
+  flex: none;
+  margin-left: auto;
+}
+/* Customer's / Supplier's Entry: Cust. no. and Company, then Address, Contact no. and Credit Limit. */
+.party__boxes {
+  grid-template-columns: 8rem minmax(0, 2fr) minmax(0, 1fr) 10rem;
+  align-items: start;
+}
+.party__boxes .field:nth-child(2) {
+  grid-column: 2 / -1;
+}
+.party__boxes .field:nth-child(3) {
+  grid-column: 1 / 3;
+}
+.party__boxes .field:nth-child(4):last-child {
+  grid-column: 3 / -1;
+}
 .work__head {
   display: flex;
   align-items: center;
@@ -3004,6 +3041,9 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
   .work__pane {
     gap: var(--s-3);
     padding: var(--s-4) var(--s-5);
+  }
+  .work__list--stack {
+    max-height: max(10rem, calc(100vh - 33rem));
   }
   .work__bar {
     padding-block: var(--s-2);

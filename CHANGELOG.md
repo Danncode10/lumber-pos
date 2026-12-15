@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Supplier and Customer have the new, modern look: type in the boxes right away, click a row to
+  change it, and the list and buttons fit in the window
 - Guide: Lesson 2, Staff and log on (add a staff, levels, a forgotten password, someone leaving)
 - Employee has a new, modern look: the boxes on the left, the staff list on the right, the same
   buttons always in view

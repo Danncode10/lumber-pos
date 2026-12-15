@@ -14,6 +14,19 @@
     lumber: null, active: true, lowStock: stock <= reorderLevel, levels: { creditCents: 0, priceACents: 0, priceBCents: 0 },
     typedLevels: { creditCents: 0, priceACents: 0, priceBCents: 0 }, location: "RACK1", stockCounted: true,
   });
+  const party = (id, name, address, contact, creditLimitCents = 0, balanceCents = 0, pdcCents = 0) => ({ id, code: String(100 + id), name, address, contact, creditLimitCents, balanceCents, pdcCents });
+  const CUSTOMERS = [
+    party(1, "SAMPLE BUILDERS", "Sample St., Sample Town", "0900-000-0001", 5000000, 1234500, 500000),
+    party(2, "SAMPLE CONTRACTOR AND GENERAL CONSTRUCTION SERVICES", "Lot 5 Block 12, Long Sample Road, Sample Village, Sample Town", "0900-000-0002", 10000000, 8765025),
+    party(3, "SAMPLE FURNITURE", "Sample Ave.", "0900-000-0003"),
+    party(4, "SAMPLE HOMEOWNER", "", ""),
+  ];
+  const SUPPLIERS = [
+    party(1, "SAMPLE HARDWARE TRADING", "Sample Port Area", "8000-0001"),
+    party(2, "SAMPLE STEEL AND CEMENT SUPPLY", "Sample Highway, Sample Town", "8000-0002"),
+    party(3, "SAMPLE SUPPLY", "Sample St.", "8000-0003"),
+    ...Array.from({ length: 57 }, (_, i) => party(i + 4, `SAMPLE TRADING ${String(i + 4).padStart(2, "0")}`, i % 3 ? "Sample Town" : "", i % 2 ? "8000-0004" : "")),
+  ];
   const ANSWERS = {
     auth_status: () => ({ needsSetup: false, user: shot.user ? USERS[shot.user] : null }),
     auth_log_on: () => Promise.reject({ kind: "invalid", message: "Wrong Username or Password." }),
@@ -22,6 +35,11 @@
     lan_status: () => ({ enabled: false, running: false, port: 8787, address: null, problem: null, devices: [] }),
     lan_history: () => [],
     users_list: () => Object.values(USERS),
+    parties_list: ({ party, query, offset, limit }) => {
+      const q = query.toLowerCase();
+      const items = (party === "customer" ? CUSTOMERS : SUPPLIERS).filter((r) => r.name.toLowerCase().includes(q) || r.code.includes(q));
+      return { items: items.slice(offset, offset + limit), total: items.length };
+    },
     cash_flow: () => ({ salesCount: 12, salesCents: 1845000, expenseCount: 2, expenseCents: 170000, netCents: 1675000 }),
     products_low_stock: () => ({ items: [item(1, "HW-0001", "SAMPLE NAIL 3", "kg", 4, 10), item(2, "CEM-0001", "SAMPLE CEMENT 40KG", "bag", 8, 20)], total: 2, notCounted: 0 }),
     view_page: () => ({
@@ -33,9 +51,9 @@
   window.__TAURI_INTERNALS__ = {
     metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } },
     transformCallback: () => 0,
-    invoke: async (cmd) => {
+    invoke: async (cmd, args) => {
       if (cmd.startsWith("plugin:")) return null;
-      if (ANSWERS[cmd]) return ANSWERS[cmd]();
+      if (ANSWERS[cmd]) return ANSWERS[cmd](args);
       unknown.add(cmd);
       throw { kind: "internal", message: `No sample answer for ${cmd}` };
     },

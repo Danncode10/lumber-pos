@@ -131,12 +131,13 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 
 ## Supplier's Entry and Customer's Entry (Setup → Supplier / Customer)
 - Like the old screens: **Cust. no.** (given automatically, the next number), **Company**, **Address**, **Contact no.**
-  and, for customers, **Credit Limit** on top; the black grid below (Supplier, Code, Address, Contact No. / Customer,
+  and, for customers, **Credit Limit** on top; the list below (Supplier, Code, Address, Contact No. / Customer,
   Code, Address, Avail. Balance, PDC, Credit Limit), A–Z, 50 a page, with a **Find** box (Company or Cust. no.).
-- Click a row to show it in the boxes. **Add New** → type → **Save** ("Save new Suppliers Name?"); **Edit** → change →
+- The boxes are always open: type and **Save** for a new one ("Save new Suppliers Name?"), or click a row, change it and
   **Update** ("Are you sure you want to Update this … Name?"); **Delete** asks, then hides it (old sales and purchases
-  keep showing the name; adding the same name again brings it back). **Cancel** puts the boxes back; **Exit** goes Home
-  (while adding or editing, Exit and the menus ask "Exit without saving?" first).
+  keep showing the name; adding the same name again brings it back). **Add New** empties the boxes, **Cancel** puts them back;
+  **Exit** goes Home. Anything typed and not saved is asked about first (another row, Add New, Exit, the menus). A button
+  that can't be used yet says what to do ("Click a supplier in the list first.").
 - Rules: Company required; the same name twice is refused ("There is already a supplier named …"); Credit Limit 0 or
   more. A new one starts its ledger today with a balance of 0 (like theirs). Avail. Balance and PDC show — until Payment.
 - Customers typed in Customer Sales Entry are added here too, with the next Cust. no.; deleted ones are no longer suggested.

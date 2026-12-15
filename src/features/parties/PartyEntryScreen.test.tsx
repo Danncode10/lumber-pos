@@ -24,7 +24,7 @@ describe("PartyEntryScreen (Setup → Supplier / Customer)", () => {
     expect(screen.getAllByRole("button").map((b) => b.textContent).slice(-7)).toEqual(["Add New", "Cancel", "Save", "Edit", "Update", "Delete", "Exit"]);
     fireEvent.click(await within(grid).findByText("TEST STEEL SUPPLY"));
     expect((screen.getByLabelText("Cust. no.") as HTMLInputElement).value).toBe("359");
-    expect((screen.getByLabelText("Company") as HTMLInputElement).readOnly).toBe(true);
+    expect((screen.getByLabelText("Company") as HTMLInputElement).value).toBe("TEST STEEL SUPPLY");
     expect(screen.queryByLabelText("Credit Limit")).toBeNull();
   });
 
@@ -32,7 +32,6 @@ describe("PartyEntryScreen (Setup → Supplier / Customer)", () => {
     api.save.mockResolvedValue({ ...steel, id: 9, code: "360", name: "NEW SUPPLY" });
     render(<PartyEntryScreen party="supplier" onExit={() => {}} />);
     await screen.findByText("TEST STEEL SUPPLY");
-    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Add New" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Type the Company name.");
@@ -76,7 +75,7 @@ describe("PartyEntryScreen (Setup → Supplier / Customer)", () => {
     const onDirty = vi.fn();
     render(<PartyEntryScreen party="supplier" onExit={onExit} onDirty={onDirty} />);
     await screen.findByText("TEST STEEL SUPPLY");
-    fireEvent.click(screen.getByRole("button", { name: "Add New" }));
+    fireEvent.change(screen.getByLabelText("Company"), { target: { value: "NEW SUPPLY" } });
     expect(onDirty).toHaveBeenLastCalledWith(true);
     fireEvent.click(screen.getByRole("button", { name: "Exit" }));
     fireEvent.click(screen.getByRole("button", { name: "Keep working" }));
@@ -86,6 +85,36 @@ describe("PartyEntryScreen (Setup → Supplier / Customer)", () => {
     expect(onExit).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onDirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it("the boxes are open right away; after Save they are empty for the next one", async () => {
+    api.save.mockResolvedValue({ ...steel, id: 9, code: "360", name: "NEW SUPPLY" });
+    render(<PartyEntryScreen party="supplier" onExit={() => {}} />);
+    await screen.findByText("TEST STEEL SUPPLY");
+    for (const label of ["Company", "Address", "Contact no."]) expect(screen.getByLabelText(label)).toHaveProperty("readOnly", false);
+    fireEvent.change(screen.getByLabelText("Company"), { target: { value: "NEW SUPPLY" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    await screen.findByText("NEW SUPPLY was added (Cust. no. 360).");
+    expect((screen.getByLabelText("Company") as HTMLInputElement).value).toBe("");
+  });
+
+  it("a button that can't do anything yet says what to do; picking another row asks before losing what was typed", async () => {
+    render(<PartyEntryScreen party="supplier" onExit={() => {}} />);
+    await screen.findByText("TEST STEEL SUPPLY");
+    for (const name of ["Edit", "Update", "Delete"]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+      expect(screen.getByRole("alert").textContent).toBe("Click a supplier in the list first.");
+    }
+    fireEvent.change(screen.getByLabelText("Company"), { target: { value: "HALF TYPED" } });
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    expect(screen.getByRole("alert").textContent).toBe("This is a new supplier: press Save.");
+    fireEvent.click(screen.getByText("TEST STEEL SUPPLY"));
+    fireEvent.click(screen.getByRole("button", { name: "Keep working" }));
+    expect((screen.getByLabelText("Company") as HTMLInputElement).value).toBe("HALF TYPED");
+    fireEvent.click(screen.getByText("TEST STEEL SUPPLY"));
+    fireEvent.click(screen.getByRole("button", { name: "Leave without saving" }));
+    expect((screen.getByLabelText("Company") as HTMLInputElement).value).toBe("TEST STEEL SUPPLY");
   });
 
   it("searches as you type; empty and error states", async () => {
