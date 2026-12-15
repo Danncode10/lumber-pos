@@ -2893,8 +2893,8 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
   border-left: 0;
   border-top: 1px solid var(--border);
 }
-.work__list--stack {
-  max-height: max(10rem, calc(100vh - 37rem)); /* what the boxes, Find and the button bar leave */
+.work__list.work__list--stack {
+  max-height: max(10rem, calc(100vh - 37.5rem)); /* what the boxes, Find and the button bar leave */
 }
 .work__find {
   display: flex;
@@ -2908,9 +2908,9 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
   flex: none;
   margin-left: auto;
 }
-/* Customer's / Supplier's Entry: Cust. no. and Company, then Address, Contact no. and Credit Limit. */
+/* Customer's / Supplier's Entry: Code and Company, then Address, Contact no. and Credit Limit. */
 .party__boxes {
-  grid-template-columns: 8rem minmax(0, 2fr) minmax(0, 1fr) 10rem;
+  grid-template-columns: 10rem minmax(0, 2fr) minmax(0, 1fr) 10rem;
   align-items: start;
 }
 .party__boxes .field:nth-child(2) {
@@ -3042,8 +3042,8 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
     gap: var(--s-3);
     padding: var(--s-4) var(--s-5);
   }
-  .work__list--stack {
-    max-height: max(10rem, calc(100vh - 33rem));
+  .work__list.work__list--stack {
+    max-height: max(10rem, calc(100vh - 34.5rem));
   }
   .work__bar {
     padding-block: var(--s-2);

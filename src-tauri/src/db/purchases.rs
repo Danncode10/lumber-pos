@@ -288,6 +288,7 @@ pub(crate) mod tests {
             Party::Supplier,
             &PartyInput {
                 id: None,
+                code: String::new(),
                 name: name.into(),
                 address: "Test Ave.".into(),
                 contact: String::new(),

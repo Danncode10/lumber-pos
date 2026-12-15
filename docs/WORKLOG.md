@@ -31,6 +31,25 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Supplier and Customer: type the Code
+
+**What staff see:** Setup → Supplier / Customer: the first box is called **Code**, like the list's column (it was Cust. no.),
+and it can be typed in. An empty one shows "Next number".
+**How it works:** made-up example: the biggest number is 600. Save SAMPLE SUPPLY with Code empty: it gets 601. Type 700
+instead: it gets 700, and the next empty one gets 701. Click SAMPLE SUPPLY, change 700 to A-5, **Update** → Yes.
+**Rules and checks:** no two with the same Code, deleted ones included: "Code 700 is already used by SAMPLE SUPPLY. Type
+another one." Emptying a picked one's Code: "Type the Code." Up to 20 letters or numbers. A Code not changed is not checked,
+so doubles from the old data can still be updated.
+**Why this way:** the user typed a new supplier and took the locked box for a bug. The Code is only a label: sales, deliveries,
+payments and balances point at the record itself, so changing it changes no history. The automatic number stays because
+staff are used to it.
+**Where in the code:** `domain/parties.rs` (`code`, `MAX_CODE`) → `db/parties.rs` (`check_code_free`, `next_code`) →
+`PartyEntryScreen.tsx`. No migration.
+**Tests:** `db/parties.rs` (typed, changed, taken, deleted, doubles, very long number), `PartyEntryScreen.test.tsx`.
+**Commits:** (this commit) feat: type or change the code of a supplier or customer.
+**Guide:** added to the Supplier / Customer line in docs/guide/TODO.md.
+**Open:** nothing.
+
 ## 2026-12-15 · Modern look: Supplier and Customer
 
 **What staff see:** Setup → Supplier and Setup → Customer are one clean card: Cust. no., Company, Address, Contact no. (and
@@ -47,7 +66,7 @@ never hides them.
 **Where in the code:** `src/features/parties/PartyEntryScreen.tsx`; shared pieces `src/components/Work.tsx` (`WorkSay`,
 `LeaveDialog`, now used by Employee too); `app.css` → "Modern screens" (`work__body--stack`, `work__find`).
 **Tests:** `PartyEntryScreen.test.tsx` (open boxes, buttons that say what to do, nothing typed is lost without asking).
-**Commits:** (this commit) feat: modern look for supplier and customer.
+**Commits:** e739327 feat: modern look for supplier and customer.
 **Guide:** line added to docs/guide/TODO.md.
 **Open:** the other Setup screens keep the old layout until `/modernize-ui` reaches them.
 

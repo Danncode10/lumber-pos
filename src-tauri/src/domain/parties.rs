@@ -31,6 +31,7 @@ impl Party {
     }
 }
 
+pub const MAX_CODE: usize = 20;
 pub const MAX_ADDRESS: usize = 120;
 pub const MAX_CONTACT: usize = 60;
 /// Biggest Credit Limit (₱1 billion).
@@ -41,6 +42,9 @@ pub const MAX_CREDIT_LIMIT: Cents = 100_000_000_000;
 #[serde(rename_all = "camelCase")]
 pub struct PartyInput {
     pub id: Option<i64>,
+    /// Their number in the list. Empty = the next number (a new one), or the one it has (Update).
+    #[serde(default)]
+    pub code: String,
     pub name: String,
     pub address: String,
     pub contact: String,
@@ -84,6 +88,7 @@ pub fn clean(party: Party, input: &PartyInput) -> AppResult<PartyInput> {
     };
     Ok(PartyInput {
         id: input.id,
+        code: at_most(squeeze(&input.code), MAX_CODE, "Code")?,
         name,
         address: at_most(squeeze(&input.address), MAX_ADDRESS, "Address")?,
         contact: at_most(squeeze(&input.contact), MAX_CONTACT, "Contact no.")?,
@@ -98,6 +103,7 @@ mod tests {
     fn input(name: &str) -> PartyInput {
         PartyInput {
             id: None,
+            code: "  12 ".into(),
             name: name.into(),
             address: "  12   Test St. ".into(),
             contact: " 0917 ".into(),
@@ -108,6 +114,7 @@ mod tests {
     #[test]
     fn company_is_required_and_the_boxes_are_tidied() {
         let c = clean(Party::Customer, &input("  Sample   Builders ")).unwrap();
+        assert_eq!(c.code, "12");
         assert_eq!(
             (
                 c.name.as_str(),
@@ -142,6 +149,9 @@ mod tests {
         assert!(clean(Party::Customer, &i).is_err());
         i.credit_limit_cents = MAX_CREDIT_LIMIT + 1;
         assert!(clean(Party::Customer, &i).is_err());
+        let mut long_code = input("X");
+        long_code.code = "9".repeat(MAX_CODE + 1);
+        assert!(clean(Party::Supplier, &long_code).is_err());
         let mut long = input("X");
         long.address = "a".repeat(MAX_ADDRESS + 1);
         assert!(clean(Party::Customer, &long).is_err());

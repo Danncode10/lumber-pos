@@ -14,7 +14,7 @@ use serde::Serialize;
 #[serde(rename_all = "camelCase")]
 pub struct PartyRow {
     pub id: i64,
-    /// Cust. no (their code; new ones get the next number).
+    /// Code (theirs: Cust. no; a new one gets the next number when none is typed).
     pub code: String,
     pub name: String,
     pub address: String,
@@ -55,11 +55,11 @@ fn row_of(r: &rusqlite::Row<'_>) -> rusqlite::Result<PartyRow> {
     })
 }
 
-/// The next Cust. no: one more than the biggest numeric code (their codes are numbers).
+/// The next Code: one more than the biggest numeric one (their codes are numbers). Very long ones don't count.
 pub(crate) fn next_code(conn: &Connection, party: Party) -> AppResult<String> {
     let max: i64 = conn.query_row(
         &format!(
-            "SELECT COALESCE(MAX(CAST(code AS INTEGER)), 0) FROM {} WHERE code <> '' AND code NOT GLOB '*[^0-9]*'",
+            "SELECT COALESCE(MAX(CAST(code AS INTEGER)), 0) FROM {} WHERE code <> '' AND code NOT GLOB '*[^0-9]*' AND LENGTH(code) <= 12",
             party.table()
         ),
         [],
@@ -121,6 +121,27 @@ fn get(conn: &Connection, party: Party, id: i64) -> AppResult<PartyRow> {
     })
 }
 
+/// Refuses a Code another one has, hidden ones too (old slips and lists may still show it).
+fn check_code_free(conn: &Connection, party: Party, code: &str, id: i64) -> AppResult<()> {
+    let taken: Option<(String, bool)> = conn
+        .query_row(
+            &format!(
+                "SELECT name, active FROM {} WHERE code = ?1 COLLATE NOCASE AND id <> ?2 ORDER BY active DESC LIMIT 1",
+                party.table()
+            ),
+            params![code, id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    match taken {
+        None => Ok(()),
+        Some((name, active)) => Err(AppError::invalid(format!(
+            "Code {code} is already used by {name}{}. Type another one.",
+            if active { "" } else { " (deleted)" }
+        ))),
+    }
+}
+
 /// Save (Add New) a new one, or Update one; returns the saved row.
 pub fn save(db: &Db, party: Party, raw: &PartyInput) -> AppResult<PartyRow> {
     let input = clean(party, raw)?;
@@ -154,7 +175,12 @@ pub fn save(db: &Db, party: Party, raw: &PartyInput) -> AppResult<PartyRow> {
         (None, Some((hidden, false))) => (hidden, false),
         (Some(id), _) => (id, false),
         (None, None) => {
-            let code = next_code(&tx, party)?;
+            let code = if input.code.is_empty() {
+                next_code(&tx, party)?
+            } else {
+                check_code_free(&tx, party, &input.code, 0)?;
+                input.code.clone()
+            };
             tx.execute(
                 &format!("INSERT INTO {table} (code, name, address, contact, created_at) VALUES (?1, ?2, ?3, ?4, ?5)"),
                 params![code, input.name, input.address, input.contact, now_ms()],
@@ -162,6 +188,14 @@ pub fn save(db: &Db, party: Party, raw: &PartyInput) -> AppResult<PartyRow> {
             (tx.last_insert_rowid(), true)
         }
     };
+    // A typed Code replaces the one it has. Unchanged ones aren't checked: the old data may hold doubles.
+    if !created && !input.code.is_empty() && get(&tx, party, id)?.code != input.code {
+        check_code_free(&tx, party, &input.code, id)?;
+        tx.execute(
+            &format!("UPDATE {table} SET code = ?2 WHERE id = ?1"),
+            params![id, input.code],
+        )?;
+    }
     let changed = tx.execute(
         &format!(
             "UPDATE {table} SET name = ?2, address = ?3, contact = ?4, active = 1 WHERE id = ?1"
@@ -219,6 +253,7 @@ mod tests {
     fn input(name: &str) -> PartyInput {
         PartyInput {
             id: None,
+            code: String::new(),
             name: name.into(),
             address: "Test St.".into(),
             contact: "0917".into(),
@@ -241,6 +276,61 @@ mod tests {
         assert_eq!(ob.amount_cents, 0);
         let c = save(&db, Party::Customer, &input("Sample Builders")).unwrap();
         assert_eq!((c.code.as_str(), c.credit_limit_cents), ("1", 300_000));
+    }
+
+    #[test]
+    fn a_typed_code_is_kept_changed_and_never_used_twice() {
+        let db = Db::in_memory().unwrap();
+        let with = |name: &str, code: &str, id: Option<i64>| PartyInput {
+            id,
+            code: code.into(),
+            ..input(name)
+        };
+        let save = |i: &PartyInput| super::save(&db, Party::Supplier, i);
+        let a = save(&with("Test Steel", " 700 ", None)).unwrap();
+        assert_eq!(a.code, "700");
+        assert_eq!(save(&with("Next Supply", "", None)).unwrap().code, "701");
+        let msg = |e: AppError| e.user_message();
+        assert_eq!(
+            msg(save(&with("Other", "700", None)).unwrap_err()),
+            "Code 700 is already used by Test Steel. Type another one."
+        );
+        // Update: a new Code, the same one, or empty (keeps it).
+        let changed = save(&with("Test Steel", "A-5", Some(a.id))).unwrap();
+        assert_eq!((changed.id, changed.code.as_str()), (a.id, "A-5"));
+        assert_eq!(
+            save(&with("Test Steel", "A-5", Some(a.id))).unwrap().code,
+            "A-5"
+        );
+        assert_eq!(
+            save(&with("Test Steel", "", Some(a.id))).unwrap().code,
+            "A-5"
+        );
+        assert!(save(&with("Test Steel", "701", Some(a.id))).is_err());
+        // A deleted one keeps its Code.
+        hide(&db, Party::Supplier, a.id).unwrap();
+        assert_eq!(
+            msg(save(&with("Other", "a-5", None)).unwrap_err()),
+            "Code a-5 is already used by Test Steel (deleted). Type another one."
+        );
+        // A very long number doesn't break the next one.
+        save(&with("Long", "99999999999999999999", None)).unwrap();
+        assert_eq!(save(&with("After", "", None)).unwrap().code, "702");
+    }
+
+    #[test]
+    fn doubles_from_the_old_data_can_still_be_updated() {
+        let db = Db::in_memory().unwrap();
+        db.conn()
+            .execute(
+                "INSERT INTO suppliers (id, code, name, created_at) VALUES (1, '5', 'ONE', 0), (2, '5', 'TWO', 0)",
+                [],
+            )
+            .unwrap();
+        let mut i = input("TWO");
+        i.id = Some(2);
+        i.code = "5".into();
+        assert_eq!(save(&db, Party::Supplier, &i).unwrap().address, "Test St.");
     }
 
     #[test]

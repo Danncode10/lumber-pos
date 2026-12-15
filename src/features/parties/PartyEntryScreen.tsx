@@ -10,9 +10,9 @@ import { peso, toCents } from "../../lib/format";
 
 const PAGE = 50;
 
-type Boxes = { name: string; address: string; contact: string; creditLimit: string };
-type Box = "name" | "limit";
-const EMPTY: Boxes = { name: "", address: "", contact: "", creditLimit: "" };
+type Boxes = { code: string; name: string; address: string; contact: string; creditLimit: string };
+type Box = "code" | "name" | "limit";
+const EMPTY: Boxes = { code: "", name: "", address: "", contact: "", creditLimit: "" };
 
 /** The old screen's words for each party. */
 const WORDS: Record<Party, { title: string; column: string; noun: string }> = {
@@ -22,12 +22,12 @@ const WORDS: Record<Party, { title: string; column: string; noun: string }> = {
 
 function boxesOf(r: PartyRow | null): Boxes {
   if (!r) return EMPTY;
-  return { name: r.name, address: r.address, contact: r.contact, creditLimit: r.creditLimitCents ? (r.creditLimitCents / 100).toFixed(2) : "" };
+  return { code: r.code, name: r.name, address: r.address, contact: r.contact, creditLimit: r.creditLimitCents ? (r.creditLimitCents / 100).toFixed(2) : "" };
 }
 
 /**
  * Setup → Supplier / Customer, the old Supplier's Entry and Customer's Entry in the modern look: the boxes on top
- * (Cust. no, Company, Address, Contact no, and Credit Limit for customers), Find and the list below, and Add New, Cancel,
+ * (Code, theirs: Cust. no, Company, Address, Contact no, and Credit Limit for customers), Find and the list below, and Add New, Cancel,
  * Save, Edit, Update, Delete, Exit. The boxes are always open: nobody picked = a new one, a picked row = change that one.
  * Save, Update and Delete ask first.
  */
@@ -50,6 +50,7 @@ export function PartyEntryScreen({ party, onExit, onDirty }: { party: Party; onE
   const [tip, setTip] = useState<Tip<Box> | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
   const limitRef = useRef<HTMLInputElement>(null);
   const base = boxesOf(picked);
   const dirty = (Object.keys(base) as (keyof Boxes)[]).some((k) => boxes[k] !== base[k]);
@@ -94,7 +95,7 @@ export function PartyEntryScreen({ party, onExit, onDirty }: { party: Party; onE
   const say = (message: string, at: Box | null = null) => {
     quiet();
     setTip({ message, at });
-    if (at) (at === "name" ? nameRef : limitRef).current?.focus();
+    if (at) ({ code: codeRef, name: nameRef, limit: limitRef })[at].current?.focus();
   };
   /** Do it now, or ask first when something typed would be lost. */
   const orAsk = (go: () => void, verb = "Leave") => (dirty ? setLeaving({ verb, go }) : go());
@@ -117,6 +118,7 @@ export function PartyEntryScreen({ party, onExit, onDirty }: { party: Party; onE
   /** Save (a new one) or Update (the picked one): check the boxes, then ask. */
   const save = () => {
     if (picked && !dirty) return say(`Nothing to save: change something in ${picked.name}'s boxes first.`);
+    if (picked?.code && !boxes.code.trim()) return say("Type the Code.", "code");
     if (!boxes.name.trim()) return say("Type the Company name.", "name");
     if (isCustomer && boxes.creditLimit.trim() && toCents(boxes.creditLimit) === null) return say("Credit Limit must be a number (e.g. 5000).", "limit");
     quiet();
@@ -148,6 +150,7 @@ export function PartyEntryScreen({ party, onExit, onDirty }: { party: Party; onE
       } else {
         const saved = await partiesApi.save(party, {
           id: what === "update" && picked ? picked.id : null,
+          code: boxes.code,
           name: boxes.name,
           address: boxes.address,
           contact: boxes.contact,
@@ -156,7 +159,7 @@ export function PartyEntryScreen({ party, onExit, onDirty }: { party: Party; onE
         // After a new one the boxes are empty again, so the next thing typed never changes the one just saved.
         show(what === "save" ? null : saved);
         if (what === "save") focusName();
-        setDone(what === "save" ? `${saved.name} was added (Cust. no. ${saved.code}).` : `${saved.name} was updated.`);
+        setDone(what === "save" ? `${saved.name} was added (Code ${saved.code}).` : `${saved.name} was updated.`);
       }
       await load(offset, query);
     } catch (e) {
@@ -189,8 +192,8 @@ export function PartyEntryScreen({ party, onExit, onDirty }: { party: Party; onE
               }
             }}
           >
-            <Field id="pe-code" label="Cust. no.">
-              <input id="pe-code" className="input" value={picked?.code ?? ""} placeholder="New" readOnly tabIndex={-1} />
+            <Field id="pe-code" label="Code" error={tip?.at === "code" ? tip.message : null}>
+              <input id="pe-code" aria-describedby={noteId("pe-code")} aria-invalid={tip?.at === "code"} ref={codeRef} className="input" value={boxes.code} onChange={set("code")} placeholder={picked ? "" : "Next number"} maxLength={20} />
             </Field>
             <Field id="pe-name" label="Company" error={tip?.at === "name" ? tip.message : null}>
               <input id="pe-name" aria-describedby={noteId("pe-name")} aria-invalid={tip?.at === "name"} ref={nameRef} className="input" value={boxes.name} onChange={set("name")} maxLength={80} />
@@ -223,7 +226,7 @@ export function PartyEntryScreen({ party, onExit, onDirty }: { party: Party; onE
               <label htmlFor="pe-search" className="label">
                 Find
               </label>
-              <input id="pe-search" className="input" type="search" placeholder={`${words.column} or Cust. no.`} value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input id="pe-search" className="input" type="search" placeholder={`${words.column} or Code`} value={query} onChange={(e) => setQuery(e.target.value)} />
               <Pager offset={offset} limit={PAGE} total={total} onPage={(at) => void load(at, query)} label={`${words.noun} pages`} />
             </div>
             {loadError && <ErrorBanner error={loadError} onRetry={() => void load(offset, query)} />}

@@ -169,9 +169,10 @@ export type Party = "customer" | "supplier";
 /** One row of the grid. */
 /** `balanceCents`: what they owe (customer) or are owed (supplier) now; `pdcCents`: post-dated checks not yet due. */
 export type PartyRow = { id: number; code: string; name: string; address: string; contact: string; creditLimitCents: number; balanceCents: number; pdcCents: number };
-export type PartyInput = { id: number | null; name: string; address: string; contact: string; creditLimitCents: number };
+/** `code` empty: the next number (Add New), or the one it has (Update). */
+export type PartyInput = { id: number | null; code: string; name: string; address: string; contact: string; creditLimitCents: number };
 export const partiesApi = {
-  /** Active ones A–Z whose Company or Cust. no contains the query, one page at a time. */
+  /** Active ones A–Z whose Company or Code contains the query, one page at a time. */
   list: (party: Party, query: string, offset: number, limit: number) =>
     call<{ items: PartyRow[]; total: number }>("parties_list", { party, query, offset, limit }),
   /** Add New (id null) or Update. */

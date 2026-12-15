@@ -23,7 +23,7 @@ describe("PartyEntryScreen (Setup → Supplier / Customer)", () => {
     expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Supplier", "Code", "Address", "Contact No."]);
     expect(screen.getAllByRole("button").map((b) => b.textContent).slice(-7)).toEqual(["Add New", "Cancel", "Save", "Edit", "Update", "Delete", "Exit"]);
     fireEvent.click(await within(grid).findByText("TEST STEEL SUPPLY"));
-    expect((screen.getByLabelText("Cust. no.") as HTMLInputElement).value).toBe("359");
+    expect((screen.getByLabelText("Code") as HTMLInputElement).value).toBe("359");
     expect((screen.getByLabelText("Company") as HTMLInputElement).value).toBe("TEST STEEL SUPPLY");
     expect(screen.queryByLabelText("Credit Limit")).toBeNull();
   });
@@ -40,8 +40,8 @@ describe("PartyEntryScreen (Setup → Supplier / Customer)", () => {
     const dialog = screen.getByRole("dialog");
     expect(dialog.textContent).toContain("Save new Suppliers Name?");
     fireEvent.click(within(dialog).getByRole("button", { name: "Yes" }));
-    expect((await screen.findByRole("status")).textContent).toContain("NEW SUPPLY was added (Cust. no. 360).");
-    expect(api.save).toHaveBeenCalledWith("supplier", { id: null, name: "NEW SUPPLY", address: "", contact: "", creditLimitCents: 0 });
+    expect((await screen.findByRole("status")).textContent).toContain("NEW SUPPLY was added (Code 360).");
+    expect(api.save).toHaveBeenCalledWith("supplier", { id: null, code: "", name: "NEW SUPPLY", address: "", contact: "", creditLimitCents: 0 });
   });
 
   it("Customer's Entry: Credit Limit box and column; Edit → Update saves it, Delete hides after asking", async () => {
@@ -91,11 +91,11 @@ describe("PartyEntryScreen (Setup → Supplier / Customer)", () => {
     api.save.mockResolvedValue({ ...steel, id: 9, code: "360", name: "NEW SUPPLY" });
     render(<PartyEntryScreen party="supplier" onExit={() => {}} />);
     await screen.findByText("TEST STEEL SUPPLY");
-    for (const label of ["Company", "Address", "Contact no."]) expect(screen.getByLabelText(label)).toHaveProperty("readOnly", false);
+    for (const label of ["Code", "Company", "Address", "Contact no."]) expect(screen.getByLabelText(label)).toHaveProperty("readOnly", false);
     fireEvent.change(screen.getByLabelText("Company"), { target: { value: "NEW SUPPLY" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
-    await screen.findByText("NEW SUPPLY was added (Cust. no. 360).");
+    await screen.findByText("NEW SUPPLY was added (Code 360).");
     expect((screen.getByLabelText("Company") as HTMLInputElement).value).toBe("");
   });
 
@@ -115,6 +115,22 @@ describe("PartyEntryScreen (Setup → Supplier / Customer)", () => {
     fireEvent.click(screen.getByText("TEST STEEL SUPPLY"));
     fireEvent.click(screen.getByRole("button", { name: "Leave without saving" }));
     expect((screen.getByLabelText("Company") as HTMLInputElement).value).toBe("TEST STEEL SUPPLY");
+  });
+
+  it("the Code can be typed for a new one and changed for a picked one, but not emptied", async () => {
+    api.save.mockResolvedValue({ ...steel, code: "777" });
+    render(<PartyEntryScreen party="supplier" onExit={() => {}} />);
+    fireEvent.click(await screen.findByText("TEST STEEL SUPPLY"));
+    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    expect(screen.getByRole("alert").textContent).toBe("Type the Code.");
+    expect(document.activeElement).toBe(screen.getByLabelText("Code"));
+    fireEvent.change(screen.getByLabelText("Code"), { target: { value: "777" } });
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledWith("supplier", expect.objectContaining({ id: 1, code: "777" })));
+    expect(await screen.findByText("TEST STEEL SUPPLY was updated.")).toBeTruthy();
+    expect((screen.getByLabelText("Code") as HTMLInputElement).value).toBe("777");
   });
 
   it("searches as you type; empty and error states", async () => {

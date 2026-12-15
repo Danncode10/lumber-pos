@@ -130,17 +130,17 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Sized for 58/80 mm receipt printers.
 
 ## Supplier's Entry and Customer's Entry (Setup → Supplier / Customer)
-- Like the old screens: **Cust. no.** (given automatically, the next number), **Company**, **Address**, **Contact no.**
+- Like the old screens: **Code** (their Cust. no.: type one, or leave it empty for the next number; it can be changed later), **Company**, **Address**, **Contact no.**
   and, for customers, **Credit Limit** on top; the list below (Supplier, Code, Address, Contact No. / Customer,
-  Code, Address, Avail. Balance, PDC, Credit Limit), A–Z, 50 a page, with a **Find** box (Company or Cust. no.).
+  Code, Address, Avail. Balance, PDC, Credit Limit), A–Z, 50 a page, with a **Find** box (Company or Code).
 - The boxes are always open: type and **Save** for a new one ("Save new Suppliers Name?"), or click a row, change it and
   **Update** ("Are you sure you want to Update this … Name?"); **Delete** asks, then hides it (old sales and purchases
   keep showing the name; adding the same name again brings it back). **Add New** empties the boxes, **Cancel** puts them back;
   **Exit** goes Home. Anything typed and not saved is asked about first (another row, Add New, Exit, the menus). A button
   that can't be used yet says what to do ("Click a supplier in the list first.").
-- Rules: Company required; the same name twice is refused ("There is already a supplier named …"); Credit Limit 0 or
+- Rules: the same Code twice is refused ("Code 359 is already used by …"), deleted ones count too; Company required; the same name twice is refused ("There is already a supplier named …"); Credit Limit 0 or
   more. A new one starts its ledger today with a balance of 0 (like theirs). Avail. Balance and PDC show — until Payment.
-- Customers typed in Customer Sales Entry are added here too, with the next Cust. no.; deleted ones are no longer suggested.
+- Customers typed in Customer Sales Entry are added here too, with the next Code; deleted ones are no longer suggested.
 
 ## Bank Name, Setup Location, Expense Description (Setup menu)
 - **Bank Name - Supplier** (BANK NAME ENTRY: Bank Name, Starting Bank Account No.) and **Bank Name - Customer**
