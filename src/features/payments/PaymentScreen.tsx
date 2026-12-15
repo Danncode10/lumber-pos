@@ -271,14 +271,14 @@ export function PaymentScreen({ party, onExit, onDirty }: { party: Party; onExit
               <option value="Check">Check</option>
             </select>
             <select id="pay-bank" className="input" disabled={mode !== "Check"} value={mode === "Check" ? bank : ""} onChange={(e) => pickBank(e.target.value)}>
-              <option value="" />
+              <option value="">{mode === "Check" ? "" : "Check only"}</option>
               {banks.map((b) => (
                 <option key={b} value={b}>
                   {b}
                 </option>
               ))}
             </select>
-            <input id="pay-checkno" className="input" disabled={mode !== "Check"} maxLength={30} value={mode === "Check" ? checkNo : ""} onChange={(e) => setCheckNo(e.target.value)} />
+            <input id="pay-checkno" className="input" disabled={mode !== "Check"} placeholder={mode === "Check" ? "" : "Check only"} maxLength={30} value={mode === "Check" ? checkNo : ""} onChange={(e) => setCheckNo(e.target.value)} />
             <label htmlFor="pay-checkdate">Check Date</label>
             <span />
             <label htmlFor="pay-or">OR Number</label>

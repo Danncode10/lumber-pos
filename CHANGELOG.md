@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Boxes that can't be used are now gray: paying by Cash grays out Bank, Check Number and Check Date
 - Bank Name (Supplier and Customer), Setup Location and Expense Description have the new, modern look:
   type right away, click a row to change it, buttons always in view
 - Supplier and Customer: Cust. no. is now called Code, and you can type or change it (left empty,

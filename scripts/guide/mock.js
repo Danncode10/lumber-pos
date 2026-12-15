@@ -42,6 +42,9 @@
     lan_status: () => ({ enabled: false, running: false, port: 8787, address: null, problem: null, devices: [] }),
     lan_history: () => [],
     users_list: () => Object.values(USERS),
+    payment_next_id: () => 12,
+    payments_unpaid: () => [],
+    payment_next_check: () => "000120",
     setup_list: ({ kind, query, offset, limit }) => {
       const items = SETUP_LISTS[kind].filter((r) => r.name.toLowerCase().includes(query.toLowerCase()));
       return { items: items.slice(offset, offset + limit), total: items.length };

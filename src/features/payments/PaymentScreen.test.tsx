@@ -83,4 +83,16 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
     await waitFor(() => expect((screen.getByLabelText("Check Number") as HTMLInputElement).value).toBe("000120"));
     expect(vi.mocked(setupListsApi).list).toHaveBeenCalledWith("bank_supplier", "", 0, 200);
   });
+
+  it("Cash: Bank, Check Number and Check Date are off and say they are for Check; Check opens them", async () => {
+    render(<PaymentScreen party="supplier" onExit={() => {}} />);
+    const boxes = ["Bank", "Check Number", "Check Date"].map((l) => screen.getByLabelText(l) as HTMLInputElement);
+    fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Cash" } });
+    expect(boxes.map((b) => b.disabled)).toEqual([true, true, true]);
+    expect(boxes[0]!.textContent).toContain("Check only");
+    expect(boxes[1]!.placeholder).toBe("Check only");
+    fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Check" } });
+    expect(boxes.map((b) => b.disabled)).toEqual([false, false, false]);
+    expect(boxes[1]!.placeholder).toBe("");
+  });
 });

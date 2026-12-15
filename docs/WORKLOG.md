@@ -31,6 +31,20 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Locked boxes look locked
+
+**What staff see:** Transaction → Payment: with Mode of Payment Cash (or none yet), Bank, Check Number and Check Date are gray,
+and Bank and Check Number say "Check only". Pick Check and they open. Locked boxes on every other
+screen are gray the same way.
+**How it works:** made-up example: paying ₱500.00 in Cash needs no bank, so those boxes can't be typed in.
+**Rules and checks:** unchanged: they were already locked, but looked like open boxes.
+**Why this way:** the user tried the screen and expected them gray. One shared style fixes every screen at once.
+**Where in the code:** `app.css` → `.input:disabled`; `PaymentScreen.tsx`.
+**Tests:** `PaymentScreen.test.tsx`.
+**Commits:** (this commit) fix: gray out boxes that can't be used.
+**Guide:** line added to docs/guide/TODO.md.
+**Open:** nothing.
+
 ## 2026-12-15 · Modern look: Bank Name, Setup Location, Expense Description
 
 **What staff see:** Setup → Bank Name - Supplier, Bank Name - Customer and Expense Description are one card: the boxes on the
@@ -51,7 +65,7 @@ the box explains it.
 **Where in the code:** `src/features/setup/SetupListPanel.tsx`, `SetupListScreen.tsx`; `app.css` (`work__list--narrow`,
 `work__bar--three`). The check number: `db/payments.rs` (`next_check`, and it moves on in `save`).
 **Tests:** `SetupListScreen.test.tsx`.
-**Commits:** (this commit) feat: modern look for bank names, locations and expenses.
+**Commits:** 3d213b1 feat: modern look for bank names, locations and expenses.
 **Guide:** line added to docs/guide/TODO.md; written when the user says so.
 **Open:** nothing.
 

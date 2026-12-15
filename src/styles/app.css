@@ -486,6 +486,15 @@ p {
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 
+/* A box that can't be used now (e.g. Bank when the payment is Cash) must look it. */
+.input:disabled {
+  border-style: dashed;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .row > .input {
   flex: 1;
 }
