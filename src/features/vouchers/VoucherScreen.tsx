@@ -1,78 +1,96 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppError } from "../../lib/errors";
-import { setupListsApi, vouchersApi, type ListRow } from "../../lib/api";
+import { setupListsApi, vouchersApi } from "../../lib/api";
 import { toCents, today } from "../../lib/format";
+import { AddSelect } from "../../components/AddSelect";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { Field, noteId } from "../../components/Field";
 import { Modal } from "../../components/Modal";
+import { WorkSay, type Tip } from "../../components/Work";
 import { amount } from "../billing/format";
 
 const MAX_PARTICULARS = 254;
 type Mode = "Cash" | "Check";
 type Form = { date: string; refNo: string; expenseFor: string; receivedBy: string; amount: string; mode: Mode; checkNo: string; checkDate: string; bank: string; particulars: string };
+type Box = "v-ref" | "v-for" | "v-by" | "v-amount" | "v-checkno";
 const blank = (): Form => ({ date: today(), refNo: "", expenseFor: "", receivedBy: "", amount: "", mode: "Cash", checkNo: "", checkDate: today(), bank: "", particulars: "" });
 const ms = (ymd: string) => Math.min(new Date(`${ymd}T12:00:00`).getTime(), Date.now());
 
 /**
- * Transaction → Expense Entry (their **Voucher**, `cshvoucher1`): New → Transaction Date, Ref. no., Expense for,
- * Received by, Amount, M O P (Check: Check no., Check Date, Bank), Particulars (max 254) → Save ("Save this
- * Voucher?" → "Successfully Save"). Cancel clears, Exit closes. The voucher is saved as an expense.
+ * Transaction → Expense Entry (their **Voucher**, `cshvoucher1`): Transaction Date, Ref. no., Expense for, Received by,
+ * Amount, M O P (Check: Check no., Check Date, Bank), Particulars (max 254) → Save ("Save this Voucher?" →
+ * "Successfully Save"). The boxes are open right away (no New first) and empty after Save; what an expense is for can be
+ * added in its own box. Cancel clears, Exit closes. The voucher is saved as an expense.
  */
 export function VoucherScreen({ onExit, onDirty }: { onExit: () => void; onDirty?: (dirty: boolean) => void }) {
-  const [lists, setLists] = useState<{ expense: ListRow[]; banks: ListRow[]; names: string[] } | null>(null);
+  const [lists, setLists] = useState<{ expense: string[]; banks: string[]; names: string[] } | null>(null);
   const [loadError, setLoadError] = useState<AppError | null>(null);
-  const [form, setForm] = useState<Form | null>(null);
+  const [form, setForm] = useState<Form>(blank);
   const [ask, setAsk] = useState<"save" | "cancel" | "exit" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
+  const [tip, setTip] = useState<Tip<Box> | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  const refBox = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => {
     setLoadError(null);
     Promise.all([setupListsApi.list("expense", "", 0, 500), setupListsApi.list("bank_supplier", "", 0, 200), vouchersApi.receivedNames()])
-      .then(([e, b, names]) => setLists({ expense: e.items, banks: b.items, names }))
+      .then(([e, b, names]) => setLists({ expense: e.items.map((x) => x.name), banks: b.items.map((x) => x.name), names }))
       .catch((e) => setLoadError(e as AppError));
   }, []);
   useEffect(() => load(), [load]);
 
-  const dirty = form !== null && JSON.stringify({ ...form, date: "" }) !== JSON.stringify({ ...blank(), date: "" });
+  const dirty = JSON.stringify({ ...form, date: "" }) !== JSON.stringify({ ...blank(), date: "" });
   useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
   useEffect(() => () => onDirty?.(false), [onDirty]);
 
-  const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f));
-  const cents = form ? toCents(form.amount) : null;
-
-  const start = () => {
-    setForm(blank());
+  const quiet = () => {
     setError(null);
+    setTip(null);
     setSaved(null);
   };
-  const stop = () => {
-    setForm(null);
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    quiet();
+  };
+  const cents = toCents(form.amount);
+  const check = form.mode === "Check";
+
+  const clear = () => {
+    setForm(blank());
     setAsk(null);
-    setError(null);
+    quiet();
+    refBox.current?.focus();
+  };
+
+  const addExpense = async (name: string) => {
+    const row = await setupListsApi.addExpense(name);
+    setLists((l) => (l ? { ...l, expense: [...l.expense, row.name].sort((a, b) => a.localeCompare(b)) } : l));
+    return row.name;
   };
 
   const trySave = () => {
-    if (!form) return;
-    const missing = !form.refNo.trim()
-      ? "Type the Ref. no. of the voucher."
+    const missing: [Box, string] | null = !form.refNo.trim()
+      ? ["v-ref", "Type the Ref. no. of the voucher."]
       : !form.expenseFor
-        ? "Choose what the expense is for (Expense for)."
+        ? ["v-for", "Choose what the expense is for (Expense for)."]
         : !form.receivedBy.trim()
-          ? "Type who received the money (Received by)."
+          ? ["v-by", "Type who received the money (Received by)."]
           : cents === null || cents <= 0
-            ? "Type the Amount (more than ₱0)."
-            : form.mode === "Check" && !form.checkNo.trim()
-              ? "Type the Check no."
+            ? ["v-amount", "Type the Amount (more than ₱0)."]
+            : check && !form.checkNo.trim()
+              ? ["v-checkno", "Type the Check no."]
               : null;
-    if (missing) return setError({ kind: "invalid", message: missing });
-    setError(null);
-    setAsk("save");
+    quiet();
+    if (!missing) return setAsk("save");
+    setTip({ at: missing[0], message: missing[1] });
+    document.getElementById(missing[0])?.focus();
   };
 
   const save = async () => {
     setAsk(null);
-    if (!form || cents === null) return;
+    if (cents === null) return;
     setBusy(true);
     try {
       const v = await vouchersApi.save({
@@ -82,12 +100,12 @@ export function VoucherScreen({ onExit, onDirty }: { onExit: () => void; onDirty
         receivedBy: form.receivedBy,
         amountCents: cents,
         mode: form.mode,
-        checkNo: form.mode === "Check" ? form.checkNo : "",
-        checkDate: form.mode === "Check" ? new Date(`${form.checkDate}T12:00:00`).getTime() : null,
-        bank: form.mode === "Check" ? form.bank : "",
+        checkNo: check ? form.checkNo : "",
+        checkDate: check ? new Date(`${form.checkDate}T12:00:00`).getTime() : null,
+        bank: check ? form.bank : "",
         particulars: form.particulars,
       });
-      setForm(null);
+      clear();
       setSaved(`Successfully Save: Ref. no. ${v.refNo}, ${v.expenseFor}, ${amount(v.amountCents)} received by ${v.receivedBy}.`);
       setLists((l) => (l && !l.names.some((n) => n.toLowerCase() === v.receivedBy.toLowerCase()) ? { ...l, names: [v.receivedBy, ...l.names] } : l));
     } catch (e) {
@@ -97,57 +115,100 @@ export function VoucherScreen({ onExit, onDirty }: { onExit: () => void; onDirty
     }
   };
 
-  const off = form === null || busy;
-  const check = form?.mode === "Check";
+  const wrong = (at: Box) => (tip?.at === at ? tip.message : null);
 
   return (
-    <section className="page entry" aria-labelledby="voucher-title">
-      <h1 id="voucher-title" className="entry__title">
-        Voucher
-      </h1>
+    <section className="page" aria-labelledby="voucher-title">
+      <header className="page__head">
+        <h1 id="voucher-title">Voucher</h1>
+      </header>
       {loadError && <ErrorBanner error={loadError} onRetry={load} />}
-      {!lists && !loadError && <p className="muted">Loading the Expense Description list…</p>}
-      {lists && lists.expense.length === 0 && (
-        <p className="banner" role="status">
-          The Expense Description list is empty: add what expenses are for first (Setup ▸ Expense Description).
-        </p>
-      )}
 
-      <div className="voucher__grid">
-        <label htmlFor="v-date">Transaction Date</label>
-        <input id="v-date" className="input" type="date" max={today()} disabled={off} value={form?.date ?? ""} onChange={(e) => set("date", e.target.value || today())} />
-        <label htmlFor="v-ref">Ref. no.</label>
-        <input id="v-ref" className="input" maxLength={60} disabled={off} value={form?.refNo ?? ""} onChange={(e) => set("refNo", e.target.value)} />
+      <div className="work">
+        <div className="work__body">
+          <div className="work__pane">
+            <div className="work__two">
+              <Field id="v-ref" label="Ref. no." error={wrong("v-ref")}>
+                <input id="v-ref" ref={refBox} className="input" maxLength={60} autoFocus aria-describedby={noteId("v-ref")} aria-invalid={wrong("v-ref") !== null} value={form.refNo} onChange={(e) => set("refNo", e.target.value)} />
+              </Field>
+              <Field id="v-date" label="Transaction Date">
+                <input id="v-date" className="input" type="date" max={today()} value={form.date} onChange={(e) => set("date", e.target.value || today())} />
+              </Field>
+            </div>
+            <Field id="v-for" label="Expense for" error={wrong("v-for")}>
+              <AddSelect
+                id="v-for"
+                value={form.expenseFor}
+                options={lists?.expense ?? null}
+                what="expense"
+                title="Add an expense"
+                label="Description"
+                hint="What the money is for, like GASOLINE or LIGHT BILL. It stays in the list for next time."
+                onPick={(name) => set("expenseFor", name)}
+                onAdd={addExpense}
+              />
+            </Field>
+            <Field id="v-by" label="Received by" error={wrong("v-by")}>
+              <input id="v-by" className="input" list="v-names" maxLength={60} autoComplete="off" aria-describedby={noteId("v-by")} aria-invalid={wrong("v-by") !== null} value={form.receivedBy} onChange={(e) => set("receivedBy", e.target.value)} />
+            </Field>
+            <Field id="v-amount" label="Amount" error={wrong("v-amount")}>
+              <input id="v-amount" className="input num" inputMode="decimal" aria-describedby={noteId("v-amount")} aria-invalid={wrong("v-amount") !== null} value={form.amount} onChange={(e) => set("amount", e.target.value)} />
+            </Field>
+          </div>
 
-        <label htmlFor="v-for">Expense for</label>
-        <select id="v-for" className="input" disabled={off || !lists?.expense.length} value={form?.expenseFor ?? ""} onChange={(e) => set("expenseFor", e.target.value)}>
-          <option value="">—</option>
-          {lists?.expense.map((x) => (
-            <option key={x.id} value={x.name}>
-              {x.name}
-            </option>
-          ))}
-        </select>
-        <label htmlFor="v-mop">M O P</label>
-        <select id="v-mop" className="input" disabled={off} value={form?.mode ?? "Cash"} onChange={(e) => set("mode", e.target.value as Mode)}>
-          <option value="Cash">Cash</option>
-          <option value="Check">Check</option>
-        </select>
+          <div className="work__pane">
+            <div className="field">
+              <span id="v-mop" className="label">
+                M O P
+              </span>
+              <div className="segmented" role="radiogroup" aria-labelledby="v-mop">
+                {(["Cash", "Check"] as const).map((m) => (
+                  <label key={m} className={`segmented__item segmented__item--radio${form.mode === m ? " is-on" : ""}`}>
+                    <input type="radio" name="v-mop" checked={form.mode === m} onChange={() => set("mode", m)} />
+                    {m}
+                  </label>
+                ))}
+              </div>
+            </div>
+            {check && (
+              <>
+                <div className="work__two">
+                  <Field id="v-checkno" label="Check no." error={wrong("v-checkno")}>
+                    <input id="v-checkno" className="input" maxLength={60} aria-describedby={noteId("v-checkno")} aria-invalid={wrong("v-checkno") !== null} value={form.checkNo} onChange={(e) => set("checkNo", e.target.value)} />
+                  </Field>
+                  <Field id="v-checkdate" label="Check Date">
+                    <input id="v-checkdate" className="input" type="date" value={form.checkDate} onChange={(e) => set("checkDate", e.target.value || today())} />
+                  </Field>
+                </div>
+                <Field id="v-bank" label="Bank" hint="Pick one of our banks, or type it.">
+                  <input id="v-bank" className="input" list="v-banks" maxLength={60} autoComplete="off" aria-describedby={noteId("v-bank")} value={form.bank} onChange={(e) => set("bank", e.target.value)} />
+                </Field>
+              </>
+            )}
+            <Field id="v-part" label="Particulars" hint={`Note: Maximum of 254 characters only including space (${MAX_PARTICULARS - form.particulars.length} left).`}>
+              <textarea id="v-part" className="input voucher__text" rows={4} maxLength={MAX_PARTICULARS} aria-describedby={noteId("v-part")} value={form.particulars} onChange={(e) => set("particulars", e.target.value)} />
+            </Field>
+            <p className="voucher__total">
+              <span className="muted">Amount</span>
+              <output aria-label="Amount shown">{amount(cents !== null && cents > 0 ? cents : 0)}</output>
+            </p>
+          </div>
+        </div>
 
-        <label htmlFor="v-by">Received by</label>
-        <input id="v-by" className="input" list="v-names" maxLength={60} disabled={off} value={form?.receivedBy ?? ""} onChange={(e) => set("receivedBy", e.target.value)} />
-        <label htmlFor="v-checkno">Check no.</label>
-        <input id="v-checkno" className="input" maxLength={60} disabled={off || !check} value={check ? form.checkNo : ""} onChange={(e) => set("checkNo", e.target.value)} />
-
-        <label htmlFor="v-amount">Amount</label>
-        <input id="v-amount" className="input num" inputMode="decimal" disabled={off} value={form?.amount ?? ""} onChange={(e) => set("amount", e.target.value)} />
-        <label htmlFor="v-checkdate">Check Date</label>
-        <input id="v-checkdate" className="input" type="date" disabled={off || !check} value={check ? form.checkDate : ""} onChange={(e) => set("checkDate", e.target.value || today())} />
-
-        <span />
-        <span />
-        <label htmlFor="v-bank">Bank</label>
-        <input id="v-bank" className="input" list="v-banks" maxLength={60} disabled={off || !check} value={check ? form.bank : ""} onChange={(e) => set("bank", e.target.value)} />
+        <div className="work__foot">
+          <WorkSay error={error} tip={tip} done={saved} />
+          <div className="work__bar">
+            <button type="button" className="btn btn--primary" disabled={busy} onClick={trySave}>
+              {busy ? "Saving…" : "Save"}
+            </button>
+            <button type="button" className="btn" disabled={busy} onClick={() => (dirty ? setAsk("cancel") : clear())}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn--ghost work__close" disabled={busy} onClick={() => (dirty ? setAsk("exit") : onExit())}>
+              Exit
+            </button>
+          </div>
+        </div>
       </div>
       <datalist id="v-names">
         {lists?.names.map((n) => (
@@ -156,41 +217,11 @@ export function VoucherScreen({ onExit, onDirty }: { onExit: () => void; onDirty
       </datalist>
       <datalist id="v-banks">
         {lists?.banks.map((b) => (
-          <option key={b.id} value={b.name} />
+          <option key={b} value={b} />
         ))}
       </datalist>
 
-      <div className="voucher__particulars">
-        <label htmlFor="v-part">Particulars</label>
-        <output aria-label="Amount shown">{cents !== null && cents > 0 ? amount(cents).replace("₱", "") : "0.00"}</output>
-      </div>
-      <textarea id="v-part" className="input voucher__text" rows={6} maxLength={MAX_PARTICULARS} disabled={off} value={form?.particulars ?? ""} onChange={(e) => set("particulars", e.target.value)} />
-      <p className="muted">
-        Note: Maximum of 254 characters only including space{form ? ` (${MAX_PARTICULARS - form.particulars.length} left)` : ""}.
-      </p>
-
-      {error && <ErrorBanner error={error} />}
-      {saved && (
-        <p className="banner banner--ok" role="status">
-          {saved}
-        </p>
-      )}
-      <div className="entry__buttons">
-        <button type="button" className="btn" disabled={form !== null || busy} onClick={start}>
-          New
-        </button>
-        <button type="button" className="btn" disabled={off} onClick={() => (dirty ? setAsk("cancel") : stop())}>
-          Cancel
-        </button>
-        <button type="button" className="btn btn--primary" disabled={off} onClick={trySave}>
-          {busy ? "Saving…" : "Save"}
-        </button>
-        <button type="button" className="btn" disabled={busy} onClick={() => (dirty ? setAsk("exit") : onExit())}>
-          Exit
-        </button>
-      </div>
-
-      {ask === "save" && form && (
+      {ask === "save" && (
         <Modal title="Add Voucher Entry" onClose={() => setAsk(null)}>
           <p>Save this Voucher?</p>
           <p className="muted">
@@ -214,7 +245,7 @@ export function VoucherScreen({ onExit, onDirty }: { onExit: () => void; onDirty
             <button className="btn" onClick={() => setAsk(null)} autoFocus>
               Keep working
             </button>
-            <button className="btn btn--danger" onClick={() => (ask === "cancel" ? stop() : onExit())}>
+            <button className="btn btn--danger" onClick={() => (ask === "cancel" ? clear() : onExit())}>
               {ask === "cancel" ? "Clear it" : "Leave without saving"}
             </button>
           </div>

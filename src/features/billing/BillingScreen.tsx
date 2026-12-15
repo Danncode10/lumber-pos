@@ -3,6 +3,7 @@ import { bookletsApi, customersApi, pricesApi, productsApi, salesApi, type Dated
 import type { AppError } from "../../lib/errors";
 import { NOT_COUNTED_HINT, PAYMENT_LABELS, qty as showQty, stockText, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { AddItem, useNoItem } from "../products/AddItem";
 import { Modal } from "../../components/Modal";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
 import { QtyBox, priceOf, type QtyOverride } from "./QtyBox";
@@ -157,6 +158,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   useEffect(() => () => onDirty?.(false), [onDirty]);
 
   const searchRef = useRef<HTMLInputElement>(null);
+  const noItem = useNoItem();
   const invRefRef = useRef<HTMLInputElement>(null);
   const customerRef = useRef<HTMLInputElement>(null);
   const refNoRef = useRef<HTMLInputElement>(null);
@@ -501,9 +503,16 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
           }}
           onKeyDown={onSearchKey}
         />
-        <select className="input billing__combo5" aria-label="List (Soon)" disabled title="Soon">
-          <option />
-        </select>
+        <span className="billing__additem">
+          <AddItem
+            name={searchText}
+            onAdded={(p) => {
+              setSearchText(p.name);
+              setSearch(p.name);
+              setQtyFor({ product: shown(p) });
+            }}
+          />
+        </span>
         <label htmlFor="bill-date" className="billing__date-label">
           Date
         </label>
@@ -544,7 +553,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
             {items?.length === 0 && (
               <tr>
                 <td colSpan={9} className="muted">
-                  {search ? "No stock matches." : "No items yet. Add them in Setup → Product Entry."}
+                  {noItem(search)}
                 </td>
               </tr>
             )}

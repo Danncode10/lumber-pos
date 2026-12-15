@@ -35,7 +35,7 @@ pub fn save(db: &Db, input: &VoucherInput) -> AppResult<Voucher> {
         .optional()?
         .ok_or_else(|| {
             AppError::invalid(format!(
-                "{} is not in the Expense Description list: add it first (Setup ▸ Expense Description).",
+                "{} is not in the Expense Description list: pick another in Expense for, or add it there with + Add new expense.",
                 v.expense_for
             ))
         })?;
@@ -161,7 +161,7 @@ mod tests {
             save(&db, &other)
                 .unwrap_err()
                 .user_message()
-                .contains("Setup ▸ Expense Description")
+                .contains("+ Add new expense")
         );
         db.conn()
             .execute("UPDATE setup_lists SET active = 0", [])

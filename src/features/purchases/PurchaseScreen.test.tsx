@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { PurchaseScreen } from "./PurchaseScreen";
-import { partiesApi, productsApi, purchasesApi, type Product } from "../../lib/api";
+import { categoriesApi, partiesApi, pricesApi, productsApi, purchasesApi, type Product, type User } from "../../lib/api";
+import { UserContext } from "../auth/AuthGate";
 
 vi.mock("../../lib/api", () => ({
-  productsApi: { list: vi.fn() },
-  partiesApi: { list: vi.fn() },
+  productsApi: { list: vi.fn(), units: vi.fn(), locations: vi.fn(), save: vi.fn(), suggestSku: vi.fn(), pricePreview: vi.fn() },
+  categoriesApi: { list: vi.fn() },
+  pricesApi: { similar: vi.fn() },
+  partiesApi: { list: vi.fn(), save: vi.fn() },
   purchasesApi: { save: vi.fn(), refUsed: vi.fn() },
 }));
 const products = vi.mocked(productsApi);
@@ -100,5 +103,51 @@ describe("PurchaseScreen (Transaction → Purchase Entry)", () => {
     fireEvent.click(screen.getByRole("button", { name: "CLOSE" }));
     fireEvent.click(screen.getByRole("button", { name: "Close without saving" }));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("a new supplier is added without leaving the delivery", async () => {
+    parties.save.mockResolvedValue({ ...steel, id: 8, name: "TEST DEPOT", address: "Sample St." });
+    render(<PurchaseScreen onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "DR-7" } });
+    fireEvent.change(screen.getByLabelText("SUPPLIER"), { target: { value: "TEST DEPOT" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add supplier" }));
+    const box = screen.getByRole("dialog", { name: "Add a supplier" });
+    expect((within(box).getByLabelText("Company") as HTMLInputElement).value).toBe("TEST DEPOT");
+    parties.list.mockResolvedValue({ items: [{ ...steel, id: 8, name: "TEST DEPOT", address: "Sample St." }], total: 1 });
+    fireEvent.click(within(box).getByRole("button", { name: "Add supplier" }));
+    await waitFor(() => expect((screen.getByLabelText("ADDRESS") as HTMLInputElement).value).toBe("Sample St."));
+    expect(screen.queryByRole("button", { name: "+ Add supplier" })).toBeNull();
+    expect((screen.getByLabelText("INV REF NO") as HTMLInputElement).value).toBe("DR-7");
+  });
+
+  it("a new item is added without leaving the delivery, and its Qty box opens", async () => {
+    products.units.mockResolvedValue([["pc", false]]);
+    products.locations.mockResolvedValue([]);
+    products.suggestSku.mockResolvedValue("CEM-41");
+    products.pricePreview.mockRejectedValue({ kind: "invalid", message: "" });
+    vi.mocked(categoriesApi).list.mockResolvedValue(["Cement"]);
+    vi.mocked(pricesApi).similar.mockResolvedValue([]);
+    products.save.mockResolvedValue({ ...cement, id: 2, sku: "CEM-41", name: "TEST GROUT", stock: 0 });
+    render(<PurchaseScreen onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Search Stock Description"), { target: { value: "TEST GROUT" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add new item" }));
+    const form = await screen.findByRole("dialog", { name: "New Item" });
+    expect(form.textContent).toContain("This delivery adds its Qty to the stock");
+    expect(within(form).getByDisplayValue("TEST GROUT")).toBeTruthy();
+    fireEvent.change(await within(form).findByLabelText("Category"), { target: { value: "Cement" } });
+    fireEvent.change(within(form).getByLabelText(/Cash Price/), { target: { value: "90" } });
+    fireEvent.submit(form.querySelector("form")!);
+    expect(await screen.findByRole("dialog", { name: "TEST GROUT" })).toBeTruthy();
+  });
+
+  it("a cashier isn't offered an item they can't add", async () => {
+    products.list.mockResolvedValue({ items: [], total: 0 });
+    render(
+      <UserContext.Provider value={{ level: "cashier" } as User}>
+        <PurchaseScreen onClose={() => {}} />
+      </UserContext.Provider>,
+    );
+    expect(await screen.findByText("No items yet. A new item? An encoder or the admin adds it.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "+ Add new item" })).toBeNull();
   });
 });

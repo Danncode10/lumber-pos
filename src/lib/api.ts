@@ -197,6 +197,8 @@ export const setupListsApi = {
   save: (kind: ListKind, id: number | null, name: string, number: string) => call<ListRow & { items: number }>("setup_list_save", { kind, id, name, number }),
   /** A customer's bank added while taking their check: every staff may (Setup itself needs an encoder). */
   addCustomerBank: (name: string) => call<ListRow & { items: number }>("customer_bank_add", { name }),
+  /** What an expense is for, added while filling in its voucher: every staff may. */
+  addExpense: (name: string) => call<ListRow & { items: number }>("expense_description_add", { name }),
   /** Delete / Remove: hidden from the list. */
   hide: (kind: ListKind, id: number) => call<void>("setup_list_hide", { kind, id }),
 };

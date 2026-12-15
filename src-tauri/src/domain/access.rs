@@ -69,6 +69,8 @@ pub fn need(command: &str) -> Option<Need> {
         | "payment_next_check"
         // A customer's bank, added while taking their check. The store's own banks: setup_list_save.
         | "customer_bank_add"
+        // What an expense is for, added while filling in its voucher.
+        | "expense_description_add"
         | "party_owed"
         | "paid_list"
         | "adjustment_save"
@@ -248,8 +250,9 @@ mod tests {
     }
 
     #[test]
-    fn a_cashier_adds_a_customers_bank_but_not_the_stores_own() {
+    fn a_cashier_adds_a_customers_bank_or_an_expense_but_not_the_stores_own_bank() {
         assert!(check("customer_bank_add", Some(Level::Cashier)).is_ok());
+        assert!(check("expense_description_add", Some(Level::Cashier)).is_ok());
         assert!(matches!(
             check("setup_list_save", Some(Level::Cashier)),
             Err(AppError::Denied(_))

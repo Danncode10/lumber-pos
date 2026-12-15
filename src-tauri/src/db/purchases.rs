@@ -113,7 +113,7 @@ fn supplier_of(conn: &Connection, name: &str) -> AppResult<(i64, String, String)
     .optional()?
     .ok_or_else(|| {
         AppError::invalid(format!(
-            "{name} is not in the supplier list: pick one from the list (new suppliers are added in Setup → Supplier)."
+            "{name} is not in the supplier list: pick one from the list (or add it there with + Add supplier)."
         ))
     })
 }

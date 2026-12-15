@@ -156,6 +156,7 @@ pub fn run() {
             commands::setup_lists::setup_list,
             commands::setup_lists::setup_list_save,
             commands::setup_lists::customer_bank_add,
+            commands::setup_lists::expense_description_add,
             commands::setup_lists::setup_list_hide,
             commands::invoice_control::booklets_plan,
             commands::invoice_control::booklets_save,

@@ -3,6 +3,7 @@ import { balancesApi, type BalanceRow, type Party } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { dayRange, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { AddPartyDialog } from "../parties/AddPartyDialog";
 import { Modal } from "../../components/Modal";
 import { amount } from "../billing/format";
 import { trandate } from "../salesview/ViewSalesEntryScreen";
@@ -36,6 +37,7 @@ export function PostBalanceScreen({ party, onExit }: { party: Party; onExit: () 
   const [text, setText] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [linePick, setLinePick] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
   const [asking, setAsking] = useState<"post" | "exit" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
@@ -99,6 +101,9 @@ export function PostBalanceScreen({ party, onExit }: { party: Party; onExit: () 
             <input type="date" className="input" aria-label="Date" value={date} onChange={(e) => setDate(e.target.value || today())} />
           </label>
           <input className="input" placeholder={`Find ${who.toLowerCase()} or code…`} aria-label={`Find ${who}`} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <button type="button" className="btn" onClick={() => setAdding(true)}>
+            + Add {who.toLowerCase()}
+          </button>
         </div>
         <div className="payment__list">
           <table className="billgrid" aria-label={`${who}s`}>
@@ -120,7 +125,7 @@ export function PostBalanceScreen({ party, onExit }: { party: Party; onExit: () 
               {rows?.length === 0 && (
                 <tr>
                   <td colSpan={3} className="billgrid__plain">
-                    {query ? "No match." : `No ${who.toLowerCase()}s yet (Setup → ${who}).`}
+                    {query ? `No match. A new one? Press + Add ${who.toLowerCase()}.` : `No ${who.toLowerCase()}s yet: press + Add ${who.toLowerCase()}.`}
                   </td>
                 </tr>
               )}
@@ -149,6 +154,20 @@ export function PostBalanceScreen({ party, onExit }: { party: Party; onExit: () 
           </p>
         )}
       </div>
+
+      {adding && (
+        <AddPartyDialog
+          party={party}
+          name={query}
+          onClose={() => setAdding(false)}
+          onAdded={(p) => {
+            setAdding(false);
+            choose({ id: p.id, code: p.code, name: p.name, openingCents: 0, asOfMs: null });
+            if (p.name === query) void load();
+            else setQuery(p.name);
+          }}
+        />
+      )}
 
       <div className="payment__right">
         <form

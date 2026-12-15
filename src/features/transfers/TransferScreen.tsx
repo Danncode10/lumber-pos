@@ -3,6 +3,7 @@ import { partiesApi, productsApi, transfersApi, type PartyRow, type Product, typ
 import type { AppError } from "../../lib/errors";
 import { NOT_COUNTED_HINT, qty as showQty, stockText, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { AddItem, useNoItem } from "../products/AddItem";
 import { Modal } from "../../components/Modal";
 
 const PAGE = 50;
@@ -81,6 +82,7 @@ export function TransferScreen({
   onDirty?: (dirty: boolean) => void;
 }) {
   const words = TRANSFER_WORDS[direction];
+  const noItem = useNoItem();
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Product[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -210,7 +212,7 @@ export function TransferScreen({
             {items?.length === 0 && (
               <tr>
                 <td colSpan={4} className="billgrid__plain">
-                  {query ? "No item matches." : "No items yet: add them in Setup → Product Entry."}
+                  {noItem(query)}
                 </td>
               </tr>
             )}
@@ -250,7 +252,16 @@ export function TransferScreen({
       <div className="billing__bottom purchase__bottom">
         <div className="purchase__form">
           <label htmlFor="tr-search">Search Stock Description</label>
-          <input id="tr-search" className="input" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+          <div className="row">
+            <input id="tr-search" className="input" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+            <AddItem
+              name={query}
+              onAdded={(p) => {
+                setQuery(p.name);
+                setAdding(p);
+              }}
+            />
+          </div>
           <div className="purchase__fields">
             <label htmlFor="tr-date">Date</label>
             <input id="tr-date" className="input" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} />

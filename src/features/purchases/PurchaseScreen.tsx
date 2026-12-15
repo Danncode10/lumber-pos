@@ -3,6 +3,8 @@ import { partiesApi, productsApi, purchasesApi, type InvType, type PartyRow, typ
 import type { AppError } from "../../lib/errors";
 import { NOT_COUNTED_HINT, qty as showQty, stockText, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { AddPartyDialog } from "../parties/AddPartyDialog";
+import { AddItem, useNoItem } from "../products/AddItem";
 import { Modal } from "../../components/Modal";
 import { amount } from "../billing/format";
 
@@ -87,6 +89,7 @@ function QtyBox({ product, onAccept, onCancel }: { product: Product; onAccept: (
  * on the right, TOTAL DUE / TOTAL FR, and REFRESH, REMOVE DETAIL, SAVE, CLOSE. Click an item (or Enter) → Qty box.
  */
 export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDirty?: (dirty: boolean) => void }) {
+  const noItem = useNoItem();
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Product[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -103,6 +106,7 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
   const [days, setDays] = useState("30");
   const [supplier, setSupplier] = useState("");
   const [suppliers, setSuppliers] = useState<PartyRow[]>([]);
+  const [addingSupplier, setAddingSupplier] = useState(false);
   const [ask, setAsk] = useState<"save" | "refresh" | "close" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
@@ -176,7 +180,7 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
     if (lines.length === 0) return invalid("Add an item first: click it in the list and Accept its Qty.");
     if (!invRef.trim()) return invalid("Type the INV REF NO (the supplier's invoice or delivery receipt number).");
     if (refTaken) return invalid(`INV REF NO ${invRef.trim()} Already Exist.`);
-    if (!chosen) return invalid("Choose the SUPPLIER from the list (new suppliers are added in Setup → Supplier).");
+    if (!chosen) return invalid("Choose the SUPPLIER from the list (or press + Add supplier).");
     if (invType === "CHARGE" && !(Number(days) >= 1)) return invalid("Type the TERMS of this CHARGE delivery in Day(s).");
     setError(null);
     setAsk("save");
@@ -235,7 +239,7 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
             {items?.length === 0 && (
               <tr>
                 <td colSpan={7} className="billgrid__plain">
-                  {query ? "No item matches." : "No items yet: add them in Setup → Product Entry."}
+                  {noItem(query)}
                 </td>
               </tr>
             )}
@@ -278,7 +282,17 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
       <div className="billing__bottom purchase__bottom">
         <div className="purchase__form">
           <label htmlFor="pur-search">Search Stock Description</label>
-          <input id="pur-search" ref={searchRef} className="input" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+          <div className="row">
+            <input id="pur-search" ref={searchRef} className="input" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+            <AddItem
+              name={query}
+              note="This delivery adds its Qty to the stock, so leave Stock on Hand empty."
+              onAdded={(p) => {
+                setQuery(p.name);
+                setAdding(p);
+              }}
+            />
+          </div>
           <div className="purchase__fields">
             <label htmlFor="pur-date">Date</label>
             <input id="pur-date" className="input" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} />
@@ -330,7 +344,14 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
             </p>
           )}
           <label htmlFor="pur-supplier">SUPPLIER</label>
-          <input id="pur-supplier" className="input" list="pur-suppliers" value={supplier} autoComplete="off" onChange={(e) => setSupplier(e.target.value)} />
+          <div className="row">
+            <input id="pur-supplier" className="input" list="pur-suppliers" value={supplier} autoComplete="off" onChange={(e) => setSupplier(e.target.value)} />
+            {!chosen && (
+              <button type="button" className="btn" onClick={() => setAddingSupplier(true)}>
+                + Add supplier
+              </button>
+            )}
+          </div>
           <datalist id="pur-suppliers">
             {suppliers.map((s) => (
               <option key={s.id} value={s.name} />
@@ -427,6 +448,19 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
             setAdding(null);
             setSaved(null);
             searchRef.current?.focus();
+          }}
+        />
+      )}
+      {addingSupplier && (
+        <AddPartyDialog
+          party="supplier"
+          name={supplier}
+          onClose={() => setAddingSupplier(false)}
+          onAdded={(s) => {
+            setSuppliers((all) => [s, ...all]);
+            setSupplier(s.name);
+            setAddingSupplier(false);
+            setError(null);
           }}
         />
       )}

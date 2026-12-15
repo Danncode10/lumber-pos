@@ -11,7 +11,15 @@ const NEW_CATEGORY = "__new__";
 /** Board-foot pricing is offered for this category (sawn lumber: 2x2, 2x3, 2x4…). */
 const isLumberCategory = (category: string) => category.trim().toLowerCase() === "lumber";
 
-type Props = { product: Product | null; units: string[]; onSaved: (p: Product) => void; onClose: () => void };
+type Props = {
+  product: Product | null;
+  units: string[];
+  /** A new item added from another screen: the description typed there, and a line about the stock. */
+  startName?: string;
+  note?: string;
+  onSaved: (p: Product) => void;
+  onClose: () => void;
+};
 
 const money = (cents: number) => (cents ? (cents / 100).toFixed(2) : "");
 /** An optional price box: empty = not set (0); something that isn't an amount = -1 (refused before saving). */
@@ -28,11 +36,11 @@ const lastPriceHasVat = () => {
 };
 
 /** Add or edit a product. Lumber is priced from its size × price per board foot. */
-export function ProductForm({ product, units, onSaved, onClose }: Props) {
+export function ProductForm({ product, units, startName = "", note, onSaved, onClose }: Props) {
   const editing = product !== null;
   const [f, setF] = useState({
     sku: product?.sku ?? "",
-    name: product?.name ?? "",
+    name: product?.name ?? startName,
     category: product?.category ?? "",
     unit: product?.unit ?? "pc",
     // A new product starts with empty boxes (no 0 to erase first).
@@ -234,6 +242,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
   return (
     <Modal title={editing ? `Edit ${product.name}` : "New Item"} onClose={onClose} locked={busy} wide>
       <form className="form" onSubmit={submit}>
+        {note && <p className="banner">{note}</p>}
         <div className="form__grid form__grid--2">
           <div className="field">
             <label htmlFor={newCategory === null ? "p-cat" : "p-newcat"}>{newCategory === null ? "Category" : "New category name"}</label>

@@ -495,6 +495,12 @@ p {
   cursor: not-allowed;
 }
 
+/* Only shown, never typed in (an item's code, a total): plain text, so it doesn't look like a box to fill in. */
+.input[readonly] {
+  border-color: transparent;
+  background: transparent;
+}
+
 .row > .input {
   flex: 1;
 }
@@ -1902,7 +1908,7 @@ dd.totals__grand {
 
 .billing__top {
   display: grid;
-  grid-template-columns: auto minmax(0, 44fr) minmax(0, 17fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: var(--s-2);
 }
@@ -1920,6 +1926,7 @@ dd.totals__grand {
   letter-spacing: 0.02em;
 }
 
+.billing__additem { display: grid; }
 .billing__date {
   width: 150px;
 }
@@ -2587,6 +2594,7 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 
 /* Setup → Customer / Supplier (the old Customer's / Supplier's Entry): boxes on top, black grid, button row. */
 .entry { display: flex; flex-direction: column; gap: var(--s-3); }
+.content--full > .entry { height: 100%; padding: var(--s-4) var(--s-5); overflow: auto; }
 .entry__title { font-size: var(--text-lg); margin: 0; }
 .entry__boxes {
   display: grid;
@@ -2631,6 +2639,7 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .billgrid .billgrid__hd-red { background: var(--bill-hd-stock); }
 .field-error { color: var(--danger); margin: 0; }
 .purchase__bottom {
+  overflow: auto; /* short windows: SUPPLIER and the buttons stay reachable */
   display: grid;
   grid-template-columns: minmax(20rem, 1fr) minmax(24rem, 1.3fr);
   grid-template-rows: 1fr auto auto;
@@ -2724,15 +2733,8 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .edpay__boxes label[for="edpay-or"] { grid-column: 1; }
 .edpay__wide { grid-column: 2 / span 3; grid-row: span 2; align-self: center; font-size: var(--text-sm); }
 
-/* Payment Adjustment + / - (their adjpyc1): labels left, boxes right; the name box lists matches under it. */
-.adjust__boxes {
-  display: grid;
-  grid-template-columns: max-content minmax(14rem, 28rem);
-  gap: var(--s-2) var(--s-3);
-  align-items: center;
-}
-.adjust__boxes label,
-.adjust__boxes > .muted { font-size: var(--text-sm); color: var(--text-muted); }
+/* Payment Adjustment + / - (their adjpyc1): the name box lists matches under it. */
+.adjust { max-width: 44rem; }
 .adjust__pick { position: relative; }
 .adjust__matches {
   position: absolute;
@@ -2770,15 +2772,10 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .ret__reason { grid-column: span 3; }
 .retbox { display: grid; grid-template-columns: auto minmax(8rem, 12rem); gap: var(--s-2); align-items: center; }
 
-/* Expense Entry (their Voucher): two columns of label + box, Particulars under them. */
-.voucher__grid {
-  display: grid;
-  grid-template-columns: auto minmax(10rem, 16rem) auto minmax(10rem, 14rem);
-  gap: var(--s-2) var(--s-3);
-  align-items: center;
-}
-.voucher__particulars { display: flex; gap: var(--s-3); align-items: baseline; margin-top: var(--s-3); }
-.voucher__text { width: 100%; max-width: 44rem; resize: vertical; }
+/* Expense Entry (their Voucher): the Amount again, big, beside Particulars. */
+.voucher__text { width: 100%; height: auto; min-height: 6rem; resize: vertical; }
+.voucher__total { display: flex; justify-content: space-between; align-items: baseline; margin: 0; }
+.voucher__total output { font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* Monitoring → AR Ledger (their s1 / slgr1): CREDIT LIMIT and Total PDC under the ledger. */
 .arl__foot { display: flex; gap: var(--s-5); align-items: center; justify-content: flex-end; }

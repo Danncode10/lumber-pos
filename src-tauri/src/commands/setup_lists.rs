@@ -45,6 +45,13 @@ pub async fn customer_bank_add(db: State<'_, Db>, name: String) -> AppResult<Sav
     setup_lists::save(&db, ListKind::BankCustomer, None, &name, "")
 }
 
+/// "+ Add new expense…" while filling in a voucher: every staff enters expenses, so every staff may add what
+/// one is for. Only adds; changing or deleting one stays in Setup.
+#[tauri::command]
+pub async fn expense_description_add(db: State<'_, Db>, name: String) -> AppResult<Saved> {
+    setup_lists::save(&db, ListKind::Expense, None, &name, "")
+}
+
 #[tauri::command]
 pub async fn setup_list_hide(db: State<'_, Db>, kind: ListKind, id: i64) -> AppResult<()> {
     setup_lists::hide(&db, kind, id)
