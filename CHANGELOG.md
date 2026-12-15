@@ -4,6 +4,7 @@
 
 - An item can't be saved without its Category, Stock Code, Description, Um, Cash Price and Unit Price;
   the empty boxes turn red and say what to type
+- A new item always starts with "Price includes VAT (12%)" ticked
 - Edit/Delete Sales, Purchase, Payment, Adjustment, Stock Transfer and Returns: click a row and type,
   no Edit button first; Payment Adjustment and Invoice Control no longer need Start
 - What can be typed in looks like a box, what is only shown is plain text, and what is off is gray

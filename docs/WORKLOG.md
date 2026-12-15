@@ -31,6 +31,20 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · "Price includes VAT" always starts ticked
+
+**What staff see:** Product Entry → Add New: **Price includes VAT (12%)** is ticked every time.
+**How it works:** made-up example: one item is saved at ₱100.00 without VAT (customers pay ₱112.00). The next new item starts
+ticked again: ₱100.00 typed there means customers pay ₱100.00.
+**Rules and checks:** it can still be unticked for one item. Editing shows the tick the way that item was typed.
+**Why this way:** the store is VAT-registered (the user). Before, a new item copied the last saved one, so one item typed
+without VAT would quietly add 12% to the next ones.
+**Where in the code:** `src/features/products/ProductForm.tsx`.
+**Tests:** after saving one unticked, the next new item is ticked.
+**Commits:** (this commit) fix: start new items with price includes VAT ticked.
+**Guide:** a new line in docs/guide/TODO.md.
+**Open:** nothing.
+
 ## 2026-12-15 · An item needs its Stock Code, Description, Um and Unit Price
 
 **What staff see:** in the item window (Product Entry → Add New / Edit, Utility → New Item, "+ Add new item"), Save with an
@@ -45,7 +59,7 @@ code" is now **Stock Code**, as in the list and the old program.
 **Where in the code:** `domain/products.rs` (`validate`), `src/features/products/ProductForm.tsx`. Settings → Store name had the
 same browser note; it now shows our message too.
 **Tests:** each box refused when empty (Rust and screen), all messages at once, the cursor, the message goes away when typing.
-**Commits:** (this commit) fix: refuse to save an item with empty boxes.
+**Commits:** a1a871f fix: refuse to save an item with empty boxes.
 **Guide:** a new line in docs/guide/TODO.md.
 **Open:** items from the old system without a Unit Price keep working; they ask for it only when they are edited.
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ProductForm } from "./ProductForm";
 import { categoriesApi, pricesApi, productsApi, type Product } from "../../lib/api";
 
@@ -33,7 +33,6 @@ function renderForm(onSaved = vi.fn()) {
 describe("ProductForm", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    localStorage.clear();
     products.pricePreview.mockImplementation(async (cents, inc) => {
       const shelf = inc ? cents : Math.round(cents * 1.12);
       const vatable = Math.round(shelf / 1.12);
@@ -260,7 +259,7 @@ describe("ProductForm", () => {
     expect(products.save.mock.calls[0]?.[0]).toMatchObject({ initialStock: 0, reorderLevel: 0, priceCents: 5_000, priceIncludesVat: true });
   });
 
-  it("a price typed without vat shows what customers pay, and the choice is remembered", async () => {
+  it("a price typed without vat shows what customers pay; the next new item starts ticked again", async () => {
     products.save.mockResolvedValue(saved);
     renderForm();
     await pickCategory("Electrical");
@@ -273,7 +272,9 @@ describe("ProductForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(products.save).toHaveBeenCalled());
     expect(products.save.mock.calls[0]?.[0]).toMatchObject({ priceCents: 10_000, priceIncludesVat: false });
-    expect(localStorage.getItem("lumber-pos.priceHasVat")).toBe("no");
+    cleanup();
+    renderForm();
+    expect((screen.getByLabelText("Price includes VAT (12%)") as HTMLInputElement).checked).toBe(true);
   });
 
   it("picking a category fills a free item code for a new product", async () => {

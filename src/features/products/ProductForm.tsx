@@ -30,16 +30,6 @@ const money = (cents: number) => (cents ? (cents / 100).toFixed(2) : "");
 /** An optional price box: empty = not set (0); something that isn't an amount = -1 (refused before saving). */
 const level = (text: string) => (text.trim() === "" ? 0 : (toCents(text) ?? -1));
 
-/** New products start the way the last product was saved: with or without VAT in the price. */
-const VAT_KEY = "lumber-pos.priceHasVat";
-const lastPriceHasVat = () => {
-  try {
-    return localStorage.getItem(VAT_KEY) !== "no";
-  } catch {
-    return true;
-  }
-};
-
 /**
  * Add or edit a product. Lumber is priced from its size × price per board foot. Category, Stock Code, Description, Um,
  * Cash Price and Unit Price can't be left empty (the user, 2026-12-15; Rust checks again): Save says so under each box.
@@ -54,7 +44,8 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
     unit: product?.unit ?? "",
     // A new product starts with empty boxes (no 0 to erase first).
     price: product?.lumber ? "" : money(product?.typedPriceCents ?? 0),
-    priceHasVat: product?.priceHasVat ?? lastPriceHasVat(),
+    // The store is VAT-registered: a new item always starts ticked, whatever the last one was (the user, 2026-12-15).
+    priceHasVat: product?.priceHasVat ?? true,
     cost: money(product?.costCents ?? 0),
     reorder: product ? String(product.reorderLevel) : "",
     // NaN (not counted yet): the box starts empty, so only a typed count is saved.
@@ -247,11 +238,6 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
     setError(null);
     try {
       const saved = await productsApi.save(input);
-      try {
-        localStorage.setItem(VAT_KEY, f.priceHasVat ? "yes" : "no");
-      } catch {
-        // Not remembered: the next product starts with VAT included.
-      }
       onSaved(saved);
     } catch (err) {
       setError(err as AppError);
