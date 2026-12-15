@@ -4,12 +4,17 @@ import type { AppError } from "../../lib/errors";
 import { peso, toCents } from "../../lib/format";
 import { Modal } from "../../components/Modal";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { Field, noteId } from "../../components/Field";
 
 /** Select value that opens the "new category" box instead of picking a category. */
 const NEW_CATEGORY = "__new__";
 
 /** Board-foot pricing is offered for this category (sawn lumber: 2x2, 2x3, 2x4…). */
 const isLumberCategory = (category: string) => category.trim().toLowerCase() === "lumber";
+
+/** The boxes that can be wrong, top to bottom, with their ids: Save puts the cursor in the first one. */
+const BOXES = { category: "p-cat", sku: "p-sku", name: "p-name", unit: "p-unit", price: "p-price", credit: "p-credit", priceA: "p-pa", priceB: "p-pb", cost: "p-cost", stock: "p-stock" } as const;
+type Box = keyof typeof BOXES;
 
 type Props = {
   product: Product | null;
@@ -35,14 +40,18 @@ const lastPriceHasVat = () => {
   }
 };
 
-/** Add or edit a product. Lumber is priced from its size × price per board foot. */
+/**
+ * Add or edit a product. Lumber is priced from its size × price per board foot. Category, Stock Code, Description, Um,
+ * Cash Price and Unit Price can't be left empty (the user, 2026-12-15; Rust checks again): Save says so under each box.
+ */
 export function ProductForm({ product, units, startName = "", note, onSaved, onClose }: Props) {
   const editing = product !== null;
   const [f, setF] = useState({
     sku: product?.sku ?? "",
     name: product?.name ?? startName,
     category: product?.category ?? "",
-    unit: product?.unit ?? "pc",
+    // A new one starts empty, so nobody saves a bag of cement as "pc" by not looking.
+    unit: product?.unit ?? "",
     // A new product starts with empty boxes (no 0 to erase first).
     price: product?.lumber ? "" : money(product?.typedPriceCents ?? 0),
     priceHasVat: product?.priceHasVat ?? lastPriceHasVat(),
@@ -65,6 +74,8 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
   const [lumberQuote, setLumberQuote] = useState<LumberQuote | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
+  /** What is wrong, under its box. */
+  const [wrong, setWrong] = useState<Partial<Record<Box, string>>>({});
   const [categories, setCategories] = useState<string[] | null>(null);
   const [categoriesError, setCategoriesError] = useState<AppError | null>(null);
   const [newCategory, setNewCategory] = useState<string | null>(null);
@@ -73,7 +84,13 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
   const [generated, setGenerated] = useState<string | null>(null);
   /** Items whose description looks like this one ("same item?" hint, owner's request). */
   const [similar, setSimilar] = useState<SimilarItem[]>([]);
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const fixed = (k: string) => setWrong((prev) => (k in prev ? { ...prev, [k]: undefined } : prev));
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
+    setF({ ...f, [k]: e.target.value });
+    fixed(k);
+  };
+  /** The parts of an input that tie it to its message. */
+  const says = (k: Box) => ({ id: BOXES[k], "aria-invalid": Boolean(wrong[k]), "aria-describedby": noteId(BOXES[k]) });
 
   const loadCategories = async () => {
     setCategoriesError(null);
@@ -116,6 +133,7 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
       const sku = await productsApi.suggestSku(category);
       if (!sku) return;
       setGenerated(sku);
+      fixed("sku");
       setF((prev) => ({ ...prev, sku }));
     } catch (err) {
       setError(err as AppError);
@@ -127,6 +145,7 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
   /** Pick a category. Lumber turns on board-foot pricing (new products); other categories turn it off.
    *  A new product gets a free code for the category, as the old system did (a typed code is kept). */
   const chooseCategory = (category: string) => {
+    fixed("category");
     setF((prev) => ({ ...prev, category, isLumber: isLumberCategory(category) ? prev.isLumber || !editing : false }));
     if ((generated !== null && f.sku === generated) || (!editing && f.sku.trim() === "")) void generateSku(category);
   };
@@ -178,6 +197,8 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
     };
   }, [f.isLumber, f.price, f.priceHasVat]);
 
+  const um = f.isLumber ? "pc" : f.unit;
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     // A new product with the stock box left empty starts at 0.
@@ -188,7 +209,7 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
       sku: f.sku,
       name: f.name,
       category: f.category,
-      unit: f.isLumber ? "pc" : f.unit,
+      unit: um,
       priceCents: toCents(f.price) ?? -1,
       priceIncludesVat: f.priceHasVat,
       costCents: toCents(f.cost) ?? 0,
@@ -200,27 +221,26 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
       levels: { creditCents: level(f.credit), priceACents: level(f.priceA), priceBCents: level(f.priceB) },
       location: f.location,
     };
-    const badLevel = (["Credit", "Price A", "Price B"] as const).find((_, i) => [input.levels.creditCents, input.levels.priceACents, input.levels.priceBCents][i]! < 0);
-    if (newCategory !== null) {
-      setError({ kind: "invalid", message: "Add the new category first, or press Cancel next to it." });
-      return;
-    }
     // A NaN item (not counted yet) may stay blank: only a typed count is saved.
     const stillNaN = product !== null && !product.stockCounted && stockText.trim() === "";
-    if (!stillNaN && (stockText.trim() === "" || !Number.isFinite(stockNumber) || stockNumber < 0)) {
-      setError({ kind: "invalid", message: "Enter the stock on hand (0 or more)." });
-      return;
-    }
-    if (!f.category) {
-      setError({ kind: "invalid", message: "Choose a category." });
-      return;
-    }
-    if (!f.isLumber && input.priceCents < 0) {
-      setError({ kind: "invalid", message: "Enter the Cash Price." });
-      return;
-    }
-    if (badLevel) {
-      setError({ kind: "invalid", message: `${badLevel} must be a peso amount, or left empty.` });
+    const orEmpty = (name: string) => `${name} must be a peso amount, or left empty.`;
+    const found: Partial<Record<Box, string>> = {
+      ...(newCategory !== null ? { category: "Add the new category first, or press Cancel next to it." } : !f.category && { category: "Choose a category." }),
+      ...(!f.sku.trim() && { sku: "Type the Stock Code, or press Generate." }),
+      ...(!f.name.trim() && { name: "Type the Description." }),
+      ...(!f.isLumber && !f.unit && { unit: "Choose the Um." }),
+      ...(!f.isLumber && input.priceCents < 0 && { price: "Type the Cash Price." }),
+      ...(input.levels.creditCents < 0 && { credit: orEmpty("Credit") }),
+      ...(input.levels.priceACents < 0 && { priceA: orEmpty("Price A") }),
+      ...(input.levels.priceBCents < 0 && { priceB: orEmpty("Price B") }),
+      ...(input.costCents <= 0 && { cost: "Type the Unit Price: what one costs the store." }),
+      ...(!stillNaN && (stockText.trim() === "" || !Number.isFinite(stockNumber) || stockNumber < 0) && { stock: "Type the stock on hand (0 or more)." }),
+    };
+    setWrong(found);
+    const first = (Object.keys(BOXES) as Box[]).find((k) => found[k]);
+    if (first) {
+      setError(null);
+      document.getElementById(first === "category" && newCategory !== null ? "p-newcat" : BOXES[first])?.focus();
       return;
     }
     setBusy(true);
@@ -241,14 +261,14 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
 
   return (
     <Modal title={editing ? `Edit ${product.name}` : "New Item"} onClose={onClose} locked={busy} wide>
-      <form className="form" onSubmit={submit}>
+      <form className="form" onSubmit={submit} noValidate>
         {note && <p className="banner">{note}</p>}
         <div className="form__grid form__grid--2">
           <div className="field">
             <label htmlFor={newCategory === null ? "p-cat" : "p-newcat"}>{newCategory === null ? "Category" : "New category name"}</label>
             {newCategory === null ? (
               <select
-                id="p-cat"
+                {...says("category")}
                 autoFocus={!editing}
                 className="input"
                 value={f.category}
@@ -291,20 +311,29 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
                 </button>
               </div>
             )}
+            {wrong.category && (
+              <p id={noteId(BOXES.category)} className="field__error" role="alert">
+                {wrong.category}
+              </p>
+            )}
             {categoriesError && <ErrorBanner error={categoriesError} onRetry={loadCategories} />}
           </div>
-          <div className="field">
-            <label htmlFor="p-sku">Item code</label>
+          <Field id={BOXES.sku} label="Stock Code" error={wrong.sku}>
             <div className="row">
-              <input id="p-sku" className="input" value={f.sku} onChange={set("sku")} maxLength={32} placeholder="From the category" required />
+              <input {...says("sku")} className="input" value={f.sku} onChange={set("sku")} maxLength={32} placeholder="From the category" />
               <button type="button" className="btn" onClick={() => void generateSku()} disabled={busy || helperBusy} title="Make a free code from the category">
                 Generate
               </button>
             </div>
-          </div>
+          </Field>
           <div className="field field--wide">
             <label htmlFor="p-name">Description</label>
-            <input id="p-name" className="input" value={f.name} onChange={set("name")} maxLength={120} required aria-describedby={similar.length ? "p-same" : undefined} />
+            <input {...says("name")} className="input" value={f.name} onChange={set("name")} maxLength={120} aria-describedby={`${noteId(BOXES.name)}${similar.length ? " p-same" : ""}`} />
+            {wrong.name && (
+              <p id={noteId(BOXES.name)} className="field__error" role="alert">
+                {wrong.name}
+              </p>
+            )}
             {similar.length > 0 && (
               <div id="p-same" className="samehint" role="note">
                 <strong>Same item? {similar.length === 1 ? "This item looks the same:" : "These items look the same:"}</strong>
@@ -355,20 +384,21 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
           </div>
         ) : (
           <div className="form__grid">
-            <div className="field">
-              <label htmlFor="p-unit">Um (sold per)</label>
-              <select id="p-unit" className="input" value={f.unit} onChange={set("unit")}>
+            <Field id={BOXES.unit} label="Um (sold per)" error={wrong.unit}>
+              <select {...says("unit")} className="input" value={f.unit} onChange={set("unit")}>
+                <option value="" disabled>
+                  Choose the Um
+                </option>
                 {units.map((u) => (
                   <option key={u} value={u}>
                     {u}
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="field">
-              <label htmlFor="p-price">Cash Price (₱)</label>
-              <input id="p-price" className="input" inputMode="decimal" value={f.price} onChange={set("price")} placeholder="e.g. 265.00" required />
-            </div>
+            </Field>
+            <Field id={BOXES.price} label="Cash Price (₱)" error={wrong.price}>
+              <input {...says("price")} className="input" inputMode="decimal" value={f.price} onChange={set("price")} placeholder="e.g. 265.00" />
+            </Field>
             <VatCheck checked={f.priceHasVat} onChange={(v) => setF({ ...f, priceHasVat: v })} />
             <p className="form__hint field--wide" role="status">
               {split
@@ -385,18 +415,15 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
         <fieldset className="form__group">
           <legend>Other prices (optional{f.isLumber ? ", per piece" : ""})</legend>
           <div className="form__grid form__grid--3">
-            <div className="field">
-              <label htmlFor="p-credit">Credit (₱)</label>
-              <input id="p-credit" className="input" inputMode="decimal" value={f.credit} onChange={set("credit")} />
-            </div>
-            <div className="field">
-              <label htmlFor="p-pa">Price A (₱)</label>
-              <input id="p-pa" className="input" inputMode="decimal" value={f.priceA} onChange={set("priceA")} />
-            </div>
-            <div className="field">
-              <label htmlFor="p-pb">Price B (₱)</label>
-              <input id="p-pb" className="input" inputMode="decimal" value={f.priceB} onChange={set("priceB")} />
-            </div>
+            <Field id={BOXES.credit} label="Credit (₱)" error={wrong.credit}>
+              <input {...says("credit")} className="input" inputMode="decimal" value={f.credit} onChange={set("credit")} />
+            </Field>
+            <Field id={BOXES.priceA} label="Price A (₱)" error={wrong.priceA}>
+              <input {...says("priceA")} className="input" inputMode="decimal" value={f.priceA} onChange={set("priceA")} />
+            </Field>
+            <Field id={BOXES.priceB} label="Price B (₱)" error={wrong.priceB}>
+              <input {...says("priceB")} className="input" inputMode="decimal" value={f.priceB} onChange={set("priceB")} />
+            </Field>
           </div>
           <p className="form__hint">
             Typed {f.priceHasVat ? "with" : "before"} VAT, like the Cash Price. Sell charges the Cash Price; these are kept for reference.
@@ -404,10 +431,9 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
         </fieldset>
 
         <div className="form__grid form__grid--2">
-          <div className="field">
-            <label htmlFor="p-cost">{`Unit Price (cost per ${f.isLumber ? "pc" : f.unit}, ₱)`}</label>
-            <input id="p-cost" className="input" inputMode="decimal" value={f.cost} onChange={set("cost")} />
-          </div>
+          <Field id={BOXES.cost} label={`Unit Price (cost${um ? ` per ${um}` : ""}, ₱)`} error={wrong.cost}>
+            <input {...says("cost")} className="input" inputMode="decimal" value={f.cost} onChange={set("cost")} />
+          </Field>
           <div className="field">
             <label htmlFor="p-loc">Stante Location</label>
             <input id="p-loc" className="input" list="p-loc-list" value={f.location} onChange={set("location")} maxLength={40} placeholder="e.g. FRONT001" />
@@ -417,23 +443,14 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
               ))}
             </datalist>
           </div>
-          <div className="field">
-            <label htmlFor="p-stock">Stock on Hand ({f.isLumber ? "pc" : f.unit})</label>
-            <input
-              id="p-stock"
-              className="input"
-              inputMode="decimal"
-              value={f.stock}
-              onChange={set("stock")}
-              placeholder={editing && !product.stockCounted ? "NaN: type the count" : "0"}
-              aria-describedby={editing && !product.stockCounted ? "p-stock-nan" : undefined}
-            />
-            {editing && !product.stockCounted && (
-              <small id="p-stock-nan" className="field__hint">
-                Not counted yet. Count it in the shop and type the number: it is saved as a count.
-              </small>
-            )}
-          </div>
+          <Field
+            id={BOXES.stock}
+            label={`Stock on Hand${um ? ` (${um})` : ""}`}
+            error={wrong.stock}
+            hint={editing && !product.stockCounted && "Not counted yet. Count it in the shop and type the number: it is saved as a count."}
+          >
+            <input {...says("stock")} className="input" inputMode="decimal" value={f.stock} onChange={set("stock")} placeholder={editing && !product.stockCounted ? "NaN: type the count" : "0"} />
+          </Field>
           <div className="field">
             <label htmlFor="p-reorder">Warn when stock is at or below</label>
             <input id="p-reorder" className="input" inputMode="decimal" value={f.reorder} onChange={set("reorder")} placeholder="0 = no warning" />

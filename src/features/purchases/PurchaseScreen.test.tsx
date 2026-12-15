@@ -135,7 +135,10 @@ describe("PurchaseScreen (Transaction → Purchase Entry)", () => {
     expect(form.textContent).toContain("This delivery adds its Qty to the stock");
     expect(within(form).getByDisplayValue("TEST GROUT")).toBeTruthy();
     fireEvent.change(await within(form).findByLabelText("Category"), { target: { value: "Cement" } });
+    fireEvent.change(within(form).getByLabelText(/Um/), { target: { value: "pc" } });
     fireEvent.change(within(form).getByLabelText(/Cash Price/), { target: { value: "90" } });
+    fireEvent.change(within(form).getByLabelText(/Unit Price/), { target: { value: "70" } });
+    await within(form).findByDisplayValue("CEM-41");
     fireEvent.submit(form.querySelector("form")!);
     expect(await screen.findByRole("dialog", { name: "TEST GROUT" })).toBeTruthy();
   });

@@ -45,6 +45,12 @@ describe("ProductForm", () => {
     products.locations.mockResolvedValue(["DISPLAY", "FRONT001"]);
   });
 
+  /** A new item starts with no Um and no Unit Price; both are required. */
+  function umAndCost() {
+    fireEvent.change(screen.getByLabelText("Um (sold per)"), { target: { value: "pc" } });
+    fireEvent.change(screen.getByLabelText("Unit Price (cost per pc, ₱)"), { target: { value: "40" } });
+  }
+
   async function pickCategory(name: string) {
     const select = await screen.findByLabelText("Category");
     await waitFor(() => expect((select as HTMLSelectElement).disabled).toBe(false));
@@ -72,7 +78,7 @@ describe("ProductForm", () => {
     renderForm();
     await screen.findByRole("option", { name: "Lumber" });
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
-    const code = screen.getByLabelText("Item code") as HTMLInputElement;
+    const code = screen.getByLabelText("Stock Code") as HTMLInputElement;
     await waitFor(() => expect(code.value).toBe("ITM-0001"));
     await pickCategory("Electrical");
     await waitFor(() => expect(code.value).toBe("ELE-0001"));
@@ -90,7 +96,7 @@ describe("ProductForm", () => {
     await waitFor(() => expect((select as HTMLSelectElement).disabled).toBe(false));
     fireEvent.change(select, { target: { value: "Lumber" } });
     fireEvent.click(screen.getByRole("button", { name: "Generate" }));
-    await waitFor(() => expect((screen.getByLabelText("Item code") as HTMLInputElement).value).toBe("LUM-0004"));
+    await waitFor(() => expect((screen.getByLabelText("Stock Code") as HTMLInputElement).value).toBe("LUM-0004"));
     expect(products.suggestSku).toHaveBeenCalledWith("Lumber");
   });
 
@@ -109,8 +115,9 @@ describe("ProductForm", () => {
     expect(categories.add).toHaveBeenCalledWith("Glass & Aluminum");
     expect(products.save).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText("Item code"), { target: { value: "GA-0001" } });
+    fireEvent.change(screen.getByLabelText("Stock Code"), { target: { value: "GA-0001" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Clear glass 1/4" } });
+    umAndCost();
     fireEvent.change(screen.getByLabelText("Cash Price (₱)"), { target: { value: "500" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(saved));
@@ -141,11 +148,44 @@ describe("ProductForm", () => {
   it("saving without a category asks for one", async () => {
     renderForm();
     await screen.findByRole("option", { name: "Lumber" });
-    fireEvent.change(screen.getByLabelText("Item code"), { target: { value: "X-1" } });
+    fireEvent.change(screen.getByLabelText("Stock Code"), { target: { value: "X-1" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Thing" } });
+    umAndCost();
     fireEvent.change(screen.getByLabelText("Cash Price (₱)"), { target: { value: "5" } });
     fireEvent.submit(screen.getByRole("button", { name: "Save" }).closest("form")!);
     expect((await screen.findByRole("alert")).textContent).toContain("Choose a category");
+    expect(products.save).not.toHaveBeenCalled();
+  });
+
+  it("Save says under each empty box what is missing, goes to the first, and saves nothing", async () => {
+    renderForm();
+    await screen.findByRole("option", { name: "Lumber" });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual([
+      "Choose a category.",
+      "Type the Stock Code, or press Generate.",
+      "Type the Description.",
+      "Choose the Um.",
+      "Type the Cash Price.",
+      "Type the Unit Price: what one costs the store.",
+    ]);
+    expect(document.activeElement).toBe(screen.getByLabelText("Category"));
+    fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Wire" } });
+    expect(screen.queryByText("Type the Description.")).toBeNull(); // gone as soon as it is typed in
+    expect(products.save).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Stock Code", "Type the Stock Code, or press Generate."],
+    ["Description", "Type the Description."],
+    ["Unit Price (cost per pc, ₱)", "Type the Unit Price: what one costs the store."],
+  ])("editing: %s can't be emptied", async (label, message) => {
+    render(<ProductForm product={hammer} units={["pc"]} onSaved={vi.fn()} onClose={() => {}} />);
+    await screen.findByRole("option", { name: "Lumber" });
+    fireEvent.change(screen.getByLabelText(label), { target: { value: " " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("alert").textContent).toBe(message);
+    expect(document.activeElement).toBe(screen.getByLabelText(label));
     expect(products.save).not.toHaveBeenCalled();
   });
 
@@ -208,11 +248,12 @@ describe("ProductForm", () => {
     products.save.mockResolvedValue(saved);
     renderForm();
     await pickCategory("Electrical");
-    for (const label of ["Cash Price (₱)", "Warn when stock is at or below", "Stock on Hand (pc)"]) {
+    for (const label of ["Cash Price (₱)", "Warn when stock is at or below", "Stock on Hand", "Unit Price (cost, ₱)", "Um (sold per)"]) {
       expect((screen.getByLabelText(label) as HTMLInputElement).value).toBe("");
     }
-    fireEvent.change(screen.getByLabelText("Item code"), { target: { value: "ELE-0001" } });
+    fireEvent.change(screen.getByLabelText("Stock Code"), { target: { value: "ELE-0001" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Wire" } });
+    umAndCost();
     fireEvent.change(screen.getByLabelText("Cash Price (₱)"), { target: { value: "50" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(products.save).toHaveBeenCalled());
@@ -226,8 +267,9 @@ describe("ProductForm", () => {
     fireEvent.change(screen.getByLabelText("Cash Price (₱)"), { target: { value: "100" } });
     fireEvent.click(screen.getByLabelText("Price includes VAT (12%)"));
     expect((await screen.findByText(/12% VAT is added: customers pay ₱112\.00/)).textContent).toContain("₱12.00 VAT");
-    fireEvent.change(screen.getByLabelText("Item code"), { target: { value: "ELE-0002" } });
+    fireEvent.change(screen.getByLabelText("Stock Code"), { target: { value: "ELE-0002" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Switch" } });
+    umAndCost();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(products.save).toHaveBeenCalled());
     expect(products.save.mock.calls[0]?.[0]).toMatchObject({ priceCents: 10_000, priceIncludesVat: false });
@@ -238,15 +280,16 @@ describe("ProductForm", () => {
     products.suggestSku.mockResolvedValue("ELE-0007");
     renderForm();
     await pickCategory("Electrical");
-    await waitFor(() => expect((screen.getByLabelText("Item code") as HTMLInputElement).value).toBe("ELE-0007"));
+    await waitFor(() => expect((screen.getByLabelText("Stock Code") as HTMLInputElement).value).toBe("ELE-0007"));
   });
 
   it("saves Credit, Price A, Price B and the Stante, and shows them back when editing", async () => {
     products.save.mockResolvedValue(saved);
     renderForm();
     await pickCategory("Electrical");
-    fireEvent.change(screen.getByLabelText("Item code"), { target: { value: "ELE-0003" } });
+    fireEvent.change(screen.getByLabelText("Stock Code"), { target: { value: "ELE-0003" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: "Outlet" } });
+    umAndCost();
     fireEvent.change(screen.getByLabelText("Cash Price (₱)"), { target: { value: "100" } });
     fireEvent.change(screen.getByLabelText("Credit (₱)"), { target: { value: "110" } });
     fireEvent.change(screen.getByLabelText("Price B (₱)"), { target: { value: "95.50" } });

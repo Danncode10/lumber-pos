@@ -31,6 +31,24 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · An item needs its Stock Code, Description, Um and Unit Price
+
+**What staff see:** in the item window (Product Entry → Add New / Edit, Utility → New Item, "+ Add new item"), Save with an
+empty box turns that box red and says what to type under it. Every empty box shows at once; the cursor goes to the first.
+**How it works:** made-up example: TEST CEMENT is edited and its Unit Price erased. Save: "Type the Unit Price: what one costs
+the store." Nothing is saved until it is typed. Before, it was saved with a cost of 0, so its whole price counted as profit.
+**Rules and checks:** required: Category, Stock Code, Description, Um, Cash Price, Unit Price (0 counts as empty). Letters in
+Unit Price were quietly saved as 0; now they are refused. Um of a new item starts at "Choose the Um" (it used to be "pc", so a
+bag of cement could be saved as pc by not looking). Rust checks the same: "Stock Code / Description / Um / Unit Price is required."
+**Why this way:** the user's rule. Before, only the browser's own small note guarded Description and the code. The label "Item
+code" is now **Stock Code**, as in the list and the old program.
+**Where in the code:** `domain/products.rs` (`validate`), `src/features/products/ProductForm.tsx`. Settings → Store name had the
+same browser note; it now shows our message too.
+**Tests:** each box refused when empty (Rust and screen), all messages at once, the cursor, the message goes away when typing.
+**Commits:** (this commit) fix: refuse to save an item with empty boxes.
+**Guide:** a new line in docs/guide/TODO.md.
+**Open:** items from the old system without a Unit Price keep working; they ask for it only when they are edited.
+
 ## 2026-12-15 · Setup lists: Add New and the pencil open a small window
 
 **What staff see:** Setup → Bank Name - Supplier / - Customer, Setup Location, Expense Description: **Add New** and the pencil
@@ -45,7 +63,7 @@ stays after Save looks like nothing happened, so it closes.
 **Where in the code:** `src/features/setup/SetupListPanel.tsx` (shared by all four), `SetupListScreen.tsx` (the message),
 `app.css` (`page__done`, `dialog__remove`). No Rust change.
 **Tests:** `SetupListScreen.test.tsx`: both open a window, Save closes it, the question takes its place, a refused delete comes back to it.
-**Commits:** (this commit) feat: open add and edit in a pop-up in the setup lists.
+**Commits:** 756a02d feat: open add and edit in a pop-up in the setup lists.
 **Guide:** the Setup lists line in docs/guide/TODO.md (changed).
 **Open:** nothing.
 

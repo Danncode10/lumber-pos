@@ -565,6 +565,7 @@ select.input {
 }
 
 .field {
+  align-content: start; /* a red message under one box never moves the box beside it */
   display: grid;
   gap: 6px;
 }

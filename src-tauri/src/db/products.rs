@@ -280,7 +280,7 @@ pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
         .optional()?;
     if taken.is_some() {
         return Err(AppError::invalid(format!(
-            "Item code {} is already used.",
+            "Stock Code {} is already used.",
             p.sku
         )));
     }

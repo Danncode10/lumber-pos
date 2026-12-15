@@ -467,12 +467,15 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   history**, **Delete**, then Unit Price, Credit, Price A, Price B, Um and Stante Location ("Not set" when empty).
 - **Add New** (top right) and Edit (or a double-click on a row) open the item window, where Save and Cancel are. **Delete**
   asks and hides the item; with Show hidden, **Bring back** undoes it.
-- **New Item** form, in the old screen's order: Category first (picking it fills a free item code), Item code, Description, Um,
+- **New Item** form, in the old screen's order: Category first (picking it fills a free Stock Code), Stock Code, Description, Um (starts empty),
   Cash Price, then **Other prices** (Credit, Price A, Price B, optional), **Unit Price** (cost), **Stante Location** (suggests the
   shelves already used), Stock on Hand and the reorder warning.
+- **Can't be empty**, new or edited: Category, Stock Code, Description, Um, Cash Price, Unit Price. Save turns each empty box
+  red with what to type under it ("Type the Description."), puts the cursor in the first one and saves nothing. A Unit Price of
+  0 counts as empty. An old item that came without a Unit Price asks for it the next time it is edited.
 - Credit, Price A and Price B are typed the same way as the Cash Price (with or without VAT) and kept for reference: Sell charges the Cash Price.
 - Add, edit, hide and show products. Hidden products can't be sold but stay on old slips.
-- **Generate** next to Item code makes a free code from the category: Lumber → LUM-0001, Plywood & Boards → PB-0001, then the next number (no category → ITM-0001). Codes of hidden products are never reused. Changing the category afterwards makes a new code (a code you typed yourself is kept).
+- **Generate** next to Stock Code makes a free code from the category: Lumber → LUM-0001, Plywood & Boards → PB-0001, then the next number (no category → ITM-0001). Codes of hidden products are never reused. Changing the category afterwards makes a new code (a code you typed yourself is kept).
 - Category is picked from a list. **+ Add new category…** at the bottom of the list adds your own (e.g. Glass & Aluminum); it is then in the list for every product. "paint" and "Paint" count as the same category.
 - Lumber priced by board foot (offered only for the Lumber category, and on by default there): enter thickness (in), width (in), length (ft) and the selling price per board foot; the app shows the board feet and the price per piece (e.g. 2"×4"×10' = 6.67 bd ft × ₱55 = ₱366.85 per piece). The cost field is what the store paid for one piece (or one unit).
 - **Price includes VAT (12%)** under the Cash Price (and the lumber price per board foot): untick it to type the price before VAT. The app adds 12% and saves the price customers pay (₱100.00 → ₱112.00); the form shows "customers pay ₱112.00 (₱100.00 + ₱12.00 VAT)". Editing shows the price the way it was typed. A new product starts the way the last one was saved.

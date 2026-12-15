@@ -68,10 +68,10 @@ export function SettingsScreen({ store, onSaved, focusImport = false, admin = tr
         <LogoBadge size={88} />
         <p className="muted">These details print at the top and bottom of every sales slip.</p>
       </div>
-      <form className="form" onSubmit={submit}>
+      <form className="form" onSubmit={submit} noValidate>
         <div className="field">
           <label htmlFor="st-name">Store name</label>
-          <input id="st-name" className="input" value={f.storeName} onChange={set("storeName")} maxLength={60} required />
+          <input id="st-name" className="input" value={f.storeName} onChange={set("storeName")} maxLength={60} />
         </div>
         <div className="field">
           <label htmlFor="st-address">Address</label>

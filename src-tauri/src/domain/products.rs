@@ -248,16 +248,16 @@ fn check_money(cents: Cents, what: &str) -> AppResult<()> {
 }
 
 pub fn validate(input: &ProductInput) -> AppResult<CleanProduct> {
-    let sku = clean_text(&input.sku, 32, "Item code")?.to_uppercase();
+    let sku = clean_text(&input.sku, 32, "Stock Code")?.to_uppercase();
     if !sku
         .chars()
         .all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c))
     {
         return Err(AppError::invalid(
-            "Item code can only use letters, numbers and - _ . /",
+            "Stock Code can only use letters, numbers and - _ . /",
         ));
     }
-    let name = clean_text(&input.name, 120, "Name")?;
+    let name = clean_text(&input.name, 120, "Description")?;
     let category = clean_category(&input.category)?;
 
     // Lumber: sold per piece, price comes from board feet × rate.
@@ -270,9 +270,16 @@ pub fn validate(input: &ProductInput) -> AppResult<CleanProduct> {
             shelf_price(input.price_cents, vat),
         ),
     };
+    if unit.is_empty() {
+        return Err(AppError::invalid("Um is required."));
+    }
     unit_allows_fraction(&unit)?;
     check_money(price_cents, "Price")?;
-    check_money(input.cost_cents, "Cost")?;
+    // 0 = not known: the old system's items may have it, but nobody saves one that way any more.
+    if input.cost_cents == 0 {
+        return Err(AppError::invalid("Unit Price is required."));
+    }
+    check_money(input.cost_cents, "Unit Price")?;
     let levels = input.levels.map(|c| shelf_price(c, vat));
     check_money(levels.credit_cents, "Credit")?;
     check_money(levels.price_a_cents, "Price A")?;
@@ -422,6 +429,19 @@ mod tests {
         let mut i = input();
         i.name = "   ".into();
         assert!(validate(&i).is_err());
+    }
+
+    #[test]
+    fn stock_code_description_um_and_unit_price_are_required() {
+        let says = |change: fn(&mut ProductInput)| {
+            let mut i = input();
+            change(&mut i);
+            validate(&i).unwrap_err().to_string()
+        };
+        assert!(says(|i| i.sku = " ".into()).contains("Stock Code is required."));
+        assert!(says(|i| i.name = " ".into()).contains("Description is required."));
+        assert!(says(|i| i.unit = " ".into()).contains("Um is required."));
+        assert!(says(|i| i.cost_cents = 0).contains("Unit Price is required."));
     }
 
     #[test]
