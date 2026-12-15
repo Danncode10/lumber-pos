@@ -33,9 +33,9 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ## 2026-12-15 · Guide: Lesson 3 Setup, before the first sale
 
-**What staff see:** **Guide** → **Lesson 3: Setup, before the first sale** (encoder or admin), eleven cards: what is needed first, add an
-item, which price is which, find and change, NaN, delete and bring back, board foot, customer and supplier, shelves and
-categories, the two bank lists, Invoice Control. Two old hints are fixed: Add stock names Transaction → Purchase Entry (it named
+**What staff see:** **Guide** → **Lesson 3: Setup, before the first sale** (encoder or admin), thirteen cards: what is needed first, add an
+item, which price is which, find and change, NaN, delete and bring back, board foot, customer, supplier, shelves and
+categories, Expense Description, the two bank lists, Invoice Control. Two old hints are fixed: Add stock names Transaction → Purchase Entry (it named
 a menu that is gone), and Other prices says which price is for Terms 30 Days and Terms 60 Days.
 **How it works:** made-up example: TEST CEMENT costs ₱240, sells for ₱265, 50 bags. Only the item must exist before a first sale;
 a customer only for a CHARGE sale; the other lists can mostly be added while working.
@@ -46,7 +46,7 @@ card with the paper pad, the explanations that worked in chat; board foot is exp
 **Where in the code:** `docs/guide/lesson-03-setup.md`, `docs/guide/shots/lesson-03.json`, `scripts/guide/mock.js`,
 `ProductForm.tsx`, `StockDialog.tsx`.
 **Tests:** `GuideScreen.test.tsx` (every picture exists, no notes for the owner).
-**Commits:** (this commit) docs: guide lesson 3, setup before the first sale.
+**Commits:** 449b42c docs: guide lesson 3, setup before the first sale; (this commit) docs: cover every setup page in guide lesson 3.
 **Guide:** its lines are cleared from docs/guide/TODO.md.
 **Open:** the user still has to say which wording isn't how they'd explain it.
 
