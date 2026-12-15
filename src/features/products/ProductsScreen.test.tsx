@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ProductsScreen } from "./ProductsScreen";
-import { pricesApi, productsApi, type Product } from "../../lib/api";
+import { categoriesApi, pricesApi, productsApi, type Product } from "../../lib/api";
 
 const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
 
-vi.mock("../../lib/api", () => ({ productsApi: { list: vi.fn(), units: vi.fn(), setActive: vi.fn() }, pricesApi: { history: vi.fn() } }));
+vi.mock("../../lib/api", () => ({ productsApi: { list: vi.fn(), units: vi.fn(), setActive: vi.fn() }, categoriesApi: { inUse: vi.fn() }, pricesApi: { history: vi.fn() } }));
 const products = vi.mocked(productsApi);
 const prices = vi.mocked(pricesApi);
+const cats = vi.mocked(categoriesApi);
 
 const item = (id: number): Product => ({
   id, sku: `ITM-${id}`, name: `Item ${id}`, category: "Tools", unit: "pc", priceCents: 10_000, priceHasVat: true,
@@ -18,13 +19,14 @@ describe("ProductsScreen", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     products.units.mockResolvedValue([["pc", false]]);
+    cats.inUse.mockResolvedValue([{ name: "Tools", count: 120 }]);
     products.list.mockImplementation(async (f) => {
       const start = f.offset ?? 0;
       return { items: Array.from({ length: Math.min(50, 120 - start) }, (_, i) => item(start + i + 1)), total: 120 };
     });
   });
 
-  it("uses the old Stock Maintenance layout: boxes on top, black grid, Add New … Exit", async () => {
+  it("find left, the picked item right: every price, and only buttons that work", async () => {
     products.list.mockResolvedValue({
       items: [{ ...item(1), costCents: 7_000, levels: { creditCents: 2_750, priceACents: 0, priceBCents: 0 }, location: "FRONT003" }],
       total: 1,
@@ -33,19 +35,31 @@ describe("ProductsScreen", () => {
     const grid = screen.getByRole("table", { name: "Items" });
     const row = await within(grid).findByRole("row", { name: /ITM-1/ });
     expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
-      "Stock Code", "Description", "UM", "Unit Price", "Cash Price", "Credit", "Price A", "Price B", "Stante", "Stock on Hand",
+      "Stock Code", "Description", "UM", "Unit Price", "Cash Price", "Stante", "Stock on Hand",
     ]);
-    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["ITM-1", "Item 1", "pc", "70.00", "100.00", "27.50", "", "", "FRONT003", "5"]);
-    expect(screen.getAllByRole("button").map((b) => b.textContent).filter((t) => ["Add New", "Cancel", "Save", "Edit", "Update", "Delete", "Exit"].includes(t ?? ""))).toEqual([
-      "Add New", "Cancel", "Save", "Edit", "Update", "Delete", "Exit",
-    ]);
-    expect((screen.getByRole("button", { name: "Edit" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["ITM-1", "Item 1", "pc", "70.00", "100.00", "FRONT003", "5"]);
+    const panel = screen.getByRole("complementary", { name: "Picked item" });
+    expect(panel.textContent).toContain("Click an item in the list");
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Add New", "Exit"]);
+
     fireEvent.click(row);
-    expect((screen.getByLabelText("Description") as HTMLInputElement).value).toBe("Item 1");
-    expect((screen.getByLabelText("Cash Price") as HTMLInputElement).value).toBe("100.00");
-    expect((screen.getByLabelText("Stante Location") as HTMLInputElement).value).toBe("FRONT003");
-    expect((screen.getByRole("button", { name: "Edit" }) as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.getByRole("heading", { name: /Product Entry/ })).toBeTruthy();
+    expect(within(panel).getByRole("heading", { name: "Item 1" })).toBeTruthy();
+    const facts = within(panel).getAllByRole("term").map((t) => `${t.textContent}: ${t.nextElementSibling?.textContent?.trim()}`);
+    expect(facts).toEqual([
+      "Cash Price: ₱100.00", "Stock on Hand: 5 pc", "Unit Price: ₱70.00", "Credit: ₱27.50", "Price A: Not set", "Price B: Not set", "Um: pc", "Stante Location: FRONT003",
+    ]);
+    const buttons = within(panel).getAllByRole("button") as HTMLButtonElement[];
+    expect(buttons.map((b) => b.textContent)).toEqual(["Edit", "Add stock", "Price history", "Delete"]);
+    expect(buttons.some((b) => b.disabled)).toBe(false);
+  });
+
+  it("the Category filter and Enter in Find narrow it down to one item", async () => {
+    render(<ProductsScreen />);
+    await screen.findByText("Item 1");
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "Tools" } });
+    await waitFor(() => expect(products.list).toHaveBeenLastCalledWith(expect.objectContaining({ category: "Tools", offset: 0 })));
+    fireEvent.keyDown(screen.getByLabelText("Find"), { key: "Enter" });
+    expect(await screen.findByRole("heading", { name: "Item 1" })).toBeTruthy();
   });
 
   it("Delete asks, then hides the item; a hidden item can be brought back", async () => {

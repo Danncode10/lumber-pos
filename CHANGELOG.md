@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Product Entry is simpler: find an item on the left, click it, and its prices, stock and buttons are
+  right beside it; filter the list by category
 - Boxes that can't be used are now gray: paying by Cash grays out Bank, Check Number and Check Date
 - Bank Name (Supplier and Customer), Setup Location and Expense Description have the new, modern look:
   type right away, click a row to change it, buttons always in view

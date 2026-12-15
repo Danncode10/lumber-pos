@@ -85,9 +85,8 @@ Changes that staff never see (refactors, tests, build) don't go here.
   Header) takes it off the list. Setup Location has three lists side by side: Stante Location, Category, Unit Measurement.
 - **Setup → Invoice Control**: **Start** → Control No., Start, End of the new invoice pads → **Go** → **Save**. When saving
   an invoice in Customer Sales Entry, the Yes / No box now says which booklet the INV REF NO is in.
-- **Setup → Product Entry** now looks like their Stock Maintenance: click an item to see it in the boxes on top; **Edit**
-  (or double-click) to change it, **Add New** for a new one, **Delete** to hide it; **Add stock** and **Price history** are
-  at the end of the button row.
+- **Setup → Product Entry**: type in **Find** (or pick a Category), click the item, and it opens on the right with its prices and
+  stock: **Edit** (or double-click) to change it, **Add stock**, **Price history**, **Delete** to hide it. **Add New** is at the top.
 
 - [ ] 2026-12-07 · Setup → Supplier, Setup → Customer · new screens Supplier's Entry and Customer's Entry (Credit Limit) · guide: new section "Suppliers and customers" · log: Supplier's Entry and Customer's Entry · feat/phase-3
 - [ ] 2026-12-07 · Setup → Bank Name - Supplier / - Customer, Setup Location, Expense Description · new list screens · guide: new section "Setup lists" · log: Bank Name, Setup Location, Expense Description · feat/phase-3
@@ -209,3 +208,4 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - [ ] 2026-12-15 · Setup → Supplier / Customer · new look; the boxes are open right away (no Add New or Edit needed first), and they empty after Save; Cust. no. is now Code and can be typed or changed, and the sparkle in the box gives the next free one · guide: the Setup lesson, Supplier and Customer · log: Modern look: Supplier and Customer, and Supplier and Customer: type the Code · feat/modern-supplier
 - [ ] 2026-12-15 · Transaction → Payment ▸ Customer / Supplier · with Cash, Bank, Check Number and Check Date are gray ("Check only") · guide: the Payment lesson · log: Locked boxes look locked · fix/gray-locked-boxes
 - [ ] 2026-12-15 · Setup → Bank Name - Supplier / - Customer, Setup Location, Expense Description · new look; boxes open right away, they empty after Save; Setup Location's Exit is at the top right · guide: the Setup lesson, "Bank Name" (start with what it is for: the store's own checkbooks and the next check number; the user asked "what does this page even do?"; write it when they say so) and "Setup lists" · log: Modern look: Bank Name, Setup Location, Expense Description · feat/modern-setup-lists
+- [ ] 2026-12-15 · Setup → Product Entry · new, simpler layout: find left, the picked item and its buttons right; Category filter; Credit / Price A / Price B in the panel · guide: the Product Entry lesson (every picture; Part 1 → 6 and "Add an item" too) · log: Product Entry made simple · feat/modern-product-entry

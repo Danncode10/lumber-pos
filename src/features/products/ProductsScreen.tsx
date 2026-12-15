@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { productsApi, type Product } from "../../lib/api";
+import { categoriesApi, productsApi, type CategoryCount, type Product } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { NOT_COUNTED_HINT, stockText, peso } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -14,6 +14,19 @@ const PAGE = 50;
 /** A price in the grid: their 2 decimals without the peso sign; blank when not set. */
 const cell = (cents: number) => (cents > 0 ? peso(cents).replace("₱", "") : "");
 
+const money = (cents: number) => (cents > 0 ? peso(cents) : "");
+const COLUMNS = 7;
+
+/** One line of the picked item; "Not set" instead of an empty space. */
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd className={value ? undefined : "muted"}>{value || "Not set"}</dd>
+    </div>
+  );
+}
+
 type Props = {
   /** Open with the new item form (Utility → New Item). */
   startNew?: boolean;
@@ -21,14 +34,15 @@ type Props = {
 };
 
 /**
- * Setup → Product Entry, in the old Stock Maintenance layout: the picked item's boxes on top (Category,
- * Description, Um, Unit Price, Cash Price, Credit, Price A, Price B, Stante Location, Stock Code), the black grid
- * below, and Add New, Cancel, Save, Edit, Update, Delete, Exit. Add New and Edit open the item form (it also has
- * the lumber price, VAT, stock count and reorder boxes); Save / Update are in it. Ours adds a Find box, Show
- * hidden, Stock on Hand at the end of the grid, Add stock and Price history.
+ * Setup → Product Entry (their Stock Maintenance), made simple: find the item on the left, click it, and everything
+ * about it is on the right with what can be done to it: Edit, Add stock, Price history, Delete. Add New is at the top.
+ * Add New and Edit open the item window (it also has the lumber price, VAT, stock count and reorder boxes), where Save
+ * and Cancel are. Credit, Price A and Price B are in the panel, not the list: most items have none.
  */
 export function ProductsScreen({ startNew = false, onExit }: Props = {}) {
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const [categories, setCategories] = useState<CategoryCount[]>([]);
   const [showHidden, setShowHidden] = useState(false);
   const [items, setItems] = useState<Product[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -44,7 +58,7 @@ export function ProductsScreen({ startNew = false, onExit }: Props = {}) {
 
   const load = useCallback(async () => {
     try {
-      const page = await productsApi.list({ query, includeInactive: showHidden, offset, limit: PAGE });
+      const page = await productsApi.list({ query, category: category || null, includeInactive: showHidden, offset, limit: PAGE });
       setItems(page.items);
       setTotal(page.total);
       setError(null);
@@ -53,10 +67,10 @@ export function ProductsScreen({ startNew = false, onExit }: Props = {}) {
     } catch (e) {
       setError(e as AppError);
     }
-  }, [query, showHidden, offset]);
+  }, [query, category, showHidden, offset]);
 
   // A new search or filter starts again at page 1.
-  useEffect(() => setOffset(0), [query, showHidden]);
+  useEffect(() => setOffset(0), [query, category, showHidden]);
 
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 120);
@@ -67,6 +81,11 @@ export function ProductsScreen({ startNew = false, onExit }: Props = {}) {
     productsApi
       .units()
       .then((u) => setUnits(u.map(([name]) => name)))
+      .catch(() => {});
+    // Only for the Category filter: without it the list still works.
+    categoriesApi
+      .inUse()
+      .then(setCategories)
       .catch(() => {});
   }, []);
 
@@ -85,165 +104,188 @@ export function ProductsScreen({ startNew = false, onExit }: Props = {}) {
     }
   };
 
-  const emptyCatalog = items?.length === 0 && total === 0 && !query && !showHidden;
+  const emptyCatalog = items?.length === 0 && total === 0 && !query && !category && !showHidden;
   const p = picked;
 
   return (
-    <section className="page page--wide entry" aria-labelledby="products-title">
-      <h1 id="products-title" className="entry__title">
-        Product Entry <span className="muted">· Stock Maintenance</span>
-      </h1>
-
-      <div className="stockbox" aria-label="Picked item">
-        <label htmlFor="sm-cat">Category</label>
-        <label htmlFor="sm-desc">Description</label>
-        <label htmlFor="sm-code">Stock Code</label>
-        <label htmlFor="sm-um">Um</label>
-        <label htmlFor="sm-cost">Unit Price</label>
-        <label htmlFor="sm-cash" className="stockbox__cash">
-          Cash Price
-        </label>
-        <label htmlFor="sm-credit">Credit</label>
-        <label htmlFor="sm-a">Price A</label>
-        <label htmlFor="sm-b">Price B</label>
-        <label htmlFor="sm-stante">Stante Location</label>
-        <input id="sm-cat" className="input" readOnly value={p?.category ?? ""} />
-        <input id="sm-desc" className="input" readOnly value={p?.name ?? ""} />
-        <input id="sm-code" className="input" readOnly value={p?.sku ?? ""} />
-        <input id="sm-um" className="input" readOnly value={p?.unit ?? ""} />
-        <input id="sm-cost" className="input num" readOnly value={p ? cell(p.costCents) : ""} />
-        <input id="sm-cash" className="input num" readOnly value={p ? cell(p.priceCents) : ""} />
-        <input id="sm-credit" className="input num" readOnly value={p ? cell(p.levels.creditCents) : ""} />
-        <input id="sm-a" className="input num" readOnly value={p ? cell(p.levels.priceACents) : ""} />
-        <input id="sm-b" className="input num" readOnly value={p ? cell(p.levels.priceBCents) : ""} />
-        <input id="sm-stante" className="input" readOnly value={p?.location ?? ""} />
-      </div>
-
-      <div className="row entry__search">
-        <label htmlFor="p-search" className="muted">
-          Find
-        </label>
-        <input
-          id="p-search"
-          className="input"
-          type="search"
-          placeholder="Description, Stock Code, category or Stante…"
-          value={query}
-          autoFocus
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <label className="check">
-          <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} />
-          <span>Show hidden</span>
-        </label>
-        <span className="muted" role="status">
-          {total > 0 ? `${total.toLocaleString("en-PH")} ${total === 1 ? "item" : "items"}${query ? " found" : ""}` : ""}
-        </span>
-      </div>
-
-      {error && <ErrorBanner error={error} onRetry={items === null ? load : undefined} />}
-
-      <div className="entry__grid entry__grid--tall">
-        <table className="billgrid" aria-label="Items">
-          <thead>
-            <tr>
-              <th>Stock Code</th>
-              <th className="billgrid__desc">Description</th>
-              <th>UM</th>
-              <th className="num">Unit Price</th>
-              <th className="num">Cash Price</th>
-              <th className="num">Credit</th>
-              <th className="num">Price A</th>
-              <th className="num">Price B</th>
-              <th>Stante</th>
-              <th className="num billgrid__hd-stock">Stock on Hand</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items === null && !error && (
-              <tr>
-                <td colSpan={10} className="billgrid__plain">
-                  Loading…
-                </td>
-              </tr>
-            )}
-            {emptyCatalog && (
-              <tr>
-                <td colSpan={10} className="billgrid__plain">
-                  No products yet: press Add New to add the items you sell, with their price and the stock you have now.
-                </td>
-              </tr>
-            )}
-            {items?.length === 0 && !emptyCatalog && (
-              <tr>
-                <td colSpan={10} className="billgrid__plain">
-                  No product matches.
-                </td>
-              </tr>
-            )}
-            {items?.map((i) => (
-              <tr
-                key={i.id}
-                className={[picked?.id === i.id ? "is-pick" : "", i.active ? "" : "is-hidden"].join(" ").trim() || undefined}
-                aria-selected={picked?.id === i.id}
-                onClick={() => setPicked(i)}
-                onDoubleClick={() => setEditing(i)}
-              >
-                <td>{i.sku}</td>
-                <td className="billgrid__desc">
-                  {i.name}
-                  {!i.active && " (hidden)"}
-                </td>
-                <td>{i.unit}</td>
-                <td className="num">{cell(i.costCents)}</td>
-                <td className="num">{cell(i.priceCents)}</td>
-                <td className="num">{cell(i.levels.creditCents)}</td>
-                <td className="num">{cell(i.levels.priceACents)}</td>
-                <td className="num">{cell(i.levels.priceBCents)}</td>
-                <td>{i.location}</td>
-                <td
-                  className={`num${i.lowStock && i.active ? " is-low" : ""}${i.stockCounted ? "" : " is-nan"}`}
-                  title={i.stockCounted ? (i.lowStock && i.active ? "Low on stock: reorder" : undefined) : NOT_COUNTED_HINT}
-                >
-                  {stockText(i)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <Pager label="Product pages" offset={offset} limit={PAGE} total={total} onPage={setOffset} />
-
-      <div className="entry__buttons">
-        <button type="button" className="btn" onClick={() => setEditing("new")} disabled={busy}>
-          Add New
-        </button>
-        <button type="button" className="btn" disabled title="In the item window">
-          Cancel
-        </button>
-        <button type="button" className="btn" disabled title="In the item window">
-          Save
-        </button>
-        <button type="button" className="btn" onClick={() => p && setEditing(p)} disabled={!p || busy}>
-          Edit
-        </button>
-        <button type="button" className="btn" disabled title="In the item window">
-          Update
-        </button>
-        <button type="button" className="btn btn--danger" onClick={() => setAsking(true)} disabled={!p || busy}>
-          {p && !p.active ? "Bring back" : "Delete"}
-        </button>
-        <button type="button" className="btn" onClick={onExit} disabled={!onExit}>
-          Exit
-        </button>
-        <span className="entry__extra">
-          <button type="button" className="btn" onClick={() => p && setStocking(p)} disabled={!p || !p.active}>
-            Add stock
+    <section className="page page--wide" aria-labelledby="products-title">
+      <header className="page__head">
+        <h1 id="products-title">Product Entry</h1>
+        <div className="row">
+          <button type="button" className="btn btn--primary" onClick={() => setEditing("new")} disabled={busy}>
+            Add New
           </button>
-          <button type="button" className="btn" onClick={() => p && setPricing(p)} disabled={!p}>
-            Price history
-          </button>
-        </span>
+          {onExit && (
+            <button type="button" className="btn btn--ghost" onClick={onExit}>
+              Exit
+            </button>
+          )}
+        </div>
+      </header>
+
+      <div className="work">
+        <div className="work__body work__body--side">
+          <div className="work__pane">
+            <div className="work__find">
+              <label htmlFor="p-search" className="label">
+                Find
+              </label>
+              <input
+                id="p-search"
+                className="input"
+                type="search"
+                placeholder="Description, Stock Code or Stante"
+                value={query}
+                autoFocus
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && items?.[0] && setPicked(items[0])}
+              />
+              <select className="input" aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+                <option value="">All categories</option>
+                {categories.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.name} ({c.count.toLocaleString("en-PH")})
+                  </option>
+                ))}
+              </select>
+              <label className="check">
+                <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} />
+                <span>Show hidden</span>
+              </label>
+            </div>
+
+            {error && <ErrorBanner error={error} onRetry={items === null ? load : undefined} />}
+
+            <div className="work__list work__list--full">
+              <table className="table table--click" aria-label="Items">
+                <thead>
+                  <tr>
+                    <th>Stock Code</th>
+                    <th>Description</th>
+                    <th>UM</th>
+                    <th className="num">Unit Price</th>
+                    <th className="num">Cash Price</th>
+                    <th>Stante</th>
+                    <th className="num">Stock on Hand</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items === null && !error && (
+                    <tr>
+                      <td colSpan={COLUMNS} className="muted">
+                        Loading…
+                      </td>
+                    </tr>
+                  )}
+                  {emptyCatalog && (
+                    <tr>
+                      <td colSpan={COLUMNS} className="muted">
+                        No products yet: press Add New to add the items you sell, with their price and the stock you have now.
+                      </td>
+                    </tr>
+                  )}
+                  {items?.length === 0 && !emptyCatalog && (
+                    <tr>
+                      <td colSpan={COLUMNS} className="muted">
+                        No product matches.
+                      </td>
+                    </tr>
+                  )}
+                  {items?.map((i) => (
+                    <tr
+                      key={i.id}
+                      className={[picked?.id === i.id ? "is-pick" : "", i.active ? "" : "is-hidden"].join(" ").trim() || undefined}
+                      aria-selected={picked?.id === i.id}
+                      tabIndex={0}
+                      onClick={() => setPicked(i)}
+                      onDoubleClick={() => setEditing(i)}
+                      onKeyDown={(e) => e.key === "Enter" && setPicked(i)}
+                    >
+                      <td className="nowrap">{i.sku}</td>
+                      <td className="strong">
+                        {i.name}
+                        {!i.active && " (hidden)"}
+                      </td>
+                      <td>{i.unit}</td>
+                      <td className="num">{cell(i.costCents)}</td>
+                      <td className="num strong">{cell(i.priceCents)}</td>
+                      <td className="nowrap">{i.location}</td>
+                      <td
+                        className={`num${i.lowStock && i.active ? " is-low" : ""}${i.stockCounted ? "" : " is-nan"}`}
+                        title={i.stockCounted ? (i.lowStock && i.active ? "Low on stock: reorder" : undefined) : NOT_COUNTED_HINT}
+                      >
+                        {stockText(i)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {total > PAGE ? (
+              <Pager label="Product pages" offset={offset} limit={PAGE} total={total} onPage={setOffset} />
+            ) : (
+              total > 0 && (
+                <p className="muted work__count" role="status">
+                  {total} {total === 1 ? "item" : "items"}
+                </p>
+              )
+            )}
+          </div>
+
+          <aside className="work__pane" aria-label="Picked item">
+            {!p ? (
+              <p className="muted">Click an item in the list to see its prices and stock, and to change it.</p>
+            ) : (
+              <>
+                <div>
+                  <h2 className="item__name">{p.name}</h2>
+                  <p className="muted item__sub">
+                    {p.sku} · {p.category}
+                    {!p.active && " · hidden"}
+                  </p>
+                </div>
+                <dl className="item__big">
+                  <div>
+                    <dt>Cash Price</dt>
+                    <dd>{p.priceCents > 0 ? peso(p.priceCents) : "Not set"}</dd>
+                  </div>
+                  <div>
+                    <dt>Stock on Hand</dt>
+                    <dd className={p.stockCounted ? (p.lowStock && p.active ? "is-low" : undefined) : "is-nan"}>
+                      {stockText(p)} {p.stockCounted && p.unit}
+                    </dd>
+                  </div>
+                </dl>
+                {!p.stockCounted && <p className="muted item__note">NaN = not counted yet. Count it in the shop, then Edit and type the number.</p>}
+                {p.stockCounted && p.lowStock && p.active && <p className="muted item__note">Low on stock: reorder.</p>}
+                <div className="item__actions">
+                  <button type="button" className="btn btn--primary" onClick={() => setEditing(p)} disabled={busy}>
+                    Edit
+                  </button>
+                  {p.active && (
+                    <button type="button" className="btn" onClick={() => setStocking(p)} disabled={busy}>
+                      Add stock
+                    </button>
+                  )}
+                  <button type="button" className="btn" onClick={() => setPricing(p)} disabled={busy}>
+                    Price history
+                  </button>
+                  <button type="button" className={`btn${p.active ? " btn--danger-quiet" : ""}`} onClick={() => setAsking(true)} disabled={busy}>
+                    {p.active ? "Delete" : "Bring back"}
+                  </button>
+                </div>
+                <dl className="item__facts">
+                  <Fact label="Unit Price" value={money(p.costCents)} />
+                  <Fact label="Credit" value={money(p.levels.creditCents)} />
+                  <Fact label="Price A" value={money(p.levels.priceACents)} />
+                  <Fact label="Price B" value={money(p.levels.priceBCents)} />
+                  <Fact label="Um" value={p.unit} />
+                  <Fact label="Stante Location" value={p.location} />
+                </dl>
+              </>
+            )}
+          </aside>
+        </div>
       </div>
 
       {asking && p && (

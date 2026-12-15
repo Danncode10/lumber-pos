@@ -31,6 +31,25 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Product Entry made simple
+
+**What staff see:** Setup → Product Entry: Find, a Category filter and the list on the left. Click an item and it opens on the
+right: name, Cash Price and Stock on Hand in big numbers, then **Edit, Add stock, Price history, Delete**, then the rest (Unit
+Price, Credit, Price A, Price B, Um, Stante Location; "Not set" when empty). **Add New** is at the top right.
+**How it works:** made-up example: type nails, Enter: SAMPLE COMMON NAILS opens on the right, ₱265.00, 3 kg, "Low on stock:
+reorder." Press Add stock, type 20.
+**Rules and checks:** nothing changed in what is saved. Same item window, same questions before Delete.
+**Why this way:** the user: "so misleading and hard to find… modernize-ui just mean making it simple for users to navigate". The
+old layout had ten boxes on top that looked editable but weren't, the buttons for them at the other end of the window, three
+buttons that never worked (Cancel, Save, Update live in the item window), and three price columns empty on most rows. That is
+now the rule for every screen: the command, CLAUDE.md and PLAN.md say so.
+**Where in the code:** `src/features/products/ProductsScreen.tsx`; `app.css` (`work__body--side`, `work__list--full`, `item__…`).
+The Category filter uses `products_list`'s own filter and `categories_in_use`.
+**Tests:** `ProductsScreen.test.tsx`.
+**Commits:** (this commit) feat: make product entry simple to find your way in.
+**Guide:** line added to docs/guide/TODO.md.
+**Open:** Employee, Supplier / Customer and the Setup lists were done before this rule and keep their full button row.
+
 ## 2026-12-15 · Locked boxes look locked
 
 **What staff see:** Transaction → Payment: with Mode of Payment Cash (or none yet), Bank, Check Number and Check Date are gray,
@@ -41,7 +60,7 @@ screen are gray the same way.
 **Why this way:** the user tried the screen and expected them gray. One shared style fixes every screen at once.
 **Where in the code:** `app.css` → `.input:disabled`; `PaymentScreen.tsx`.
 **Tests:** `PaymentScreen.test.tsx`.
-**Commits:** (this commit) fix: gray out boxes that can't be used.
+**Commits:** 4ef2d6f fix: gray out boxes that can't be used.
 **Guide:** line added to docs/guide/TODO.md.
 **Open:** nothing.
 

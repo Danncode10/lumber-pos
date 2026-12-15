@@ -447,14 +447,13 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   all-digit INV REF NO is in none, it says so in red ("…is not in any invoice booklet…"); the sale can still be saved.
 
 ## Products (Setup → Product Entry)
-- Called **Product Entry**, in the old **Stock Maintenance** layout: the picked item's boxes on top (Category, Description,
-  Stock Code, Um, Unit Price, **Cash Price** in red like theirs, Credit, Price A, Price B, Stante Location), the black
-  grid below with their columns (**Stock Code, Description, UM, Unit Price** (cost), **Cash Price, Credit, Price A, Price B,
-  Stante**) plus **Stock on Hand** at the end (NaN in red, low stock marked). A price not set is blank, like theirs.
-- Buttons in their order: **Add New, Cancel, Save, Edit, Update, Delete, Exit**. Add New and Edit (or a double-click on
-  a row) open the item window, where Save / Update happen (Cancel, Save and Update in the row stay grey). **Delete** asks
-  and hides the item ("Bring back" undoes it). Then **Add stock** and **Price history** for the picked item.
-- **Find** by Stock Description, code, category or Stante (type FRONT003 to see what is on that shelf); **Show hidden**.
+- **Find** by Description, Stock Code, category or Stante (type FRONT003 to see what is on that shelf), a **Category** filter,
+  and **Show hidden**. Enter in Find picks the first one. The list: Stock Code, Description, UM, Unit Price (cost), Cash Price,
+  Stante, Stock on Hand (NaN in red, low stock marked), 50 a page.
+- Click an item: the panel on the right shows its Cash Price and Stock on Hand, its buttons **Edit**, **Add stock**, **Price
+  history**, **Delete**, then Unit Price, Credit, Price A, Price B, Um and Stante Location ("Not set" when empty).
+- **Add New** (top right) and Edit (or a double-click on a row) open the item window, where Save and Cancel are. **Delete**
+  asks and hides the item; with Show hidden, **Bring back** undoes it.
 - **New Item** form, in the old screen's order: Category first (picking it fills a free item code), Item code, Description, Um,
   Cash Price, then **Other prices** (Credit, Price A, Price B, optional), **Unit Price** (cost), **Stante Location** (suggests the
   shelves already used), Stock on Hand and the reorder warning.
@@ -467,7 +466,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - A new product starts with empty boxes (no 0 to erase): a blank stock or reorder level counts as 0.
 - Units: pc, length, sheet, sack, box, roll, set, pair, gal, can, bottle, bag, pack, kg, m, ft, bd ft, cu m, L, yd, load (the last few are units the store's old system uses).
 - **Edit** shows **Stock on Hand**: change it to what you counted and save. It is recorded as a physical count, together with the other changes (if the number is refused, nothing is saved).
-- **Add stock** (in the list) adds what arrived: "Now 65 → after 115". To also record what you paid, use Transactions → Add expense → Stock purchase instead (it adds the stock too). To correct the number after counting, use **Edit** and type the stock you counted. Every change is recorded.
+- **Add stock** (beside the list) adds what arrived: "Now 65 → after 115". To also record what you paid, use Transactions → Add expense → Stock purchase instead (it adds the stock too). To correct the number after counting, use **Edit** and type the stock you counted. Every change is recorded.
 - Reorder warning level per product.
 - **Price history** (owner's request; button on each item): every change of the Cash Price, Unit Price,
   Credit, Price A and Price B with its date and where it came from (New item, Product Entry, the old

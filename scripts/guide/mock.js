@@ -14,6 +14,12 @@
     lumber: null, active: true, lowStock: stock <= reorderLevel, levels: { creditCents: 0, priceACents: 0, priceBCents: 0 },
     typedLevels: { creditCents: 0, priceACents: 0, priceBCents: 0 }, location: "RACK1", stockCounted: true,
   });
+  const PRODUCTS = [
+    { ...item(1, "CEM-0001", "SAMPLE CEMENT 40KG", "bag", 66, 20), category: "Cement", levels: { creditCents: 27500, priceACents: 26000, priceBCents: 0 }, location: "FRONT001" },
+    { ...item(2, "HAR-0001", "SAMPLE ADJUSTABLE WRENCH 10\" HEAVY DUTY CHROME", "pc", 0, 0), stockCounted: false },
+    item(3, "HAR-0002", "SAMPLE COMMON NAILS 2\"", "kg", 3, 10),
+    ...Array.from({ length: 60 }, (_, i) => item(i + 4, `HAR-${String(i + 3).padStart(4, "0")}`, `SAMPLE ITEM ${i + 1}`, "pc", (i * 7) % 40, 0)),
+  ];
   const party = (id, name, address, contact, creditLimitCents = 0, balanceCents = 0, pdcCents = 0) => ({ id, code: String(100 + id), name, address, contact, creditLimitCents, balanceCents, pdcCents });
   const CUSTOMERS = [
     party(1, "SAMPLE BUILDERS", "Sample St., Sample Town", "0900-000-0001", 5000000, 1234500, 500000),
@@ -49,6 +55,14 @@
       const items = SETUP_LISTS[kind].filter((r) => r.name.toLowerCase().includes(query.toLowerCase()));
       return { items: items.slice(offset, offset + limit), total: items.length };
     },
+    products_list: ({ filter }) => {
+      const q = (filter.query ?? "").toLowerCase();
+      const items = PRODUCTS.filter((p) => (p.name + p.sku + p.location).toLowerCase().includes(q) && (!filter.category || p.category === filter.category));
+      return { items: items.slice(filter.offset, filter.offset + filter.limit), total: items.length };
+    },
+    product_locations: () => ["FRONT001", "RACK1", "YARD"],
+    price_preview: ({ cents }) => ({ shelfCents: cents, vatableCents: Math.round(cents / 1.12), vatCents: cents - Math.round(cents / 1.12) }),
+    categories_in_use: () => [{ name: "Cement", count: 4 }, { name: "Hardware", count: 120 }, { name: "Lumber", count: 36 }],
     categories_list: () => ["Cement", "Electrical", "Hardware", "Lumber", "Paint", "Plumbing", "Plywood", "Roofing", "Steel", "Tiles", "Tools"],
     units_list: () => [["bag", false], ["bd.ft", true], ["gal", true], ["kg", true], ["pc", false], ["roll", false]],
     parties_next_code: () => "161",

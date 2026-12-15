@@ -432,7 +432,7 @@ export function ProductForm({ product, units, onSaved, onClose }: Props) {
         </div>
         {editing && (
           <p className="form__hint">
-            Type the stock you counted; it is recorded as a stock count. When a delivery arrives, use Add stock in the list instead.
+            Type the stock you counted; it is recorded as a stock count. When a delivery arrives, use Add stock instead.
           </p>
         )}
 
