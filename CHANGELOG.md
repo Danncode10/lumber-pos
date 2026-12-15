@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Supplier and Customer: Cust. no. is now called Code, and you can type or change it (left empty,
-  a new one gets the next number)
+  a new one gets the next number; the sparkle button fills it in)
 - Supplier and Customer have the new, modern look: type in the boxes right away, click a row to
   change it, and the list and buttons fit in the window
 - Guide: Lesson 2, Staff and log on (add a staff, levels, a forgotten password, someone leaving)

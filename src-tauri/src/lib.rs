@@ -221,6 +221,7 @@ pub fn run() {
             commands::purchase_edit::purchase_edit_delete_all,
             commands::purchase_edit::purchase_edit_header,
             commands::parties::parties_list,
+            commands::parties::parties_next_code,
             commands::parties::parties_save,
             commands::parties::parties_hide,
             commands::stock::stock_check_list,

@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { PartyEntryScreen } from "./PartyEntryScreen";
 import { partiesApi, type PartyRow } from "../../lib/api";
 
-vi.mock("../../lib/api", () => ({ partiesApi: { list: vi.fn(), save: vi.fn(), hide: vi.fn() } }));
+vi.mock("../../lib/api", () => ({ partiesApi: { list: vi.fn(), nextCode: vi.fn(), save: vi.fn(), hide: vi.fn() } }));
 const api = vi.mocked(partiesApi);
 
 // Made-up names (never real store data).
@@ -131,6 +131,25 @@ describe("PartyEntryScreen (Setup → Supplier / Customer)", () => {
     await waitFor(() => expect(api.save).toHaveBeenCalledWith("supplier", expect.objectContaining({ id: 1, code: "777" })));
     expect(await screen.findByText("TEST STEEL SUPPLY was updated.")).toBeTruthy();
     expect((screen.getByLabelText("Code") as HTMLInputElement).value).toBe("777");
+  });
+
+  it("the sparkle gives the next free code; a taken code turns its box red", async () => {
+    api.nextCode.mockResolvedValue("596");
+    api.save.mockRejectedValueOnce({ kind: "invalid", message: "Code 359 is already used by TEST STEEL SUPPLY. Type another one." });
+    render(<PartyEntryScreen party="supplier" onExit={() => {}} />);
+    await screen.findByText("TEST STEEL SUPPLY");
+    const code = screen.getByLabelText("Code") as HTMLInputElement;
+    fireEvent.change(code, { target: { value: "359" } });
+    fireEvent.change(screen.getByLabelText("Company"), { target: { value: "NEW SUPPLY" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("already used by TEST STEEL SUPPLY");
+    expect(code.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Give the next free code" }));
+    await waitFor(() => expect(code.value).toBe("596"));
+    expect(api.nextCode).toHaveBeenCalledWith("supplier");
+    expect(code.getAttribute("aria-invalid")).toBe("false");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("searches as you type; empty and error states", async () => {

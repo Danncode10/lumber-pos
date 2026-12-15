@@ -2946,6 +2946,33 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
   background: var(--accent-soft);
   color: var(--focus);
 }
+/* A box with a small icon button inside it, on the right. */
+.inputbtn {
+  position: relative;
+}
+.inputbtn .input {
+  padding-right: var(--control-h);
+}
+.inputbtn__btn {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  display: grid;
+  place-items: center;
+  width: calc(var(--control-h) - 2px);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--focus);
+  cursor: pointer;
+}
+.inputbtn__btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.inputbtn__btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
 .work__two {
   display: grid;
   grid-template-columns: 1fr 1fr;

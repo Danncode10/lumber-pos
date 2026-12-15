@@ -17,6 +17,12 @@ pub async fn parties_list(
     parties::list(&db, party, &query, offset, limit)
 }
 
+/// The sparkle in the Code box: the next free number, to show before saving.
+#[tauri::command]
+pub async fn parties_next_code(db: State<'_, Db>, party: Party) -> AppResult<String> {
+    parties::free_code(&db, party)
+}
+
 #[tauri::command]
 pub async fn parties_save(
     db: State<'_, Db>,

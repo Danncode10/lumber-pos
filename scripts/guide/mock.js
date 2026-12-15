@@ -35,6 +35,7 @@
     lan_status: () => ({ enabled: false, running: false, port: 8787, address: null, problem: null, devices: [] }),
     lan_history: () => [],
     users_list: () => Object.values(USERS),
+    parties_next_code: () => "161",
     parties_list: ({ party, query, offset, limit }) => {
       const q = query.toLowerCase();
       const items = (party === "customer" ? CUSTOMERS : SUPPLIERS).filter((r) => r.name.toLowerCase().includes(q) || r.code.includes(q));

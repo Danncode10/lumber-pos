@@ -130,7 +130,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Sized for 58/80 mm receipt printers.
 
 ## Supplier's Entry and Customer's Entry (Setup → Supplier / Customer)
-- Like the old screens: **Code** (their Cust. no.: type one, or leave it empty for the next number; it can be changed later), **Company**, **Address**, **Contact no.**
+- Like the old screens: **Code** (their Cust. no.: type one, or leave it empty for the next number, or press the **sparkle** in the box to see that number first; it can be changed later), **Company**, **Address**, **Contact no.**
   and, for customers, **Credit Limit** on top; the list below (Supplier, Code, Address, Contact No. / Customer,
   Code, Address, Avail. Balance, PDC, Credit Limit), A–Z, 50 a page, with a **Find** box (Company or Code).
 - The boxes are always open: type and **Save** for a new one ("Save new Suppliers Name?"), or click a row, change it and

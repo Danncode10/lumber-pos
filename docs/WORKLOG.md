@@ -31,6 +31,22 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Supplier and Customer: a sparkle gives the next code
+
+**What staff see:** Setup → Supplier / Customer: a small sparkle inside the **Code** box. Press it and the next free number
+is in the box, before saving.
+**How it works:** made-up example: the biggest number is 600. Typing 122 and saving says "Code 122 is already used by SAMPLE
+SUPPLY. Type another one." and the box turns red; press the sparkle: 601, then **Save**. It works for a picked one too.
+**Rules and checks:** the number is only shown, not kept aside: if another computer takes it first, Save refuses it and the
+sparkle gives a newer one. Leaving the box empty still gives the next number on Save.
+**Why this way:** the user tried a taken code and wanted one press instead of guessing. It counts up like their old program.
+**Where in the code:** `db/parties.rs` (`free_code`) → command `parties_next_code` (every level, like Save) →
+`PartyEntryScreen.tsx`; icon `sparkle`; shared style `inputbtn` in `app.css`.
+**Tests:** `db/parties.rs`, `PartyEntryScreen.test.tsx`.
+**Commits:** (this commit) feat: get the next supplier or customer code in one press.
+**Guide:** added to the Supplier / Customer line in docs/guide/TODO.md.
+**Open:** nothing.
+
 ## 2026-12-15 · Supplier and Customer: type the Code
 
 **What staff see:** Setup → Supplier / Customer: the first box is called **Code**, like the list's column (it was Cust. no.),
@@ -46,7 +62,7 @@ staff are used to it.
 **Where in the code:** `domain/parties.rs` (`code`, `MAX_CODE`) → `db/parties.rs` (`check_code_free`, `next_code`) →
 `PartyEntryScreen.tsx`. No migration.
 **Tests:** `db/parties.rs` (typed, changed, taken, deleted, doubles, very long number), `PartyEntryScreen.test.tsx`.
-**Commits:** (this commit) feat: type or change the code of a supplier or customer.
+**Commits:** 741fecf feat: type or change the code of a supplier or customer.
 **Guide:** added to the Supplier / Customer line in docs/guide/TODO.md.
 **Open:** nothing.
 

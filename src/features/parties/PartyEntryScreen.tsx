@@ -3,6 +3,7 @@ import { partiesApi, type Party, type PartyRow } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Field, noteId } from "../../components/Field";
+import { Icon } from "../../components/Icon";
 import { Modal } from "../../components/Modal";
 import { Pager } from "../../components/Pager";
 import { LeaveDialog, WorkSay, type Tip } from "../../components/Work";
@@ -137,6 +138,23 @@ export function PartyEntryScreen({ party, onExit, onDirty }: { party: Party; onE
       });
   };
 
+  /** The sparkle in the Code box: put the next free number in it. */
+  const giveCode = async () => {
+    quiet();
+    setBusy(true);
+    try {
+      const code = await partiesApi.nextCode(party);
+      setBoxes((b) => ({ ...b, code }));
+      codeRef.current?.focus();
+    } catch (e) {
+      setError(e as AppError);
+    } finally {
+      setBusy(false);
+    }
+  };
+  /** Rust refused the Code in the box: mark it red (the message names who has it). */
+  const codeTaken = error?.kind === "invalid" && error.message.startsWith("Code ");
+
   const commit = async () => {
     const what = asking;
     setAsking(null);
@@ -193,7 +211,22 @@ export function PartyEntryScreen({ party, onExit, onDirty }: { party: Party; onE
             }}
           >
             <Field id="pe-code" label="Code" error={tip?.at === "code" ? tip.message : null}>
-              <input id="pe-code" aria-describedby={noteId("pe-code")} aria-invalid={tip?.at === "code"} ref={codeRef} className="input" value={boxes.code} onChange={set("code")} placeholder={picked ? "" : "Next number"} maxLength={20} />
+              <div className="inputbtn">
+                <input
+                  id="pe-code"
+                  aria-describedby={noteId("pe-code")}
+                  aria-invalid={tip?.at === "code" || codeTaken}
+                  ref={codeRef}
+                  className="input"
+                  value={boxes.code}
+                  onChange={set("code")}
+                  placeholder={picked ? "" : "Next number"}
+                  maxLength={20}
+                />
+                <button type="button" className="inputbtn__btn" onClick={() => void giveCode()} disabled={busy} aria-label="Give the next free code" title="Give the next free code">
+                  <Icon name="sparkle" size={18} />
+                </button>
+              </div>
             </Field>
             <Field id="pe-name" label="Company" error={tip?.at === "name" ? tip.message : null}>
               <input id="pe-name" aria-describedby={noteId("pe-name")} aria-invalid={tip?.at === "name"} ref={nameRef} className="input" value={boxes.name} onChange={set("name")} maxLength={80} />

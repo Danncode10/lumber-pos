@@ -175,6 +175,8 @@ export const partiesApi = {
   /** Active ones A–Z whose Company or Code contains the query, one page at a time. */
   list: (party: Party, query: string, offset: number, limit: number) =>
     call<{ items: PartyRow[]; total: number }>("parties_list", { party, query, offset, limit }),
+  /** The next free Code (biggest number + 1); nothing is saved. */
+  nextCode: (party: Party) => call<string>("parties_next_code", { party }),
   /** Add New (id null) or Update. */
   save: (party: Party, input: PartyInput) => call<PartyRow>("parties_save", { party, input }),
   /** Delete: hidden from the lists, kept on old sales and purchases. */

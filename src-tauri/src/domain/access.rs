@@ -83,6 +83,7 @@ pub fn need(command: &str) -> Option<Need> {
         | "statement_history"
         | "balances_page"
         | "parties_list"
+        | "parties_next_code"
         | "parties_save"
         | "stock_check_list"
         | "sale_edit_find"

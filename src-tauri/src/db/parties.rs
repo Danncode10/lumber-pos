@@ -68,6 +68,11 @@ pub(crate) fn next_code(conn: &Connection, party: Party) -> AppResult<String> {
     Ok((max + 1).to_string())
 }
 
+/// The next Code, for the Code box (nothing is saved or kept aside).
+pub fn free_code(db: &Db, party: Party) -> AppResult<String> {
+    next_code(&db.conn(), party)
+}
+
 /// Active customers or suppliers A–Z, whose Company or Cust. no contains `query`, one page at a time.
 pub fn list(db: &Db, party: Party, query: &str, offset: i64, limit: i64) -> AppResult<PartyPage> {
     let conn = db.conn();
@@ -136,7 +141,8 @@ fn check_code_free(conn: &Connection, party: Party, code: &str, id: i64) -> AppR
     match taken {
         None => Ok(()),
         Some((name, active)) => Err(AppError::invalid(format!(
-            "Code {code} is already used by {name}{}. Type another one.",
+            "Code {code} is already used by {}{}. Type another one.",
+            name.trim_end_matches('.'),
             if active { "" } else { " (deleted)" }
         ))),
     }
@@ -289,11 +295,18 @@ mod tests {
         let save = |i: &PartyInput| super::save(&db, Party::Supplier, i);
         let a = save(&with("Test Steel", " 700 ", None)).unwrap();
         assert_eq!(a.code, "700");
+        assert_eq!(free_code(&db, Party::Supplier).unwrap(), "701");
         assert_eq!(save(&with("Next Supply", "", None)).unwrap().code, "701");
         let msg = |e: AppError| e.user_message();
         assert_eq!(
             msg(save(&with("Other", "700", None)).unwrap_err()),
             "Code 700 is already used by Test Steel. Type another one."
+        );
+        // A name that ends with a period doesn't show two.
+        save(&with("Sample Con.", "50", None)).unwrap();
+        assert_eq!(
+            msg(save(&with("Other", "50", None)).unwrap_err()),
+            "Code 50 is already used by Sample Con. Type another one."
         );
         // Update: a new Code, the same one, or empty (keeps it).
         let changed = save(&with("Test Steel", "A-5", Some(a.id))).unwrap();
