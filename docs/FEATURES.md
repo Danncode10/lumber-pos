@@ -143,10 +143,10 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Customers typed in Customer Sales Entry are added here too, with the next Code; deleted ones are no longer suggested.
 
 ## Bank Name, Setup Location, Expense Description (Setup menu)
-- **Bank Name - Supplier** (BANK NAME ENTRY: Bank Name, Starting Bank Account No.) and **Bank Name - Customer**
-  (CUSTOMER BANK NAME ENTRY: Bank Name, Starting Check Account No.); **Expense Description** (Expense Header:
-  Description, grid Expense, Remove instead of Delete). Each: the box(es), a Find box, the black grid A–Z (50 a page),
-  **Start** (empty boxes for a new one) → **Save**; click a row → **Edit** → **Update**; **Delete / Remove** asks, then
+- **Bank Name - Supplier** (Bank Name Entry, the banks the store writes checks from: Bank Name, Starting Bank Account No.) and **Bank Name - Customer**
+  (Customer Bank Name Entry: Bank Name, Starting Check Account No.); **Expense Description** (Expense Header:
+  Description, grid Expense, Remove instead of Delete). Each: the box(es), always open, a Find box, the list A–Z (50 a page),
+  type a new one → **Save** (**Start** empties the boxes); click a row, change it → **Update**; **Delete / Remove** asks, then
   hides it (saving the same name again brings it back); **Cancel**; **Exit** (asks first while typing).
 - **Setup Location**: three parts like theirs: **Stante Location** (starts with every Stante already typed on
   products), **Category** (Start → Save adds a category; Edit / Delete Soon) and **Unit Measurement** (view only).

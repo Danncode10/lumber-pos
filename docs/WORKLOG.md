@@ -31,6 +31,30 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Modern look: Bank Name, Setup Location, Expense Description
+
+**What staff see:** Setup → Bank Name - Supplier, Bank Name - Customer and Expense Description are one card: the boxes on the
+left, Find and the list on the right, Start, Save, Edit, Update, Delete (Remove), Cancel, Exit at the bottom. Setup Location is
+three such cards beside each other, with Exit at the top right.
+**What Bank Name - Supplier is for:** the list of the store's own checkbooks. **Bank Name** is the bank; **Starting Bank
+Account No.** is, despite its name, the number printed on the next check to write. Transaction → Payment ▸ Supplier, Mode of
+Payment Check: pick the Bank and Check Number fills in by itself. Expense Entry lists the same banks.
+**How it works:** made-up example: SAMPLE BANK has 000120. Pay a supplier ₱5,000.00 by check from SAMPLE BANK: Check Number
+says 000120. After Save the list says 000121, the next check in the booklet. A new checkbook: click the bank, type its
+first number, **Update**. Bank Name - Customer is the banks of the checks customers give; its number is only kept, nothing uses it.
+**Rules and checks:** unchanged. New messages: "Click one in the list first.", "This is a new one: press Save.", "Nothing to
+save: change something in … first.", "This one can't be changed: press Start to add a new one." (Category), and "Leave
+without saving?" when another row or Start would lose what was typed. Enter in a box is the same as Save / Update.
+**Why this way:** the user asked for Bank Name - Supplier; the four screens are one component, so they changed together. The
+user could not tell what the page does: the label says account, the number is a check's. The old words stay, a line under
+the box explains it.
+**Where in the code:** `src/features/setup/SetupListPanel.tsx`, `SetupListScreen.tsx`; `app.css` (`work__list--narrow`,
+`work__bar--three`). The check number: `db/payments.rs` (`next_check`, and it moves on in `save`).
+**Tests:** `SetupListScreen.test.tsx`.
+**Commits:** (this commit) feat: modern look for bank names, locations and expenses.
+**Guide:** line added to docs/guide/TODO.md; written when the user says so.
+**Open:** nothing.
+
 ## 2026-12-15 · Supplier and Customer: a sparkle gives the next code
 
 **What staff see:** Setup → Supplier / Customer: a small sparkle inside the **Code** box. Press it and the next free number
@@ -43,7 +67,7 @@ sparkle gives a newer one. Leaving the box empty still gives the next number on 
 **Where in the code:** `db/parties.rs` (`free_code`) → command `parties_next_code` (every level, like Save) →
 `PartyEntryScreen.tsx`; icon `sparkle`; shared style `inputbtn` in `app.css`.
 **Tests:** `db/parties.rs`, `PartyEntryScreen.test.tsx`.
-**Commits:** (this commit) feat: get the next supplier or customer code in one press.
+**Commits:** 5a0d6c5 feat: get the next supplier or customer code in one press.
 **Guide:** added to the Supplier / Customer line in docs/guide/TODO.md.
 **Open:** nothing.
 

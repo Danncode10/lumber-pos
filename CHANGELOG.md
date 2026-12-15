@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Bank Name (Supplier and Customer), Setup Location and Expense Description have the new, modern look:
+  type right away, click a row to change it, buttons always in view
 - Supplier and Customer: Cust. no. is now called Code, and you can type or change it (left empty,
   a new one gets the next number; the sparkle button fills it in)
 - Supplier and Customer have the new, modern look: type in the boxes right away, click a row to

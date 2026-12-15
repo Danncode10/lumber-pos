@@ -27,6 +27,13 @@
     party(3, "SAMPLE SUPPLY", "Sample St.", "8000-0003"),
     ...Array.from({ length: 57 }, (_, i) => party(i + 4, `SAMPLE TRADING ${String(i + 4).padStart(2, "0")}`, i % 3 ? "Sample Town" : "", i % 2 ? "8000-0004" : "")),
   ];
+  const names = (...list) => list.map((name, i) => ({ id: i + 1, name, number: "" }));
+  const SETUP_LISTS = {
+    bank_supplier: [{ id: 1, name: "SAMPLE BANK", number: "000120" }, { id: 2, name: "SAMPLE SAVINGS BANK", number: "004501" }],
+    bank_customer: [{ id: 1, name: "SAMPLE CUSTOMER BANK", number: "1" }, { id: 2, name: "SAMPLE RURAL BANK", number: "1" }],
+    location: names("FRONT001", "FRONT002", ...Array.from({ length: 60 }, (_, i) => `RACK${i + 1}`), "YARD"),
+    expense: names("ELECTRICITY", "GASOLINE", "MEALS", "SUPPLIES"),
+  };
   const ANSWERS = {
     auth_status: () => ({ needsSetup: false, user: shot.user ? USERS[shot.user] : null }),
     auth_log_on: () => Promise.reject({ kind: "invalid", message: "Wrong Username or Password." }),
@@ -35,6 +42,12 @@
     lan_status: () => ({ enabled: false, running: false, port: 8787, address: null, problem: null, devices: [] }),
     lan_history: () => [],
     users_list: () => Object.values(USERS),
+    setup_list: ({ kind, query, offset, limit }) => {
+      const items = SETUP_LISTS[kind].filter((r) => r.name.toLowerCase().includes(query.toLowerCase()));
+      return { items: items.slice(offset, offset + limit), total: items.length };
+    },
+    categories_list: () => ["Cement", "Electrical", "Hardware", "Lumber", "Paint", "Plumbing", "Plywood", "Roofing", "Steel", "Tiles", "Tools"],
+    units_list: () => [["bag", false], ["bd.ft", true], ["gal", true], ["kg", true], ["pc", false], ["roll", false]],
     parties_next_code: () => "161",
     parties_list: ({ party, query, offset, limit }) => {
       const q = query.toLowerCase();

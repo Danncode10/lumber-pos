@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { Field, noteId } from "../../components/Field";
 import { Modal } from "../../components/Modal";
 import { Pager } from "../../components/Pager";
+import { LeaveDialog, WorkSay, type Tip } from "../../components/Work";
 
 const PAGE = 50;
 
@@ -23,19 +25,24 @@ type Props = {
   nameLabel: string;
   /** Banks: "Starting Bank Account No." / "Starting Check Account No.". */
   numberLabel?: string;
+  /** One line under the number box: what the number is for. */
+  numberHint?: string;
   /** Delete in most screens, Remove in the Expense Header. */
   removeLabel?: "Delete" | "Remove";
   source: PanelSource;
   onDirty?: (dirty: boolean) => void;
+  /** Three lists beside each other (Setup Location): the box above its list instead of beside it. */
+  narrow?: boolean;
+  /** Exit in this panel's button bar (screens with one list). */
+  onExit?: () => void;
 };
 
-type Mode = "view" | "adding" | "editing";
-
 /**
- * One list of the old Setup screens (Bank Name Entry, Setup Location, Expense Header): the box(es), the black
- * grid, and Start, Save, Edit, Update, Delete (or Remove), Cancel. Start empties the boxes for a new entry.
+ * One list of the old Setup screens (Bank Name Entry, Setup Location, Expense Header) in the modern look: the box(es),
+ * Find and the list, and Start, Save, Edit, Update, Delete (or Remove), Cancel. The boxes are always open: nothing picked
+ * = a new entry, a picked row = change it. Start empties the boxes for a new entry.
  */
-export function SetupListPanel({ title, nameLabel, numberLabel, removeLabel = "Delete", source, onDirty }: Props) {
+export function SetupListPanel({ title, nameLabel, numberLabel, numberHint, removeLabel = "Delete", source, onDirty, narrow, onExit }: Props) {
   const [rows, setRows] = useState<PanelRow[]>([]);
   const [total, setTotal] = useState(0);
   const [offset, setOffset] = useState(0);
@@ -43,13 +50,15 @@ export function SetupListPanel({ title, nameLabel, numberLabel, removeLabel = "D
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<AppError | null>(null);
   const [picked, setPicked] = useState<PanelRow | null>(null);
-  const [mode, setMode] = useState<Mode>("view");
   const [name, setName] = useState("");
   const [number, setNumber] = useState("");
   const [asking, setAsking] = useState<"remove" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
+  const [tip, setTip] = useState<Tip<"name"> | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  /** Something that would lose what was typed, waiting for a yes. */
+  const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const id = title.replace(/\W+/g, "-").toLowerCase();
 
@@ -76,49 +85,75 @@ export function SetupListPanel({ title, nameLabel, numberLabel, removeLabel = "D
     return () => clearTimeout(t);
   }, [load, query]);
 
-  const editing = mode !== "view";
-  useEffect(() => onDirty?.(editing), [editing, onDirty]);
-  useEffect(() => {
-    if (editing) nameRef.current?.focus();
-  }, [editing]);
+  const dirty = name !== (picked?.name ?? "") || number !== (picked?.number ?? "");
+  useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
 
+  const canEdit = Boolean(source.save) && !source.addOnly;
+  /** The boxes can be typed in: always, except over a row this list can't change. */
+  const open = picked ? canEdit : Boolean(source.save);
+
+  const quiet = () => {
+    setError(null);
+    setTip(null);
+    setDone(null);
+  };
   const show = (r: PanelRow | null) => {
     setPicked(r);
     setName(r?.name ?? "");
     setNumber(r?.number ?? "");
+    quiet();
   };
+  const focusName = () => requestAnimationFrame(() => nameRef.current?.select());
+  const say = (message: string, at: "name" | null = null) => {
+    quiet();
+    setTip({ message, at });
+    if (at) nameRef.current?.focus();
+  };
+  const orAsk = (go: () => void) => (dirty ? setLeaving(() => go) : go());
+  const pick = (r: PanelRow) => picked?.id !== r.id && orAsk(() => show(r));
 
-  const start = () => {
-    show(null);
-    setMode("adding");
-    setError(null);
-    setDone(null);
-  };
-  const cancel = () => {
-    setMode("view");
-    show(picked);
-    setError(null);
-  };
+  const start = () =>
+    orAsk(() => {
+      show(null);
+      focusName();
+    });
+  const cancel = () => show(dirty ? picked : null);
+  const PICK_FIRST = "Click one in the list first.";
 
   const save = async () => {
     if (!source.save) return;
-    if (!name.trim()) {
-      setError({ kind: "invalid", message: `Type the ${nameLabel}.` });
-      return;
-    }
+    if (picked && !canEdit) return say("This one can't be changed: press Start to add a new one.");
+    if (picked && !dirty) return say(`Nothing to save: change something in ${picked.name} first.`);
+    if (!name.trim()) return say(`Type the ${nameLabel}.`, "name");
+    const was = picked;
     setBusy(true);
-    setError(null);
+    quiet();
     try {
-      const saved = await source.save(mode === "editing" && picked ? picked.id : null, name, number);
-      setMode("view");
-      show(saved);
-      setDone(`${saved.name} was ${mode === "editing" ? "updated" : "saved"}.`);
+      const saved = await source.save(was ? was.id : null, name, number);
+      // After a new one the boxes are empty again, so the next thing typed never changes the one just saved.
+      show(was ? saved : null);
+      if (!was) focusName();
+      setDone(`${saved.name} was ${was ? "updated" : "saved"}.`);
       await load(offset, query);
     } catch (e) {
       setError(e as AppError);
     } finally {
       setBusy(false);
     }
+  };
+
+  const edit = () => (picked ? focusName() : say(PICK_FIRST));
+  const update = () => {
+    if (picked) void save();
+    else say(dirty ? "This is a new one: press Save." : PICK_FIRST);
+  };
+  const askRemove = () => {
+    if (!picked) say(PICK_FIRST);
+    else
+      orAsk(() => {
+        show(picked);
+        setAsking("remove");
+      });
   };
 
   const remove = async () => {
@@ -128,8 +163,8 @@ export function SetupListPanel({ title, nameLabel, numberLabel, removeLabel = "D
     setError(null);
     try {
       await source.hide(picked.id);
-      setDone(`${picked.name} was ${removeLabel === "Remove" ? "removed" : "deleted"}.`);
       show(null);
+      setDone(`${picked.name} was ${removeLabel === "Remove" ? "removed" : "deleted"}.`);
       await load(offset, query);
     } catch (e) {
       setError(e as AppError);
@@ -138,108 +173,142 @@ export function SetupListPanel({ title, nameLabel, numberLabel, removeLabel = "D
     }
   };
 
-  const canEdit = Boolean(source.save) && !source.addOnly;
   const soon = (can: boolean) => (can ? undefined : "Soon");
   const columns = numberLabel ? 2 : 1;
 
   return (
-    <div className="panel-box entry" aria-labelledby={`${id}-title`}>
-      <h2 className="panel-box__title" id={`${id}-title`}>
-        {title}
-      </h2>
-      <div className="entry__boxes">
-        <label htmlFor={`${id}-name`}>{nameLabel}</label>
-        <input id={`${id}-name`} ref={nameRef} className="input" value={name} onChange={(e) => setName(e.target.value)} readOnly={!editing} maxLength={60} />
-        {numberLabel && (
-          <>
-            <label htmlFor={`${id}-number`}>{numberLabel}</label>
-            <input id={`${id}-number`} className="input entry__money" value={number} onChange={(e) => setNumber(e.target.value)} readOnly={!editing} maxLength={30} />
-          </>
-        )}
-      </div>
-      {error && <ErrorBanner error={error} />}
-      {done && (
-        <p className="banner banner--ok" role="status">
-          {done}
-        </p>
-      )}
-      <div className="row entry__search">
-        <label htmlFor={`${id}-find`} className="muted">
-          Find
-        </label>
-        <input id={`${id}-find`} className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} disabled={editing} />
-      </div>
-      {loadError && <ErrorBanner error={loadError} onRetry={() => void load(offset, query)} />}
-      <div className="entry__grid entry__grid--short">
-        <table className="billgrid" aria-label={title}>
-          <thead>
-            <tr>
-              <th className="billgrid__desc">{nameLabel}</th>
-              {numberLabel && <th>{numberLabel}</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {loading && rows.length === 0 && (
-              <tr>
-                <td colSpan={columns} className="billgrid__plain">
-                  Loading…
-                </td>
-              </tr>
-            )}
-            {!loading && !loadError && rows.length === 0 && (
-              <tr>
-                <td colSpan={columns} className="billgrid__plain">
-                  {query ? `Nothing matches "${query}".` : source.save ? "Nothing yet: press Start." : "Nothing yet."}
-                </td>
-              </tr>
-            )}
-            {rows.map((r) => (
-              <tr
-                key={r.id}
-                className={picked?.id === r.id ? "is-pick" : undefined}
-                aria-selected={picked?.id === r.id}
-                onClick={() => {
-                  if (editing) return;
-                  show(r);
-                  setDone(null);
-                  setError(null);
-                }}
-              >
-                <td className="billgrid__desc">{r.name}</td>
-                {numberLabel && <td>{r.number}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <Pager offset={offset} limit={PAGE} total={total} onPage={(at) => void load(at, query)} label={`${title} pages`} />
-      <div className="entry__buttons">
-        <button type="button" className="btn" onClick={start} disabled={editing || busy || !source.save} title={soon(Boolean(source.save))}>
-          Start
-        </button>
-        <button type="button" className="btn btn--primary" onClick={() => void save()} disabled={mode !== "adding" || busy}>
-          Save
-        </button>
-        <button type="button" className="btn" onClick={() => setMode("editing")} disabled={editing || !picked || busy || !canEdit} title={soon(canEdit)}>
-          Edit{canEdit ? "" : " (Soon)"}
-        </button>
-        <button type="button" className="btn btn--primary" onClick={() => void save()} disabled={mode !== "editing" || busy}>
-          Update
-        </button>
-        <button
-          type="button"
-          className="btn btn--danger"
-          onClick={() => setAsking("remove")}
-          disabled={editing || !picked || busy || !source.hide}
-          title={soon(Boolean(source.hide))}
+    <section className="work" aria-labelledby={`${id}-title`}>
+      <div className={`work__body${narrow ? " work__body--stack" : ""}`}>
+        <div
+          className="work__pane"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+              e.preventDefault();
+              void save();
+            }
+          }}
         >
-          {removeLabel}
-          {source.hide ? "" : " (Soon)"}
-        </button>
-        <button type="button" className="btn" onClick={cancel} disabled={!editing || busy}>
-          Cancel
-        </button>
+          <div className="work__head">
+            <h2 id={`${id}-title`}>{title}</h2>
+            {open && <span className={`work__state${picked ? " is-changing" : ""}`}>{picked ? `Changing ${picked.name}` : "New"}</span>}
+          </div>
+          <Field id={`${id}-name`} label={nameLabel} error={tip?.at === "name" ? tip.message : null}>
+            <input
+              id={`${id}-name`}
+              aria-describedby={noteId(`${id}-name`)}
+              aria-invalid={tip?.at === "name"}
+              ref={nameRef}
+              className="input"
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                quiet();
+              }}
+              readOnly={!open}
+              maxLength={60}
+            />
+          </Field>
+          {numberLabel && (
+            <Field id={`${id}-number`} label={numberLabel} hint={numberHint}>
+              <input
+                id={`${id}-number`}
+                aria-describedby={noteId(`${id}-number`)}
+                className="input"
+                value={number}
+                onChange={(e) => {
+                  setNumber(e.target.value);
+                  quiet();
+                }}
+                readOnly={!open}
+                maxLength={30}
+              />
+            </Field>
+          )}
+        </div>
+
+        <div className="work__pane">
+          <div className="work__find">
+            <label htmlFor={`${id}-find`} className="label">
+              Find
+            </label>
+            <input id={`${id}-find`} className="input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+          {loadError && <ErrorBanner error={loadError} onRetry={() => void load(offset, query)} />}
+          <div className={`work__list${narrow ? " work__list--narrow" : ""}`}>
+            <table className="table table--click" aria-label={title}>
+              <thead>
+                <tr>
+                  <th>{nameLabel}</th>
+                  {numberLabel && <th>{numberLabel}</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {loading && rows.length === 0 && (
+                  <tr>
+                    <td colSpan={columns} className="muted">
+                      Loading…
+                    </td>
+                  </tr>
+                )}
+                {!loading && !loadError && rows.length === 0 && (
+                  <tr>
+                    <td colSpan={columns} className="muted">
+                      {query ? `Nothing matches "${query}".` : source.save ? "Nothing yet: type the first one, then press Save." : "Nothing yet."}
+                    </td>
+                  </tr>
+                )}
+                {rows.map((r) => (
+                  <tr key={r.id} className={picked?.id === r.id ? "is-pick" : undefined} aria-selected={picked?.id === r.id} tabIndex={0} onClick={() => pick(r)} onKeyDown={(e) => e.key === "Enter" && pick(r)}>
+                    <td className={numberLabel ? "strong" : undefined}>{r.name}</td>
+                    {numberLabel && <td>{r.number}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pager offset={offset} limit={PAGE} total={total} onPage={(at) => void load(at, query)} label={`${title} pages`} />
+        </div>
       </div>
+
+      <div className="work__foot">
+        <WorkSay error={error} tip={tip} done={done} />
+        <div className={`work__bar${narrow ? " work__bar--three" : ""}`}>
+          <button type="button" className="btn" onClick={start} disabled={busy || !source.save} title={soon(Boolean(source.save))}>
+            Start
+          </button>
+          <button type="button" className={`btn${source.save && !(picked && canEdit) ? " btn--primary" : ""}`} onClick={() => void save()} disabled={busy || !source.save} title={soon(Boolean(source.save))}>
+            Save
+          </button>
+          <button type="button" className="btn" onClick={edit} disabled={busy || !canEdit} title={soon(canEdit)}>
+            Edit{canEdit ? "" : " (Soon)"}
+          </button>
+          <button type="button" className={`btn${picked && canEdit ? " btn--primary" : ""}`} onClick={update} disabled={busy || !canEdit} title={soon(canEdit)}>
+            Update
+          </button>
+          <button type="button" className="btn btn--danger-quiet" onClick={askRemove} disabled={busy || !source.hide} title={soon(Boolean(source.hide))}>
+            {removeLabel}
+            {source.hide ? "" : " (Soon)"}
+          </button>
+          <button type="button" className="btn" onClick={cancel} disabled={busy || !source.save}>
+            Cancel
+          </button>
+          {onExit && (
+            <button type="button" className="btn btn--ghost work__close" onClick={onExit} disabled={busy}>
+              Exit
+            </button>
+          )}
+        </div>
+      </div>
+
+      {leaving && (
+        <LeaveDialog
+          onStay={() => setLeaving(null)}
+          onLeave={() => {
+            setLeaving(null);
+            leaving();
+          }}
+        />
+      )}
       {asking && picked && (
         <Modal title={`${removeLabel} ${nameLabel}`} onClose={() => setAsking(null)}>
           <p>
@@ -256,6 +325,6 @@ export function SetupListPanel({ title, nameLabel, numberLabel, removeLabel = "D
           </div>
         </Modal>
       )}
-    </div>
+    </section>
   );
 }

@@ -2598,9 +2598,7 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 }
 .entry__buttons { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .entry__grid--short { min-height: 10rem; max-height: 40vh; }
-.entry__screen-buttons { display: flex; justify-content: flex-end; }
-.setup-lists { display: flex; flex-direction: column; gap: var(--s-3); }
-.setup-lists__three { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--s-3); }
+.setup-lists__three { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--s-3); align-items: start; }
 
 /* Product Entry in the old Stock Maintenance layout: labels row over the boxes row, like theirs. */
 .stockbox {
@@ -2896,6 +2894,18 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .work__list.work__list--stack {
   max-height: max(10rem, calc(100vh - 37.5rem)); /* what the boxes, Find and the button bar leave */
 }
+/* Lists beside each other (Setup Location): each its own card, with two rows of buttons. */
+.work__list.work__list--narrow {
+  max-height: max(10rem, calc(100vh - 41.5rem));
+}
+.work__bar.work__bar--three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.work__bar--three .btn {
+  padding-inline: var(--s-1);
+  font-size: var(--text-xs);
+}
 .work__find {
   display: flex;
   align-items: center;
@@ -3061,7 +3071,7 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 }
 /* Short windows (small store monitors): everything fits without scrolling. */
 @media (max-height: 800px) {
-  .page:has(> .work) {
+  .page:has(.work) {
     gap: var(--s-3);
     margin-top: calc(-1 * var(--s-4));
   }
@@ -3071,6 +3081,9 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
   }
   .work__list.work__list--stack {
     max-height: max(10rem, calc(100vh - 34.5rem));
+  }
+  .work__list.work__list--narrow {
+    max-height: max(10rem, calc(100vh - 37rem));
   }
   .work__bar {
     padding-block: var(--s-2);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { categoriesApi, productsApi, setupListsApi, type ListKind } from "../../lib/api";
-import { Modal } from "../../components/Modal";
+import { LeaveDialog } from "../../components/Work";
 import { SetupListPanel, type PanelSource } from "./SetupListPanel";
 
 export type SetupListWhich = "bank_supplier" | "bank_customer" | "location" | "expense";
@@ -34,8 +34,8 @@ const units: PanelSource = {
 };
 
 const TITLES: Record<SetupListWhich, string> = {
-  bank_supplier: "BANK NAME ENTRY",
-  bank_customer: "CUSTOMER BANK NAME ENTRY",
+  bank_supplier: "Bank Name Entry",
+  bank_customer: "Customer Bank Name Entry",
   location: "Setup Location",
   expense: "Expense Header",
 };
@@ -53,47 +53,36 @@ export function SetupListScreen({ which, onExit, onDirty }: { which: SetupListWh
   useEffect(() => () => onDirty?.(false), [onDirty]);
   const track = useCallback((key: string) => (d: boolean) => setDirty((old) => (old[key] === d ? old : { ...old, [key]: d })), []);
   const trackers = useMemo(() => ({ a: track("a"), b: track("b"), c: track("c") }), [track]);
+  const exit = () => (anyDirty ? setAsking(true) : onExit());
   const sources = useMemo(() => ({ list: listSource(which) }), [which]);
 
   return (
-    <section className="page setup-lists" aria-labelledby="setup-title">
-      <h1 id="setup-title" className="entry__title">
-        {TITLES[which]}
-      </h1>
+    <section className="page" aria-labelledby="setup-title">
+      <header className="page__head">
+        <h1 id="setup-title">{TITLES[which]}</h1>
+        {which === "location" && (
+          <button type="button" className="btn" onClick={exit}>
+            Exit
+          </button>
+        )}
+      </header>
       {which === "bank_supplier" && (
-        <SetupListPanel title="Bank Name" nameLabel="Bank Name" numberLabel="Starting Bank Account No." source={sources.list} onDirty={trackers.a} />
+        <SetupListPanel title="Bank Name" nameLabel="Bank Name" numberLabel="Starting Bank Account No." numberHint="The number on the next check you will write from this bank." source={sources.list} onDirty={trackers.a} onExit={exit} />
       )}
       {which === "bank_customer" && (
-        <SetupListPanel title="Customer Bank Name" nameLabel="Bank Name" numberLabel="Starting Check Account No." source={sources.list} onDirty={trackers.a} />
+        <SetupListPanel title="Customer Bank Name" nameLabel="Bank Name" numberLabel="Starting Check Account No." source={sources.list} onDirty={trackers.a} onExit={exit} />
       )}
       {which === "expense" && (
-        <SetupListPanel title="Expense" nameLabel="Description" removeLabel="Remove" source={sources.list} onDirty={trackers.a} />
+        <SetupListPanel title="Expense" nameLabel="Description" removeLabel="Remove" source={sources.list} onDirty={trackers.a} onExit={exit} />
       )}
       {which === "location" && (
         <div className="setup-lists__three">
-          <SetupListPanel title="Stante Location" nameLabel="Stante Location" source={sources.list} onDirty={trackers.a} />
-          <SetupListPanel title="Category" nameLabel="Category" source={categories} onDirty={trackers.b} />
-          <SetupListPanel title="Unit Measurement" nameLabel="Unit Measurement" source={units} onDirty={trackers.c} />
+          <SetupListPanel title="Stante Location" nameLabel="Stante Location" source={sources.list} onDirty={trackers.a} narrow />
+          <SetupListPanel title="Category" nameLabel="Category" source={categories} onDirty={trackers.b} narrow />
+          <SetupListPanel title="Unit Measurement" nameLabel="Unit Measurement" source={units} onDirty={trackers.c} narrow />
         </div>
       )}
-      <div className="entry__screen-buttons">
-        <button type="button" className="btn" onClick={() => (anyDirty ? setAsking(true) : onExit())}>
-          Exit
-        </button>
-      </div>
-      {asking && (
-        <Modal title="Exit without saving?" onClose={() => setAsking(false)}>
-          <p>What you typed in the boxes will be lost.</p>
-          <div className="dialog__actions">
-            <button className="btn" onClick={() => setAsking(false)} autoFocus>
-              Keep working
-            </button>
-            <button className="btn btn--danger" onClick={onExit}>
-              Exit without saving
-            </button>
-          </div>
-        </Modal>
-      )}
+      {asking && <LeaveDialog verb="Exit" onStay={() => setAsking(false)} onLeave={onExit} />}
     </section>
   );
 }
