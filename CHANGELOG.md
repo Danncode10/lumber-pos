@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Payment: a bank that isn't in the list can be added right there with "+ Add new bank…", for
+  customers' checks and for our own; the Setup menu says which Bank Name list is which
 - Product Entry is simpler: find an item on the left, click it, and its prices, stock and buttons are
   right beside it; filter the list by category
 - Boxes that can't be used are now gray: paying by Cash grays out Bank, Check Number and Check Date

@@ -140,8 +140,8 @@ export const MENUS: Menu[] = [
       ],
       [
         { id: "product-entry", label: "Product Entry", go: { screen: "products" }, hint: "Products, prices and stock" },
-        { id: "bank-supplier", label: "Bank Name - Supplier", go: { screen: "setupList", which: "bank_supplier" } },
-        { id: "bank-customer", label: "Bank Name - Customer", go: { screen: "setupList", which: "bank_customer" } },
+        { id: "bank-supplier", label: "Bank Name - Supplier", go: { screen: "setupList", which: "bank_supplier" }, hint: "Our banks, for checks we write" },
+        { id: "bank-customer", label: "Bank Name - Customer", go: { screen: "setupList", which: "bank_customer" }, hint: "Customers' banks, for checks we receive" },
         { id: "setup-location", label: "Setup Location", go: { screen: "setupList", which: "location" } },
         { id: "invoice-control", label: "Invoice Control", go: { screen: "invoiceControl" } },
         soon("update-description", "Update Description"),

@@ -51,6 +51,7 @@
     payment_next_id: () => 12,
     payments_unpaid: () => [],
     payment_next_check: () => "000120",
+    customer_bank_add: ({ name }) => ({ id: 99, name, number: "" }),
     setup_list: ({ kind, query, offset, limit }) => {
       const items = SETUP_LISTS[kind].filter((r) => r.name.toLowerCase().includes(query.toLowerCase()));
       return { items: items.slice(offset, offset + limit), total: items.length };
@@ -141,7 +142,13 @@
         const el = await need(target);
         if (what === "click") el.click();
         else if (what === "type") type(el, value);
-        else if (what === "scroll") el.scrollIntoView({ block: "start" });
+        else if (what === "pick") {
+          // A dropdown: pick the choice with this text.
+          const choice = [...el.options].find((o) => o.textContent.trim() === value);
+          if (!choice) throw new Error(`no choice ${value} in ${target}`);
+          el.value = choice.value;
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        } else if (what === "scroll") el.scrollIntoView({ block: "start" });
         else throw new Error(`unknown step ${what}`);
         await wait(250);
       }

@@ -207,7 +207,7 @@ export default function App({ session }: { session: Session }) {
         )}
         {go.screen === "purchase" && <PurchaseScreen onDirty={onDirty} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "payment" && (
-          <PaymentScreen key={go.party} party={go.party} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
+          <PaymentScreen key={go.party} party={go.party} mayAddBank={go.party === "customer" || level !== "cashier"} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}
         {go.screen === "editPayment" && (
           <EditPaymentScreen key={go.party} party={go.party} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />

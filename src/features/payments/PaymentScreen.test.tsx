@@ -6,7 +6,7 @@ import { partiesApi, paymentsApi, setupListsApi, type OpenInvoice, type PartyRow
 vi.mock("../../lib/api", () => ({
   partiesApi: { list: vi.fn() },
   paymentsApi: { unpaid: vi.fn(), save: vi.fn(), nextId: vi.fn(), nextCheck: vi.fn() },
-  setupListsApi: { list: vi.fn() },
+  setupListsApi: { list: vi.fn(), save: vi.fn(), addCustomerBank: vi.fn() },
 }));
 const parties = vi.mocked(partiesApi);
 const payments = vi.mocked(paymentsApi);
@@ -94,5 +94,50 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
     fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Check" } });
     expect(boxes.map((b) => b.disabled)).toEqual([false, false, false]);
     expect(boxes[1]!.placeholder).toBe("");
+  });
+
+  it("+ Add new bank… adds a customer's bank and picks it, without leaving the payment", async () => {
+    vi.mocked(setupListsApi).addCustomerBank.mockResolvedValue({ id: 9, name: "SAMPLE BANK", number: "" });
+    render(<PaymentScreen party="customer" onExit={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Check" } });
+    await screen.findByRole("option", { name: "TEST BANK" });
+    const bank = screen.getByLabelText("Bank") as HTMLSelectElement;
+    const add = () => fireEvent.change(bank, { target: { value: (screen.getByRole("option", { name: "+ Add new bank…" }) as HTMLOptionElement).value } });
+    add();
+    const dialog = screen.getByRole("dialog", { name: "Add a customer's bank" });
+    expect(within(dialog).queryByLabelText("Next check number")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add bank" }));
+    expect(within(dialog).getByRole("alert").textContent).toContain("Type the Bank Name.");
+    fireEvent.change(within(dialog).getByLabelText("Bank Name"), { target: { value: " SAMPLE  BANK " } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add bank" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(setupListsApi.addCustomerBank).toHaveBeenCalledWith("SAMPLE BANK");
+    expect(bank.value).toBe("SAMPLE BANK");
+    // One already in the list is only picked.
+    add();
+    fireEvent.change(screen.getByLabelText("Bank Name"), { target: { value: "test bank" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add bank" }));
+    expect(bank.value).toBe("TEST BANK");
+    expect(setupListsApi.addCustomerBank).toHaveBeenCalledTimes(1);
+  });
+
+  it("our own new bank also takes the next check number, and fills it in", async () => {
+    vi.mocked(setupListsApi).save.mockResolvedValue({ id: 9, name: "SAMPLE BANK", number: "000501" });
+    payments.nextCheck.mockResolvedValue("000501");
+    render(<PaymentScreen party="supplier" onExit={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Check" } });
+    fireEvent.change(screen.getByLabelText("Bank"), { target: { value: (screen.getByRole("option", { name: "+ Add new bank…" }) as HTMLOptionElement).value } });
+    fireEvent.change(screen.getByLabelText("Bank Name"), { target: { value: "SAMPLE BANK" } });
+    fireEvent.change(screen.getByLabelText("Next check number"), { target: { value: "000501" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add bank" }));
+    await waitFor(() => expect((screen.getByLabelText("Check Number") as HTMLInputElement).value).toBe("000501"));
+    expect(setupListsApi.save).toHaveBeenCalledWith("bank_supplier", null, "SAMPLE BANK", "000501");
+  });
+
+  it("a cashier can't add one of our banks: the list says who to ask", async () => {
+    render(<PaymentScreen party="supplier" mayAddBank={false} onExit={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Check" } });
+    expect(screen.queryByRole("option", { name: "+ Add new bank…" })).toBeNull();
+    expect((screen.getByRole("option", { name: /Ask an encoder or the admin/ }) as HTMLOptionElement).disabled).toBe(true);
   });
 });

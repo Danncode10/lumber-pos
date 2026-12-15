@@ -153,6 +153,9 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Messages: "Type the Bank Name." / "Type the Stante Location." / "Type the Description."; "Bank Name … is already in
   the list."; the bank number may have only digits, letters and dashes.
 
+- The menu says which is which: Supplier = "Our banks, for checks we write", Customer = "Customers' banks, for checks we receive".
+- A missing bank can also be added while paying: see **+ Add new bank…** under Payment.
+
 ## Log on, staff and levels (8.1)
 - The program opens on their **Log on** window (BIG A, User Validation): Username, Password, **OK**, **Exit**. A wrong
   one says "Wrong Username or Password." The very first start asks for the administrator instead.
@@ -381,6 +384,9 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - The red **Customer - Payment Entry** band: Date of Payment, Mode of Payment (Cash / Check), Bank (Setup → Bank Name),
   Check Number, Check Date (later than the payment = **PDC**), OR Number, the next **Payment ID**, **TOTAL AMOUNT** (the
   invoices' balances) and **TOTAL PAYMENT** (starts at the TOTAL AMOUNT; type less for a part payment).
+- **+ Add new bank…**, the last choice in Bank (also in Edit/Delete Payment), adds one without leaving the payment and picks it.
+  A customer's bank needs only its name, and every staff may add it. One of our own banks (Payment ▸ Supplier) also takes the
+  next check number; only encoders and the admin may add it, and a cashier reads who to ask. A name already in the list is just picked.
 - **Compute** spreads the TOTAL PAYMENT over the invoices, oldest first (example: ₱800 on ₱530 + ₱1,060 → ₱530 and ₱270;
   the second keeps ₱790 to pay). **Save** (only after Compute) asks "Are you sure all detail are correct and final?".
   **Remove** drops a line, **Cancel** empties the list, **Exit** asks while there is work.

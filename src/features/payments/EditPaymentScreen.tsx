@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { paidApi, setupListsApi, type Party, type PaidRow, type PayMode } from "../../lib/api";
+import { paidApi, type Party, type PaidRow, type PayMode } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
 import { amount } from "../billing/format";
+import { BankSelect } from "./BankSelect";
 
 const PAGE = 50;
 
@@ -47,7 +48,6 @@ export function EditPaymentScreen({ party, onExit, onDirty }: { party: Party; on
   const [picked, setPicked] = useState<PaidRow | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [editing, setEditing] = useState(false);
-  const [banks, setBanks] = useState<string[]>([]);
   const [ask, setAsk] = useState<"update" | "delete" | "exit" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
@@ -71,12 +71,6 @@ export function EditPaymentScreen({ party, onExit, onDirty }: { party: Party; on
     const t = window.setTimeout(() => void load(), 120);
     return () => window.clearTimeout(t);
   }, [load]);
-  useEffect(() => {
-    setupListsApi
-      .list(party === "customer" ? "bank_customer" : "bank_supplier", "", 0, 200)
-      .then((p) => setBanks(p.items.map((b) => b.name)))
-      .catch(() => setBanks([]));
-  }, [party]);
 
   const pick = (r: PaidRow) => {
     if (editing) return;
@@ -242,14 +236,7 @@ export function EditPaymentScreen({ party, onExit, onDirty }: { party: Party; on
           <option value="Cash">Cash</option>
           <option value="Check">Check</option>
         </select>
-        <select id="edpay-bank" className="input" disabled={off || !check} value={check ? form?.bank ?? "" : ""} onChange={(e) => set({ bank: e.target.value })}>
-          <option value="" />
-          {[...new Set([...(form?.bank ? [form.bank] : []), ...banks])].map((b) => (
-            <option key={b} value={b}>
-              {b}
-            </option>
-          ))}
-        </select>
+        <BankSelect id="edpay-bank" party={party} value={check ? form?.bank ?? "" : ""} disabled={off || !check} offText={check ? form?.bank ?? "" : ""} mayAdd onPick={(bank) => set({ bank })} />
         <input id="edpay-checkno" className="input" maxLength={30} disabled={off || !check} value={check ? form?.checkNo ?? "" : ""} onChange={(e) => set({ checkNo: e.target.value })} />
         <input id="edpay-checkdate" className="input" type="date" disabled={off || !check} value={check ? form?.checkDate ?? "" : ""} onChange={(e) => set({ checkDate: e.target.value || today() })} />
         <label htmlFor="edpay-or">O.R. No.</label>

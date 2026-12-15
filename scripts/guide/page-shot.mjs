@@ -3,7 +3,8 @@
 // made-up answers of mock.js in place of Rust. Never touches a database, so it can run while the dev app is open.
 //   node scripts/guide/page-shot.mjs docs/guide/shots/lesson-01.json [only-this-picture]
 // The JSON: { "shots": [{ "name", "user": "cashier|encoder|admin" (none = Log on window), "size": [w, h],
-//   "theme": "light|dark", "do": [["click", target], ["type", target, "text"], ["scroll", target]],
+//   "theme": "light|dark", "do": [["click", target], ["type", target, "text"], ["scroll", target],
+//   ["pick", dropdown, "choice"]],
 //   "marks": [{ "n": 1, "at": target, "side": "left|right|top|bottom" }], "crop": [x, y, w, h] }] }
 // A target is a CSS selector, or "text=Payment" for the button, link, heading or label with exactly that text.
 // Writes docs/guide/img/<name>.png (1.5 pixels per point). Set CHROME for another browser path.

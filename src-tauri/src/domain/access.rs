@@ -67,6 +67,8 @@ pub fn need(command: &str) -> Option<Need> {
         | "payment_save"
         | "payment_next_id"
         | "payment_next_check"
+        // A customer's bank, added while taking their check. The store's own banks: setup_list_save.
+        | "customer_bank_add"
         | "party_owed"
         | "paid_list"
         | "adjustment_save"
@@ -241,5 +243,15 @@ mod tests {
             check("no_such_command", Some(Level::Admin)),
             Err(AppError::Denied(_))
         ));
+    }
+
+    #[test]
+    fn a_cashier_adds_a_customers_bank_but_not_the_stores_own() {
+        assert!(check("customer_bank_add", Some(Level::Cashier)).is_ok());
+        assert!(matches!(
+            check("setup_list_save", Some(Level::Cashier)),
+            Err(AppError::Denied(_))
+        ));
+        assert!(check("setup_list_save", Some(Level::Encoder)).is_ok());
     }
 }

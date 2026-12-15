@@ -153,6 +153,7 @@ pub fn run() {
             commands::stock::stock_ledger_export,
             commands::setup_lists::setup_list,
             commands::setup_lists::setup_list_save,
+            commands::setup_lists::customer_bank_add,
             commands::setup_lists::setup_list_hide,
             commands::invoice_control::booklets_plan,
             commands::invoice_control::booklets_save,

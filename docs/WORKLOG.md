@@ -31,6 +31,27 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-15 · Add a bank while paying
+
+**What staff see:** Transaction → Payment, Mode of Payment Check: the last choice in **Bank** is **+ Add new bank…**. A small
+window asks for the name; **Add bank** saves it, picks it, and the payment is still there. Same in Edit/Delete Payment. The Setup
+menu has a line under each: Bank Name - Supplier "Our banks, for checks we write", Bank Name - Customer "Customers' banks, for
+checks we receive".
+**How it works:** made-up example: a customer pays ₱5,000 with a check from SAMPLE BANK, which isn't in the list. Pick + Add new
+bank…, type SAMPLE BANK, Enter. For our own check (Payment ▸ Supplier) it also asks the **Next check number**, say 000501, and
+that fills Check Number.
+**Rules and checks:** "Type the Bank Name."; a name already in the list is picked, not added twice. A customer's bank: every
+staff. Our own bank: encoders and the admin; a cashier sees "Not here? Ask an encoder or the admin to add it".
+**Why this way:** the user: "is this a hassle later in transaction? what if there is an option to add supplier check and no need
+to go in this page?" Going to Setup meant losing the payment. Cashiers take checks, so they may add a customer's bank, but the
+store's own checkbooks stay with encoders and the admin. The old names stay, with a line that explains them.
+**Where in the code:** `src/features/payments/BankSelect.tsx` (used by both payment screens); command `customer_bank_add`
+(cashier, only adds) beside `setup_list_save` (encoder); `domain/access.rs`; hints in `menus.ts`. No migration.
+**Tests:** `PaymentScreen.test.tsx` (add and pick, already there, next check number, cashier); `access.rs` (who may add which).
+**Commits:** (this commit) feat: add a bank while recording a payment.
+**Guide:** line added to docs/guide/TODO.md.
+**Open:** the tablet has no payments, so nothing there.
+
 ## 2026-12-15 · Product Entry made simple
 
 **What staff see:** Setup → Product Entry: Find, a Category filter and the list on the left. Click an item and it opens on the
@@ -46,7 +67,7 @@ now the rule for every screen: the command, CLAUDE.md and PLAN.md say so.
 **Where in the code:** `src/features/products/ProductsScreen.tsx`; `app.css` (`work__body--side`, `work__list--full`, `item__…`).
 The Category filter uses `products_list`'s own filter and `categories_in_use`.
 **Tests:** `ProductsScreen.test.tsx`.
-**Commits:** (this commit) feat: make product entry simple to find your way in.
+**Commits:** f0b1b28 feat: make product entry simple to find your way in.
 **Guide:** line added to docs/guide/TODO.md.
 **Open:** Employee, Supplier / Customer and the Setup lists were done before this rule and keep their full button row.
 

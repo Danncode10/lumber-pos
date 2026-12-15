@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { partiesApi, paymentsApi, setupListsApi, type OpenInvoice, type Party, type PartyRow, type PayMode } from "../../lib/api";
+import { partiesApi, paymentsApi, type OpenInvoice, type Party, type PartyRow, type PayMode } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
 import { amount } from "../billing/format";
+import { BankSelect } from "./BankSelect";
 
 const PAGE = 50;
 
@@ -27,7 +28,7 @@ export function spread(total: number, invoices: OpenInvoice[]): number[] {
  * (Date of Payment, Mode of Payment, Bank, Check Number, Check Date, OR Number, Payment ID, TOTAL AMOUNT, TOTAL
  * PAYMENT), and Compute → Save.
  */
-export function PaymentScreen({ party, onExit, onDirty }: { party: Party; onExit: () => void; onDirty?: (dirty: boolean) => void }) {
+export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { party: Party; mayAddBank?: boolean; onExit: () => void; onDirty?: (dirty: boolean) => void }) {
   const isCustomer = party === "customer";
   const who = isCustomer ? "Customer" : "Supplier";
   const [query, setQuery] = useState("");
@@ -43,7 +44,6 @@ export function PaymentScreen({ party, onExit, onDirty }: { party: Party; onExit
   const [computed, setComputed] = useState<number[] | null>(null);
   const [date, setDate] = useState(today());
   const [mode, setMode] = useState<PayMode | "">("");
-  const [banks, setBanks] = useState<string[]>([]);
   const [bank, setBank] = useState("");
   const [checkNo, setCheckNo] = useState("");
   const [checkDate, setCheckDate] = useState(today());
@@ -82,11 +82,7 @@ export function PaymentScreen({ party, onExit, onDirty }: { party: Party; onExit
       .catch(() => setNextId(null));
   useEffect(() => {
     void loadId();
-    setupListsApi
-      .list(isCustomer ? "bank_customer" : "bank_supplier", "", 0, 200)
-      .then((p) => setBanks(p.items.map((b) => b.name)))
-      .catch(() => setBanks([]));
-  }, [isCustomer]);
+  }, []);
 
   const loadOpen = useCallback(async (p: PartyRow) => {
     setOpen(null);
@@ -270,14 +266,7 @@ export function PaymentScreen({ party, onExit, onDirty }: { party: Party; onExit
               <option value="Cash">Cash</option>
               <option value="Check">Check</option>
             </select>
-            <select id="pay-bank" className="input" disabled={mode !== "Check"} value={mode === "Check" ? bank : ""} onChange={(e) => pickBank(e.target.value)}>
-              <option value="">{mode === "Check" ? "" : "Check only"}</option>
-              {banks.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
+            <BankSelect id="pay-bank" party={party} value={bank} disabled={mode !== "Check"} offText="Check only" mayAdd={mayAddBank} onPick={pickBank} />
             <input id="pay-checkno" className="input" disabled={mode !== "Check"} placeholder={mode === "Check" ? "" : "Check only"} maxLength={30} value={mode === "Check" ? checkNo : ""} onChange={(e) => setCheckNo(e.target.value)} />
             <label htmlFor="pay-checkdate">Check Date</label>
             <span />
