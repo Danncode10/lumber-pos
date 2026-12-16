@@ -3,6 +3,7 @@ import { partiesApi, paymentsApi, statementApi, type OpenInvoice, type PaidLine,
 import type { AppError } from "../../lib/errors";
 import { dayRange, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { Pager } from "../../components/Pager";
 import { Modal } from "../../components/Modal";
 import { PrintList, type PrintJob } from "../../components/PrintList";
 import { amount } from "../billing/format";
@@ -196,17 +197,7 @@ Printed name over Signature / Date`,
           </table>
         </div>
         {listError && <ErrorBanner error={listError} onRetry={loadList} />}
-        {total > PAGE && (
-          <p className="billing__more muted">
-            {offset + 1}–{Math.min(offset + PAGE, total)} of {total.toLocaleString("en-PH")}{" "}
-            <button type="button" className="btn btn--link" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
-              ‹ Previous
-            </button>{" "}
-            <button type="button" className="btn btn--link" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>
-              Next ›
-            </button>
-          </p>
-        )}
+        <Pager offset={offset} limit={PAGE} total={total} onPage={setOffset} label="List pages" />
       </div>
 
       <div className="payment__right">

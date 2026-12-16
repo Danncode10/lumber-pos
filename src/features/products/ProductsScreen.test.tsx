@@ -110,17 +110,17 @@ describe("ProductsScreen", () => {
     expect(screen.queryByRole("button", { name: "Delete forever" })).toBeNull();
   });
 
-  it("shows 50 products a page with Previous / Next", async () => {
+  it("shows 50 products a page, with page buttons", async () => {
     render(<ProductsScreen />);
     expect(await screen.findByText("1–50 of 120")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Next ›" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     await screen.findByText("Item 51");
     expect(screen.getByText("51–100 of 120")).toBeTruthy();
     expect(products.list).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 50, limit: 50 }));
-    fireEvent.click(screen.getByRole("button", { name: "Next ›" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     await screen.findByText("101–120 of 120");
-    expect((screen.getByRole("button", { name: "Next ›" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "‹ Previous" }));
+    expect((screen.getByRole("button", { name: "Next page" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
     await waitFor(() => expect(screen.getByText("51–100 of 120")).toBeTruthy());
   });
 

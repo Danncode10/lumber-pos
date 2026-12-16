@@ -1114,8 +1114,36 @@ select.input {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s-3);
+  gap: var(--s-2) var(--s-3);
   flex-wrap: wrap;
+  font-size: var(--text-sm);
+}
+.pager__pages { display: flex; align-items: center; gap: 2px; }
+.pager__btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 var(--s-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: 600 var(--text-sm) var(--font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.pager__btn:hover:not(:disabled):not(.is-on) { background: var(--surface-3); }
+.pager__btn:focus-visible { outline: 2px solid var(--focus); }
+.pager__btn:disabled { color: var(--text-muted); opacity: 0.45; cursor: default; }
+.pager__btn.is-on { background: var(--accent); color: var(--accent-text); cursor: default; }
+.pager__btn--arrow { border-color: var(--border); background: var(--surface-2); font-size: var(--text-lg); line-height: 1; }
+.pager__gap { min-width: 20px; color: var(--text-muted); text-align: center; }
+/* Inside a list that scrolls (the older screens): always in view at its bottom. */
+.billing__items > .pager {
+  position: sticky;
+  bottom: 0;
+  padding: var(--s-1) var(--s-3);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .sell__cart {

@@ -4,6 +4,7 @@ import type { AppError } from "../../lib/errors";
 import { dayRange, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { AddPartyDialog } from "../parties/AddPartyDialog";
+import { Pager } from "../../components/Pager";
 import { Modal } from "../../components/Modal";
 import { amount } from "../billing/format";
 import { trandate } from "../salesview/ViewSalesEntryScreen";
@@ -142,17 +143,7 @@ export function PostBalanceScreen({ party, onExit }: { party: Party; onExit: () 
           </table>
         </div>
         {listError && <ErrorBanner error={listError} onRetry={load} />}
-        {total > PAGE && (
-          <p className="billing__more muted">
-            {offset + 1}–{Math.min(offset + PAGE, total)} of {total.toLocaleString("en-PH")}{" "}
-            <button type="button" className="btn btn--link" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
-              ‹ Previous
-            </button>{" "}
-            <button type="button" className="btn btn--link" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>
-              Next ›
-            </button>
-          </p>
-        )}
+        <Pager offset={offset} limit={PAGE} total={total} onPage={setOffset} label="List pages" />
       </div>
 
       {adding && (

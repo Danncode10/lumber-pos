@@ -4,6 +4,7 @@ import type { AppError } from "../../lib/errors";
 import { NOT_COUNTED_HINT, qty as showQty, stockText, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { AddItem, useNoItem } from "../products/AddItem";
+import { Pager } from "../../components/Pager";
 import { Modal } from "../../components/Modal";
 
 const PAGE = 50;
@@ -236,17 +237,7 @@ export function TransferScreen({
           </tbody>
         </table>
         {loadError && <ErrorBanner error={loadError} onRetry={load} />}
-        {total > PAGE && (
-          <p className="billing__more muted">
-            {offset + 1}–{Math.min(offset + PAGE, total)} of {total.toLocaleString("en-PH")}{" "}
-            <button type="button" className="btn btn--link" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
-              ‹ Previous
-            </button>{" "}
-            <button type="button" className="btn btn--link" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>
-              Next ›
-            </button>
-          </p>
-        )}
+        <Pager offset={offset} limit={PAGE} total={total} onPage={setOffset} label="Item pages" />
       </div>
 
       <div className="billing__bottom purchase__bottom">
