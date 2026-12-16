@@ -12,6 +12,7 @@ pub mod auth;
 pub mod balances;
 pub mod beg_inventory;
 pub mod catalog;
+pub mod charges;
 pub mod customers;
 pub mod dev;
 pub mod expenses;

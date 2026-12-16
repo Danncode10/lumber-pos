@@ -31,6 +31,24 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-16 · Utang (Charge): who owes, mark it paid, and a reminder on Home
+
+**What staff see:** Transaction → Utang (Charge) lists every CHARGE invoice: Not paid, Late or Paid. **Mark as paid** on the row. Home
+has **Utang to collect**: late, or due in the next 7 days, with the same button.
+**How it works:** made-up example: SAMPLE BUILDERS owes ₱570.00 on invoice 1002. Mark as paid → 570.00 is typed already → it moves to
+Paid. Type 200 instead and ₱370.00 stays owed. It saves a normal payment, so the AR Ledger and Avail. Balance follow.
+**Rules and checks:** "Type how much they paid.", "They only owe …". Due = the invoice date plus the days in TERMS (DATED_CHK: the same
+day). Late = due before today. Home leaves out what is more than a year late; those stay under Late. Payment adjustments and beginning
+balances are not invoices, so they are not here. OR Number may be empty here; Payment ▸ Customer still asks for it.
+**Why this way:** the user: paying through Payment ▸ Customer takes too many steps and nothing says who is late. That screen stays, for
+one payment over many invoices.
+**Where in the code:** `db/charges.rs`, `commands/charges.rs`, `ChargesScreen.tsx`, `MarkPaidDialog.tsx`, `due.ts`, `UtangPanel.tsx`;
+`domain/payments.rs` (OR Number optional).
+**Tests:** pending (`PENDING-TESTS.md`).
+**Commits:** `feat: list who owes and mark it paid` (feat/utang-list).
+**Guide:** a TODO line for the Selling and Payment lessons.
+**Open:** many old invoices show as unpaid because the old data has few payments: ask the owner which are really unpaid.
+
 ## 2026-12-16 · Find a past invoice or delivery by item; Edit/Delete Sales: modern look
 
 **What staff see:** Edit/Delete Cust. Sales Entry and Edit/Delete Purchase list the saved papers on the left, newest first. One Find box

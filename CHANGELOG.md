@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New: Transaction → Utang (Charge) lists who still owes, and one button marks an invoice paid; Home shows
+  the utang that is late or due this week
+- A customer's payment can be saved without an OR Number from Utang (Charge)
 - Edit/Delete Sales and Edit/Delete Purchase: no need to remember the invoice number. Past ones are listed,
   newest first, and Find takes a number, a customer or supplier, or an item
 - Edit/Delete Sales and Edit/Delete Purchase are simpler: click an item to fix it, and see whether it is

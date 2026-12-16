@@ -10,6 +10,7 @@ import { StockMovementScreen } from "./features/stock/StockMovementScreen";
 import { EditSalesScreen } from "./features/billing/EditSalesScreen";
 import { PurchaseScreen } from "./features/purchases/PurchaseScreen";
 import { EditPurchaseScreen } from "./features/purchases/EditPurchaseScreen";
+import { ChargesScreen } from "./features/payments/ChargesScreen";
 import { PaymentScreen } from "./features/payments/PaymentScreen";
 import { EditPaymentScreen } from "./features/payments/EditPaymentScreen";
 import { AdjustmentScreen } from "./features/payments/AdjustmentScreen";
@@ -206,6 +207,9 @@ export default function App({ session }: { session: Session }) {
           <ProductsScreen startNew={go.startNew ?? false} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}
         {go.screen === "purchase" && <PurchaseScreen onDirty={onDirty} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
+        {go.screen === "charges" && (
+          <ChargesScreen onFixPayment={level === "cashier" ? undefined : () => goTo("edit-payment-customer")} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
+        )}
         {go.screen === "payment" && (
           <PaymentScreen key={go.party} party={go.party} mayAddBank={go.party === "customer" || level !== "cashier"} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}

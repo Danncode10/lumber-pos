@@ -339,6 +339,15 @@ export type PaymentInput = {
   amountCents: number;
   invoices: number[];
 };
+// ── Transaction → Utang (Charge), and Home's Utang to collect ───────────────
+export type ChargeFilter = "unpaid" | "late" | "paid" | "collect";
+export type Charge = { id: number; invRef: string; customerId: number | null; customer: string; at: number; dueAt: number; totalCents: number; paidCents: number; balanceCents: number; paidAt: number | null };
+export type ChargePage = { items: Charge[]; total: number; balanceCents: number };
+export const chargesApi = {
+  /** Every customer's CHARGE invoices, newest first; `todayMs` = the start of today. */
+  page: (filter: ChargeFilter, query: string, todayMs: number, offset: number, limit: number) => call<ChargePage>("charges_page", { filter, query, todayMs, offset, limit }),
+};
+
 export const paymentsApi = {
   /** Unpaid CHARGE invoices (customer) or deliveries (supplier), oldest first. */
   unpaid: (party: Party, partyId: number) => call<OpenInvoice[]>("payments_unpaid", { party, partyId }),

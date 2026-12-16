@@ -79,6 +79,10 @@ p {
 }
 
 .field__hint { color: var(--text-muted); font-size: var(--text-sm); }
+.markpaid { display: grid; gap: var(--s-3); }
+.charges__done { margin: 0; color: var(--ok); font-weight: 600; }
+.utang { display: grid; gap: var(--s-3); }
+.utang > .row { justify-content: space-between; }
 .home__nan { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .qtybox__nan { grid-column: 1 / -1; margin: 0; }
 
@@ -453,6 +457,7 @@ p {
   flex: 1;
 }
 
+.btn--small { height: 30px; padding: 0 var(--s-3); font-size: var(--text-xs); white-space: nowrap; }
 .btn--icon {
   width: 32px;
   height: 32px;

@@ -220,6 +220,7 @@ pub fn run() {
             commands::beg_inventory::beg_inventory_post,
             commands::pricelist::pricelist_post,
             commands::vouchers::voucher_received_names,
+            commands::charges::charges_page,
             commands::papers::papers_page,
             commands::papers::paper_balance,
             commands::papers::paper_last_ref,

@@ -30,6 +30,8 @@ export type Go =
   | { screen: "invPrint"; masterList: boolean }
   /** Report → Statement of Account - Customer. */
   | { screen: "statement" }
+  /** Transaction → Utang (Charge): who owes, and Mark as paid. */
+  | { screen: "charges" }
   /** Utility → Post Customer / Supplier Balance. */
   | { screen: "postBalance"; party: "customer" | "supplier" }
   /** Utility → Post Beg. Inventory. */
@@ -167,6 +169,7 @@ export const MENUS: Menu[] = [
         { id: "edit-purchase", label: "Edit/Delete Purchase", go: { screen: "editPurchase" } },
       ],
       [
+        { id: "charges", label: "Utang (Charge)", hint: "Who still owes, and mark it paid", go: { screen: "charges" } },
         {
           id: "payment",
           label: "Payment",

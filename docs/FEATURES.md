@@ -368,6 +368,12 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   click one → Date, Ref Inv No., Description, Adjust, Adjust Type (Less / Plus): type over them → **Update**, or **Delete**.
 - Example: Sample Builders owes ₱530; Adjustment + ₱150 (interest) → ₱680; Adjustment - ₱50 → ₱630.
 
+## Utang (Charge) (Transaction menu)
+
+- Every CHARGE invoice, newest first: Not paid, Late, Paid; Find by customer or invoice number; the total still owed
+- Mark as paid: all of it or a part, Cash or Check, OR Number optional
+- Home → Utang to collect: late (up to a year) or due in the next 7 days
+
 ## Edit/Delete Payment ▸ Customer / Supplier (Transaction menu)
 - Like their **Edit / Delete Customer Payment**: every invoice paid, newest first, 50 a page: Trandate, Inv. no,
   Customer, Amount, M O P, Bank Name, Check No., Check Date, Orno, Remarks (PDC for a check dated later). **Search**

@@ -74,7 +74,7 @@ fn tidy(raw: &str, max: usize, what: &str) -> AppResult<String> {
     Ok(t)
 }
 
-/// Check the boxes like their Save. Customers need the OR Number (the receipt given to them).
+/// Check the boxes like their Save. The OR Number may stay empty (Utang: a payment without a receipt).
 pub fn clean(input: &PaymentInput, now_ms: i64) -> AppResult<CleanPayment> {
     if input.invoices.is_empty() {
         return Err(AppError::invalid(
@@ -96,11 +96,6 @@ pub fn clean(input: &PaymentInput, now_ms: i64) -> AppResult<CleanPayment> {
         ));
     }
     let or_no = tidy(&input.or_no, 20, "OR Number")?;
-    if input.party == Party::Customer && or_no.is_empty() {
-        return Err(AppError::invalid(
-            "Type the OR Number (the receipt given to the customer).",
-        ));
-    }
     let (bank, check_no, check_date) = match input.mode {
         PayMode::Cash => (String::new(), String::new(), None),
         PayMode::Check => {
@@ -191,7 +186,7 @@ mod tests {
     }
 
     #[test]
-    fn cash_needs_the_or_number_for_customers_only() {
+    fn cash_without_an_or_number_is_fine() {
         let c = clean(&input(), NOW).unwrap();
         assert_eq!(
             (c.or_no.as_str(), c.paid_at, c.check_date),
@@ -199,12 +194,7 @@ mod tests {
         );
         let mut i = input();
         i.or_no = String::new();
-        assert!(
-            clean(&i, NOW)
-                .unwrap_err()
-                .user_message()
-                .contains("OR Number")
-        );
+        assert!(clean(&i, NOW).is_ok());
         i.party = Party::Supplier;
         assert!(clean(&i, NOW).is_ok());
     }

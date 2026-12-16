@@ -8,6 +8,7 @@ import { Icon, type IconName } from "../../components/Icon";
 import type { MenuItem } from "../shell/menus";
 import { menuOf } from "../shell/menus";
 import { CheckIssuePanel } from "./CheckIssuePanel";
+import { UtangPanel } from "./UtangPanel";
 
 /** Big buttons for the daily work, in the old program's words (each is also in the menu). */
 const QUICK: { itemId: string; icon: IconName }[] = [
@@ -94,6 +95,9 @@ export function HomeScreen({ store, onPick }: { store: StoreSettings | null; onP
           <span className="tile__note">{data ? (data.low.total === 0 ? "nothing to reorder" : "items to reorder") : "Loading…"}</span>
         </div>
       </div>
+
+      <h2 className="home__title">Utang to collect</h2>
+      <UtangPanel onSeeAll={() => onPick(menuOf("charges")!.item)} />
 
       <h2 className="home__title">Check Issue</h2>
       <CheckIssuePanel />

@@ -102,7 +102,6 @@ export function EditPaymentScreen({ party, onExit, onDirty }: { party: Party; on
     if (cents > picked.maxCents) return invalid(`The Amount ${amount(cents)} is more than INV REF NO ${picked.invRef}'s balance (${amount(picked.maxCents)}).`);
     if (form.mode === "Check" && !form.bank) return invalid("Choose the Bank of the check.");
     if (form.mode === "Check" && !form.checkNo.trim()) return invalid("Type the Check Number.");
-    if (party === "customer" && !form.orNo.trim()) return invalid("Type the OR Number (the receipt given to the customer).");
     setError(null);
     setAsk("update");
   };
