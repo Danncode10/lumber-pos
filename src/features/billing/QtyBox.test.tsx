@@ -1,0 +1,87 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QtyBox } from "./QtyBox";
+import { itemTermsApi, pricesApi, type Product } from "../../lib/api";
+
+vi.mock("../../lib/api", () => ({ itemTermsApi: { list: vi.fn(), save: vi.fn(), remove: vi.fn() }, pricesApi: { set: vi.fn(), history: vi.fn() } }));
+
+const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
+const cement: Product = {
+  id: 1, sku: "TST001", name: "TEST CEMENT", category: "Cement", unit: "bag", priceCents: 26_500, priceHasVat: true, typedPriceCents: 26_500, costCents: 24_000,
+  stock: 12, reorderLevel: 0, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true,
+};
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const none = { discount: { kind: "none", value: 0 }, belowCostOk: false };
+
+describe("QtyBox terms prices", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(itemTermsApi.list).mockResolvedValue([]);
+  });
+
+  it("Other terms: days and due date follow each other; Accept remembers the price and sends the days", async () => {
+    vi.mocked(itemTermsApi.save).mockResolvedValue([{ days: 12, priceCents: 27_500 }]);
+    const onAccept = vi.fn();
+    render(<QtyBox product={cement} date="2026-12-16" mayEditPrices onAccept={onAccept} onCancel={() => {}} />);
+    type("Qty", "2");
+    fireEvent.click(screen.getByRole("radio", { name: /Other terms/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Type how many days to pay");
+    type("or Due date", "2026-12-28");
+    expect((screen.getByLabelText("Days to pay") as HTMLInputElement).value).toBe("12");
+    type("Price for these terms", "275");
+    expect((screen.getByLabelText("Price") as HTMLInputElement).value).toBe("275");
+    expect(screen.getByText("Dec 28, 2026")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(onAccept).toHaveBeenCalledWith(2, "retail", { cents: 27_500, reason: "Terms 12 days", belowCostOk: false, newRetail: false, newCostCents: null }, { ...none, termsDays: 12 }));
+    expect(itemTermsApi.save).toHaveBeenCalledWith(1, null, 12, 27_500);
+  });
+
+  it("a saved terms price is one click, and can be changed or removed", async () => {
+    vi.mocked(itemTermsApi.list).mockResolvedValue([{ days: 12, priceCents: 27_500 }]);
+    vi.mocked(itemTermsApi.save).mockResolvedValue([{ days: 15, priceCents: 28_000 }]);
+    vi.mocked(itemTermsApi.remove).mockResolvedValue([]);
+    const onAccept = vi.fn();
+    render(<QtyBox product={cement} date="2026-12-16" mayEditPrices onAccept={onAccept} onCancel={() => {}} />);
+    type("Qty", "1");
+    fireEvent.click(await screen.findByRole("radio", { name: /Terms 12 Days/ }));
+    expect(screen.queryByLabelText("Days to pay")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(onAccept).toHaveBeenCalledWith(1, "retail", expect.objectContaining({ cents: 27_500 }), { ...none, termsDays: 12 }));
+    expect(itemTermsApi.save).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Change the Terms 12 Days price" }));
+    type("Days to pay", "15");
+    type("Price for these terms", "280");
+    fireEvent.click(screen.getByRole("button", { name: "Save price" }));
+    await screen.findByRole("radio", { name: /Terms 15 Days/ });
+    expect(itemTermsApi.save).toHaveBeenCalledWith(1, 12, 15, 28_000);
+    fireEvent.click(screen.getByRole("button", { name: "Change the Terms 15 Days price" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(screen.queryByRole("radio", { name: /Terms 15 Days/ })).toBeNull());
+  });
+
+  it("a cashier's other terms are for this invoice only, and they can't set the saved prices", async () => {
+    const onAccept = vi.fn();
+    render(<QtyBox product={cement} date="2026-12-16" onAccept={onAccept} onCancel={() => {}} />);
+    expect(screen.queryByRole("button", { name: /price/ })).toBeNull();
+    type("Qty", "1");
+    fireEvent.click(screen.getByRole("radio", { name: /Other terms/ }));
+    type("Days to pay", "7");
+    type("Price for these terms", "270");
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(onAccept).toHaveBeenCalled());
+    expect(itemTermsApi.save).not.toHaveBeenCalled();
+  });
+
+  it("Set price saves the item's Terms 30 Days price", async () => {
+    vi.mocked(pricesApi.set).mockResolvedValue(undefined);
+    const onPriceSaved = vi.fn();
+    render(<QtyBox product={cement} date="2026-12-16" mayEditPrices onPriceSaved={onPriceSaved} onAccept={() => {}} onCancel={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Set the Terms 30 Days price" }));
+    type("New Terms 30 Days", "275");
+    fireEvent.click(screen.getByRole("button", { name: "Save price" }));
+    await waitFor(() => expect(onPriceSaved).toHaveBeenCalledWith("credit", 27_500));
+    expect(pricesApi.set).toHaveBeenCalledWith(1, "credit", 27_500);
+  });
+});

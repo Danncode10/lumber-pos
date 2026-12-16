@@ -135,3 +135,56 @@ pub fn page(
         balance_cents,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::now_ms;
+    use crate::db::payments::{
+        save,
+        tests::{charge, pay, store},
+    };
+    use crate::domain::parties::Party;
+
+    fn refs(db: &Db, filter: ChargeFilter, query: &str, today: i64) -> Vec<String> {
+        page(db, filter, query, today, 0, 50)
+            .unwrap()
+            .items
+            .into_iter()
+            .map(|c| c.inv_ref)
+            .collect()
+    }
+
+    #[test]
+    fn a_charge_moves_from_not_paid_to_late_to_paid() {
+        let db = store();
+        let (a, cid) = charge(&db, "T0001", 2.0); // 530, due in 30 days
+        charge(&db, "T0002", 4.0); // 1,060
+        let now = now_ms();
+        let open = page(&db, ChargeFilter::Unpaid, "", now, 0, 50).unwrap();
+        assert_eq!((open.total, open.balance_cents), (2, 159_000));
+        assert_eq!(open.items[0].due_at - open.items[0].at, 30 * DAY_MS);
+        assert!(refs(&db, ChargeFilter::Late, "", now).is_empty());
+        assert!(refs(&db, ChargeFilter::Collect, "", now).is_empty());
+        // In 25 days it is due within the week; in 40 days it is late; in two years only Late still lists it.
+        let later = now + 25 * DAY_MS;
+        assert_eq!(
+            refs(&db, ChargeFilter::Collect, "", later),
+            ["T0001", "T0002"]
+        );
+        assert!(refs(&db, ChargeFilter::Late, "", later).is_empty());
+        let late = now + 40 * DAY_MS;
+        assert_eq!(refs(&db, ChargeFilter::Late, "", late), ["T0002", "T0001"]);
+        assert_eq!(refs(&db, ChargeFilter::Collect, "", late).len(), 2);
+        assert!(refs(&db, ChargeFilter::Collect, "", now + 800 * DAY_MS).is_empty());
+
+        // Part paid: still listed with what is left. Then all of it, without an OR Number.
+        save(&db, &pay(Party::Customer, cid, 20_000, vec![a], "")).unwrap();
+        let open = page(&db, ChargeFilter::Unpaid, "t0001", now, 0, 50).unwrap();
+        assert_eq!(open.items[0].balance_cents, 33_000);
+        save(&db, &pay(Party::Customer, cid, 33_000, vec![a], "")).unwrap();
+        assert_eq!(refs(&db, ChargeFilter::Unpaid, "", now), ["T0002"]);
+        assert_eq!(refs(&db, ChargeFilter::Paid, "sample", now), ["T0001"]);
+        assert!(refs(&db, ChargeFilter::Unpaid, "nobody", now).is_empty());
+    }
+}

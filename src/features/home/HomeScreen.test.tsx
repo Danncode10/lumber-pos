@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { HomeScreen } from "./HomeScreen";
-import { expensesApi, productsApi, viewsApi, type Product } from "../../lib/api";
+import { expensesApi, productsApi, chargesApi, viewsApi, type Product } from "../../lib/api";
 
 const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
 
@@ -9,6 +9,7 @@ vi.mock("../../lib/api", () => ({
   expensesApi: { cashFlow: vi.fn() },
   productsApi: { lowStock: vi.fn() },
   viewsApi: { page: vi.fn() },
+  chargesApi: { page: vi.fn() },
 }));
 
 const expenses = vi.mocked(expensesApi);
@@ -25,6 +26,7 @@ describe("HomeScreen", () => {
     expenses.cashFlow.mockResolvedValue({ salesCount: 3, salesCents: 125_000, expenseCount: 1, expenseCents: 20_000, netCents: 105_000 });
     products.lowStock.mockResolvedValue({ items: [nails], total: 1, notCounted: 0 });
     vi.mocked(viewsApi.page).mockResolvedValue({ columns: [], rows: [], totalRows: 0, totals: [], dated: true });
+    vi.mocked(chargesApi.page).mockResolvedValue({ items: [], total: 0, balanceCents: 0 });
   });
 
   it("shows today's totals, the low stock list, and opens daily work", async () => {

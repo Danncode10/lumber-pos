@@ -71,3 +71,37 @@ pub fn remove(db: &Db, product_id: i64, days: i64) -> AppResult<Vec<ItemTerms>> 
     )?;
     list(db, product_id)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::products::{self, tests::cement};
+
+    #[test]
+    fn a_terms_price_is_remembered_changed_and_removed() {
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap().id;
+        save(&db, p, None, 45, 28_000).unwrap();
+        save(&db, p, None, 12, 27_000).unwrap();
+        let all = save(&db, p, None, 12, 27_500).unwrap(); // the same days: the new price
+        assert_eq!(
+            all.iter()
+                .map(|t| (t.days, t.price_cents))
+                .collect::<Vec<_>>(),
+            vec![(12, 27_500), (45, 28_000)]
+        );
+        // 12 days becomes 15 days.
+        assert_eq!(save(&db, p, Some(12), 15, 27_500).unwrap()[0].days, 15);
+        assert_eq!(remove(&db, p, 15).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn wrong_days_prices_and_items_are_refused() {
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap().id;
+        for (id, days, cents) in [(p, 0, 100), (p, 366, 100), (p, 12, 0), (999, 12, 100)] {
+            assert!(save(&db, id, None, days, cents).is_err());
+        }
+        assert!(list(&db, p).unwrap().is_empty());
+    }
+}

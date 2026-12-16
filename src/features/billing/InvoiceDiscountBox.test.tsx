@@ -19,7 +19,7 @@ describe("InvoiceDiscountBox", () => {
 
   it("takes pesos off and shows the new TOTAL DUE", () => {
     const { onAccept } = open();
-    fireEvent.change(screen.getByLabelText("Disc"), { target: { value: "50" } });
+    fireEvent.change(screen.getByLabelText("Discount"), { target: { value: "50" } });
     expect(screen.getByLabelText("TOTAL DUE after discount").textContent).toContain("950.00");
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(onAccept).toHaveBeenCalledWith({ discount: { kind: "amount", value: 5_000 }, belowCostOk: false });
@@ -28,7 +28,7 @@ describe("InvoiceDiscountBox", () => {
   it("takes a percent off", () => {
     const { onAccept } = open();
     fireEvent.click(screen.getByRole("radio", { name: /percent/ }));
-    fireEvent.change(screen.getByLabelText("Disc"), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText("Discount"), { target: { value: "5" } });
     expect(screen.getByLabelText("TOTAL DUE after discount").textContent).toContain("950.00");
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(onAccept).toHaveBeenCalledWith({ discount: { kind: "percent", value: 5 }, belowCostOk: false });
@@ -37,11 +37,11 @@ describe("InvoiceDiscountBox", () => {
   it("refuses a wrong percent or more than the invoice", () => {
     const { onAccept } = open();
     fireEvent.click(screen.getByRole("radio", { name: /percent/ }));
-    fireEvent.change(screen.getByLabelText("Disc"), { target: { value: "150" } });
+    fireEvent.change(screen.getByLabelText("Discount"), { target: { value: "150" } });
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(screen.getByRole("alert").textContent).toContain("1 to 100");
     fireEvent.click(screen.getByRole("radio", { name: /pesos/ }));
-    fireEvent.change(screen.getByLabelText("Disc"), { target: { value: "1500" } });
+    fireEvent.change(screen.getByLabelText("Discount"), { target: { value: "1500" } });
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(screen.getByRole("alert").textContent).toContain("more than the invoice");
     expect(onAccept).not.toHaveBeenCalled();
@@ -49,7 +49,7 @@ describe("InvoiceDiscountBox", () => {
 
   it("below cost needs the tick", () => {
     const { onAccept } = open();
-    fireEvent.change(screen.getByLabelText("Disc"), { target: { value: "150" } });
+    fireEvent.change(screen.getByLabelText("Discount"), { target: { value: "150" } });
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(screen.getByRole("alert").textContent).toContain("below the Unit Price");
     expect(onAccept).not.toHaveBeenCalled();
@@ -60,10 +60,10 @@ describe("InvoiceDiscountBox", () => {
 
   it("an empty box or No discount removes it", () => {
     const { onAccept } = open({ discount: { kind: "amount", value: 5_000 }, belowCostOk: false });
-    expect((screen.getByLabelText("Disc") as HTMLInputElement).value).toBe("50.00");
+    expect((screen.getByLabelText("Discount") as HTMLInputElement).value).toBe("50.00");
     fireEvent.click(screen.getByRole("button", { name: "No discount" }));
     expect(onAccept).toHaveBeenLastCalledWith(undefined);
-    fireEvent.change(screen.getByLabelText("Disc"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Discount"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(onAccept).toHaveBeenLastCalledWith(undefined);
   });
