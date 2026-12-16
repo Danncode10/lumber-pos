@@ -6,7 +6,10 @@ import { ErrorBanner } from "../../components/ErrorBanner";
 import { AddPartyDialog } from "../parties/AddPartyDialog";
 import { AddItem, useNoItem } from "../products/AddItem";
 import { PriceHistoryDialog } from "../products/PriceHistoryDialog";
+import { Field, noteId } from "../../components/Field";
 import { Modal } from "../../components/Modal";
+import { Pager } from "../../components/Pager";
+import { LeaveDialog, WorkSay, type Tip } from "../../components/Work";
 import { amount } from "../billing/format";
 
 const PAGE = 50;
@@ -25,9 +28,12 @@ const lineFreight = (l: Line) => Math.round(l.freightCents * l.qty);
 
 type QtyBoxProps = {
   product: Product;
+  /** A line of the delivery clicked again: its boxes are filled in, and it can be removed. */
+  line: Line | undefined;
   /** The Selling Price already typed for this item on another line (one Selling Price per item). */
   startRetailCents: number | undefined;
   onAccept: (l: Omit<Line, "key">) => void;
+  onRemove: () => void;
   onCancel: () => void;
 };
 
@@ -35,12 +41,13 @@ type QtyBoxProps = {
  * The Qty box (their Container2): Qty, Price (cost), Selling Price, Freight, Total; Accept / Cancel. Laid out like the
  * sales Qty box (the user's request): keep the Retail Price or type a new one, with Price history at the top right.
  */
-function QtyBox({ product, startRetailCents, onAccept, onCancel }: QtyBoxProps) {
-  const [qty, setQty] = useState("1");
-  const [price, setPrice] = useState(money(product.costCents));
-  const [newPrice, setNewPrice] = useState(startRetailCents !== undefined && startRetailCents !== product.priceCents);
-  const [selling, setSelling] = useState(money(startRetailCents ?? product.priceCents));
-  const [freight, setFreight] = useState("0");
+function QtyBox({ product, line, startRetailCents, onAccept, onRemove, onCancel }: QtyBoxProps) {
+  const [qty, setQty] = useState(line ? String(line.qty) : "1");
+  const [price, setPrice] = useState(money(line?.costCents ?? product.costCents));
+  const startRetail = line?.retailCents ?? startRetailCents ?? product.priceCents;
+  const [newPrice, setNewPrice] = useState(startRetail !== product.priceCents);
+  const [selling, setSelling] = useState(money(startRetail));
+  const [freight, setFreight] = useState(line?.freightCents ? money(line.freightCents) : "0");
   /** Price history open on top (what was typed here stays). */
   const [history, setHistory] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,6 +90,7 @@ function QtyBox({ product, startRetailCents, onAccept, onCancel }: QtyBoxProps) 
       >
         <p className="muted qtybox__about">
           {product.sku} · {product.unit} · Stock on Hand {stockText(product)}
+          {product.location && ` · ${product.location}`}
         </p>
         <div className="qtybox__left">
           <div className="field">
@@ -164,7 +172,7 @@ function QtyBox({ product, startRetailCents, onAccept, onCancel }: QtyBoxProps) 
                 {earns === 0 ? "You earn nothing: it sells for what you pay." : `You lose ${amount(-earns)} per ${product.unit}: it sells below what you pay.`}
               </p>
             )}
-            {newPrice && <small>Saved in Product Entry and Price history when you SAVE. Old sales keep their price.</small>}
+            {newPrice && <small>Saved in Product Entry and Price history when you Save. Old sales keep their price.</small>}
           </div>
         </fieldset>
         {error && (
@@ -176,6 +184,11 @@ function QtyBox({ product, startRetailCents, onAccept, onCancel }: QtyBoxProps) 
           <button type="submit" className="btn btn--primary">
             Accept
           </button>
+          {line && (
+            <button type="button" className="btn btn--danger-quiet" onClick={onRemove}>
+              Remove Detail
+            </button>
+          )}
           <button type="button" className="btn" onClick={onCancel}>
             Cancel
           </button>
@@ -185,21 +198,23 @@ function QtyBox({ product, startRetailCents, onAccept, onCancel }: QtyBoxProps) 
   );
 }
 
+type Box = "invRef" | "days" | "supplier";
+type ItemPage = { query: string; items: Product[]; total: number };
+
 /**
- * Transaction → Purchase Entry, like the old Product Delivery Entry: the stock list on top (Description, Code, Um,
- * Cost Price, Retail Price, Stock on Hand, Location), Search Stock Description, the delivery's details, the lines
- * on the right, TOTAL DUE / TOTAL FR, and REFRESH, REMOVE DETAIL, SAVE, CLOSE. Click an item (or Enter) → Qty box.
+ * Transaction → Purchase Entry (the old Product Delivery Entry), modern look: find the item on the left (Enter takes the
+ * first one) → Qty box; the delivery's paper on the right: its details, its lines (click one to change or remove it),
+ * Total Due / Total FR, and Save, Refresh, Close, always in view.
  */
 export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDirty?: (dirty: boolean) => void }) {
   const noItem = useNoItem();
   const [query, setQuery] = useState("");
-  const [items, setItems] = useState<Product[] | null>(null);
-  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState<ItemPage | null>(null);
   const [offset, setOffset] = useState(0);
   const [loadError, setLoadError] = useState<AppError | null>(null);
-  const [adding, setAdding] = useState<Product | null>(null);
+  /** The Qty box: an item to add, or a line clicked again. */
+  const [open, setOpen] = useState<{ product: Product; line?: Line } | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
-  const [pickedLine, setPickedLine] = useState<number | null>(null);
   const [date, setDate] = useState(today());
   const [invType, setInvType] = useState<InvType>("CHARGE");
   const [invRef, setInvRef] = useState("");
@@ -211,20 +226,21 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
   const [addingSupplier, setAddingSupplier] = useState(false);
   const [ask, setAsk] = useState<"save" | "refresh" | "close" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tip, setTip] = useState<Tip<Box> | null>(null);
   const [error, setError] = useState<AppError | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const keyRef = useRef(1);
   const searchRef = useRef<HTMLInputElement>(null);
+  const boxRefs = { invRef: useRef<HTMLInputElement>(null), days: useRef<HTMLInputElement>(null), supplier: useRef<HTMLInputElement>(null) };
 
-  const dirty = lines.length > 0 || invRef.trim() !== "" || supplier.trim() !== "";
+  const dirty = lines.length > 0 || invRef.trim() !== "" || supplier.trim() !== "" || po.trim() !== "";
   useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
   useEffect(() => () => onDirty?.(false), [onDirty]);
 
   const load = useCallback(async () => {
     try {
-      const page = await productsApi.list({ query, offset, limit: PAGE });
-      setItems(page.items);
-      setTotal(page.total);
+      const found = await productsApi.list({ query, offset, limit: PAGE });
+      setPage({ query, items: found.items, total: found.total });
       setLoadError(null);
     } catch (e) {
       setLoadError(e as AppError);
@@ -236,7 +252,7 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
     return () => window.clearTimeout(t);
   }, [load]);
 
-  // The SUPPLIER list (Setup → Supplier), filtered by what is typed.
+  // The Supplier list (Setup → Supplier), filtered by what is typed.
   useEffect(() => {
     const t = window.setTimeout(() => {
       partiesApi
@@ -264,29 +280,41 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
       .catch(() => setRefTaken(false));
   };
 
+  /** Back to Find with its text picked, so the next item can be typed right away. */
+  const findNext = () => {
+    searchRef.current?.focus();
+    searchRef.current?.select();
+  };
+
   const reset = () => {
     setLines([]);
-    setPickedLine(null);
     setInvRef("");
     setRefTaken(false);
     setPo("");
     setSupplier("");
     setDate(today());
+    setTip(null);
     setError(null);
-    searchRef.current?.focus();
+    findNext();
   };
 
   const trySave = () => {
     setSaved(null);
-    const invalid = (message: string) => setError({ kind: "invalid", message });
-    if (lines.length === 0) return invalid("Add an item first: click it in the list and Accept its Qty.");
-    if (!invRef.trim()) return invalid("Type the INV REF NO (the supplier's invoice or delivery receipt number).");
-    if (refTaken) return invalid(`INV REF NO ${invRef.trim()} Already Exist.`);
-    if (!chosen) return invalid("Choose the SUPPLIER from the list (or press + Add supplier).");
-    if (invType === "CHARGE" && !(Number(days) >= 1)) return invalid("Type the TERMS of this CHARGE delivery in Day(s).");
     setError(null);
+    const say = (message: string, at: Box | null) => {
+      setTip({ message, at });
+      (at ? boxRefs[at] : searchRef).current?.focus();
+    };
+    if (lines.length === 0) return say("Add an item first: click it in the list and Accept its Qty.", null);
+    if (!invRef.trim()) return say("Type the supplier's invoice or DR number.", "invRef");
+    if (refTaken) return say(`INV REF NO ${invRef.trim()} Already Exist.`, "invRef");
+    if (invType === "CHARGE" && !(Number(days) >= 1)) return say("Type the Terms of this CHARGE delivery in days.", "days");
+    if (!chosen) return say("Choose the Supplier from the list (or press + Add supplier).", "supplier");
+    setTip(null);
     setAsk("save");
   };
+  const tipAt = (box: Box) => (tip?.at === box ? tip.message : null);
+  const refError = refTaken ? `INV REF NO ${invRef.trim()} Already Exist.` : tipAt("invRef");
 
   const save = async () => {
     setAsk(null);
@@ -313,244 +341,310 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
   };
 
   return (
-    <section className="billing" aria-labelledby="purchase-title">
+    <section className="page--desk" aria-labelledby="purchase-title">
       <h1 id="purchase-title" className="sr-only">
         Product Delivery Entry
       </h1>
-      <div className="billing__items" aria-label="Stock list">
-        <table className="billgrid" aria-label="Stock list">
-          <thead>
-            <tr>
-              <th className="billgrid__desc">Description</th>
-              <th>Code</th>
-              <th>Um</th>
-              <th className="num billgrid__hd-red">Cost Price</th>
-              <th className="num billgrid__hd-red">Retail Price</th>
-              <th className="num">Stock on Hand</th>
-              <th>Location</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items === null && !loadError && (
-              <tr>
-                <td colSpan={7} className="billgrid__plain">
-                  Loading…
-                </td>
-              </tr>
-            )}
-            {items?.length === 0 && (
-              <tr>
-                <td colSpan={7} className="billgrid__plain">
-                  {noItem(query)}
-                </td>
-              </tr>
-            )}
-            {items?.map((p) => (
-              <tr
-                key={p.id}
-                tabIndex={0}
-                onClick={() => setAdding(p)}
+      <div className="work work--fill">
+        <div className="work__body work__body--desk">
+          <div className="work__pane">
+            <div className="work__find">
+              <label htmlFor="pur-search" className="label">
+                Find
+              </label>
+              <input
+                id="pur-search"
+                ref={searchRef}
+                className="input"
+                type="search"
+                placeholder="Search Stock Description"
+                value={query}
+                autoFocus
+                onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") setAdding(p);
+                  // Only a list that already answers what is typed: never the first item of the search before.
+                  const first = page?.query === query ? page.items[0] : undefined;
+                  if (e.key === "Enter" && query.trim() && first) {
+                    e.preventDefault();
+                    setOpen({ product: first });
+                  }
                 }}
-              >
-                <td className="billgrid__desc">{p.name}</td>
-                <td>{p.sku}</td>
-                <td>{p.unit}</td>
-                <td className="num">{plain(p.costCents)}</td>
-                <td className="num">{plain(p.priceCents)}</td>
-                <td className={`num${p.stockCounted ? "" : " is-nan"}`} title={p.stockCounted ? undefined : NOT_COUNTED_HINT}>
-                  {stockText(p)}
-                </td>
-                <td>{p.location}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {loadError && <ErrorBanner error={loadError} onRetry={load} />}
-        {total > PAGE && (
-          <p className="billing__more muted">
-            {offset + 1}–{Math.min(offset + PAGE, total)} of {total.toLocaleString("en-PH")}{" "}
-            <button type="button" className="btn btn--link" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
-              ‹ Previous
-            </button>{" "}
-            <button type="button" className="btn btn--link" disabled={offset + PAGE >= total} onClick={() => setOffset(offset + PAGE)}>
-              Next ›
-            </button>
-          </p>
-        )}
-      </div>
+              />
+              <AddItem
+                name={query}
+                note="This delivery adds its Qty to the stock, so leave Stock on Hand empty."
+                onAdded={(p) => {
+                  setQuery(p.name);
+                  setOpen({ product: p });
+                }}
+              />
+            </div>
+            {loadError && <ErrorBanner error={loadError} onRetry={load} />}
+            <div className="work__list work__list--dense">
+              <table className="table table--click" aria-label="Stock list">
+                <thead>
+                  <tr>
+                    <th>Description</th>
+                    <th className="desk__code">Code</th>
+                    <th>Um</th>
+                    <th className="num hd-mark">Cost Price</th>
+                    <th className="num hd-mark">Retail Price</th>
+                    <th className="num">Stock on Hand</th>
+                    <th className="desk__location">Location</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {page === null && !loadError && (
+                    <tr>
+                      <td colSpan={7} className="muted">
+                        Loading…
+                      </td>
+                    </tr>
+                  )}
+                  {page?.items.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="muted">
+                        {noItem(query)}
+                      </td>
+                    </tr>
+                  )}
+                  {page?.items.map((p) => (
+                    <tr
+                      key={p.id}
+                      tabIndex={0}
+                      onClick={() => setOpen({ product: p })}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          setOpen({ product: p });
+                        }
+                      }}
+                    >
+                      <td className="work__name strong">{p.name}</td>
+                      <td className="desk__code">{p.sku}</td>
+                      <td>{p.unit}</td>
+                      <td className="num">{plain(p.costCents)}</td>
+                      <td className="num">{plain(p.priceCents)}</td>
+                      <td className={`num${p.stockCounted ? "" : " is-nan"}`} title={p.stockCounted ? undefined : NOT_COUNTED_HINT}>
+                        {stockText(p)}
+                      </td>
+                      <td className="desk__location">{p.location}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pager offset={offset} limit={PAGE} total={page?.total ?? 0} onPage={setOffset} label="Item pages" />
+          </div>
 
-      <div className="billing__bottom purchase__bottom">
-        <div className="purchase__form">
-          <label htmlFor="pur-search">Search Stock Description</label>
-          <div className="row">
-            <input id="pur-search" ref={searchRef} className="input" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
-            <AddItem
-              name={query}
-              note="This delivery adds its Qty to the stock, so leave Stock on Hand empty."
-              onAdded={(p) => {
-                setQuery(p.name);
-                setAdding(p);
-              }}
-            />
-          </div>
-          <div className="purchase__fields">
-            <label htmlFor="pur-date">Date</label>
-            <input id="pur-date" className="input" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} />
-            <span />
-            <span />
-            <label htmlFor="pur-invtype">INV TYPE</label>
-            <select
-              id="pur-invtype"
-              className="input"
-              value={invType}
-              onChange={(e) => {
-                setInvType(e.target.value as InvType);
-                if (e.target.value === "CHARGE" && !days) setDays("30");
-              }}
-            >
-              <option value="CASH">CASH</option>
-              <option value="CHARGE">CHARGE</option>
-            </select>
-            <label htmlFor="pur-invref" className="strong">
-              INV REF NO
-            </label>
-            <input
-              id="pur-invref"
-              className="input"
-              maxLength={20}
-              value={invRef}
-              aria-invalid={refTaken}
-              onChange={(e) => {
-                setInvRef(e.target.value);
-                setRefTaken(false);
-              }}
-              onBlur={checkRef}
-            />
-            <label htmlFor="pur-days">TERMS</label>
-            <span className="row">
-              <input id="pur-days" className="input purchase__days" inputMode="numeric" disabled={invType === "CASH"} value={invType === "CASH" ? "0" : days} onChange={(e) => setDays(e.target.value)} />
-              Day(s)
-            </span>
-            <label htmlFor="pur-po">P. O. Number</label>
-            <input id="pur-po" className="input" maxLength={30} value={po} onChange={(e) => setPo(e.target.value)} />
-            <span />
-            <span />
-            <label htmlFor="pur-due">Due date</label>
-            <input id="pur-due" className="input" readOnly tabIndex={-1} value={dueDate} />
-          </div>
-          {refTaken && (
-            <p className="field-error" role="alert">
-              INV REF NO {invRef.trim()} Already Exist.
-            </p>
-          )}
-          <label htmlFor="pur-supplier">SUPPLIER</label>
-          <div className="row">
-            <input id="pur-supplier" className="input" list="pur-suppliers" value={supplier} autoComplete="off" onChange={(e) => setSupplier(e.target.value)} />
-            {!chosen && (
-              <button type="button" className="btn" onClick={() => setAddingSupplier(true)}>
-                + Add supplier
-              </button>
-            )}
-          </div>
-          <datalist id="pur-suppliers">
-            {suppliers.map((s) => (
-              <option key={s.id} value={s.name} />
-            ))}
-          </datalist>
-          <label htmlFor="pur-address">ADDRESS</label>
-          <input id="pur-address" className="input" readOnly tabIndex={-1} value={chosen?.address ?? ""} />
-        </div>
-
-        <div className="purchase__lines">
-          <table className="table table--dense" aria-label="Delivery details">
-            <thead>
-              <tr>
-                <th>Description</th>
-                <th className="num">Qty</th>
-                <th className="num">Price</th>
-                <th className="num">Amount</th>
-                <th className="num">Selling Price</th>
-                <th className="num">Freight</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="muted">
-                    Click an item in the list (or press Enter on it) to add it.
-                  </td>
-                </tr>
+          <div className="work__pane">
+            <div className="work__three">
+              <Field id="pur-date" label="Date">
+                <input id="pur-date" className="input" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} />
+              </Field>
+              <div className="field">
+                <span id="pur-invtype" className="label">
+                  Inv Type
+                </span>
+                <div className="segmented" role="radiogroup" aria-labelledby="pur-invtype">
+                  {(["CASH", "CHARGE"] as const).map((t) => (
+                    <label key={t} className={`segmented__item segmented__item--radio${invType === t ? " is-on" : ""}`}>
+                      <input
+                        type="radio"
+                        name="pur-invtype"
+                        checked={invType === t}
+                        onChange={() => {
+                          setInvType(t);
+                          if (t === "CHARGE" && !days) setDays("30");
+                        }}
+                      />
+                      {t}
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <Field id="pur-invref" label="Inv Ref No" error={refError}>
+                <input
+                  id="pur-invref"
+                  ref={boxRefs.invRef}
+                  className="input"
+                  maxLength={20}
+                  value={invRef}
+                  aria-describedby={noteId("pur-invref")}
+                  aria-invalid={Boolean(refError)}
+                  onChange={(e) => {
+                    setInvRef(e.target.value);
+                    setRefTaken(false);
+                    setTip(null);
+                  }}
+                  onBlur={checkRef}
+                />
+              </Field>
+              <Field id="pur-days" label="Terms, Day(s)" error={tipAt("days")}>
+                <input
+                  id="pur-days"
+                  ref={boxRefs.days}
+                  className="input"
+                  inputMode="numeric"
+                  disabled={invType === "CASH"}
+                  value={invType === "CASH" ? "0" : days}
+                  aria-describedby={noteId("pur-days")}
+                  aria-invalid={Boolean(tipAt("days"))}
+                  onChange={(e) => {
+                    setDays(e.target.value);
+                    setTip(null);
+                  }}
+                />
+              </Field>
+              <Field id="pur-po" label="P. O. Number">
+                <input id="pur-po" className="input" maxLength={30} value={po} onChange={(e) => setPo(e.target.value)} />
+              </Field>
+              <div className="field">
+                <span id="pur-due" className="label">
+                  Due date
+                </span>
+                <output className="field__text" aria-labelledby="pur-due">
+                  {dueDate}
+                </output>
+              </div>
+              <div className="work__span2">
+                <Field id="pur-supplier" label="Supplier" error={tipAt("supplier")}>
+                  <input
+                    id="pur-supplier"
+                    ref={boxRefs.supplier}
+                    className="input"
+                    list="pur-suppliers"
+                    value={supplier}
+                    autoComplete="off"
+                    aria-describedby={noteId("pur-supplier")}
+                    aria-invalid={Boolean(tipAt("supplier"))}
+                    onChange={(e) => {
+                      setSupplier(e.target.value);
+                      setTip(null);
+                    }}
+                  />
+                </Field>
+                <datalist id="pur-suppliers">
+                  {suppliers.map((s) => (
+                    <option key={s.id} value={s.name} />
+                  ))}
+                </datalist>
+              </div>
+              {chosen ? (
+                <div className="field">
+                  <span id="pur-address" className="label">
+                    Address
+                  </span>
+                  <output className="field__text" aria-labelledby="pur-address" title={chosen.address}>
+                    {chosen.address || "Not set"}
+                  </output>
+                </div>
+              ) : (
+                <button type="button" className="btn work__beside" onClick={() => setAddingSupplier(true)}>
+                  + Add supplier
+                </button>
               )}
-              {lines.map((l) => (
-                <tr key={l.key} className={pickedLine === l.key ? "is-pick" : undefined} aria-selected={pickedLine === l.key} onClick={() => setPickedLine(l.key)}>
-                  <td>{l.product.name}</td>
-                  <td className="num">
-                    {showQty(l.qty)} {l.product.unit}
-                  </td>
-                  <td className="num">{plain(l.costCents)}</td>
-                  <td className="num">{plain(lineAmount(l))}</td>
-                  <td className="num">{plain(l.retailCents)}</td>
-                  <td className="num">{l.freightCents ? plain(l.freightCents) : ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="purchase__totals">
-            <span className="billing__total-label">TOTAL DUE</span>
-            <output className="billing__total" aria-label="TOTAL DUE">
-              {plain(totalDue)}
-            </output>
-            <span className="billing__total-label">TOTAL FR</span>
-            <output className="billing__total" aria-label="TOTAL FR">
-              {plain(totalFr)}
-            </output>
-          </div>
-        </div>
+            </div>
 
-        <div className="purchase__msgs">
-          {error && <ErrorBanner error={error} />}
-          {saved && (
-            <p className="banner banner--ok" role="status">
-              {saved}
-            </p>
-          )}
-        </div>
-        <div className="entry__buttons purchase__buttons">
-          <button type="button" className="btn" disabled={busy} onClick={() => (dirty ? setAsk("refresh") : reset())}>
-            REFRESH
-          </button>
-          <button
-            type="button"
-            className="btn"
-            disabled={pickedLine === null || busy}
-            onClick={() => {
-              setLines((ls) => ls.filter((l) => l.key !== pickedLine));
-              setPickedLine(null);
-            }}
-          >
-            REMOVE DETAIL
-          </button>
-          <button type="button" className="btn btn--primary" disabled={busy} onClick={trySave}>
-            {busy ? "Saving…" : "SAVE"}
-          </button>
-          <button type="button" className="btn" disabled={busy} onClick={() => (dirty ? setAsk("close") : onClose())}>
-            CLOSE
-          </button>
+            <div className="work__list work__list--dense">
+              <table className="table table--click" aria-label="Delivery details">
+                <thead>
+                  <tr>
+                    <th>Description</th>
+                    <th className="num">Qty</th>
+                    <th className="num">Price</th>
+                    <th className="num">Amount</th>
+                    <th className="num">Selling Price</th>
+                    <th className="num">Freight</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="muted">
+                        Click an item in the list to add it to this delivery.
+                      </td>
+                    </tr>
+                  )}
+                  {lines.map((l) => (
+                    <tr
+                      key={l.key}
+                      tabIndex={0}
+                      title="Click to change or remove it"
+                      onClick={() => setOpen({ product: l.product, line: l })}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          setOpen({ product: l.product, line: l });
+                        }
+                      }}
+                    >
+                      <td className="work__name strong">{l.product.name}</td>
+                      <td className="num">
+                        {showQty(l.qty)} {l.product.unit}
+                      </td>
+                      <td className="num">{plain(l.costCents)}</td>
+                      <td className="num">{plain(lineAmount(l))}</td>
+                      <td className="num">{plain(l.retailCents)}</td>
+                      <td className="num">{l.freightCents ? plain(l.freightCents) : ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <WorkSay error={error} tip={tip} done={saved} />
+            <div className="desk__end">
+              <div className="work__bar">
+                <button type="button" className="btn btn--primary" disabled={busy} onClick={trySave}>
+                  {busy ? "Saving…" : "Save"}
+                </button>
+                {dirty && (
+                  <button type="button" className="btn" disabled={busy} title="Empty the boxes and start over" onClick={() => setAsk("refresh")}>
+                    Refresh
+                  </button>
+                )}
+                <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => (dirty ? setAsk("close") : onClose())}>
+                  Close
+                </button>
+              </div>
+              <dl className="desk__totals">
+                <div>
+                  <dt id="pur-fr">Total FR</dt>
+                  <dd>
+                    <output aria-labelledby="pur-fr">{plain(totalFr)}</output>
+                  </dd>
+                </div>
+                <div className="desk__total-main">
+                  <dt id="pur-total">Total Due</dt>
+                  <dd>
+                    <output aria-labelledby="pur-total">{amount(totalDue)}</output>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
         </div>
       </div>
 
-      {adding && (
+      {open && (
         <QtyBox
-          product={adding}
-          startRetailCents={lines.filter((l) => l.product.id === adding.id).at(-1)?.retailCents}
-          onCancel={() => setAdding(null)}
+          product={open.product}
+          line={open.line}
+          startRetailCents={lines.filter((l) => l.product.id === open.product.id).at(-1)?.retailCents}
+          onCancel={() => setOpen(null)}
+          onRemove={() => {
+            setLines((ls) => ls.filter((l) => l.key !== open.line?.key));
+            setOpen(null);
+            findNext();
+          }}
           onAccept={(l) => {
-            setLines((ls) => [...ls, { ...l, key: keyRef.current++ }]);
-            setAdding(null);
+            const was = open.line;
+            setLines((ls) => (was ? ls.map((x) => (x.key === was.key ? { ...l, key: was.key } : x)) : [...ls, { ...l, key: keyRef.current++ }]));
+            setOpen(null);
             setSaved(null);
-            searchRef.current?.focus();
+            setTip(null);
+            findNext();
           }}
         />
       )}
@@ -563,6 +657,7 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
             setSuppliers((all) => [s, ...all]);
             setSupplier(s.name);
             setAddingSupplier(false);
+            setTip(null);
             setError(null);
           }}
         />
@@ -585,8 +680,9 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
           </div>
         </Modal>
       )}
-      {(ask === "refresh" || ask === "close") && (
-        <Modal title={ask === "close" ? "Close without saving?" : "Start over?"} onClose={() => setAsk(null)}>
+      {ask === "close" && <LeaveDialog verb="Close" text="The delivery not saved yet will be lost." onStay={() => setAsk(null)} onLeave={onClose} />}
+      {ask === "refresh" && (
+        <Modal title="Start over?" onClose={() => setAsk(null)}>
           <p>The delivery not saved yet will be lost.</p>
           <div className="dialog__actions">
             <button className="btn" onClick={() => setAsk(null)} autoFocus>
@@ -595,13 +691,11 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
             <button
               className="btn btn--danger"
               onClick={() => {
-                const was = ask;
                 setAsk(null);
-                if (was === "close") onClose();
-                else reset();
+                reset();
               }}
             >
-              {ask === "close" ? "Close without saving" : "Start over"}
+              Start over
             </button>
           </div>
         </Modal>

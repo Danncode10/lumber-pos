@@ -403,22 +403,24 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   paid invoice or bring its total below what was paid.
 
 ## Purchase Entry (Transaction menu)
-- Not in the list yet? **+ Add new item** beside Search (encoders and the admin; also in Customer Sales Entry and Stock
-  Transfer) and **+ Add supplier** beside SUPPLIER (every staff) add it on the spot; the delivery being typed stays.
-- Like the old **Product Delivery Entry**: the stock list on top with their columns (Description, Code, Um, **Cost Price**
-  and **Retail Price** in red, Stock on Hand, Location), 50 a page; **Search Stock Description** below it.
+- The old **Product Delivery Entry**, side by side: find the item on the left, the delivery on the right. Only the two lists
+  scroll; Save and the totals are always in view.
+- Left: **Find** (Enter opens the first match) and the stock list (Description, Code, Um, **Cost Price**, **Retail Price**,
+  Stock on Hand, Location), 50 a page. Smaller windows hide Location, then Code; the Qty box shows both.
+- Not in the list yet? **+ Add new item** beside Find (encoders and the admin; also in Customer Sales Entry and Stock
+  Transfer) and **+ Add supplier** beside Supplier (every staff) add it on the spot; the delivery being typed stays.
 - Click an item (or Enter on it) → the Qty box: **Qty**, **Price** (what the supplier charges per unit, starts at the
   item's Cost Price; a different one shows "Was ₱240.00, up ₱15.00"), **Selling Price**, **Freight** per unit, **Total** →
   **Accept**. **Select Selling Price**: **Same Retail Price** or **New price** (typing in Selling Price picks it). It shows
   what the store earns per unit, in red when it sells for the cost or less (allowed). **Price history** (top right) opens
   the item's price changes and graph; what was typed stays.
-- Details: **Date** (an earlier day is fine), **INV TYPE** (CASH = paid now, CHARGE = owed), **INV REF NO** (the
-  supplier's invoice or DR number: "INV REF NO DR-1 Already Exist." as soon as a used one is typed), **P. O. Number**,
-  **TERMS** Day(s) and the **Due date** it gives, **SUPPLIER** (from Setup → Supplier) and its **ADDRESS**.
-- The lines show on the right (Description, Qty, Price, Amount, Selling Price, Freight) with **TOTAL DUE** (Qty × Price)
-  and **TOTAL FR** (Qty × Freight), in blue boxes like theirs. **REMOVE DETAIL** drops the clicked line, **REFRESH**
-  starts over (asks first), **CLOSE** asks while there is work.
-- **SAVE** → "Are you sure all detail are correct and final?" → Yes: in one go, stock goes up (Stock Movement: "Dlvry"
+- Right: **Date** (an earlier day is fine), **Inv Type** (CASH = paid now, CHARGE = owed), **Inv Ref No** (the
+  supplier's invoice or DR number: "INV REF NO DR-1 Already Exist." as soon as a used one is typed), **Terms, Day(s)** and
+  the **Due date** it gives, **P. O. Number**, **Supplier** (from Setup → Supplier) and its **Address**.
+- Its lines (Description, Qty, Price, Amount, Selling Price, Freight): click one to change it or **Remove Detail**.
+  **Total Due** (Qty × Price) and **Total FR** (Qty × Freight). **Refresh** starts over (asks first; shows once there is
+  something to clear), **Close** asks while there is work. A missing box is told under it, with the cursor there.
+- **Save** → "Are you sure all detail are correct and final?" → Yes: in one go, stock goes up (Stock Movement: "Dlvry"
   with the supplier and cost), and each item's Cost Price and Retail Price become the ones typed (written in its price
   history, "Product Delivery Entry, INV REF NO …"). Nothing is saved if something is wrong. Example: 20 BAG cement at
   ₱250, selling ₱275, freight ₱5 → TOTAL DUE ₱5,000.00, TOTAL FR ₱100.00; stock 50 → 70.
@@ -497,7 +499,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   Items already in the store when this came in start with their prices of that day.
 - **Same item?** While typing a Description, items that look the same (same sizes, the same words give or
   take a typo) are named under it, with a reminder to change that item's price instead of adding a copy.
-- The list shows 50 products a page: **‹ Previous** / **Next ›** with "51–100 of 230". Each category shows its icon.
+- The list shows 50 products a page: "51–100 of 230" and page numbers (‹ 1 2 3 4 5 ›) to go straight to one. Each category shows its icon.
 - A new store starts with no products: the owner adds each item with its price and current stock.
 
 ## Transactions

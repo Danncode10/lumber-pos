@@ -2666,7 +2666,7 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 .edsales__head .input { min-width: 0; }
 .edsales__people { gap: var(--s-2); }
 
-/* Transaction → Purchase Entry (their Product Delivery Entry): red Cost / Retail Price headers like theirs. */
+/* Stock Transfer (and the totals of Returns): the old delivery layout. Purchase Entry itself is a modern screen. */
 .billgrid .billgrid__hd-red { background: var(--bill-hd-stock); }
 .field-error { color: var(--danger); margin: 0; }
 .purchase__bottom {
@@ -3014,6 +3014,160 @@ tr:hover .rowedit__btn,
 .work__count {
   margin: 0;
 }
+/* A screen that fills the window and never scrolls as a whole (Purchase Entry): find the item left, the paper being typed
+   right, its total and buttons always in view. Only the two lists scroll. */
+.page--desk {
+  height: 100%;
+  padding: var(--s-3);
+}
+.work--fill {
+  height: 100%;
+}
+.work__body--desk {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+.work__body--desk > .work__pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-height: 0;
+  padding: var(--s-4);
+  overflow-y: auto;
+}
+.work__body--desk > .work__pane > * {
+  flex: none;
+}
+.work__body--desk > .work__pane > .work__list {
+  flex: 1 1 0;
+  min-height: 7.5rem;
+  max-height: none;
+}
+.work__body--desk .work__find .input {
+  flex: 1;
+  max-width: none;
+}
+.work__body--desk .work__say {
+  padding: 0;
+}
+.work__body--desk .work__bar {
+  flex: 1;
+  padding: 0;
+}
+.work__list.work__list--dense .table th,
+.work__list.work__list--dense .table td {
+  padding: 5px var(--s-2);
+}
+.work__list--dense td {
+  white-space: nowrap;
+}
+.work__list--dense .is-nan {
+  color: var(--danger);
+}
+/* The name takes the room that is left and goes on to a second line: the size is often its last word. */
+.work__list--dense td.work__name {
+  width: 50%;
+  min-width: 8.5rem;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+/* The old program's red headers, kept as a small mark. */
+.work__list .table th.hd-mark {
+  box-shadow: inset 0 -2px 0 var(--bill-hd-stock);
+}
+.work__three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3);
+  align-items: start;
+}
+.work__three .segmented__item {
+  min-width: 0;
+}
+.work__span2 {
+  grid-column: span 2;
+}
+/* A button in line with the box before it, under that box's label. */
+.work__beside {
+  align-self: end;
+}
+/* Only shown, never typed: text as tall as a box, so it lines up with the boxes beside it. */
+.field__text {
+  display: block;
+  overflow: hidden;
+  line-height: var(--control-h);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk__end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.desk__totals {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-5);
+  margin: 0;
+  text-align: right;
+}
+.desk__totals dt {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.desk__totals dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.desk__total-main dd {
+  font-size: var(--text-xl);
+  line-height: 1.1;
+}
+/* Less room: Location, then Code, are in the Qty box after the click. */
+@media (max-width: 1400px) {
+  .desk__location {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .desk__code {
+    display: none;
+  }
+  .work__list--dense .table th {
+    white-space: normal;
+  }
+  .work__list.work__list--dense .table th,
+  .work__list.work__list--dense .table td {
+    padding-inline: 6px;
+  }
+  .desk__end,
+  .desk__totals {
+    gap: var(--s-2);
+  }
+  .desk__end .btn {
+    padding-inline: var(--s-3);
+  }
+  .desk__total-main dd {
+    font-size: var(--text-lg);
+  }
+}
+@media (max-width: 900px) {
+  .work--fill,
+  .work__body--desk {
+    height: auto;
+  }
+  .work__body--desk {
+    grid-template-rows: none;
+  }
+  .work__body--desk > .work__pane > .work__list {
+    flex: none;
+    height: 16rem;
+  }
+}
+
 .item__name {
   margin: 0;
   font-size: var(--text-lg);
@@ -3247,6 +3401,7 @@ tr:hover .rowedit__btn,
 }
 @media (max-width: 900px) {
   .work__body,
+  .work__body--desk,
   .work__body--side {
     grid-template-columns: minmax(0, 1fr);
   }

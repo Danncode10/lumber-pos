@@ -61,6 +61,7 @@
     }),
     balances_page: () => ({ items: [{ id: 2, code: "12", name: "SAMPLE BUILDERS", openingCents: 0, asOfMs: null }], total: 1 }),
     purchase_ref_used: () => false,
+    transfer_next_ref: () => "0001",
     parties_save: ({ input }) => ({ ...input, id: 99, code: "161", balanceCents: 0, pdcCents: 0 }),
     sale_edit_find: () => ({
       saleId: 7, invRef: "T0002", soldAt: now - DAY, customer: "SAMPLE BUILDERS", invType: "CHARGE", terms: "30 Days", totalCents: 79500, agent: "", encodedBy: "ana",

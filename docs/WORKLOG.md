@@ -31,6 +31,38 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-16 · Purchase Entry: modern look
+
+**What staff see:** Transaction → Purchase Entry. Left: **Find**, the stock list and its pages. Right: the delivery being typed:
+its boxes, its lines, Total Due, Total FR, and Save, Refresh, Close. Before, the list was on top and the form below it, and on a
+1280 × 800 screen Supplier and SAVE were out of view.
+**How it works:** made-up example: type "cement" in Find, Enter → Qty box → Accept → the cursor is back in Find with the text
+picked, so the next item can be typed right away. Wrong Qty? Click the line, change it, Accept; or **Remove Detail** there.
+**Rules and checks:** same rules and questions as before. What is missing is told under its box with the cursor there: "Type the
+supplier's invoice or DR number.", "Type the Terms of this CHARGE delivery in days.", "Choose the Supplier from the list (or press
++ Add supplier)." Enter in Find waits until the list answers what is typed, so it never opens an item of the search before.
+**Why this way:** the user asked for `/modernize-ui` here. Side by side keeps the item and the paper both in sight. Long names go on
+to a second line, not cut with "…", because the size is often the last word. Remove Detail moved into the line's box, beside what it
+removes; changing a line is new (it was remove and type again).
+**Where in the code:** `PurchaseScreen.tsx`; `app.css` → `page--desk`, `work--fill`, `work__body--desk`, `work__list--dense` (shared, for
+the next screens with a list and a paper). Nothing in Rust.
+**Tests:** `PurchaseScreen.test.tsx`: change and remove a line, Refresh, Enter in Find, the missing box, CASH.
+**Commits:** (this commit) feat: modern look for purchase entry.
+**Guide:** a new line in docs/guide/TODO.md.
+**Open:** Edit/Delete Purchase still has the old look.
+
+## 2026-12-16 · Page numbers under long lists
+
+**What staff see:** under every long list: "1–50 of 4,210" and ‹ 1 2 3 4 5 … 85 ›. Press a number to go there. The list starts at its
+first row again. In Stock Transfer it stays in view at the bottom of the list (it was under the last row).
+**How it works:** 4,210 items, 50 a page = 85 pages. At most seven places show: the first, the last and the ones around this page.
+**Why this way:** the user: "improve the pagination ui". Five screens had their own copy of Previous / Next; all use one now.
+**Where in the code:** `src/components/Pager.tsx`; used in Payment, AR Ledger, Statement of Account, Stock Transfer, Post Balance too.
+**Tests:** `Pager.test.tsx`: which numbers show, going to a page, the ends.
+**Commits:** 769f353 feat: page numbers under long lists.
+**Guide:** a new line in docs/guide/TODO.md.
+**Open:** nothing.
+
 ## 2026-12-16 · Purchase Entry: Select Selling Price and Price history in the Qty box
 
 **What staff see:** Transaction → Purchase Entry → click an item. The box now looks like the sales one: Qty, Price, Selling Price,
@@ -47,7 +79,7 @@ Qty box. Selling Price could be typed before too, but nothing said so. Only the 
 in Product Entry.
 **Where in the code:** `src/features/purchases/PurchaseScreen.tsx` (`QtyBox`), `PriceHistoryDialog.tsx` (shared). Nothing in Rust.
 **Tests:** `PurchaseScreen.test.tsx`: keep or change the price, what is earned or lost, history keeps what was typed, second line.
-**Commits:** (this commit) feat: set a new selling price when a delivery arrives.
+**Commits:** 39edfb9 feat: set a new selling price when a delivery arrives.
 **Guide:** a new line in docs/guide/TODO.md.
 **Open:** nothing.
 

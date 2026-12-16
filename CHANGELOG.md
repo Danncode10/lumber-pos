@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Purchase Entry is simpler: find the item on the left, the delivery on the right, with Save and the
+  totals always in view; click a line to change or remove it
+- Long lists have page numbers: go straight to a page, or to the last one
 - Purchase Entry: when adding an item, keep its selling price or type a new one, see what you earn on
   each and how much the supplier's price changed, and open its Price history
 - An item can't be saved without its Category, Stock Code, Description, Um, Cash Price and Unit Price;

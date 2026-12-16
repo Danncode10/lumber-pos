@@ -53,12 +53,12 @@ describe("PurchaseScreen (Transaction → Purchase Entry)", () => {
     purchases.save.mockResolvedValue({ id: 1, invRef: "DR-1001", supplier: "Test Steel", totalCents: 500_000 } as never);
     render(<PurchaseScreen onClose={() => {}} />);
     await addCement("20", "250", "275", "5");
-    expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("5,000.00");
-    expect(screen.getByLabelText("TOTAL FR").textContent).toBe("100.00");
-    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "DR-1001" } });
-    fireEvent.change(screen.getByLabelText("SUPPLIER"), { target: { value: "test steel" } });
-    await waitFor(() => expect((screen.getByLabelText("ADDRESS") as HTMLInputElement).value).toBe("Test Ave."));
-    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    expect(screen.getByLabelText("Total Due").textContent).toBe("₱5,000.00");
+    expect(screen.getByLabelText("Total FR").textContent).toBe("100.00");
+    fireEvent.change(screen.getByLabelText("Inv Ref No"), { target: { value: "DR-1001" } });
+    fireEvent.change(screen.getByLabelText("Supplier"), { target: { value: "test steel" } });
+    await waitFor(() => expect(screen.getByLabelText("Address").textContent).toBe("Test Ave."));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const ask = screen.getByRole("dialog", { name: "Product Delivery Entry" });
     expect(ask.textContent).toContain("Are you sure all detail are correct and final?");
     fireEvent.click(within(ask).getByRole("button", { name: "Yes" }));
@@ -125,46 +125,90 @@ describe("PurchaseScreen (Transaction → Purchase Entry)", () => {
   it("SAVE checks the boxes like theirs; a used INV REF NO says Already Exist", async () => {
     purchases.refUsed.mockResolvedValue(true);
     render(<PurchaseScreen onClose={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Add an item first");
     await addCement("2");
-    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
-    expect(screen.getByRole("alert").textContent).toContain("Type the INV REF NO");
-    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "DR-1" } });
-    fireEvent.blur(screen.getByLabelText("INV REF NO"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("alert").textContent).toContain("Type the supplier's invoice or DR number");
+    fireEvent.change(screen.getByLabelText("Inv Ref No"), { target: { value: "DR-1" } });
+    fireEvent.blur(screen.getByLabelText("Inv Ref No"));
     await waitFor(() => expect(screen.getAllByRole("alert").some((a) => a.textContent === "INV REF NO DR-1 Already Exist.")).toBe(true));
-    fireEvent.change(screen.getByLabelText("SUPPLIER"), { target: { value: "Nobody" } });
-    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    fireEvent.change(screen.getByLabelText("Supplier"), { target: { value: "Nobody" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(purchases.save).not.toHaveBeenCalled();
   });
 
-  it("REMOVE DETAIL drops the picked line; CLOSE asks while there is work", async () => {
+  it("click a line to change it or Remove Detail; Close asks while there is work", async () => {
     const onClose = vi.fn();
     render(<PurchaseScreen onClose={onClose} />);
-    await addCement("2");
+    await addCement("2", "250", "275", "5");
     const lines = screen.getByRole("table", { name: "Delivery details" });
     fireEvent.click(within(lines).getByText("TEST CEMENT"));
-    fireEvent.click(screen.getByRole("button", { name: "REMOVE DETAIL" }));
+    let box = screen.getByRole("dialog", { name: "TEST CEMENT" });
+    const typed = ["Qty", "Price", "Selling Price", "Freight"].map((l) => (within(box).getByLabelText(l) as HTMLInputElement).value);
+    expect(typed).toEqual(["2", "250.00", "275.00", "5.00"]);
+    fireEvent.change(within(box).getByLabelText("Qty"), { target: { value: "3" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    expect(within(lines).getAllByText("TEST CEMENT")).toHaveLength(1);
+    expect(screen.getByLabelText("Total Due").textContent).toBe("₱750.00");
+
+    fireEvent.click(within(lines).getByText("TEST CEMENT"));
+    box = screen.getByRole("dialog", { name: "TEST CEMENT" });
+    fireEvent.click(within(box).getByRole("button", { name: "Remove Detail" }));
     expect(within(lines).queryByText("TEST CEMENT")).toBeNull();
+
     await addCement("1");
-    fireEvent.click(screen.getByRole("button", { name: "CLOSE" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByRole("button", { name: "Close without saving" }));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("Refresh shows once there is something to clear, and asks first", async () => {
+    render(<PurchaseScreen onClose={() => {}} />);
+    expect(screen.queryByRole("button", { name: "Refresh" })).toBeNull();
+    await addCement("2");
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    fireEvent.click(screen.getByRole("button", { name: "Start over" }));
+    expect(screen.getByLabelText("Total Due").textContent).toBe("₱0.00");
+  });
+
+  it("Enter in Find opens the first item that matches; a missing box is told under it, with the cursor there", async () => {
+    render(<PurchaseScreen onClose={() => {}} />);
+    const find = screen.getByLabelText("Find");
+    fireEvent.change(find, { target: { value: "cement" } });
+    // The list still answers the search before: nothing opens.
+    fireEvent.keyDown(find, { key: "Enter" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => expect(products.list).toHaveBeenCalledWith(expect.objectContaining({ query: "cement" })));
+    await within(screen.getByRole("table", { name: "Stock list" })).findByText("TEST CEMENT");
+    fireEvent.keyDown(find, { key: "Enter" });
+    fireEvent.click(within(screen.getByRole("dialog", { name: "TEST CEMENT" })).getByRole("button", { name: "Accept" }));
+    fireEvent.change(screen.getByLabelText("Inv Ref No"), { target: { value: "DR-9" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("alert").textContent).toContain("Choose the Supplier");
+    expect(document.activeElement).toBe(screen.getByLabelText("Supplier"));
+  });
+
+  it("CASH is paid now: Terms is off and the Due date is the Date", () => {
+    render(<PurchaseScreen onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("radio", { name: "CASH" }));
+    expect((screen.getByLabelText("Terms, Day(s)") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByLabelText("Due date").textContent).toBe(new Date().toLocaleDateString("en-PH"));
   });
 
   it("a new supplier is added without leaving the delivery", async () => {
     parties.save.mockResolvedValue({ ...steel, id: 8, name: "TEST DEPOT", address: "Sample St." });
     render(<PurchaseScreen onClose={() => {}} />);
-    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "DR-7" } });
-    fireEvent.change(screen.getByLabelText("SUPPLIER"), { target: { value: "TEST DEPOT" } });
+    fireEvent.change(screen.getByLabelText("Inv Ref No"), { target: { value: "DR-7" } });
+    fireEvent.change(screen.getByLabelText("Supplier"), { target: { value: "TEST DEPOT" } });
     fireEvent.click(screen.getByRole("button", { name: "+ Add supplier" }));
     const box = screen.getByRole("dialog", { name: "Add a supplier" });
     expect((within(box).getByLabelText("Company") as HTMLInputElement).value).toBe("TEST DEPOT");
     parties.list.mockResolvedValue({ items: [{ ...steel, id: 8, name: "TEST DEPOT", address: "Sample St." }], total: 1 });
     fireEvent.click(within(box).getByRole("button", { name: "Add supplier" }));
-    await waitFor(() => expect((screen.getByLabelText("ADDRESS") as HTMLInputElement).value).toBe("Sample St."));
+    await waitFor(() => expect(screen.getByLabelText("Address").textContent).toBe("Sample St."));
     expect(screen.queryByRole("button", { name: "+ Add supplier" })).toBeNull();
-    expect((screen.getByLabelText("INV REF NO") as HTMLInputElement).value).toBe("DR-7");
+    expect((screen.getByLabelText("Inv Ref No") as HTMLInputElement).value).toBe("DR-7");
   });
 
   it("a new item is added without leaving the delivery, and its Qty box opens", async () => {
@@ -176,7 +220,7 @@ describe("PurchaseScreen (Transaction → Purchase Entry)", () => {
     vi.mocked(pricesApi).similar.mockResolvedValue([]);
     products.save.mockResolvedValue({ ...cement, id: 2, sku: "CEM-41", name: "TEST GROUT", stock: 0 });
     render(<PurchaseScreen onClose={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Search Stock Description"), { target: { value: "TEST GROUT" } });
+    fireEvent.change(screen.getByLabelText("Find"), { target: { value: "TEST GROUT" } });
     fireEvent.click(screen.getByRole("button", { name: "+ Add new item" }));
     const form = await screen.findByRole("dialog", { name: "New Item" });
     expect(form.textContent).toContain("This delivery adds its Qty to the stock");

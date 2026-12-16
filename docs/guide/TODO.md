@@ -87,9 +87,9 @@ Written: `lesson-03-setup.md` (2026-12-15). Left for other lessons:
   item: click it → **Edit** (top) → change Qty or S-Price → **Update** → Yes. To take an item off: click it → **Delete
   Item**. To fix the date, customer or CASH / CHARGE: **Edit** (bottom) → change → **Update**. To cancel the whole
   invoice: **Delete All**. Stock always follows; Stock Movement shows "SALES edited" / "SALES deleted".
-- **Transaction → Purchase Entry** (Product Delivery Entry): type in **Search Stock Description**, click the item → type
-  Qty, Price (cost), Selling Price, Freight → **Accept**. Repeat for each item. Fill Date, INV TYPE, INV REF NO, TERMS,
-  SUPPLIER → **SAVE** → Yes. Stock goes up and the prices change.
+- **Transaction → Purchase Entry** (Product Delivery Entry): type in **Find** (left), click the item → type
+  Qty, Price (cost), Selling Price, Freight → **Accept**. Repeat for each item. On the right fill Date, Inv Type, Inv Ref No,
+  Terms, Supplier → **Save** → Yes. Click a line to change it or Remove Detail. Stock goes up and the prices change.
 - **Transaction → Edit/Delete Purchase**: works like Edit/Delete Cust. Sales Entry, for deliveries: type the supplier's
   INV REF NO, fix an item (Edit → Update), take one off (Delete Item), or delete the delivery (Delete All).
 - **Submenus**: in Transaction, **Payment**, **Edit/Delete Payment** and **Payment Adjustment** have a ▸. Click one (or
@@ -197,3 +197,5 @@ Written: `lesson-03-setup.md` (2026-12-15). Left for other lessons:
 - [ ] 2026-12-15 · Transaction → Expense Entry, Purchase Entry, Customer Sales Entry, Stock Transfer, Payment Adjustment; Utility → Post Balance · "+ Add new …" for an expense, supplier, customer or item, right in the screen; Expense Entry has a new look and no New button · guide: the Expense Entry lesson (start with an example: gas money for the driver), Purchase Entry, Setup lists · log: Add it where you are, no trip to Setup · feat/no-trips-to-setup
 - [ ] 2026-12-15 · every Edit/Delete screen, Payment Adjustment, Setup → Invoice Control · no Edit or Start button: click a row and type, then Update · guide: every lesson that says "press Edit" or "press Start" · log: Boxes open right away, everywhere · feat/no-trips-to-setup
 - [ ] 2026-12-16 · Transaction → Purchase Entry, Qty box · Select Selling Price (Same Retail Price / New price), what you earn per unit, how much the supplier's price changed, Price history · guide: the Stock coming in lesson (start with: the shop buys from a supplier; Price = what we pay, Selling Price = what customers pay) · log: Purchase Entry: Select Selling Price and Price history in the Qty box · feat/delivery-selling-price
+- [ ] 2026-12-16 · Transaction → Purchase Entry · side by side: find the item left, the delivery right; Save and totals always in view; click a line to change it or Remove Detail; Enter in Find opens the first match · guide: the Stock coming in lesson · log: Purchase Entry: modern look · feat/modern-purchase-entry
+- [ ] 2026-12-16 · every long list (Product Entry, Customer, Supplier, Purchase Entry, Stock Transfer, Payment, AR Ledger, Statement, Post Balance) · page numbers instead of Previous / Next · guide: pictures that show a long list · log: Page numbers under long lists · feat/modern-purchase-entry
