@@ -2,8 +2,8 @@
   "shots": [
     { "name": "l01-log-on", "size": [760, 620], "crop": [100, 85, 560, 450], "do": [["type", "input[autocomplete=username]", "ana"], ["type", "input[type=password]", "1234"]],
       "marks": [{ "n": 1, "at": "input[autocomplete=username]" }, { "n": 2, "at": "input[type=password]" }, { "n": 3, "at": "text=OK" }] },
-    { "name": "l01-home", "user": "admin", "size": [1280, 980],
-      "marks": [{ "n": 1, "at": ".tiles" }, { "n": 2, "at": ".checkissue" }, { "n": 3, "at": ".quick" }] },
+    { "name": "l01-home", "user": "admin", "size": [1280, 1230],
+      "marks": [{ "n": 1, "at": ".tiles" }, { "n": 2, "at": ".utang" }, { "n": 3, "at": ".checkissue" }, { "n": 4, "at": ".quick" }] },
     { "name": "l01-menu", "user": "admin", "size": [1280, 760], "do": [["click", ".menubar__menu:nth-child(1) > button"]],
       "marks": [{ "n": 1, "at": ".menubar__menu:nth-child(1) > button", "side": "left" }, { "n": 2, "at": ".menu .menu__group:nth-child(2) button:nth-of-type(1)", "side": "left" }] },
     { "name": "l01-submenu", "user": "admin", "size": [1280, 900], "do": [["click", ".menubar__menu:nth-child(2) > button"], ["click", "text=Payment"]],

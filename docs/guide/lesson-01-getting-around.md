@@ -23,10 +23,11 @@ Everyone has their own name and password, so the store knows who did what.
 Home is the store today, on one page.
 
 1. Read the boxes: what you sold today, what you spent, and how many items are running low.
-2. Look at **Check Issue**: the bank checks the store gave to its suppliers, due in the next 30 days.
-3. **Daily work** has big buttons for the jobs you do most. Click one to go straight there.
+2. Look at **Utang to collect**: customers who are late, or who must pay in the next 7 days. Lesson 5 shows how to mark them paid.
+3. Look at **Check Issue**: the bank checks the store gave to its suppliers, due in the next 30 days.
+4. **Daily work** has big buttons for the jobs you do most. Click one to go straight there.
 
-![Home: today's numbers, Check Issue and Daily work](img/l01-home.png)
+![Home: today's numbers, Utang to collect, Check Issue and Daily work](img/l01-home.png)
 
 **You should see:** today's date at the top. Scroll down for the items that need reordering.
 

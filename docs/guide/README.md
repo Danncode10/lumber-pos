@@ -11,6 +11,7 @@ New to the app? Start with [Finding your way around](../NAVIGATION.md) (menus an
 | [Lesson 2: Staff and log on](lesson-02-staff-and-log-on.md) | Adding a staff, the three levels, a new password, removing someone | Admin |
 | [Lesson 3: Setup, before the first sale](lesson-03-setup.md) | Adding an item, its prices and stock, lumber by board foot, customers and suppliers, shelves, banks, invoice pads | Encoder, admin |
 | [Lesson 4: Stock coming in](lesson-04-stock-coming-in.md) | Entering a delivery, a new selling price, CASH or CHARGE, checking the stock, fixing a delivery | Everyone; fixing a saved one: encoder, admin |
-| [Part 1](phase-1.md) | Stock Movement, changing a line's price or discount, selling below cost, Price history, "Same item?", Export all data | Cashier, owner |
+| [Lesson 5: Selling](lesson-05-selling.md) | Paid now or pay later (utang), the slip, who owes and marking it paid, discounts, another price, invoices from another day | Everyone |
+| [Part 1](phase-1.md) | Stock Movement, "Same item?", Export all data | Cashier, owner |
 
 Pictures use made-up sample items and customers, never the store's real data.

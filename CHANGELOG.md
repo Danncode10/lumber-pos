@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Guide: Lesson 5, Selling: paid now, utang, discounts, and who still owes
+- Customer Sales Entry shows the whole price on each line of the invoice
 - Selling on terms: set the 30 or 60 day price right in the Qty box, or pick Other terms and type the days or
   the due date; the invoice turns to CHARGE with its TERMS filled in
 - Customer Sales Entry: "Disc" now says Discount, and the invoice discount is a clear button under TOTAL DUE

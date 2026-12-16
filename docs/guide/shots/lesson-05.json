@@ -1,0 +1,775 @@
+{
+ "shots": [
+  {
+   "name": "l05-menu",
+   "user": "cashier",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": ".menubar__menu:nth-child(2) > button",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "at": "text=Customer Sales Entry",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "l05-qty",
+   "user": "cashier",
+   "size": [
+    1280,
+    1000
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Customer Sales Entry"
+    ],
+    [
+     "type",
+     "#bill-search",
+     "CEMENT"
+    ],
+    [
+     "click",
+     ".billing__items tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#qb-qty",
+     "2"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 3,
+     "at": "#qb-qty",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "at": ".qtybox__prices > label:nth-of-type(1)",
+     "side": "right"
+    },
+    {
+     "n": 5,
+     "at": ".qtybox__actions .btn--primary",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "l05-gcash",
+   "user": "cashier",
+   "size": [
+    1280,
+    1160
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Customer Sales Entry"
+    ],
+    [
+     "type",
+     "#bill-search",
+     "CEMENT"
+    ],
+    [
+     "click",
+     ".billing__items tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#qb-qty",
+     "2"
+    ],
+    [
+     "click",
+     ".qtybox__actions .btn--primary"
+    ],
+    [
+     "type",
+     "#bill-invref",
+     "T0602"
+    ],
+    [
+     "pick",
+     "#bill-mop",
+     "GCash"
+    ],
+    [
+     "type",
+     "#bill-refno",
+     "GC123456"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": "#bill-invtype",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "at": "#bill-invref",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "at": "#bill-mop",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "at": "#bill-refno",
+     "side": "left"
+    },
+    {
+     "n": 5,
+     "at": ".billing__buttons .btn--primary",
+     "side": "top"
+    }
+   ]
+  },
+  {
+   "name": "l05-slip",
+   "user": "cashier",
+   "size": [
+    1280,
+    1000
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Customer Sales Entry"
+    ],
+    [
+     "type",
+     "#bill-search",
+     "CEMENT"
+    ],
+    [
+     "click",
+     ".billing__items tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#qb-qty",
+     "2"
+    ],
+    [
+     "click",
+     ".qtybox__actions .btn--primary"
+    ],
+    [
+     "type",
+     "#bill-invref",
+     "T0602"
+    ],
+    [
+     "pick",
+     "#bill-mop",
+     "GCash"
+    ],
+    [
+     "type",
+     "#bill-refno",
+     "GC123456"
+    ],
+    [
+     "click",
+     ".billing__buttons .btn--primary"
+    ],
+    [
+     "click",
+     "text=Yes"
+    ]
+   ],
+   "marks": []
+  },
+  {
+   "name": "l05-terms",
+   "user": "cashier",
+   "size": [
+    1280,
+    1000
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Customer Sales Entry"
+    ],
+    [
+     "type",
+     "#bill-search",
+     "CEMENT"
+    ],
+    [
+     "click",
+     ".billing__items tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#qb-qty",
+     "4"
+    ],
+    [
+     "click",
+     ".qtybox__prices > label:nth-of-type(2) input"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 2,
+     "at": "#qb-qty",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "at": ".qtybox__prices > label:nth-of-type(2)",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "at": ".qtybox__actions .btn--primary",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "l05-charge",
+   "user": "cashier",
+   "size": [
+    1280,
+    1160
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Customer Sales Entry"
+    ],
+    [
+     "type",
+     "#bill-search",
+     "CEMENT"
+    ],
+    [
+     "click",
+     ".billing__items tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#qb-qty",
+     "4"
+    ],
+    [
+     "click",
+     ".qtybox__prices > label:nth-of-type(2) input"
+    ],
+    [
+     "click",
+     ".qtybox__actions .btn--primary"
+    ],
+    [
+     "type",
+     "#bill-invref",
+     "T0603"
+    ],
+    [
+     "type",
+     "#bill-customer",
+     "SAMPLE BUILDERS"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": "#bill-customer",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "at": "#bill-invref",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "at": ".billing__buttons .btn--primary",
+     "side": "top"
+    }
+   ]
+  },
+  {
+   "name": "l05-other",
+   "user": "encoder",
+   "size": [
+    1280,
+    1000
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Customer Sales Entry"
+    ],
+    [
+     "type",
+     "#bill-search",
+     "CEMENT"
+    ],
+    [
+     "click",
+     ".billing__items tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#qb-qty",
+     "4"
+    ],
+    [
+     "click",
+     ".qtybox__prices > label:nth-of-type(4) input"
+    ],
+    [
+     "type",
+     "#qb-days",
+     "12"
+    ],
+    [
+     "type",
+     "#qb-termsprice",
+     "270"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": ".qtybox__prices > label:nth-of-type(4)",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "at": "#qb-days",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "at": "#qb-termsprice",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "at": ".qtybox__actions .btn--primary",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "l05-saved",
+   "user": "encoder",
+   "size": [
+    1280,
+    1000
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Customer Sales Entry"
+    ],
+    [
+     "type",
+     "#bill-search",
+     "CEMENT"
+    ],
+    [
+     "click",
+     ".billing__items tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#qb-qty",
+     "4"
+    ],
+    [
+     "click",
+     ".qtybox__prices > label:nth-of-type(4) input"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": ".qtybox__prices > label:nth-of-type(4)",
+     "side": "right"
+    }
+   ],
+   "savedTerms": true
+  },
+  {
+   "name": "l05-utang",
+   "user": "cashier",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Utang (Charge)Who still owes, and mark it paid"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 3,
+     "at": ".work__find .segmented",
+     "side": "top"
+    },
+    {
+     "n": 4,
+     "at": "button[aria-label='Mark T0603 as paid']",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "l05-paid",
+   "user": "cashier",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Utang (Charge)Who still owes, and mark it paid"
+    ],
+    [
+     "click",
+     "button[aria-label='Mark T0603 as paid']"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 5,
+     "at": "#mp-amount",
+     "side": "left"
+    },
+    {
+     "n": 6,
+     "at": ".markpaid .segmented",
+     "side": "left"
+    },
+    {
+     "n": 7,
+     "at": ".markpaid .btn--primary",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "l05-home",
+   "user": "cashier",
+   "size": [
+    1280,
+    900
+   ],
+   "do": [
+    [
+     "scroll",
+     ".utang"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": "button[aria-label='Mark T0571 as paid']",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "at": ".utang > .row .btn",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "l05-discount",
+   "user": "cashier",
+   "size": [
+    1280,
+    1000
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Customer Sales Entry"
+    ],
+    [
+     "type",
+     "#bill-search",
+     "CEMENT"
+    ],
+    [
+     "click",
+     ".billing__items tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#qb-qty",
+     "2"
+    ],
+    [
+     "click",
+     ".qtybox__actions .btn--primary"
+    ],
+    [
+     "click",
+     ".billing__invdisc-btn"
+    ],
+    [
+     "type",
+     ".pricebox__disc .input",
+     "10"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 2,
+     "at": ".pricebox__disc .input",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "at": ".pricebox .btn--primary",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "l05-discount-button",
+   "user": "cashier",
+   "size": [
+    1280,
+    1160
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Customer Sales Entry"
+    ],
+    [
+     "type",
+     "#bill-search",
+     "CEMENT"
+    ],
+    [
+     "click",
+     ".billing__items tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#qb-qty",
+     "2"
+    ],
+    [
+     "click",
+     ".qtybox__actions .btn--primary"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": ".billing__invdisc-btn",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "l05-below",
+   "user": "cashier",
+   "size": [
+    1280,
+    1000
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Customer Sales Entry"
+    ],
+    [
+     "type",
+     "#bill-search",
+     "CEMENT"
+    ],
+    [
+     "click",
+     ".billing__items tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#qb-qty",
+     "1"
+    ],
+    [
+     "type",
+     "#qb-price",
+     "230"
+    ],
+    [
+     "type",
+     ".qtybox__reason .input",
+     "suki"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": "#qb-price",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "at": ".qtybox__kind",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "at": ".qtybox__reason .input",
+     "side": "right"
+    },
+    {
+     "n": 4,
+     "at": ".qtybox__below",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "l05-history",
+   "user": "cashier",
+   "size": [
+    1280,
+    1100
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Customer Sales Entry"
+    ],
+    [
+     "type",
+     "#bill-search",
+     "CEMENT"
+    ],
+    [
+     "click",
+     ".billing__items tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#qb-qty",
+     "1"
+    ],
+    [
+     "click",
+     "text=Price history"
+    ]
+   ],
+   "marks": []
+  },
+  {
+   "name": "l05-late",
+   "user": "cashier",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Customer Sales Entry"
+    ],
+    [
+     "type",
+     "#bill-date",
+     "2026-12-09"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": "#bill-date",
+     "side": "left"
+    }
+   ]
+  }
+ ]
+}

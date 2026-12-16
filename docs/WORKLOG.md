@@ -31,13 +31,26 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-16 · Guide Lesson 5: Selling
+
+**What staff see:** Guide → Lesson 5: Selling, 12 cards: paid now (GCash), the slip, pay later (utang), other terms, Utang (Charge), Home's
+reminder, discounts, another price, Price history, another day's invoice, and the messages when it won't save. Lesson 1 shows Utang to collect on Home.
+Part 1 keeps only Stock Movement, "Same item?" and Export all data; its selling pages are now in the lesson.
+Also fixed: Uprc showed "₱265.0" cut off in Customer Query Details, and "Terms 30 Days" broke into two lines beside its pencil.
+**How it works:** pictures come from `docs/guide/shots/lesson-05.json` with made-up answers in `scripts/guide/mock.js`.
+**Why this way:** CHARGE is always said with "pay later (utang)", and INV REF NO / REF NO. are explained side by side: both confused the user.
+**Where in the code:** `docs/guide/lesson-05-selling.md`, `BillingScreen.tsx` (`CellInput`), `app.css` (`qtybox`).
+**Tests:** the guide test (every picture exists); the tests left from the utang, terms and discount work were written the same day.
+**Commits:** `docs: add the Selling lesson to the guide` (docs/lesson-05-selling).
+**Guide:** done. **Open:** the user's review of the lesson.
+
 ## 2026-12-16 · Discount, spelled out, with a real button
 
 **What staff see:** Customer Sales Entry says Discount instead of Disc everywhere; **+ Add discount** under TOTAL DUE, which then reads
 "Discount ₱10.00 · Change" in red beside the Subtotal.
 **How it works, rules:** unchanged. **Why this way:** the user could not find it: it looked like text.
 **Where in the code:** `BillingScreen.tsx`, `QtyBox.tsx`, `PriceEditBox.tsx`, `InvoiceDiscountBox.tsx`.
-**Tests:** pending (labels). **Commits:** `fix: make the invoice discount easy to find` (fix/discount-button).
+**Tests:** `BillingScreen.test.tsx`, `InvoiceDiscountBox.test.tsx`. **Commits:** `fix: make the invoice discount easy to find` (fix/discount-button).
 **Guide:** a TODO line for the Selling lesson. **Open:** nothing.
 
 ## 2026-12-16 · Other terms prices are remembered for the item
@@ -50,7 +63,7 @@ or one on an earlier Date, is for that invoice only. Saved prices still go on th
 **Why this way:** the user: a term typed before should be there next time, and can be edited.
 **Where in the code:** migration v33 (`item_terms`), `db/item_terms.rs`, `commands/item_terms.rs`, `QtyBox.tsx`. Changes are in the
 Activity Log, not in Price history.
-**Tests:** pending (`PENDING-TESTS.md`).
+**Tests:** `QtyBox.test.tsx`, `BillingScreen.test.tsx`, `db/item_terms.rs`, `ChargesScreen.test.tsx`, `db/charges.rs`.
 **Commits:** `feat: remember the terms prices of each item` (feat/saved-terms).
 **Guide:** the TODO line of the entry below covers it.
 **Open:** nothing.
@@ -66,7 +79,7 @@ An Other terms price is for this invoice, kept as an override with the reason "T
 invoice has one TERMS: the last terms price picked sets it, and it can still be changed in TERMS. Retail Price never changes INV TYPE.
 **Why this way:** the user: a price of ₱0.00 led nowhere, and choosing terms should fill in CHARGE and TERMS by itself.
 **Where in the code:** `QtyBox.tsx`, `GridPriceBox.tsx`, `BillingScreen.tsx` (`accept`, `priceSaved`), `lib/terms.ts`, `db/prices.rs` (`set_one`).
-**Tests:** pending (`PENDING-TESTS.md`).
+**Tests:** `QtyBox.test.tsx`, `BillingScreen.test.tsx`, `db/item_terms.rs`, `ChargesScreen.test.tsx`, `db/charges.rs`.
 **Commits:** `feat: choose terms by days or due date when selling` (feat/other-terms).
 **Guide:** a TODO line for the Selling lesson.
 **Open:** nothing.
@@ -84,7 +97,7 @@ balances are not invoices, so they are not here. OR Number may be empty here; Pa
 one payment over many invoices.
 **Where in the code:** `db/charges.rs`, `commands/charges.rs`, `ChargesScreen.tsx`, `MarkPaidDialog.tsx`, `due.ts`, `UtangPanel.tsx`;
 `domain/payments.rs` (OR Number optional).
-**Tests:** pending (`PENDING-TESTS.md`).
+**Tests:** `QtyBox.test.tsx`, `BillingScreen.test.tsx`, `db/item_terms.rs`, `ChargesScreen.test.tsx`, `db/charges.rs`.
 **Commits:** `feat: list who owes and mark it paid` (feat/utang-list).
 **Guide:** a TODO line for the Selling and Payment lessons.
 **Open:** many old invoices show as unpaid because the old data has few payments: ask the owner which are really unpaid.

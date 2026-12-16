@@ -42,7 +42,44 @@
     location: names("FRONT001", "FRONT002", ...Array.from({ length: 60 }, (_, i) => `RACK${i + 1}`), "YARD"),
     expense: names("ELECTRICITY", "GASOLINE", "MEALS", "SUPPLIES"),
   };
+  // Utang (Charge): who owes. "paid" in the list after Mark as paid isn't needed: one picture, one state.
+  const CHARGES = [
+    [603, "SAMPLE BUILDERS", 0, 30, 110000, 0], [598, "SAMPLE CONTRACTOR AND GENERAL CONSTRUCTION SERVICES", -5, 7, 345000, 0],
+    [590, "SAMPLE FURNITURE", -18, 15, 92500, 50000], [571, "SAMPLE HOMEOWNER", -45, 30, 26500, 0],
+  ].map(([no, customer, sold, days, totalCents, paidCents], i) => ({ id: i + 1, invRef: `T0${no}`, customerId: i + 1, customer, at: now + sold * DAY, dueAt: now + (sold + days) * DAY, totalCents, paidCents, balanceCents: totalCents - paidCents, paidAt: null }));
+  const off = (d, cents) => (!d || d.kind === "none" ? 0 : d.kind === "percent" ? Math.round((cents * d.value) / 100) : d.value);
+  const quote = ({ lines, discount }) => {
+    const out = lines.map((l) => {
+      const p = PRODUCTS.find((x) => x.id === l.productId);
+      const listPriceCents = { retail: p.priceCents, terms30: p.levels.creditCents, terms60: p.levels.priceACents }[l.level];
+      const priceCents = l.adjust?.overrideCents ?? listPriceCents;
+      const discountCents = off(l.adjust?.discount, priceCents * l.qty);
+      return { productId: p.id, sku: p.sku, name: p.name, unit: p.unit, qty: l.qty, priceCents, listPriceCents, discountCents, lineTotalCents: priceCents * l.qty - discountCents, stock: p.stock, level: l.level, overrideReason: l.adjust?.reason ?? "" };
+    });
+    const subtotalCents = out.reduce((n, l) => n + l.lineTotalCents, 0);
+    const discountCents = off(discount, subtotalCents);
+    const totalCents = subtotalCents - discountCents;
+    const vatableCents = Math.round(totalCents / 1.12);
+    return { lines: out, totals: { subtotalCents, discountCents, totalCents, vatableCents, vatCents: totalCents - vatableCents, withVat: true } };
+  };
   const ANSWERS = {
+    cart_quote: quote,
+    sale_checkout: ({ input }) => {
+      const q = quote(input);
+      return {
+        id: 1, receiptNo: "00000602", createdAt: now, customer: input.customer, totals: q.totals, paymentMethod: input.payment.method, tenderedCents: q.totals.totalCents, changeCents: 0, reference: input.payment.reference, itemCount: q.lines.length,
+        items: q.lines.map((l) => ({ ...l, priceLevel: l.level, saleDiscountCents: 0 })), ...input.invoice, encodedBy: "ana",
+      };
+    },
+    booklet_of: () => ({ controlNo: 12, outside: false }),
+    products_prices_at: ({ productIds }) => productIds.map((productId) => ({ productId, cashCents: 26000, costCents: 23500, creditCents: 27000, priceACents: 28000, priceBCents: 0 })),
+    item_terms_list: () => (shot.savedTerms ? [{ days: 12, priceCents: 27000 }] : []),
+    charges_page: ({ filter, query }) => {
+      const today = new Date().setHours(0, 0, 0, 0);
+      const items = CHARGES.filter((c) => c.customer.toLowerCase().includes(query.toLowerCase()) && (filter === "late" ? c.dueAt < today : filter === "collect" ? c.dueAt < today + 8 * DAY : filter === "unpaid"));
+      if (filter === "collect") items.sort((x, y) => x.dueAt - y.dueAt);
+      return { items, total: items.length, balanceCents: items.reduce((n, c) => n + c.balanceCents, 0) };
+    },
     auth_status: () => ({ needsSetup: false, user: shot.user ? USERS[shot.user] : null }),
     auth_log_on: () => Promise.reject({ kind: "invalid", message: "Wrong Username or Password." }),
     app_info: () => ({ name: "Lumber POS", version: "1.0.0", logDir: "", dataDir: "" }),
@@ -90,7 +127,14 @@
       return { boardFeet, piecePriceCents: Math.round(boardFeet * spec.rateCents) };
     },
     product_locations: () => ["FRONT001", "RACK1", "YARD"],
-    price_history: () => ({ changes: [], sold: [], soldTotal: 0 }),
+    price_history: () => {
+      const change = (n, field, oldCents, newCents, note) => ({ atMs: now - n * DAY, field, oldCents, newCents, changedBy: "ben", note });
+      const sold = (n, invNo, customer, qty, priceCents, level) => ({ atMs: now - n * DAY, invNo, customer, qty, priceCents, costCents: 24000, level });
+      return {
+        changes: [change(90, "cash", null, 25500, "Product Entry"), change(90, "cost", null, 23000, "Product Entry"), change(40, "cost", 23000, 24000, "Product Delivery Entry, INV REF NO DR-0990"), change(30, "cash", 25500, 26500, "Product Entry")],
+        sold: [sold(3, "T0597", "SAMPLE BUILDERS", 4, 27500, "terms30"), sold(12, "T0580", "", 2, 26500, "retail"), sold(60, "T0512", "", 10, 25500, "retail")], soldTotal: 3,
+      };
+    },
     stock_ledger: ({ productId }) => {
       const p = PRODUCTS.find((x) => x.id === productId);
       const day = (n) => new Date(2026, 11, n).getTime();
@@ -160,7 +204,12 @@
     if (!target.startsWith("text=")) return document.querySelector(target);
     const text = target.slice(5);
     const clean = (s) => s.replace(/[▸▾]/g, "").replace(/\s+/g, " ").trim();
-    return [...document.querySelectorAll("button, a, h1, h2, h3, label, strong")].find((e) => clean(e.textContent) === text) ?? null;
+    // A span last: a menu item with a hint under its name.
+    for (const tags of ["button, a, h1, h2, h3, label, strong", "span"]) {
+      const hit = [...document.querySelectorAll(tags)].find((e) => clean(e.textContent) === text);
+      if (hit) return hit;
+    }
+    return null;
   };
   const need = async (target) => {
     for (let i = 0; i < 40; i++) {
