@@ -429,15 +429,15 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - A CHARGE delivery is owed to the supplier until it is paid (Payment ▸ Supplier, coming).
 
 ## Edit/Delete Purchase (Transaction menu)
-- Like the old **Edit Delete Purchase Entry**: type the supplier's INV REF NO in **Ref. Invoice Number** and press Enter.
-  The grid shows the delivery's items (Stock Code, Description, Um, Qty, Unit Price, Freight, Amount); below, the item
-  row (Code, Description, UM, Qty, U-Price, Freight, Amount) and the delivery row (Date, Inv No., Supplier, Total
-  Amount, Inv. Type, Terms).
+- Like the old **Edit Delete Purchase Entry**. Left: the saved deliveries, newest first, 50 a page (Date, Inv No., Supplier, Inv.
+  Type, Total Amount; about ten years back, older ones open by their number), narrowed with **From supplier**; click one, or type its
+  number in **Ref. Invoice Number** and press Enter. Right: its Date, Supplier, Inv. Type, Terms and Due date, its items
+  (Description, Qty, Unit Price, Freight, Amount; Stock Code and Um in the item's box), **Balance** (still owed) and Total Amount.
 - Click an item → change Qty, U-Price or Freight → **Update** (the box says "2 BAG comes back out of stock.").
   **Delete Item** takes its Qty back out of stock (not the only item: **Delete All**). **Delete All** deletes the
   delivery and takes all its items back out of stock. Taking back stock that was already sold is refused: "Only 15
   BAG of … is left: the rest of this delivery was already sold." The item's saved prices stay as they are.
-- Typing in the delivery row, then its **Update**, changes the Date, Supplier (from the list), CASH / CHARGE and Terms; the Due
+- Changing the boxes at the top right, then the **Update** that appears there, changes the Date, Supplier (from the list), CASH / CHARGE and Terms; the Due
   date follows.
 
 ## Edit/Delete Cust. Sales Entry (Transaction menu)

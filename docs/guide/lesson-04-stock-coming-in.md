@@ -133,15 +133,21 @@ Later you count the bags, and only 18 came. Don't enter the delivery again. Fix 
 **An encoder or the admin does this.** A cashier doesn't see this page.
 
 1. Click **Transaction**, then **Edit/Delete Purchase**.
-2. Type the number of the supplier's paper, then press **Enter**.
-3. Click the item.
+2. Click the delivery in the list. The newest is on top.
+3. On the right, click the item that is wrong. A box opens.
+
+![The saved delivery, opened](img/l04-fix.png)
+
 4. Type the right **Qty**.
 5. Press **Update**, then **Yes**.
 
-![18 bags instead of 20](img/l04-fix.png)
+![18 bags instead of 20](img/l04-fix-qty.png)
 
-**You should see:** the new total, ₱4,500.00. The 2 bags are taken out of the stock by themselves: 86 becomes 84.
+**You should see:** the new **Total Amount**, ₱4,500.00. The 2 bags are taken out of the stock by themselves: 86 becomes 84.
 
-- The **Date**, **Supplier**, **Inv. Type** and **Terms** are in the bottom row. Type over them, then press the **Update** under that row.
-- **Delete Item** takes one item off the delivery. **Delete All** deletes the whole delivery. The stock goes back down by itself.
+A long list? Type the number on the supplier's paper in **Ref. Invoice Number** and press **Enter**. Or pick the supplier in **From supplier** to see only their deliveries.
+
+- **Wrong date, supplier, CASH / CHARGE or Terms?** Change it at the top right, then press the **Update** that appears under it.
+- **Delete Item**, in the item's box, takes that item off the delivery. **Delete All** deletes the whole delivery. The stock goes back down by itself.
+- **Balance** is what the store still owes on this delivery. It is 0.00 when it's paid.
 - *"Only 5 bag of SAMPLE CEMENT 40KG is left: the rest of this delivery was already sold."* means you can't take out bags that are already gone.

@@ -2695,7 +2695,6 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 }
 .purchase__msgs { grid-column: 1 / -1; }
 .purchase__buttons { grid-column: 1 / -1; }
-.edsales__item.edpur__item { grid-template-columns: 9rem minmax(14rem, 2fr) 5rem 7rem 8rem 7rem 9rem; }
 
 /* Submenus (▸ in the old program) open just under their item, indented. */
 .menu__item--parent .menu__arrow { margin-left: auto; color: var(--text-muted); }
@@ -3037,7 +3036,8 @@ tr:hover .rowedit__btn,
   padding: var(--s-4);
   overflow-y: auto;
 }
-.work__body--desk > .work__pane > * {
+.work__body--desk > .work__pane > *,
+.work__body--desk > .work__pane > .work__bar {
   flex: none;
 }
 .work__body--desk > .work__pane > .work__list {
@@ -3055,6 +3055,9 @@ tr:hover .rowedit__btn,
 .work__body--desk .work__bar {
   flex: 1;
   padding: 0;
+}
+.work__body--desk > .work__pane > .desk__end {
+  margin-top: auto; /* at the bottom, also when there is nothing above it yet */
 }
 .work__list.work__list--dense .table th,
 .work__list.work__list--dense .table td {
@@ -3092,6 +3095,17 @@ tr:hover .rowedit__btn,
 /* A button in line with the box before it, under that box's label. */
 .work__beside {
   align-self: end;
+}
+/* A saved line opened in a small window: its boxes side by side, the rest over the full width. */
+.lineedit {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-3);
+  align-items: start;
+}
+.lineedit__all {
+  grid-column: 1 / -1;
+  margin: 0;
 }
 /* Only shown, never typed: text as tall as a box, so it lines up with the boxes beside it. */
 .field__text {

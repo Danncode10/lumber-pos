@@ -122,7 +122,9 @@
     },
     cash_flow: () => ({ salesCount: 12, salesCents: 1845000, expenseCount: 2, expenseCents: 170000, netCents: 1675000 }),
     products_low_stock: () => ({ items: [item(1, "HW-0001", "SAMPLE NAIL 3", "kg", 4, 10), item(2, "CEM-0001", "SAMPLE CEMENT 40KG", "bag", 8, 20)], total: 2, notCounted: 0 }),
-    view_page: () => ({
+    view_page: ({ query }) => query.kind === "unpaidSupplier" ? { columns: [], totals: [], dated: true, totalRows: 1, rows: [{ link: null, cells: [now, "DR-1001", "SAMPLE STEEL AND CEMENT SUPPLY", 500000, 0, 500000, now + 30 * DAY, 30] }] }
+      : query.kind === "historySupplier" ? { columns: [], totals: [], dated: true, totalRows: shot.empty ? 0 : 124, rows: shot.empty ? [] : Array.from({ length: 50 }, (_, i) => ({ link: null, cells: [now - i * 2 * DAY, i ? `DR-${1001 - i}` : "DR-1001", i % 3 ? "SAMPLE HARDWARE TRADING" : "SAMPLE STEEL AND CEMENT SUPPLY", i % 4 ? "CASH" : "CHARGE", i % 4 ? 0 : 30, 500000 + i * 12500] })) }
+      : ({
       columns: [], totalRows: 1, dated: true, totals: [{ label: "Check Amt", kind: "cents", value: 1250050 }],
       rows: [{ link: null, cells: [now + 2 * DAY, now - DAY, "SAMPLE SUPPLY", "D-0001", 1250050, "000120", "SAMPLE BANK", ""] }],
     }),

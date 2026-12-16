@@ -367,7 +367,7 @@
    "user": "encoder",
    "size": [
     1280,
-    860
+    800
    ],
    "do": [
     [
@@ -379,13 +379,46 @@
      "text=Edit/Delete Purchase"
     ],
     [
-     "type",
-     "#ep-ref",
-     "DR-1001"
+     "click",
+     "table[aria-label='Saved deliveries'] tbody tr:nth-child(1)"
+    ],
+    [
+     "scroll",
+     "table[aria-label='Delivery items'] tbody tr"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 2,
+     "at": "table[aria-label='Saved deliveries'] tbody tr:nth-child(1)",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "at": "table[aria-label='Delivery items'] tbody tr",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "l04-fix-qty",
+   "user": "encoder",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
     ],
     [
      "click",
-     "text=Find"
+     "text=Edit/Delete Purchase"
+    ],
+    [
+     "click",
+     "table[aria-label='Saved deliveries'] tbody tr:nth-child(1)"
     ],
     [
      "click",
@@ -399,24 +432,14 @@
    ],
    "marks": [
     {
-     "n": 2,
-     "at": "#ep-ref",
-     "side": "right"
-    },
-    {
-     "n": 3,
-     "at": "table[aria-label='Delivery items'] tbody tr",
-     "side": "left"
-    },
-    {
      "n": 4,
      "at": "#ep-qty",
-     "side": "bottom"
+     "side": "left"
     },
     {
      "n": 5,
-     "at": ".entry__buttons .btn--primary",
-     "side": "left"
+     "at": ".dialog .btn--primary",
+     "side": "bottom"
     }
    ]
   }

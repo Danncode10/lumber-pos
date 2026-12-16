@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Edit/Delete Purchase is simpler: pick the delivery from a list, or only one supplier's, click an item to
+  fix it, and see what is still owed
 - Stock Movement shows who changed the stock ("Stock counted by Ana"), in the table and the graph; the
   graph also names the customer or supplier, and pointing at a step shows its details
 - Stock on Hand NaN counts as 0 when stock comes in: receive 2 and it shows 2

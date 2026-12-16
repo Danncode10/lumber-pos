@@ -31,6 +31,24 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-16 · Edit/Delete Purchase: modern look
+
+**What staff see:** Transaction → Edit/Delete Purchase. Saved deliveries on the left, newest first; the picked one on the right. Clicking
+an item opens a small box with Update and Delete Item. The delivery's own Update and Cancel show only after something there changes.
+**How it works:** made-up example: click DR-1001, click the cement, Qty 20 → 18, Update, Yes: ₱5,000.00 becomes ₱4,500.00 and 2
+bags come back out of stock. Balance is the total less payments and returns; 0.00 for CASH or when paid.
+**Rules and checks:** unchanged, all in Rust. New on screen: "Change the Qty, U-Price or Freight first.", "Type the supplier's INV REF NO,
+or click a delivery in the list.", "Press Update to keep the change, or Cancel, before going to another one." No in the question goes back
+to the item with what was typed.
+**Why this way:** the old screen opened only by a number people had to remember, and had two Update buttons, most of it gray.
+Their empty Remarks box is left out.
+**Where in the code:** `EditPurchaseScreen.tsx`; the list and Balance read the views `historySupplier` and `unpaidSupplier` (`viewsApi`),
+so nothing changed in Rust; `.lineedit` in `app.css`.
+**Tests:** `EditPurchaseScreen.test.tsx`: picking from the list, one supplier, Balance, what to do first, No keeps what was typed.
+**Commits:** feat: modern look for edit/delete purchase.
+**Guide:** lesson 4 section 8.
+**Open:** what Remarks was for in their program.
+
 ## 2026-12-16 · Who changed the stock, in Stock Movement
 
 **What staff see:** Monitoring → Stock Movement. A count says "Stock counted by Sample Ben" under Customer / Supplier, Add stock says
