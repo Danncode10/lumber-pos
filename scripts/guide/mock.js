@@ -88,6 +88,18 @@
       return { boardFeet, piecePriceCents: Math.round(boardFeet * spec.rateCents) };
     },
     product_locations: () => ["FRONT001", "RACK1", "YARD"],
+    price_history: () => ({ changes: [], sold: [], soldTotal: 0 }),
+    stock_ledger: ({ productId }) => {
+      const p = PRODUCTS.find((x) => x.id === productId);
+      const at = new Date(2026, 11, 14).getTime();
+      const line = (o) => ({ atMs: at, reference: "", party: "", priceCents: 0, qtyIn: 0, qtyOut: 0, balance: 0, agent: "", secNo: "", encoder: "", kind: "", opening: false, ...o });
+      const rows = [
+        line({ atMs: 0, reference: "Beg. Bal", opening: true }),
+        line({ reference: "NaN counted as 0", kind: "Count" }),
+        line({ reference: "DR-1001", party: "SAMPLE STEEL AND CEMENT SUPPLY", priceCents: 24000, qtyIn: p.stock, balance: p.stock, kind: "Dlvry" }),
+      ];
+      return { item: p, rows, totalRows: 2, closing: p.stock, difference: null };
+    },
     price_preview: ({ cents }) => ({ shelfCents: cents, vatableCents: Math.round(cents / 1.12), vatCents: cents - Math.round(cents / 1.12) }),
     categories_in_use: () => [{ name: "Cement", count: 4 }, { name: "Hardware", count: 120 }, { name: "Lumber", count: 36 }],
     setup_list_save: ({ id, name, number }) => ({ id: id ?? 99, name: name.toUpperCase(), number, items: id ? 12 : 0 }),

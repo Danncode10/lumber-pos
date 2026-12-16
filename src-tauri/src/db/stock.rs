@@ -21,6 +21,9 @@ pub struct LedgerItem {
     pub stock: f64,
     /// False = NaN (not counted yet).
     pub stock_counted: bool,
+    /// Cash Price and Unit Price now, for Price history.
+    pub price_cents: i64,
+    pub cost_cents: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -188,7 +191,7 @@ fn ledger_upto(
     let conn = db.conn();
     let item = conn
         .query_row(
-            "SELECT id, sku, name, unit, stock, stock_counted FROM products WHERE id = ?1",
+            "SELECT id, sku, name, unit, stock, stock_counted, price_cents, cost_cents FROM products WHERE id = ?1",
             [product_id],
             |r| {
                 Ok(LedgerItem {
@@ -198,6 +201,8 @@ fn ledger_upto(
                     unit: r.get(3)?,
                     stock: r.get(4)?,
                     stock_counted: r.get(5)?,
+                    price_cents: r.get(6)?,
+                    cost_cents: r.get(7)?,
                 })
             },
         )

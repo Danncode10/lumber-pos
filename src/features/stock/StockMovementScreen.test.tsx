@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StockMovementScreen, periodDates } from "./StockMovementScreen";
 import { stockTicks } from "./StockChart";
-import { productsApi, stockApi, type LedgerRow, type Product, type StockLedger } from "../../lib/api";
+import { pricesApi, productsApi, stockApi, type LedgerRow, type Product, type StockLedger } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
   productsApi: { list: vi.fn() },
   stockApi: { ledger: vi.fn(), exportCsv: vi.fn() },
+  pricesApi: { history: vi.fn() },
 }));
 const products = vi.mocked(productsApi);
 const stock = vi.mocked(stockApi);
@@ -21,7 +22,7 @@ const row = (over: Partial<LedgerRow>): LedgerRow => ({
   qtyIn: 0, qtyOut: 2, balance: 8, agent: "", secNo: "R-0001", encoder: "ana", kind: "SALES", opening: false, ...over,
 });
 const LEDGER: StockLedger = {
-  item: { id: 1, sku: "TOO-0001", name: "TEST HAMMER", unit: "pc", stock: 13, stockCounted: true },
+  item: { id: 1, sku: "TOO-0001", name: "TEST HAMMER", unit: "pc", stock: 13, stockCounted: true, priceCents: 25_000, costCents: 20_000 },
   rows: [
     row({ atMs: 0, reference: "Beg. Bal", party: "", priceCents: 0, qtyOut: 0, balance: 10, secNo: "", encoder: "", kind: "", opening: true }),
     row({}),
@@ -58,6 +59,20 @@ describe("StockMovementScreen (Monitoring → Stock Movement)", () => {
     ]);
     expect(screen.getByLabelText("Item").textContent).toContain("TEST HAMMER");
     for (const name of ["Display Ledger", "PRINT STOCK MOVEMENT", "Download CSV", "Exit"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+  });
+
+  it("Price history of the item shown opens on top, and closing it keeps the ledger", async () => {
+    vi.mocked(pricesApi.history).mockResolvedValue({ changes: [], sold: [], soldTotal: 0 });
+    render(<StockMovementScreen store={null} onExit={() => {}} />);
+    expect(screen.queryByRole("button", { name: "Price history" })).toBeNull(); // nothing picked yet
+    fireEvent.click(await screen.findByText("TEST HAMMER"));
+    fireEvent.click(await screen.findByRole("button", { name: "Price history" }));
+    const box = await screen.findByRole("dialog", { name: "Price history: TEST HAMMER" });
+    expect(box.textContent).toContain("₱250.00");
+    expect(pricesApi.history).toHaveBeenCalledWith(1);
+    fireEvent.keyDown(box, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("table", { name: "Stock movement" }).textContent).toContain("TEST SUPPLY");
   });
 
   it("Show: All, This year / month / week, Today show at once; the list and the item show Stock on Hand", async () => {

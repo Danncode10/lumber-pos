@@ -3,6 +3,7 @@ import { productsApi, stockApi, type Product, type StockLedger, type StoreSettin
 import type { AppError } from "../../lib/errors";
 import { NOT_COUNTED_HINT, dayRange, qty as showQty, stockText, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { PriceHistoryDialog } from "../products/PriceHistoryDialog";
 import { amount } from "../billing/format";
 import { trandate } from "../salesview/ViewSalesEntryScreen";
 import { StockChart } from "./StockChart";
@@ -82,6 +83,8 @@ export function StockMovementScreen({ store, productId = null, deleted = false, 
   const [saved, setSaved] = useState<string | null>(null);
   /** Table (newest line on top, Beg. Bal at the bottom) or Graph (Avail Bal. over time). */
   const [view, setView] = useState<"table" | "graph">("table");
+  /** Price history open on top (the user's request, 2026-12-16). */
+  const [prices, setPrices] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const listBox = useRef<HTMLDivElement>(null);
 
@@ -319,12 +322,19 @@ export function StockMovementScreen({ store, productId = null, deleted = false, 
               {showQty(ledger.difference)}. Stock on Hand was not changed; correct it in Product Entry if the count is wrong.
             </p>
           )}
+          <div className="stockmove__tools">
           <div className="segmented stockmove__view" role="group" aria-label="View">
             {(["table", "graph"] as const).map((v) => (
               <button key={v} type="button" className={`segmented__item${view === v ? " is-on" : ""}`} aria-pressed={view === v} onClick={() => setView(v)}>
                 {v === "table" ? "Table" : "Graph"}
               </button>
             ))}
+          </div>
+          {item && (
+            <button type="button" className="btn" onClick={() => setPrices(true)} title="Every price change, with a graph, and the prices it was sold at">
+              Price history
+            </button>
+          )}
           </div>
           {view === "graph" && ledger && ledger.totalRows > 0 && (
             <div className="stockmove__chart">
@@ -415,6 +425,8 @@ export function StockMovementScreen({ store, productId = null, deleted = false, 
           Exit
         </button>
       </div>
+
+      {prices && item && <PriceHistoryDialog product={item} onClose={() => setPrices(false)} />}
 
       {/* What PRINT STOCK MOVEMENT prints (hidden on screen). */}
       {ledger && (

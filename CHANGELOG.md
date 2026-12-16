@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Stock on Hand NaN counts as 0 when stock comes in: receive 2 and it shows 2
+- Stock Movement has a Price history button for the item you are looking at
+- Purchase Entry starts with CASH; CASH (paid now) and CHARGE (pay later) now say what they mean
 - Purchase Entry is simpler: find the item on the left, the delivery on the right, with Save and the
   totals always in view; click a line to change or remove it
 - Long lists have page numbers: go straight to a page, or to the last one

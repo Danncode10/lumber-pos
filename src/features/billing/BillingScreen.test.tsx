@@ -573,7 +573,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
   it("the blue Stock Movement link opens the picked item's ledger on top, and Exit keeps the invoice", async () => {
     const { stockApi } = await import("../../lib/api");
     vi.mocked(stockApi.ledger).mockResolvedValue({
-      item: { id: 1, sku: "TST001", name: "TEST COUPLING 1", unit: "pc", stock: 12, stockCounted: true }, rows: [], totalRows: 0, closing: 12, difference: null,
+      item: { id: 1, sku: "TST001", name: "TEST COUPLING 1", unit: "pc", stock: 12, stockCounted: true, priceCents: 5_000, costCents: 4_000 }, rows: [], totalRows: 0, closing: 12, difference: null,
     });
     render(<BillingScreen store={null} onClose={() => {}} />);
     await screen.findByText("TEST COUPLING 1");

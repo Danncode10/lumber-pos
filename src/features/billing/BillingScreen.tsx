@@ -730,8 +730,8 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
               INV TYPE
             </label>
             <select id="bill-invtype" className="input" value={invType} onChange={(e) => changeInvType(e.target.value as InvType)}>
-              <option value="CASH">CASH</option>
-              <option value="CHARGE">CHARGE</option>
+              <option value="CASH">CASH (paid now)</option>
+              <option value="CHARGE">CHARGE (pay later)</option>
             </select>
             <label htmlFor="bill-invref" className="strong">
               INV REF NO

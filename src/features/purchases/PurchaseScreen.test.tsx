@@ -56,6 +56,8 @@ describe("PurchaseScreen (Transaction → Purchase Entry)", () => {
     expect(screen.getByLabelText("Total Due").textContent).toBe("₱5,000.00");
     expect(screen.getByLabelText("Total FR").textContent).toBe("100.00");
     fireEvent.change(screen.getByLabelText("Inv Ref No"), { target: { value: "DR-1001" } });
+    fireEvent.click(screen.getByRole("radio", { name: "CHARGE" }));
+    expect(screen.getByText("Pay the supplier later (utang)")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Supplier"), { target: { value: "test steel" } });
     await waitFor(() => expect(screen.getByLabelText("Address").textContent).toBe("Test Ave."));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -73,6 +75,8 @@ describe("PurchaseScreen (Transaction → Purchase Entry)", () => {
         purchasedAt: null,
       }),
     );
+    // The next delivery starts with CASH again.
+    expect((screen.getByRole("radio", { name: "CASH" }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("Qty box: keep the Retail Price or type a new one, with what the store earns", async () => {
@@ -189,9 +193,10 @@ describe("PurchaseScreen (Transaction → Purchase Entry)", () => {
     expect(document.activeElement).toBe(screen.getByLabelText("Supplier"));
   });
 
-  it("CASH is paid now: Terms is off and the Due date is the Date", () => {
+  it("starts with CASH, paid now: Terms is off and the Due date is the Date", () => {
     render(<PurchaseScreen onClose={() => {}} />);
-    fireEvent.click(screen.getByRole("radio", { name: "CASH" }));
+    expect((screen.getByRole("radio", { name: "CASH" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText("Paid now")).toBeTruthy();
     expect((screen.getByLabelText("Terms, Day(s)") as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByLabelText("Due date").textContent).toBe(new Date().toLocaleDateString("en-PH"));
   });

@@ -166,7 +166,7 @@ function PriceChart({ history, now }: { history: PriceHistory; now: number }) {
   );
 }
 
-type Props = { product: Product; onClose: () => void };
+type Props = { product: Pick<Product, "id" | "sku" | "name" | "priceCents" | "costCents">; onClose: () => void };
 
 /**
  * Product Entry → Price history (owner's request): every change of the item's prices with the date,

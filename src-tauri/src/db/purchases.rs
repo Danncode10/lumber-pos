@@ -5,7 +5,7 @@
 
 use super::Db;
 use super::now_ms;
-use super::products::get_with as get_product;
+use super::products::{get_with as get_product, start_at_zero};
 use crate::domain::money::Cents;
 use crate::domain::prices::{Change, PriceField};
 use crate::domain::purchase::{PurchaseInput, clean, line, totals};
@@ -225,6 +225,7 @@ pub fn save(db: &Db, input: &PurchaseInput) -> AppResult<Purchase> {
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![id, p.id, p.sku, p.name, p.unit, l.qty, l.cost_cents, l.retail_cents, l.freight_cents, amount],
         )?;
+        start_at_zero(&tx, p.id, head.purchased_at)?;
         tx.execute(
             "UPDATE products SET stock = ROUND(stock + ?1, 3), updated_at = ?2 WHERE id = ?3",
             params![l.qty, now, p.id],
@@ -361,6 +362,29 @@ pub(crate) mod tests {
             .query_row("SELECT COUNT(*) FROM price_changes WHERE note = 'Product Delivery Entry, INV REF NO DR-1001'", [], |r| r.get(0))
             .unwrap();
         assert_eq!(notes, 2);
+    }
+
+    #[test]
+    fn a_delivery_makes_a_nan_item_known_starting_from_zero() {
+        let db = Db::in_memory().unwrap();
+        supplier(&db, "Test Steel");
+        let c = products::save(&db, &cement()).unwrap();
+        products::tests::make_nan(&db, c.id, -1.0);
+        let mut d = delivery(c.id, 2.0, 24_000, 26_500);
+        d.lines.push(d.lines[0].clone()); // the same item on two lines
+        save(&db, &d).unwrap();
+        let after = products::get(&db, c.id).unwrap();
+        assert_eq!((after.stock, after.stock_counted), (4.0, true));
+        let l = crate::db::stock::item_ledger(&db, c.id, 0, i64::MAX).unwrap();
+        assert_eq!(l.difference, None);
+        let last: Vec<(f64, &str)> = l
+            .rows
+            .iter()
+            .rev()
+            .take(3)
+            .map(|r| (r.balance, r.kind.as_ref()))
+            .collect();
+        assert_eq!(last, [(4.0, "Dlvry"), (2.0, "Dlvry"), (0.0, "Count")]);
     }
 
     #[test]

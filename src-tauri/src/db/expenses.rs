@@ -1,6 +1,6 @@
 //! Expenses and the stock a purchase adds. Rules live in `domain::expenses`.
 
-use super::products::{add_stock, get_with as product_with};
+use super::products::{add_stock, get_with as product_with, start_at_zero};
 use super::{Db, now_ms};
 use crate::domain::expenses::{ExpenseInput, validate};
 use crate::domain::money::Cents;
@@ -108,6 +108,7 @@ pub fn add(db: &Db, input: &ExpenseInput) -> AppResult<Expense> {
              VALUES (?1, ?2, ?3, ?4, ?5)",
             params![id, product.id, qty, item.unit_cost_cents, line_total],
         )?;
+        start_at_zero(&tx, product.id, e.spent_at)?;
         add_stock(&tx, product.id, qty, "receive", &format!("Expense #{id}"))?;
     }
     let saved = get_with(&tx, id)?;

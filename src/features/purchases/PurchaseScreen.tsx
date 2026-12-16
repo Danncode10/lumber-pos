@@ -90,6 +90,7 @@ function QtyBox({ product, line, startRetailCents, onAccept, onRemove, onCancel 
       >
         <p className="muted qtybox__about">
           {product.sku} · {product.unit} · Stock on Hand {stockText(product)}
+          {!product.stockCounted && " (not counted yet, so it starts from 0)"}
           {product.location && ` · ${product.location}`}
         </p>
         <div className="qtybox__left">
@@ -216,7 +217,7 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
   const [open, setOpen] = useState<{ product: Product; line?: Line } | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [date, setDate] = useState(today());
-  const [invType, setInvType] = useState<InvType>("CHARGE");
+  const [invType, setInvType] = useState<InvType>("CASH");
   const [invRef, setInvRef] = useState("");
   const [refTaken, setRefTaken] = useState(false);
   const [po, setPo] = useState("");
@@ -292,6 +293,8 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
     setRefTaken(false);
     setPo("");
     setSupplier("");
+    setInvType("CASH");
+    setDays("30");
     setDate(today());
     setTip(null);
     setError(null);
@@ -462,6 +465,7 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
                     </label>
                   ))}
                 </div>
+                <p className="field__hint">{invType === "CASH" ? "Paid now" : "Pay the supplier later (utang)"}</p>
               </div>
               <Field id="pur-invref" label="Inv Ref No" error={refError}>
                 <input

@@ -84,6 +84,8 @@ A new price is only for new sales. Old invoices keep their old price, and **Pric
 
 **You should see:** your number instead of NaN. From now on, sales and deliveries change it by themselves.
 
+When a delivery comes in first, NaN counts as 0: receive 2 and it shows 2. If some were already on the shelf, count them all and type that number.
+
 More of it arrived? Don't type over the number. Enter the delivery in **Transaction → Purchase Entry**. Use **Add stock** only when there is no delivery paper to enter.
 
 ## 6. Delete an item, or bring it back

@@ -443,6 +443,7 @@ pub fn change_stock(
     match reason {
         StockReason::Receive => {
             let delta = check_qty(qty, &product.unit)?;
+            start_at_zero(&tx, id, now_ms())?;
             add_stock(&tx, id, delta, "receive", &note)?;
         }
         StockReason::Count => apply_count(&tx, &product, qty, &note)?,
@@ -478,6 +479,30 @@ pub(crate) fn apply_count(
         }
     }
     add_stock(conn, product.id, delta, "count", note)
+}
+
+/// Stock is coming in (delivery, Add stock, Delivery Item In, Sales Return): a NaN item counts as 0 first, so 2 that
+/// arrive make it 2 (the user, 2026-12-16). Logged at `at` (the paper's date) as a count, just before what came in,
+/// also when nothing changes. A sale doesn't do this: what is sold says nothing about what is left.
+pub(crate) fn start_at_zero(conn: &Connection, id: i64, at: i64) -> AppResult<()> {
+    let hidden: Option<f64> = conn
+        .query_row(
+            "SELECT stock FROM products WHERE id = ?1 AND stock_counted = 0",
+            [id],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if let Some(stock) = hidden {
+        conn.execute(
+            "UPDATE products SET stock = 0, stock_counted = 1, updated_at = ?1 WHERE id = ?2",
+            params![now_ms(), id],
+        )?;
+        conn.execute(
+            "INSERT INTO stock_moves (product_id, delta, reason, note, created_at) VALUES (?1, ?2, 'count', ?3, ?4)",
+            params![id, 0.0 - stock, "NaN counted as 0", at],
+        )?;
+    }
+    Ok(())
 }
 
 pub(crate) fn add_stock(
@@ -873,5 +898,43 @@ pub(crate) mod tests {
             )
             .unwrap();
         assert_eq!((moves - moves_before, reason.as_str()), (1, "count"));
+    }
+
+    /// A NaN item whose hidden number is minus, like most of the old data.
+    pub fn make_nan(db: &Db, id: i64, hidden: f64) {
+        db.conn()
+            .execute(
+                "INSERT INTO stock_moves (product_id, delta, reason, note, created_at)
+                 SELECT id, ?2 - stock, 'import', 'old', 0 FROM products WHERE id = ?1",
+                params![id, hidden],
+            )
+            .unwrap();
+        db.conn()
+            .execute(
+                "UPDATE products SET stock = ?2, stock_counted = 0 WHERE id = ?1",
+                params![id, hidden],
+            )
+            .unwrap();
+    }
+
+    #[test]
+    fn stock_added_to_a_nan_item_starts_from_zero() {
+        let db = Db::in_memory().unwrap();
+        let p = save(&db, &cement()).unwrap();
+        make_nan(&db, p.id, -3.0);
+        let after = change_stock(&db, p.id, StockReason::Receive, 5.0, "").unwrap();
+        assert_eq!((after.stock, after.stock_counted), (5.0, true));
+        // The next one just adds: it is known now.
+        let again = change_stock(&db, p.id, StockReason::Receive, 2.0, "").unwrap();
+        assert_eq!(again.stock, 7.0);
+        let sum: f64 = db
+            .conn()
+            .query_row(
+                "SELECT SUM(delta) FROM stock_moves WHERE product_id = ?1",
+                [p.id],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(sum, 7.0, "Stock Movement adds up to Stock on Hand");
     }
 }

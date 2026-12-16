@@ -2,6 +2,7 @@
 //! Stock Transfer (`edstrns1`). Every stock change writes a `stock_moves` row (transfer_in / transfer_out on SAVE,
 //! transfer_edit / transfer_delete on edits); a counted item never goes below zero.
 
+use super::products::start_at_zero;
 use super::{Db, now_ms};
 use crate::domain::stock::round_qty;
 use crate::domain::transfers::{Direction, TransferInput, check_qty, clean, clean_head};
@@ -114,6 +115,9 @@ fn move_stock(
     delta: f64,
     why: Why,
 ) -> AppResult<()> {
+    if why == Why::Save && t.direction == Direction::In {
+        start_at_zero(conn, product_id, t.at)?;
+    }
     let (name, unit, stock, counted): (String, String, f64, bool) = conn.query_row(
         "SELECT name, unit, stock, stock_counted FROM products WHERE id = ?1",
         [product_id],
@@ -406,6 +410,19 @@ mod tests {
             ]
         );
         assert_eq!(find(&db, "stk2").unwrap().id, b.id);
+    }
+
+    #[test]
+    fn item_in_makes_a_nan_item_known_and_item_out_does_not() {
+        let db = store();
+        crate::db::products::tests::make_nan(&db, 1, -5.0);
+        let counted = |db: &Db| crate::db::products::get(db, 1).unwrap().stock_counted;
+        save(&db, &input(Direction::Out, 1.0)).unwrap();
+        assert!(!counted(&db));
+        let t = save(&db, &input(Direction::In, 10.0)).unwrap();
+        assert_eq!((stock(&db), counted(&db)), (10.0, true));
+        delete_all(&db, t.id).unwrap();
+        assert_eq!(stock(&db), 0.0);
     }
 
     #[test]

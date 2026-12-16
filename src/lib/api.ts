@@ -907,7 +907,7 @@ export type LedgerRow = {
   opening: boolean;
 };
 export type StockLedger = {
-  item: { id: number; sku: string; name: string; unit: string; stock: number; stockCounted: boolean };
+  item: { id: number; sku: string; name: string; unit: string; stock: number; stockCounted: boolean; priceCents: number; costCents: number };
   rows: LedgerRow[];
   /** Lines in the period, also the ones not sent (the screen gets at most 5000). */
   totalRows: number;

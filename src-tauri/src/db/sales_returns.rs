@@ -2,6 +2,7 @@
 //! come back: stock goes up (`sales_return` moves, their SRTRN) and the return's amount comes off the invoice's
 //! balance (a CHARGE invoice owes less). Never more than was sold, less what already came back.
 
+use super::products::start_at_zero;
 use super::{Db, now_ms};
 use crate::domain::money::Cents;
 use crate::domain::returns::{ReturnInput, check_date, clean, line, ref_no, room};
@@ -184,6 +185,9 @@ fn move_stock(
     note: &str,
     price: Cents,
 ) -> AppResult<()> {
+    if reason == "sales_return" {
+        start_at_zero(conn, product_id, sr.at)?;
+    }
     let (name, unit, stock, counted): (String, String, f64, bool) = conn.query_row(
         "SELECT name, unit, stock, stock_counted FROM products WHERE id = ?1",
         [product_id],
@@ -539,6 +543,16 @@ mod tests {
             )
             .unwrap();
         assert_eq!(note, "SRT1 (INV REF NO T0001)");
+    }
+
+    #[test]
+    fn a_return_makes_a_nan_item_known_starting_from_zero() {
+        let db = store();
+        let (sale, _) = charge(&db, "T0001", 4.0);
+        crate::db::products::tests::make_nan(&db, 1, -4.0);
+        save(&db, &back(&db, sale, 1.0)).unwrap();
+        let p = crate::db::products::get(&db, 1).unwrap();
+        assert_eq!((p.stock, p.stock_counted), (1.0, true));
     }
 
     #[test]

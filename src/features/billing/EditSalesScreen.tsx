@@ -340,8 +340,8 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
           }}
         >
           {!inv && <option value="" />}
-          <option value="CASH">CASH</option>
-          <option value="CHARGE">CHARGE</option>
+          <option value="CASH">CASH (paid now)</option>
+          <option value="CHARGE">CHARGE (pay later)</option>
         </select>
         <select id="ed-terms" className="input" disabled={headShut || (editingHead ? invType : inv.invType) === "CASH"} value={editingHead ? terms : (inv?.terms ?? "")} onChange={(e) => editHead(() => setTerms(e.target.value))}>
           <option value="">{inv ? "—" : ""}</option>

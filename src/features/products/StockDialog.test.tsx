@@ -27,4 +27,10 @@ describe("StockDialog", () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(products.changeStock).toHaveBeenCalledWith(3, "receive", 50, "");
   });
+
+  it("a NaN item starts from 0, whatever number the old data hid", () => {
+    render(<StockDialog product={{ ...hammer, stock: -3, stockCounted: false }} onSaved={() => {}} onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText("How many arrived (pc)"), { target: { value: "2" } });
+    expect(screen.getByRole("status").textContent).toBe("Now NaN (not counted yet, so it starts from 0) → after 2 pc");
+  });
 });

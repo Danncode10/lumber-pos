@@ -26,7 +26,9 @@ An item whose Stock on Hand nobody knows (blank, below zero or not adding up in 
 wherever Stock on Hand is shown: Product Entry, Customer Sales Entry's list, Stock Movement (the list, beside the name,
 and a note above the ledger). Hovering says "Not counted yet: count it in the shop and enter the count (Product Entry →
 Edit)." It can still be sold: the Qty box says "Stock on Hand is NaN … You can still sell it", the counter skips the
-"only N left" check, and the stock stays NaN after the sale. It is never counted as low on stock. In **Edit** the Stock
+"only N left" check, and the stock stays NaN after the sale. It is never counted as low on stock. **When stock comes in, NaN counts as
+0**: a delivery of 2 makes it 2 (Purchase Entry, Add stock, Stock Transfer - Delivery Item In, Sales Return). Stock Movement then shows
+a Count line "NaN counted as 0" just before what came in, and the counter checks "only N left" from then on. In **Edit** the Stock
 on Hand box starts empty ("NaN: type the count"); saving without a number leaves it NaN, typing one (0 too) saves a
 count, logged in Stock Movement, and from then on the number shows. Import from old system brings blank, unreadable
 and minus stock in as NaN.
@@ -102,7 +104,7 @@ the purchase), Qty-in, Qty-out, **Avail Bal.** (running balance), Agent, Sec no.
 The first line is **Beg. Bal**: the balance before From. Ours adds **Show** (All, This year, This month,
 This week from Monday, Today, or Custom with From / To; From empty = from the first movement; picking a period
 shows it at once), a **Stock on Hand** column in the item list and beside the item's name (red below 0), the newest line on top (Beg. Bal at the
-bottom; print and CSV the same), **Table / Graph** (Avail Bal. after each movement as steps, below 0
+bottom; print and CSV the same), **Price history** of the item shown (the same window as in Product Entry), **Table / Graph** (Avail Bal. after each movement as steps, below 0
 shaded red), a **Type** column (SALES, Dlvry, STK-- / STK-+ transfers, SRTRN / PRTRN returns, Count,
 Old system, Opening stock), **Download CSV**
 (every line; the screen shows the newest 1,000 lines, the older ones counted in Beg. Bal) and **PRINT STOCK MOVEMENT**. Their screen overwrote Stock on Hand with the ledger's balance
@@ -414,7 +416,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   **Accept**. **Select Selling Price**: **Same Retail Price** or **New price** (typing in Selling Price picks it). It shows
   what the store earns per unit, in red when it sells for the cost or less (allowed). **Price history** (top right) opens
   the item's price changes and graph; what was typed stays.
-- Right: **Date** (an earlier day is fine), **Inv Type** (CASH = paid now, CHARGE = owed), **Inv Ref No** (the
+- Right: **Date** (an earlier day is fine), **Inv Type** (starts with CASH = paid now; CHARGE = pay the supplier later, "utang"), **Inv Ref No** (the
   supplier's invoice or DR number: "INV REF NO DR-1 Already Exist." as soon as a used one is typed), **Terms, Day(s)** and
   the **Due date** it gives, **P. O. Number**, **Supplier** (from Setup → Supplier) and its **Address**.
 - Its lines (Description, Qty, Price, Amount, Selling Price, Freight): click one to change it or **Remove Detail**.

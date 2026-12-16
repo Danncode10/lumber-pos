@@ -16,7 +16,8 @@ export function StockDialog({ product, onSaved, onClose }: Props) {
 
   const n = Number(amount.replace(/,/g, ""));
   const valid = amount.trim() !== "" && Number.isFinite(n) && n > 0;
-  const after = product.stock + (valid ? n : 0);
+  // NaN (not counted yet) counts as 0 when stock comes in.
+  const after = (product.stockCounted ? product.stock : 0) + (valid ? n : 0);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -48,7 +49,9 @@ export function StockDialog({ product, onSaved, onClose }: Props) {
               Now {qty(product.stock)} {product.unit} → after {qty(after)} {product.unit}
             </>
           ) : (
-            <>Now {NOT_COUNTED} (not counted yet): it stays {NOT_COUNTED} until you count it (Edit → Stock on Hand).</>
+            <>
+              Now {NOT_COUNTED} (not counted yet, so it starts from 0) → after {qty(after)} {product.unit}
+            </>
           )}
         </p>
         <p className="form__hint">

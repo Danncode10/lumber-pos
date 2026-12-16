@@ -302,8 +302,8 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
         <input id="ep-total" className="input num" readOnly value={p ? plain(p.totalCents) : ""} />
         <select id="ep-invtype" className="input" disabled={headShut} value={editingHead ? invType : (p?.invType ?? "")} onChange={(e) => editHead(() => setInvType(e.target.value as InvType))}>
           {!p && <option value="" />}
-          <option value="CASH">CASH</option>
-          <option value="CHARGE">CHARGE</option>
+          <option value="CASH">CASH (paid now)</option>
+          <option value="CHARGE">CHARGE (pay later)</option>
         </select>
         <input
           id="ep-terms"

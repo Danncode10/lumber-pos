@@ -31,6 +31,49 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-16 · Purchase Entry starts with CASH
+
+**What staff see:** Transaction → Purchase Entry: Inv Type starts with **CASH**, "Paid now" under it. Press CHARGE: "Pay the supplier
+later (utang)". In Customer Sales Entry and the two Edit screens the list says **CASH (paid now)** and **CHARGE (pay later)**.
+**How it works:** made-up example: 20 bags at ₱250 = ₱5,000. CASH: the shop paid the ₱5,000 today, nothing is owed. CHARGE with Terms
+30: the shop owes the supplier ₱5,000, due in 30 days, until it is paid in Transaction → Payment → Supplier.
+**Rules and checks:** same as before; CHARGE needs Terms of 1 day or more. After a save it starts with CASH and Terms 30 again.
+**Why this way:** the user asked for it, and the word CHARGE alone did not say what it does. The old word stays; its meaning is beside it.
+**Where in the code:** `PurchaseScreen.tsx`, `BillingScreen.tsx`, `EditSalesScreen.tsx`, `EditPurchaseScreen.tsx`.
+**Tests:** `PurchaseScreen.test.tsx`: starts with CASH, CHARGE is saved with its Terms, CASH again after a save.
+**Commits:** (this commit) feat: start purchase entry with cash and say what charge means.
+**Guide:** a new line in docs/guide/TODO.md.
+**Open:** nothing.
+
+## 2026-12-16 · Price history in Stock Movement
+
+**What staff see:** Monitoring → Stock Movement → click an item → **Price history**, above its lines at the right. Same window as in
+Product Entry. Close it and the lines are still there. It works from the blue link in Customer Sales Entry too.
+**Why this way:** the user asked for it: what came in and what it cost are looked up together. It sits with the item's lines and
+shows only once an item is picked, so it is never a dead button.
+**Where in the code:** `StockMovementScreen.tsx`, `PriceHistoryDialog.tsx`; `db::stock::LedgerItem` now carries the item's two prices.
+**Tests:** `StockMovementScreen.test.tsx`: not there before an item is picked, opens for that item, closing keeps the lines.
+**Commits:** (this commit) feat: open price history from stock movement.
+**Guide:** in the NaN line of docs/guide/TODO.md.
+**Open:** nothing.
+
+## 2026-12-16 · NaN counts as 0 when stock comes in
+
+**What staff see:** an item with Stock on Hand NaN gets a number as soon as some of it comes in. Receive 2 → it shows 2. Before, it
+stayed NaN until someone typed a count.
+**How it works:** made-up example: a wrench shows NaN, and the old data hid −1 under it. A delivery of 2: first a Count line "NaN counted
+as 0" (+1, balance 0), then the delivery (+2, balance 2). Stock on Hand = 2, and the lines add up to it.
+**Rules and checks:** the same for Purchase Entry, Add stock, Stock Transfer - Delivery Item In and Sales Return. A sale, Item Out or a
+Purchase Return doesn't do it: what leaves says nothing about what is left, so the item stays NaN and can still be sold. Once it has a
+number, the counter checks it: with 2 on hand, 5 can't be sold. If more were on the shelf, type the real count (Product Entry → Edit).
+**Why this way:** the user: "NaN should be considered 0". The other way (leave NaN until counted) hid what was just received.
+**Where in the code:** `db::products::start_at_zero`, called by `purchases`, `expenses`, `transfers`, `sales_returns` and `change_stock`, in
+the same transaction, dated like the paper. `StockDialog.tsx` and the Qty box say so before saving. No migration.
+**Tests:** a delivery (also the same item on two lines), Add stock, Item In and Out, a return; the lines add up to Stock on Hand.
+**Commits:** (this commit) fix: count NaN stock as 0 when stock comes in.
+**Guide:** lesson 3 section 5, and a new line in docs/guide/TODO.md.
+**Open:** items received before this fix still show NaN until the next delivery or a count.
+
 ## 2026-12-16 · Purchase Entry: modern look
 
 **What staff see:** Transaction → Purchase Entry. Left: **Find**, the stock list and its pages. Right: the delivery being typed:
