@@ -51,6 +51,7 @@ function CellInput({ value, label, changed, title, onCommit, onFocus }: { value:
   return (
     <input
       className={`billing__cellinput${changed ? " is-changed" : ""}`}
+      style={{ minWidth: `${value.length + 2}ch` }}
       aria-label={label}
       title={title}
       value={text ?? value}

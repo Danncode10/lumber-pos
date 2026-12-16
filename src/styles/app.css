@@ -2135,7 +2135,7 @@ dd.totals__grand {
 /* The old Qty box (Container2) */
 .qtybox {
   display: grid;
-  grid-template-columns: 1fr 1.4fr;
+  grid-template-columns: 1fr 1.6fr;
   gap: var(--s-4);
 }
 
@@ -2160,6 +2160,7 @@ dd.totals__grand {
   gap: var(--s-2);
 }
 
+.qtybox__choice > span { white-space: nowrap; }
 .qtybox__amount { display: inline-flex; align-items: center; gap: var(--s-1); }
 .qtybox__terms { display: grid; grid-template-columns: 1fr 1.6fr; gap: var(--s-2); }
 .qtybox__termsprice { grid-column: 1 / -1; }
