@@ -31,6 +31,15 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-16 · Discount, spelled out, with a real button
+
+**What staff see:** Customer Sales Entry says Discount instead of Disc everywhere; **+ Add discount** under TOTAL DUE, which then reads
+"Discount ₱10.00 · Change" in red beside the Subtotal.
+**How it works, rules:** unchanged. **Why this way:** the user could not find it: it looked like text.
+**Where in the code:** `BillingScreen.tsx`, `QtyBox.tsx`, `PriceEditBox.tsx`, `InvoiceDiscountBox.tsx`.
+**Tests:** pending (labels). **Commits:** `fix: make the invoice discount easy to find` (fix/discount-button).
+**Guide:** a TODO line for the Selling lesson. **Open:** nothing.
+
 ## 2026-12-16 · Other terms prices are remembered for the item
 
 **What staff see:** Qty box → Select Price lists the item's saved terms prices under Terms 60 Days, each with a pencil (change, Remove).

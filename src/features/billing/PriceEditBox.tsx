@@ -13,7 +13,7 @@ type Props = {
   start: LineAdjust | undefined;
   /** The line is at Retail Price, so a typed price may become the item's new Retail Price. */
   canNewRetail?: boolean;
-  /** Which box gets the cursor: the line's Uprc or its Disc was clicked, or a typed price needs its reason. */
+  /** Which box gets the cursor: the line's Uprc or its Discount was clicked, or a typed price needs its reason. */
   focus?: "price" | "disc" | "reason";
   onAccept: (adjust: LineAdjust | undefined) => void;
   onCancel: () => void;
@@ -22,7 +22,7 @@ type Props = {
 const money = (cents: number) => (cents / 100).toFixed(2);
 
 /**
- * Customer Query Details → click a line's Uprc or Disc (owner's request): charge another price
+ * Customer Query Details → click a line's Uprc or Discount (owner's request): charge another price
  * (Override, with a reason) and / or take a discount off the line (pesos or %). Below the Unit Price
  * (cost) asks for a tick first. The backend checks it all again on SAVE.
  */
@@ -49,7 +49,7 @@ export function PriceEditBox({ product, qty, listCents, start, canNewRetail = fa
   const accept = (e: FormEvent) => {
     e.preventDefault();
     if (unit === null || unit <= 0) return setError("Type the Uprc (a price above 0).");
-    if (!discount) return setError(discKind === "percent" ? "Disc: a whole percent from 1 to 100." : "Disc: type an amount in pesos.");
+    if (!discount) return setError(discKind === "percent" ? "Discount: a whole percent from 1 to 100." : "Discount: type an amount in pesos.");
     if (off > gross) return setError("The discount is more than the line.");
     if (overridden && !newRetail && !reason.trim()) return setError("Say why the price was changed (e.g. suki, damaged, bulk).");
     if (belowCost && !belowOk) return setError("This sells below the Unit Price (cost). Tick the box to confirm.");
@@ -102,8 +102,8 @@ export function PriceEditBox({ product, qty, listCents, start, canNewRetail = fa
           </label>
         )}
         <fieldset className="pricebox__disc">
-          <legend>Disc (discount on this line)</legend>
-          <input className="input num" aria-label="Disc" inputMode="decimal" value={discText} placeholder="none" onChange={(e) => setDiscText(e.target.value)} autoFocus={focus === "disc"} onFocus={(e) => e.target.select()} />
+          <legend>Discount on this line</legend>
+          <input className="input num" aria-label="Discount" inputMode="decimal" value={discText} placeholder="none" onChange={(e) => setDiscText(e.target.value)} autoFocus={focus === "disc"} onFocus={(e) => e.target.select()} />
           <label className="check">
             <input type="radio" name="pb-kind" checked={discKind === "amount"} onChange={() => setDiscKind("amount")} />
             <span>₱ pesos</span>

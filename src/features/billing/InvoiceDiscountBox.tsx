@@ -26,8 +26,8 @@ export function discountOff(gross: number, d: Discount | undefined): number {
 }
 
 /**
- * Customer Sales Entry → click Disc under TOTAL DUE: a discount on the whole invoice, in pesos or
- * percent (like a line's Disc). Below the Unit Price (cost) asks for a tick first. The backend checks
+ * Customer Sales Entry → click Discount under TOTAL DUE: a discount on the whole invoice, in pesos or
+ * percent (like a line's Discount). Below the Unit Price (cost) asks for a tick first. The backend checks
  * it again on SAVE and shares it across the lines for Cash / Credit and profit.
  */
 export function InvoiceDiscountBox({ subtotalCents, costCents, start, onAccept, onCancel }: Props) {
@@ -56,7 +56,7 @@ export function InvoiceDiscountBox({ subtotalCents, costCents, start, onAccept, 
 
   const accept = (e: FormEvent) => {
     e.preventDefault();
-    if (!discount) return setError(kind === "percent" ? "Disc: a whole percent from 1 to 100." : "Disc: type an amount in pesos.");
+    if (!discount) return setError(kind === "percent" ? "Discount: a whole percent from 1 to 100." : "Discount: type an amount in pesos.");
     if (off > subtotalCents) return setError("The discount is more than the invoice.");
     if (belowCost && !belowOk) return setError("This sells the invoice below the Unit Price (cost). Tick the box to confirm.");
     onAccept(discount.kind === "none" || off === 0 ? undefined : { discount, belowCostOk: belowCost && belowOk });
@@ -67,8 +67,8 @@ export function InvoiceDiscountBox({ subtotalCents, costCents, start, onAccept, 
       <form className="pricebox" onSubmit={accept} noValidate>
         <p className="pricebox__desc muted">Taken off the whole invoice, after the discounts on single lines.</p>
         <fieldset className="pricebox__disc">
-          <legend>Disc (whole invoice)</legend>
-          <input className="input num" aria-label="Disc" inputMode="decimal" value={text} placeholder="none" autoFocus onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} />
+          <legend>Discount on the whole invoice</legend>
+          <input className="input num" aria-label="Discount" inputMode="decimal" value={text} placeholder="none" autoFocus onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} />
           <label className="check">
             <input type="radio" name="inv-disc-kind" checked={kind === "amount"} onChange={() => setKind("amount")} />
             <span>₱ pesos</span>

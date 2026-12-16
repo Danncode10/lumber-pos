@@ -47,7 +47,7 @@ type Props = {
   /** The pencils on Terms 30 / 60 Days (encoders and the admin, today's prices only). */
   mayEditPrices?: boolean;
   onPriceSaved?: (field: "credit" | "priceA", cents: number) => void;
-  /** `termsDays`: a terms price was picked, so the invoice is CHARGE with these days to pay. `discount`: the Disc box; `belowCostOk`: the encoder ticked "sell below the Unit Price (cost)". */
+  /** `termsDays`: a terms price was picked, so the invoice is CHARGE with these days to pay. `discount`: the Discount box; `belowCostOk`: the encoder ticked "sell below the Unit Price (cost)". */
   onAccept: (qty: number, level: PriceLevel, override: QtyOverride | null, more: { discount: Discount; belowCostOk: boolean; termsDays: number | null }) => void;
   onCancel: () => void;
 };
@@ -159,7 +159,7 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
   const accept = async () => {
     if (busy) return;
     if (q === null) return setError("Type the Qty.");
-    if (disc === null) return setError("Disc: pesos (e.g. 50) or a whole percent (e.g. 5%).");
+    if (disc === null) return setError("Discount: pesos (e.g. 50) or a whole percent (e.g. 5%).");
     if (math.off > math.gross) return setError("The discount is more than the line.");
     const more = { discount: disc, belowCostOk: math.belowCost && belowOk, termsDays };
     if (other) {
@@ -258,7 +258,7 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
             />
           </div>
           <div className="field">
-            <label htmlFor="qb-disc">Disc</label>
+            <label htmlFor="qb-disc">Discount</label>
             <input
               id="qb-disc"
               className="input num"

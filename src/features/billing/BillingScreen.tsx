@@ -30,7 +30,7 @@ export const MODES_OF_PAYMENT: PaymentMethod[] = ["Cash", "GCash", "MariBank", "
 export { CHARGE_TERMS } from "../../lib/terms";
 import { CHARGE_TERMS, daysTerms } from "../../lib/terms";
 
-/** A line of Customer Query Details; `adjust` = override / discount typed in its Uprc or Disc (or Override in the Qty box). */
+/** A line of Customer Query Details; `adjust` = override / discount typed in its Uprc or Discount (or Override in the Qty box). */
 type Line = { product: Product; qty: number; level: PriceLevel; adjust?: LineAdjust };
 const toCart = (l: Line) => ({ productId: l.product.id, qty: l.qty, level: l.level, ...(l.adjust ? { adjust: l.adjust } : {}) });
 const NO_DISC = { kind: "none", value: 0 } as const;
@@ -144,7 +144,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   const [priceFocus, setPriceFocus] = useState<"price" | "disc" | "reason">("price");
   /** A change typed in the grid that needs the Change price box first (a reason, or the below-cost tick). */
   const [priceDraft, setPriceDraft] = useState<LineAdjust | undefined>(undefined);
-  /** Discount on the whole invoice (Disc under TOTAL DUE; owner's request) and its box. */
+  /** Discount on the whole invoice (Discount under TOTAL DUE; owner's request) and its box. */
   const [invDisc, setInvDisc] = useState<InvoiceDiscount | undefined>(undefined);
   const [invDiscOpen, setInvDiscOpen] = useState(false);
   const needsSupervisor =
@@ -304,7 +304,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   const accept = (q: number, level: PriceLevel, ov: QtyOverride | null, more: { discount: Discount; belowCostOk: boolean; termsDays: number | null }) => {
     if (!qtyFor) return;
     const { product, edit } = qtyFor;
-    // Override and Disc from the Qty box.
+    // Override and Discount from the Qty box.
     const adjustFor = (): LineAdjust => ({
       overrideCents: ov ? ov.cents : null,
       discount: more.discount,
@@ -485,7 +485,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     const l = lines[i];
     if (!l) return;
     const d = parseDisc(text);
-    if (!d) return invalid("Disc: pesos (e.g. 50) or a whole percent (e.g. 5%).");
+    if (!d) return invalid("Discount: pesos (e.g. 50) or a whole percent (e.g. 5%).");
     const prev = l.adjust;
     const unit = prev?.overrideCents ?? listOf(i);
     const m = lineMath(unit, l.qty, d, l.product.costCents, prev?.overrideCents != null);
@@ -655,7 +655,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                   <th>Sdesc</th>
                   <th className="num">Uprc</th>
                   <th className="num">Tamount</th>
-                  <th className="num">Disc</th>
+                  <th className="num">Discount</th>
                 </tr>
               </thead>
               <tbody>
@@ -683,7 +683,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                     <td className="num">
                       <CellInput
                         value={l.adjust?.discount?.kind === "percent" ? `${l.adjust.discount.value}%` : quote?.lines[i] ? amount(quote.lines[i]!.discountCents) : "…"}
-                        label={`Disc of ${l.product.name}`}
+                        label={`Discount of ${l.product.name}`}
                         changed={(quote?.lines[i]?.discountCents ?? 0) > 0}
                         title="Type a discount on this line: pesos (50) or percent (5%)"
                         onFocus={() => setLineSel(i)}
@@ -731,17 +731,16 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                 {amount(total)}
               </output>
               <span className="billing__invdisc">
-                {invDiscCents > 0 && <span className="muted">Subtotal {amount(subtotal)} · </span>}
-                Disc{" "}
+                {invDiscCents > 0 && <span className="muted">Subtotal {amount(subtotal)}</span>}
                 <button
                   type="button"
-                  className={`billing__cellbtn billing__invdisc-btn${invDiscCents > 0 ? " is-changed" : ""}`}
+                  className={`btn btn--small billing__invdisc-btn${invDiscCents > 0 ? " is-changed" : ""}`}
                   aria-label="Discount on the invoice"
-                  title={hasLines ? "Click to give a discount on the whole invoice" : "Add an item first"}
+                  title={hasLines ? "Give a discount on the whole invoice" : "Add an item first"}
                   disabled={!hasLines || saving}
                   onClick={() => setInvDiscOpen(true)}
                 >
-                  {amount(invDiscCents)}
+                  {invDiscCents > 0 ? `Discount ${amount(invDiscCents)} · Change` : "+ Add discount"}
                 </button>
               </span>
             </div>
@@ -923,7 +922,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
             INV REF NO {invRef.trim()}
             {booklet?.controlNo ? ` (Booklet ${booklet.controlNo})` : ""} · {invType}
             {invType === "CASH" && ` · ${PAYMENT_LABELS[mop]}${mop !== "Cash" ? ` Ref No. ${refNo.trim()}` : ""}`}
-            {invDiscCents > 0 && ` · Subtotal ${amount(subtotal)} less Disc ${amount(invDiscCents)}`} · TOTAL DUE {amount(total)}
+            {invDiscCents > 0 && ` · Subtotal ${amount(subtotal)} less Discount ${amount(invDiscCents)}`} · TOTAL DUE {amount(total)}
           </p>
           {booklet?.outside && (
             <p className="billing__askdate is-past" role="note">
