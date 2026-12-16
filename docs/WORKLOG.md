@@ -31,6 +31,23 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-16 · Find a past invoice or delivery by item; Edit/Delete Sales: modern look
+
+**What staff see:** Edit/Delete Cust. Sales Entry and Edit/Delete Purchase list the saved papers on the left, newest first. One Find box
+takes the Ref. Invoice Number, the customer / supplier or an item. Purchase Entry says "Last saved: DR-1000" under Inv Ref No.
+**How it works:** made-up example: type "cement" → every invoice with cement, each showing "SAMPLE CEMENT 40KG · 3 bag + 1 more"; click one.
+Enter opens the paper with exactly that number, else the first in the list. Remarks is Paid / Unpaid, from the Balance.
+**Rules and checks:** edits are unchanged. A CHARGE invoice for a name not in the list offers "+ Add customer". "Nothing found for "…"."
+Last saved = the last one typed in, not the newest date.
+**Why this way:** the user: nobody should have to memorize a Ref. Invoice Number. One box instead of one per kind.
+**Where in the code:** `db/papers.rs` (`page`, `balance`, `last_ref`), `commands/papers.rs`, `PaperFinder.tsx` (the list and `useBalance`),
+`EditSalesScreen.tsx`, `EditPurchaseScreen.tsx`, `PurchaseScreen.tsx`. Items are found through `products` and the line indexes, not by
+reading every sold line: under half a second on the real-size database.
+**Tests:** `db::papers`, `EditSalesScreen.test.tsx`, `EditPurchaseScreen.test.tsx`, `PurchaseScreen.test.tsx`.
+**Commits:** feat: find past invoices by customer or item.
+**Guide:** lesson 4 sections 4 and 8; the Sales side is a line in docs/guide/TODO.md.
+**Open:** Add Item in Edit/Delete Sales; the same Find for returns and payments.
+
 ## 2026-12-16 · Edit/Delete Purchase: modern look
 
 **What staff see:** Transaction → Edit/Delete Purchase. Saved deliveries on the left, newest first; the picked one on the right. Clicking
@@ -41,13 +58,11 @@ bags come back out of stock. Balance is the total less payments and returns; 0.0
 or click a delivery in the list.", "Press Update to keep the change, or Cancel, before going to another one." No in the question goes back
 to the item with what was typed.
 **Why this way:** the old screen opened only by a number people had to remember, and had two Update buttons, most of it gray.
-Their empty Remarks box is left out.
-**Where in the code:** `EditPurchaseScreen.tsx`; the list and Balance read the views `historySupplier` and `unpaidSupplier` (`viewsApi`),
-so nothing changed in Rust; `.lineedit` in `app.css`.
+**Where in the code:** `EditPurchaseScreen.tsx`; the list and Balance are in the entry above; `.lineedit` in `app.css`.
 **Tests:** `EditPurchaseScreen.test.tsx`: picking from the list, one supplier, Balance, what to do first, No keeps what was typed.
-**Commits:** feat: modern look for edit/delete purchase.
+**Commits:** 71cbfed feat: modern look for edit/delete purchase.
 **Guide:** lesson 4 section 8.
-**Open:** what Remarks was for in their program.
+**Open:** nothing. The list became one shared Find list the same day (entry above).
 
 ## 2026-12-16 · Who changed the stock, in Stock Movement
 

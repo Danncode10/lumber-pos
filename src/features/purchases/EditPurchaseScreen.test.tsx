@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { EditPurchaseScreen } from "./EditPurchaseScreen";
-import { partiesApi, purchaseEditApi, viewsApi, type Purchase, type ViewQuery } from "../../lib/api";
+import { papersApi, partiesApi, purchaseEditApi, type Purchase } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
   partiesApi: { list: vi.fn() },
-  viewsApi: { page: vi.fn() },
+  papersApi: { page: vi.fn(), balance: vi.fn() },
   purchaseEditApi: { find: vi.fn(), updateLine: vi.fn(), deleteLine: vi.fn(), deleteAll: vi.fn(), updateHeader: vi.fn() },
 }));
 const api = vi.mocked(purchaseEditApi);
@@ -32,21 +32,14 @@ const delivery = (over: Partial<Purchase> = {}): Purchase => ({
   ...over,
 });
 
-const DAY = delivery().purchasedAt;
 const steel = { id: 3, code: "360", name: "Test Steel", address: "", contact: "", creditLimitCents: 0, balanceCents: 0, pdcCents: 0 };
-const views = (query: ViewQuery) =>
-  Promise.resolve({
-    columns: [], totals: [], dated: true, totalRows: 1,
-    rows: query.kind === "unpaidSupplier"
-      ? [{ link: null, cells: [DAY, "DR-1001", "Test Steel", 625_000, 125_000, 500_000, DAY, 30] }]
-      : [{ link: null, cells: [DAY, "DR-1001", "Test Steel", "CHARGE", 30, 625_000] }],
-  });
+const paper = { at: delivery().purchasedAt, invRef: "DR-1001", party: "Test Steel", invType: "CHARGE", totalCents: 625_000, item: "TEST CEMENT", unit: "BAG", qty: 20, lines: 2 };
 
 async function open() {
   api.find.mockResolvedValue(delivery());
   render(<EditPurchaseScreen onExit={() => {}} />);
-  fireEvent.change(screen.getByLabelText("Ref. Invoice Number"), { target: { value: "DR-1001" } });
-  fireEvent.keyDown(screen.getByLabelText("Ref. Invoice Number"), { key: "Enter" });
+  fireEvent.change(screen.getByLabelText("Find"), { target: { value: "DR-1001" } });
+  fireEvent.keyDown(screen.getByLabelText("Find"), { key: "Enter" });
   return within(await screen.findByRole("table", { name: "Delivery items" })).findByText("TEST CEMENT");
 }
 
@@ -54,7 +47,8 @@ describe("EditPurchaseScreen (Transaction → Edit/Delete Purchase)", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(partiesApi).list.mockResolvedValue({ items: [steel], total: 1 });
-    vi.mocked(viewsApi).page.mockImplementation(views);
+    vi.mocked(papersApi).page.mockResolvedValue({ items: [paper], total: 1 });
+    vi.mocked(papersApi).balance.mockResolvedValue(500_000);
   });
 
   it("finds the delivery and edits an item: stock sentence, then Update", async () => {
@@ -98,19 +92,37 @@ describe("EditPurchaseScreen (Transaction → Edit/Delete Purchase)", () => {
     expect(screen.getByText("Click a delivery in the list to fix or delete it.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Delete All" })).toBeNull();
     fireEvent.click(await within(screen.getByRole("table", { name: "Saved deliveries" })).findByText("DR-1001"));
-    expect(await screen.findByText("TEST CEMENT")).toBeTruthy();
+    await screen.findByRole("table", { name: "Delivery items" });
     expect(api.find).toHaveBeenCalledWith("DR-1001");
     await waitFor(() => expect(screen.getByLabelText("Balance").textContent).toBe("5,000.00"));
+    expect(screen.getByLabelText("Remarks").textContent).toBe("Unpaid");
     expect(screen.queryByRole("button", { name: "Update" })).toBeNull(); // nothing changed yet
   });
 
-  it("From supplier shows only that supplier's deliveries", async () => {
+  it("Find also takes a supplier or an item: Enter opens the first match when there is no such number", async () => {
+    api.find.mockImplementation((no) => (no === "DR-1001" ? Promise.resolve(delivery()) : Promise.reject({ kind: "not_found", message: `There is no delivery with INV REF NO ${no}.` })));
     render(<EditPurchaseScreen onExit={() => {}} />);
-    fireEvent.change(screen.getByLabelText("From supplier"), { target: { value: "test steel" } });
-    await waitFor(() => expect(vi.mocked(viewsApi).page).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "historySupplier", filter: "3" }), 0, 50));
+    const find = screen.getByLabelText("Find");
+    fireEvent.change(find, { target: { value: "cement" } });
+    await waitFor(() => expect(vi.mocked(papersApi).page).toHaveBeenLastCalledWith("purchase", "cement", 0, 50));
+    const row = await within(screen.getByRole("table", { name: "Saved deliveries" })).findByText("DR-1001");
+    expect(row.closest("tr")!.textContent).toContain("TEST CEMENT · 20 BAG + 1 more");
+    fireEvent.keyDown(find, { key: "Enter" });
+    await screen.findByRole("table", { name: "Delivery items" });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("says what to do first: no number typed, nothing changed, a change not updated yet", async () => {
+  it("says so when nothing has that number", async () => {
+    api.find.mockRejectedValue({ kind: "not_found", message: "There is no delivery with INV REF NO X9." });
+    vi.mocked(papersApi).page.mockResolvedValue({ items: [], total: 0 });
+    render(<EditPurchaseScreen onExit={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Find"), { target: { value: "X9" } });
+    expect(await screen.findByText('Nothing found for "X9".')).toBeTruthy();
+    fireEvent.keyDown(screen.getByLabelText("Find"), { key: "Enter" });
+    expect((await screen.findByRole("alert")).textContent).toContain("There is no delivery with INV REF NO X9.");
+  });
+
+  it("says what to do first: nothing changed, a change not updated yet", async () => {
     const item = await open();
     fireEvent.click(item);
     fireEvent.click(screen.getByRole("button", { name: "Update" }));
@@ -122,9 +134,6 @@ describe("EditPurchaseScreen (Transaction → Edit/Delete Purchase)", () => {
     expect(screen.getByRole("alert").textContent).toContain("Press Update to keep the change, or Cancel");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect((screen.getByLabelText("Terms, Day(s)") as HTMLInputElement).value).toBe("30");
-    fireEvent.change(screen.getByLabelText("Ref. Invoice Number"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Find" }));
-    expect(screen.getByRole("alert").textContent).toBe("Type the supplier's INV REF NO, or click a delivery in the list.");
   });
 
   it("No in the question goes back to the item with what was typed", async () => {

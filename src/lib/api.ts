@@ -286,6 +286,18 @@ export const purchasesApi = {
 
 // ── Transaction → Edit/Delete Purchase ──────────────────────────────────────
 export type PurchaseHeader = { purchaseId: number; purchasedAt: number; supplier: string; invType: InvType; termsDays: number };
+/** A saved invoice or delivery in a Find list; `item` is the one that matches what was typed, else its first. */
+export type Paper = { at: number; invRef: string; party: string; invType: string; totalCents: number; item: string; unit: string; qty: number; lines: number };
+export type PaperKind = "sale" | "purchase";
+export const papersApi = {
+  /** Newest first: those whose INV REF NO, customer / supplier or an item contains the query. */
+  page: (kind: PaperKind, query: string, offset: number, limit: number) => call<{ items: Paper[]; total: number }>("papers_page", { kind, query, offset, limit }),
+  /** What is still owed (0 when paid, or CASH). */
+  balance: (kind: PaperKind, id: number) => call<number>("paper_balance", { kind, id }),
+  /** The INV REF NO saved last; "" = none yet. */
+  lastRef: (kind: PaperKind) => call<string>("paper_last_ref", { kind }),
+};
+
 export const purchaseEditApi = {
   find: (invRef: string) => call<Purchase>("purchase_edit_find", { invRef }),
   /** Update an item: stock follows the change of Qty (refused if that much was already sold). */

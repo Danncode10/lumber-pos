@@ -66,7 +66,7 @@
     transfer_next_ref: () => "0001",
     parties_save: ({ input }) => ({ ...input, id: 99, code: "161", balanceCents: 0, pdcCents: 0 }),
     sale_edit_find: () => ({
-      saleId: 7, invRef: "T0002", soldAt: now - DAY, customer: "SAMPLE BUILDERS", invType: "CHARGE", terms: "30 Days", totalCents: 79500, agent: "", encodedBy: "ana",
+      saleId: 7, invRef: "T0602", soldAt: now - DAY, customer: "SAMPLE BUILDERS", invType: "CHARGE", terms: "30 Days", totalCents: 79500, agent: "", encodedBy: "ana",
       lines: [{ id: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", qty: 3, priceCents: 26500, discountCents: 0, amountCents: 79500 }],
     }),
     customers_search: () => [{ name: "SAMPLE BUILDERS", address: "Sample Street" }],
@@ -122,9 +122,19 @@
     },
     cash_flow: () => ({ salesCount: 12, salesCents: 1845000, expenseCount: 2, expenseCents: 170000, netCents: 1675000 }),
     products_low_stock: () => ({ items: [item(1, "HW-0001", "SAMPLE NAIL 3", "kg", 4, 10), item(2, "CEM-0001", "SAMPLE CEMENT 40KG", "bag", 8, 20)], total: 2, notCounted: 0 }),
-    view_page: ({ query }) => query.kind === "unpaidSupplier" ? { columns: [], totals: [], dated: true, totalRows: 1, rows: [{ link: null, cells: [now, "DR-1001", "SAMPLE STEEL AND CEMENT SUPPLY", 500000, 0, 500000, now + 30 * DAY, 30] }] }
-      : query.kind === "historySupplier" ? { columns: [], totals: [], dated: true, totalRows: shot.empty ? 0 : 124, rows: shot.empty ? [] : Array.from({ length: 50 }, (_, i) => ({ link: null, cells: [now - i * 2 * DAY, i ? `DR-${1001 - i}` : "DR-1001", i % 3 ? "SAMPLE HARDWARE TRADING" : "SAMPLE STEEL AND CEMENT SUPPLY", i % 4 ? "CASH" : "CHARGE", i % 4 ? 0 : 30, 500000 + i * 12500] })) }
-      : ({
+    papers_page: ({ kind, query, offset, limit }) => {
+      const sale = kind === "sale";
+      const all = Array.from({ length: 124 }, (_, i) => ({
+        at: now - i * 2 * DAY, invRef: sale ? `T${String(2 - i + 600).padStart(4, "0")}` : `DR-${1001 - i}`, party: sale ? (i % 3 ? "SAMPLE WALK-IN" : "SAMPLE BUILDERS") : i % 3 ? "SAMPLE HARDWARE TRADING" : "SAMPLE STEEL AND CEMENT SUPPLY",
+        invType: i % 4 ? "CASH" : "CHARGE", totalCents: (sale ? 79500 : 500000) + i * 12500, item: i % 5 ? `SAMPLE ITEM ${i}` : "SAMPLE CEMENT 40KG", unit: i % 5 ? "pc" : "bag", qty: sale ? 3 : 20, lines: i % 5 ? 2 : 1,
+      }));
+      const q = query.toLowerCase();
+      const items = all.filter((x) => (x.invRef + x.party + x.item).toLowerCase().includes(q));
+      return { items: items.slice(offset, offset + limit), total: items.length };
+    },
+    paper_balance: ({ kind }) => (kind === "sale" ? 79500 : 500000),
+    paper_last_ref: () => "DR-1000",
+    view_page: () => ({
       columns: [], totalRows: 1, dated: true, totals: [{ label: "Check Amt", kind: "cents", value: 1250050 }],
       rows: [{ link: null, cells: [now + 2 * DAY, now - DAY, "SAMPLE SUPPLY", "D-0001", 1250050, "000120", "SAMPLE BANK", ""] }],
     }),

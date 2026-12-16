@@ -429,10 +429,10 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - A CHARGE delivery is owed to the supplier until it is paid (Payment ▸ Supplier, coming).
 
 ## Edit/Delete Purchase (Transaction menu)
-- Like the old **Edit Delete Purchase Entry**. Left: the saved deliveries, newest first, 50 a page (Date, Inv No., Supplier, Inv.
-  Type, Total Amount; about ten years back, older ones open by their number), narrowed with **From supplier**; click one, or type its
-  number in **Ref. Invoice Number** and press Enter. Right: its Date, Supplier, Inv. Type, Terms and Due date, its items
-  (Description, Qty, Unit Price, Freight, Amount; Stock Code and Um in the item's box), **Balance** (still owed) and Total Amount.
+- Like the old **Edit Delete Purchase Entry**. Left: every saved delivery, newest first, 50 a page. **Find** takes the Ref. Invoice
+  Number, the supplier or an item; each row shows the item that matches. Enter opens the delivery with exactly that number, else the
+  first in the list. Right: its Date, Supplier, Inv. Type, Terms and Due date, its items (Stock Code and Um in the item's box),
+  **Remarks** (Paid / Unpaid), **Balance** (still owed) and Total Amount.
 - Click an item → change Qty, U-Price or Freight → **Update** (the box says "2 BAG comes back out of stock.").
   **Delete Item** takes its Qty back out of stock (not the only item: **Delete All**). **Delete All** deletes the
   delivery and takes all its items back out of stock. Taking back stock that was already sold is refused: "Only 15
@@ -441,9 +441,9 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   date follows.
 
 ## Edit/Delete Cust. Sales Entry (Transaction menu)
-- Like the old **Edit Delete Sales Entry**: type the **Ref. Invoice Number** (INV REF NO) and press Enter (or Find):
-  the invoice's items show in the grid (Stock Code, Description, Um, Qty, Unit Price, Amount) and its row below
-  (Date, Inv No., Customer, Total Amount, Inv. Type, Terms, Encode by). "There is no INV REF NO X9." when not found.
+- Like the old **Edit Delete Sales Entry**. Left: every saved invoice, found by Ref. Invoice Number (INV REF NO), customer or item,
+  the same way as Edit/Delete Purchase. Right: its Date, Customer, Inv. Type, Terms and Sales Agent, its items, **Remarks**, **Balance**
+  and Total Amount.
 - Click an item → change **Qty** and **S-Price** (Amount follows) → **Update** → "Are you sure, all detail
   are correct and final?" with what happens to stock ("1 BAG goes back to stock."). **Delete Item** → "Are you sure,
   you want to delete this item?": its Qty goes back to stock. The only item can't be deleted that way ("…use Delete

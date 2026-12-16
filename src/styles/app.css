@@ -3096,6 +3096,11 @@ tr:hover .rowedit__btn,
 .work__beside {
   align-self: end;
 }
+/* The second line of a found paper: one of its items. */
+.paper__item {
+  display: block;
+  color: var(--text-muted);
+}
 /* A saved line opened in a small window: its boxes side by side, the rest over the full width. */
 .lineedit {
   display: grid;

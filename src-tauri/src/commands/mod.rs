@@ -21,6 +21,7 @@ pub mod invoice_control;
 pub mod lan;
 pub mod ledger;
 pub mod legacy;
+pub mod papers;
 pub mod parties;
 pub mod payment_edit;
 pub mod payments;

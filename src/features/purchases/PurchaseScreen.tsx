@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { partiesApi, productsApi, purchasesApi, type InvType, type PartyRow, type Product } from "../../lib/api";
+import { papersApi, partiesApi, productsApi, purchasesApi, type InvType, type PartyRow, type Product } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { NOT_COUNTED_HINT, qty as showQty, stockText, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -230,6 +230,14 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
   const [tip, setTip] = useState<Tip<Box> | null>(null);
   const [error, setError] = useState<AppError | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  /** The INV REF NO saved last, under the box: to see where the last person stopped. */
+  const [lastRef, setLastRef] = useState("");
+  useEffect(() => {
+    papersApi
+      .lastRef("purchase")
+      .then(setLastRef)
+      .catch(() => {}); // only a hint
+  }, [saved]);
   const keyRef = useRef(1);
   const searchRef = useRef<HTMLInputElement>(null);
   const boxRefs = { invRef: useRef<HTMLInputElement>(null), days: useRef<HTMLInputElement>(null), supplier: useRef<HTMLInputElement>(null) };
@@ -467,7 +475,7 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
                 </div>
                 <p className="field__hint">{invType === "CASH" ? "Paid now" : "Pay the supplier later (utang)"}</p>
               </div>
-              <Field id="pur-invref" label="Inv Ref No" error={refError}>
+              <Field id="pur-invref" label="Inv Ref No" error={refError} hint={lastRef && `Last saved: ${lastRef}`}>
                 <input
                   id="pur-invref"
                   ref={boxRefs.invRef}

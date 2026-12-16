@@ -96,6 +96,9 @@ pub fn need(command: &str) -> Option<Need> {
         | "sales_return_find"
         | "purchase_return_invoice"
         | "purchase_return_find"
+        | "papers_page"
+        | "paper_balance"
+        | "paper_last_ref"
         | "purchase_edit_find" => AtLeast(C),
 
         // Edit and delete papers, returns, items, prices and the setup lists (their second menu).

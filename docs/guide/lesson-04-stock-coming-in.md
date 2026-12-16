@@ -64,7 +64,7 @@ This is **Inv Type**. It asks one thing: did the store pay the supplier already?
 - **CHARGE**: not yet. This is *utang*: the store gets the cement now and pays later.
 
 1. Pick **CASH** or **CHARGE**. It starts with CASH.
-2. Type the **Inv Ref No**: the number printed on the supplier's paper.
+2. Type the **Inv Ref No**: the number printed on the supplier's paper. Under the box you see the last one saved.
 3. For CHARGE, type the **Terms**: how many days you have to pay.
 4. Pick the **Supplier**.
 5. Press **Save**, then **Yes**.
@@ -145,9 +145,9 @@ Later you count the bags, and only 18 came. Don't enter the delivery again. Fix 
 
 **You should see:** the new **Total Amount**, ₱4,500.00. The 2 bags are taken out of the stock by themselves: 86 becomes 84.
 
-A long list? Type the number on the supplier's paper in **Ref. Invoice Number** and press **Enter**. Or pick the supplier in **From supplier** to see only their deliveries.
+A long list? You don't have to remember the number. Type any of these in **Find**: the number on the supplier's paper, the supplier, or an item, like *cement*.
 
 - **Wrong date, supplier, CASH / CHARGE or Terms?** Change it at the top right, then press the **Update** that appears under it.
 - **Delete Item**, in the item's box, takes that item off the delivery. **Delete All** deletes the whole delivery. The stock goes back down by itself.
-- **Balance** is what the store still owes on this delivery. It is 0.00 when it's paid.
+- **Balance** is what the store still owes on this delivery. **Remarks** says if it is **Paid** or **Unpaid**.
 - *"Only 5 bag of SAMPLE CEMENT 40KG is left: the rest of this delivery was already sold."* means you can't take out bags that are already gone.

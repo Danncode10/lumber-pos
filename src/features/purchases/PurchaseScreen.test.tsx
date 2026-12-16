@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { PurchaseScreen } from "./PurchaseScreen";
-import { categoriesApi, partiesApi, pricesApi, productsApi, purchasesApi, type Product, type User } from "../../lib/api";
+import { categoriesApi, papersApi, partiesApi, pricesApi, productsApi, purchasesApi, type Product, type User } from "../../lib/api";
 import { UserContext } from "../auth/AuthGate";
 
 vi.mock("../../lib/api", () => ({
@@ -9,6 +9,7 @@ vi.mock("../../lib/api", () => ({
   categoriesApi: { list: vi.fn() },
   pricesApi: { similar: vi.fn(), history: vi.fn() },
   partiesApi: { list: vi.fn(), save: vi.fn() },
+  papersApi: { lastRef: vi.fn() },
   purchasesApi: { save: vi.fn(), refUsed: vi.fn() },
 }));
 const products = vi.mocked(productsApi);
@@ -39,6 +40,12 @@ describe("PurchaseScreen (Transaction → Purchase Entry)", () => {
     products.list.mockResolvedValue({ items: [cement], total: 1 });
     parties.list.mockResolvedValue({ items: [steel], total: 1 });
     purchases.refUsed.mockResolvedValue(false);
+    vi.mocked(papersApi).lastRef.mockResolvedValue("DR-1000");
+  });
+
+  it("shows the INV REF NO saved last under the box", async () => {
+    render(<PurchaseScreen onClose={() => {}} />);
+    expect(await screen.findByText("Last saved: DR-1000")).toBeTruthy();
   });
 
   it("shows their stock list columns with the item's Cost and Retail Price", async () => {

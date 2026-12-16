@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { partiesApi, purchaseEditApi, viewsApi, type InvType, type PartyRow, type Purchase, type PurchaseItem } from "../../lib/api";
+import { useEffect, useRef, useState } from "react";
+import { partiesApi, purchaseEditApi, type InvType, type PartyRow, type Purchase, type PurchaseItem } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { qty as showQty, toCents, today } from "../../lib/format";
-import { ErrorBanner } from "../../components/ErrorBanner";
 import { AddPartyDialog } from "../parties/AddPartyDialog";
-import { Field, noteId } from "../../components/Field";
+import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
-import { Pager } from "../../components/Pager";
-import { WorkSay, type Tip } from "../../components/Work";
+import { PaperFinder, useBalance } from "../../components/PaperFinder";
+import { WorkSay } from "../../components/Work";
 import { amount } from "../billing/format";
 
 function ymd(ms: number): string {
@@ -18,48 +17,20 @@ function ymd(ms: number): string {
 
 const plain = (cents: number) => amount(cents).replace("₱", "");
 
-const PAGE = 50;
 const DAY_MS = 86_400_000;
-/** How far back the list goes (about ten years, the most a view reads); older ones open by their number. */
-const LIST_DAYS = 3_650;
 
 type Ask = { kind: "update" | "deleteItem" | "deleteAll" | "header" | "exit"; text: string };
-type Box = "ref" | "supplier";
-/** One saved delivery in the list. */
-type Row = { at: number; invRef: string; supplier: string; invType: string; totalCents: number };
-
-/** The saved deliveries, newest first (the same list as Monitoring → History Supplier Purchases). */
-async function listDeliveries(supplierId: number | null, offset: number): Promise<{ rows: Row[]; total: number }> {
-  const toMs = new Date(`${today()}T00:00:00`).getTime() + 2 * DAY_MS;
-  const page = await viewsApi.page({ kind: "historySupplier", fromMs: toMs - LIST_DAYS * DAY_MS, toMs, sort: "date", filter: supplierId === null ? null : String(supplierId) }, offset, PAGE);
-  return {
-    total: page.totalRows,
-    rows: page.rows.map(({ cells: [at, invRef, supplier, invType, , total] }) => ({ at: Number(at), invRef: String(invRef ?? ""), supplier: String(supplier ?? ""), invType: String(invType ?? ""), totalCents: Number(total) })),
-  };
-}
-
-/** What is still owed on this delivery (0 when paid). */
-async function balanceOf(p: Purchase): Promise<number> {
-  if (p.invType !== "CHARGE") return 0;
-  const page = await viewsApi.page({ kind: "unpaidSupplier", fromMs: p.purchasedAt, toMs: p.purchasedAt + 1, sort: "date", filter: String(p.supplierId) }, 0, PAGE);
-  return Number(page.rows.find((r) => r.cells[1] === p.invRef)?.cells[5] ?? 0);
-}
-
 /**
  * Transaction → Edit/Delete Purchase (the old Edit Delete Purchase Entry, `edcntry3`), modern look: the saved deliveries on
- * the left (or type the Ref. Invoice Number and Enter); the picked one on the right. Click an item → a small box with its Qty,
+ * the left, found by number, supplier or item (PaperFinder); the picked one on the right. Click an item → a small box with its Qty,
  * U-Price and Freight, Update and Delete Item. Date, Supplier, Inv. Type and Terms have their own Update; Delete All deletes
  * the delivery. Stock follows.
  */
 export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; onDirty?: (dirty: boolean) => void }) {
-  const [ref, setRef] = useState("");
-  const [by, setBy] = useState("");
-  const [bySuppliers, setBySuppliers] = useState<PartyRow[]>([]);
-  const [offset, setOffset] = useState(0);
-  const [list, setList] = useState<{ rows: Row[]; total: number } | null>(null);
-  const [listError, setListError] = useState<AppError | null>(null);
   const [p, setP] = useState<Purchase | null>(null);
-  const [balance, setBalance] = useState<number | null>(null);
+  const balance = useBalance("purchase", p?.id, p);
+  /** Goes up after each change, so the list reads again. */
+  const [version, setVersion] = useState(0);
   const [picked, setPicked] = useState<PurchaseItem | null>(null);
   const [editingLine, setEditingLine] = useState(false);
   const [qty, setQty] = useState("");
@@ -75,44 +46,11 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
   const [ask, setAsk] = useState<Ask | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
-  const [tip, setTip] = useState<Tip<Box> | null>(null);
+  const [tip, setTip] = useState<string | null>(null);
   /** What is wrong in the item's box. */
   const [lineError, setLineError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const refBox = useRef<HTMLInputElement>(null);
   const qtyBox = useRef<HTMLInputElement>(null);
-
-  const bySupplier = bySuppliers.find((x) => x.name.toLowerCase() === by.trim().toLowerCase())?.id ?? null;
-  const load = useCallback(async () => {
-    try {
-      setList(await listDeliveries(bySupplier, offset));
-      setListError(null);
-    } catch (e) {
-      setListError(e as AppError);
-    }
-  }, [bySupplier, offset]);
-  useEffect(() => void load(), [load]);
-  useEffect(() => {
-    const t = window.setTimeout(() => {
-      partiesApi
-        .list("supplier", by, 0, 30)
-        .then((page) => setBySuppliers(page.items))
-        .catch(() => setBySuppliers([]));
-    }, 150);
-    return () => window.clearTimeout(t);
-  }, [by]);
-
-  useEffect(() => {
-    setBalance(null);
-    if (!p) return;
-    let live = true;
-    balanceOf(p)
-      .then((cents) => live && setBalance(cents))
-      .catch(() => {}); // it stays "—": nothing on this screen depends on it
-    return () => {
-      live = false;
-    };
-  }, [p]);
 
   const dirty = editingLine || editingHead;
   useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
@@ -152,21 +90,29 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
   /** A delivery half changed is never dropped: say what to do first. */
   const halfDone = () => {
     if (!editingHead) return false;
-    setTip({ message: "Press Update to keep the change, or Cancel, before going to another one.", at: null });
+    setTip("Press Update to keep the change, or Cancel, before going to another one.");
     return true;
   };
-  const openRef = (no: string) => {
-    if (busy || halfDone()) return;
+  const open = async (no: string, quiet = false) => {
+    if (busy || halfDone()) return true;
     setTip(null);
     setDone(null);
-    if (!no.trim()) {
-      setTip({ message: "Type the supplier's INV REF NO, or click a delivery in the list.", at: "ref" });
-      return refBox.current?.focus();
+    setBusy(true);
+    try {
+      const found = await purchaseEditApi.find(no);
+      setError(null);
+      show(found);
+      return true;
+    } catch (e) {
+      const why = e as AppError;
+      if (!quiet || why.kind !== "not_found") {
+        setError(why);
+        show(null);
+      }
+      return false;
+    } finally {
+      setBusy(false);
     }
-    void run(async () => {
-      show(null);
-      show(await purchaseEditApi.find(no));
-    });
   };
 
   /** Typing in the picked item's boxes, or in the delivery row, starts the change: no Edit first. One at a time. */
@@ -251,17 +197,15 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
       } else if (a.kind === "deleteAll") {
         const no = await purchaseEditApi.deleteAll(p.id);
         show(null);
-        setRef("");
-        setOffset(0);
         setDone(`Delivery INV REF NO ${no} deleted; its items came back out of stock.`);
-        refBox.current?.focus();
+        document.getElementById("paper-find")?.focus();
       } else if (a.kind === "header") {
         const sameDay = date === ymd(p.purchasedAt);
         const purchasedAt = sameDay ? p.purchasedAt : Math.min(new Date(`${date}T12:00:00`).getTime(), Date.now());
         show(await purchaseEditApi.updateHeader({ purchaseId: p.id, purchasedAt, supplier, invType, termsDays: invType === "CASH" ? 0 : Number(days) || 0 }));
         setDone(`Delivery INV REF NO ${p.invRef} updated.`);
       }
-      await load();
+      setVersion((v) => v + 1);
     });
   };
 
@@ -281,114 +225,7 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
       <div className="work work--fill">
         <div className="work__body work__body--desk">
           <div className="work__pane">
-            <div className="work__two">
-              <Field id="ep-ref" label="Ref. Invoice Number" error={tip?.at === "ref" ? tip.message : null}>
-                <div className="work__find">
-                  <input
-                    id="ep-ref"
-                    ref={refBox}
-                    className="input"
-                    value={ref}
-                    autoFocus
-                    maxLength={20}
-                    placeholder="On the supplier's paper"
-                    aria-describedby={noteId("ep-ref")}
-                    onChange={(e) => {
-                      setRef(e.target.value);
-                      setTip(null);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        openRef(ref);
-                      }
-                    }}
-                  />
-                  <button type="button" className="btn" onClick={() => openRef(ref)}>
-                    Find
-                  </button>
-                </div>
-              </Field>
-              <Field id="ep-by" label="From supplier">
-                <input
-                  id="ep-by"
-                  className="input"
-                  type="search"
-                  list="ep-by-list"
-                  autoComplete="off"
-                  placeholder="All suppliers"
-                  value={by}
-                  onChange={(e) => {
-                    setBy(e.target.value);
-                    setOffset(0);
-                  }}
-                />
-                <datalist id="ep-by-list">
-                  {bySuppliers.map((x) => (
-                    <option key={x.id} value={x.name} />
-                  ))}
-                </datalist>
-              </Field>
-            </div>
-            {listError && <ErrorBanner error={listError} onRetry={load} />}
-            <div className="work__list work__list--dense">
-              <table className="table table--click" aria-label="Saved deliveries">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Inv No.</th>
-                    <th>Supplier</th>
-                    <th>Inv. Type</th>
-                    <th className="num">Total Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list === null && !listError && (
-                    <tr>
-                      <td colSpan={5} className="muted">
-                        Loading…
-                      </td>
-                    </tr>
-                  )}
-                  {list?.rows.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="muted">
-                        {bySupplier === null ? "No deliveries yet. Enter one in Transaction → Purchase Entry." : "No deliveries from this supplier."}
-                      </td>
-                    </tr>
-                  )}
-                  {list?.rows.map((d) => {
-                    const open = () => {
-                      if (editingHead && d.invRef === p?.invRef) return;
-                      if (!editingHead) setRef(d.invRef);
-                      openRef(d.invRef);
-                    };
-                    return (
-                      <tr
-                        key={`${d.at}-${d.invRef}`}
-                        tabIndex={0}
-                        className={p?.invRef === d.invRef ? "is-pick" : undefined}
-                        aria-selected={p?.invRef === d.invRef}
-                        onClick={open}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            open();
-                          }
-                        }}
-                      >
-                        <td>{new Date(d.at).toLocaleDateString("en-PH")}</td>
-                        <td className="strong">{d.invRef}</td>
-                        <td className="work__name">{d.supplier}</td>
-                        <td>{d.invType}</td>
-                        <td className="num">{plain(d.totalCents)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <Pager offset={offset} limit={PAGE} total={list?.total ?? 0} onPage={setOffset} label="Delivery pages" />
+            <PaperFinder kind="purchase" openRef={p?.invRef ?? null} version={version} onOpen={open} />
           </div>
 
           <div className="work__pane">
@@ -405,14 +242,13 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
                     <input id="ep-date" className="input" type="date" max={today()} disabled={busy} value={headDate} onChange={(e) => editHead(() => setDate(e.target.value || ymd(p.purchasedAt)))} />
                   </Field>
                   <div className="work__span2">
-                    <Field id="ep-supplier" label="Supplier" error={tip?.at === "supplier" ? tip.message : null}>
+                    <Field id="ep-supplier" label="Supplier">
                       <input
                         id="ep-supplier"
                         className="input"
                         list="ep-suppliers"
                         autoComplete="off"
                         disabled={busy}
-                        aria-describedby={noteId("ep-supplier")}
                         value={editingHead ? supplier : p.supplier}
                         onChange={(e) => editHead(() => setSupplier(e.target.value))}
                       />
@@ -515,7 +351,7 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
               </>
             )}
 
-            <WorkSay error={error} tip={tip} done={done} />
+            <WorkSay error={error} tip={tip ? { message: tip, at: null } : null} done={done} />
             <div className="desk__end">
               <div className="work__bar">
                 {p && !editingHead && (
@@ -535,6 +371,12 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
               </div>
               {p && (
                 <dl className="desk__totals">
+                  <div>
+                    <dt id="ep-remarks">Remarks</dt>
+                    <dd>
+                      <output aria-labelledby="ep-remarks">{balance === null ? "—" : balance > 0 ? "Unpaid" : "Paid"}</output>
+                    </dd>
+                  </div>
                   <div>
                     <dt id="ep-balance">Balance</dt>
                     <dd>
