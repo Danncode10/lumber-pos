@@ -34,7 +34,7 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 ## 2026-12-16 · Terms prices in the Qty box turn the invoice to CHARGE
 
 **What staff see:** Customer Sales Entry → Qty box → Select Price: a pencil (or **Set price**) on Terms 30 / 60 Days, and **Other terms**
-with Days to pay or a Due date. A line says "The invoice becomes CHARGE (pay later), due Jan 30, 2027."
+with Days to pay or a Due date, and the Price for these terms (the same as Price on the left). A line says "The invoice becomes CHARGE (pay later), due Jan 30, 2027."
 **How it works:** made-up example: SAMPLE CEMENT is ₱265.00 cash; Other terms, 45 days, ₱280.00 → Accept → INV TYPE CHARGE, TERMS
 45_DAYS; only the CUSTOMER is left to type. The due date counts from the invoice's Date.
 **Rules and checks:** 1 to 365 days. The pencil saves the item's price for good (Price history); encoders and the admin, today's Date only.

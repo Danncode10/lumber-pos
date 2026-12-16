@@ -254,7 +254,7 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
               }}
             />
             <span>Other terms</span>
-            <span className="muted">choose the days</span>
+            <span className="muted">days and price</span>
           </label>
           {other && (
             <div className="qtybox__terms">
@@ -275,6 +275,17 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
                     const n = e.target.value ? daysBetween(date, e.target.value) : 0;
                     if (n >= 1 && n <= MAX_TERMS_DAYS) setDaysText(String(n));
                   }}
+                />
+              </div>
+              <div className="field qtybox__termsprice">
+                <label htmlFor="qb-termsprice">Price for these terms</label>
+                <input
+                  id="qb-termsprice"
+                  className="input num"
+                  inputMode="decimal"
+                  value={priceText}
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => setPriceText(e.target.value)}
                 />
               </div>
             </div>
