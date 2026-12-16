@@ -422,6 +422,7 @@ pub fn delete_forever(db: &Db, id: i64) -> AppResult<Product> {
     }
     tx.execute("DELETE FROM stock_moves WHERE product_id = ?1", [id])?;
     tx.execute("DELETE FROM price_changes WHERE product_id = ?1", [id])?;
+    tx.execute("DELETE FROM item_terms WHERE product_id = ?1", [id])?;
     tx.execute("DELETE FROM products WHERE id = ?1", [id])?;
     tx.commit()?;
     Ok(product)

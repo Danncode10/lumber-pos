@@ -887,6 +887,15 @@ export type PriceHistory = { changes: PriceChange[]; sold: SoldAt[]; soldTotal: 
 export type DatedPrices = { productId: number; cashCents: number; costCents: number; creditCents: number; priceACents: number; priceBCents: number };
 export type SimilarItem = { id: number; sku: string; name: string; priceCents: number };
 
+/** An item's own terms price (Other terms in the Qty box), kept for its next sale. */
+export type ItemTerms = { days: number; priceCents: number };
+export const itemTermsApi = {
+  list: (productId: number) => call<ItemTerms[]>("item_terms_list", { productId }),
+  /** `from`: the days it had before the change; null = a new one. */
+  save: (productId: number, from: number | null, days: number, cents: number) => call<ItemTerms[]>("item_terms_save", { productId, from, days, cents }),
+  remove: (productId: number, days: number) => call<ItemTerms[]>("item_terms_remove", { productId, days }),
+};
+
 export const pricesApi = {
   history: (productId: number) => call<PriceHistory>("price_history", { productId }),
   /** Shown items whose description looks like `name` (the "same item?" hint). */

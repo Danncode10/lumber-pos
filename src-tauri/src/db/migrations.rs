@@ -459,6 +459,14 @@ const MIGRATIONS: &[&str] = &[
     // v32: who saved a stock change (a count, Add stock, a delivery), for Stock Movement's Encoder and graph.
     // Older lines keep '': nobody's name was kept then.
     "ALTER TABLE stock_moves ADD COLUMN encoder TEXT NOT NULL DEFAULT '';",
+    // v33: an item's own terms prices (Other terms in the Qty box: any number of days), offered on its next sale.
+    "CREATE TABLE item_terms (
+        product_id  INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        days        INTEGER NOT NULL CHECK (days BETWEEN 1 AND 365),
+        price_cents INTEGER NOT NULL CHECK (price_cents > 0),
+        updated_at  INTEGER NOT NULL,
+        PRIMARY KEY (product_id, days)
+    ) WITHOUT ROWID;",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

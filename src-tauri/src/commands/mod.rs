@@ -19,6 +19,7 @@ pub mod expenses;
 pub mod export;
 pub mod inventory_list;
 pub mod invoice_control;
+pub mod item_terms;
 pub mod lan;
 pub mod ledger;
 pub mod legacy;

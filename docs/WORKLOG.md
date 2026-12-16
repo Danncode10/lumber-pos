@@ -31,6 +31,21 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-16 · Other terms prices are remembered for the item
+
+**What staff see:** Qty box → Select Price lists the item's saved terms prices under Terms 60 Days, each with a pencil (change, Remove).
+**How it works:** made-up example: SAMPLE CEMENT, Other terms, 12 days, ₱275.00 → Save price (or Accept) → next sale "Terms 12 Days ₱275.00"
+is one click. The same days typed again replace the price. Old invoices keep theirs.
+**Rules and checks:** one price per number of days, 1 to 365; 30 and 60 use their own lines. Encoders and the admin save; a cashier's price,
+or one on an earlier Date, is for that invoice only. Saved prices still go on the invoice as an override ("Terms 12 days").
+**Why this way:** the user: a term typed before should be there next time, and can be edited.
+**Where in the code:** migration v33 (`item_terms`), `db/item_terms.rs`, `commands/item_terms.rs`, `QtyBox.tsx`. Changes are in the
+Activity Log, not in Price history.
+**Tests:** pending (`PENDING-TESTS.md`).
+**Commits:** `feat: remember the terms prices of each item` (feat/saved-terms).
+**Guide:** the TODO line of the entry below covers it.
+**Open:** nothing.
+
 ## 2026-12-16 · Terms prices in the Qty box turn the invoice to CHARGE
 
 **What staff see:** Customer Sales Entry → Qty box → Select Price: a pencil (or **Set price**) on Terms 30 / 60 Days, and **Other terms**
