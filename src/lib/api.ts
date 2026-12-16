@@ -894,7 +894,7 @@ export const pricesApi = {
   /** The prices these items had at `atMs` (Customer Sales Entry with an earlier Date). */
   at: (productIds: number[], atMs: number) => call<DatedPrices[]>("products_prices_at", { productIds, atMs }),
   /** Change one price now (Customer Sales Entry's price list, after "Save this price?"). */
-  set: (productId: number, field: "cash" | "cost" | "credit", cents: number) => call<void>("product_set_price", { productId, field, cents }),
+  set: (productId: number, field: "cash" | "cost" | "credit" | "priceA", cents: number) => call<void>("product_set_price", { productId, field, cents }),
 };
 
 // ── Export all data (Settings) ──────────────────────────────────────────────

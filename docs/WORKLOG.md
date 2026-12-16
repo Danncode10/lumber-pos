@@ -31,6 +31,22 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-16 · Terms prices in the Qty box turn the invoice to CHARGE
+
+**What staff see:** Customer Sales Entry → Qty box → Select Price: a pencil (or **Set price**) on Terms 30 / 60 Days, and **Other terms**
+with Days to pay or a Due date. A line says "The invoice becomes CHARGE (pay later), due Jan 30, 2027."
+**How it works:** made-up example: SAMPLE CEMENT is ₱265.00 cash; Other terms, 45 days, ₱280.00 → Accept → INV TYPE CHARGE, TERMS
+45_DAYS; only the CUSTOMER is left to type. The due date counts from the invoice's Date.
+**Rules and checks:** 1 to 365 days. The pencil saves the item's price for good (Price history); encoders and the admin, today's Date only.
+An Other terms price is for this invoice, kept as an override with the reason "Terms 45 days", so a cashier needs a supervisor. One
+invoice has one TERMS: the last terms price picked sets it, and it can still be changed in TERMS. Retail Price never changes INV TYPE.
+**Why this way:** the user: a price of ₱0.00 led nowhere, and choosing terms should fill in CHARGE and TERMS by itself.
+**Where in the code:** `QtyBox.tsx`, `GridPriceBox.tsx`, `BillingScreen.tsx` (`accept`, `priceSaved`), `lib/terms.ts`, `db/prices.rs` (`set_one`).
+**Tests:** pending (`PENDING-TESTS.md`).
+**Commits:** `feat: choose terms by days or due date when selling` (feat/other-terms).
+**Guide:** a TODO line for the Selling lesson.
+**Open:** nothing.
+
 ## 2026-12-16 · Utang (Charge): who owes, mark it paid, and a reminder on Home
 
 **What staff see:** Transaction → Utang (Charge) lists every CHARGE invoice: Not paid, Late or Paid. **Mark as paid** on the row. Home

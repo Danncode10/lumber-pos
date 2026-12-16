@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Selling on terms: set the 30 or 60 day price right in the Qty box, or pick Other terms and type the days or
+  the due date; the invoice turns to CHARGE with its TERMS filled in
 - New: Transaction → Utang (Charge) lists who still owes, and one button marks an invoice paid; Home shows
   the utang that is late or due this week
 - A customer's payment can be saved without an OR Number from Utang (Charge)

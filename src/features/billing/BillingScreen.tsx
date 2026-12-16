@@ -28,7 +28,7 @@ const WALK_IN = "Cash / Walk-in";
 /** Mode of Payment of a CASH invoice (owner, 2026-12-07), in the owner's order. A CHARGE invoice is paid later. */
 export const MODES_OF_PAYMENT: PaymentMethod[] = ["Cash", "GCash", "MariBank", "BankTransfer", "Cheque"];
 export { CHARGE_TERMS } from "../../lib/terms";
-import { CHARGE_TERMS } from "../../lib/terms";
+import { CHARGE_TERMS, daysTerms } from "../../lib/terms";
 
 /** A line of Customer Query Details; `adjust` = override / discount typed in its Uprc or Disc (or Override in the Qty box). */
 type Line = { product: Product; qty: number; level: PriceLevel; adjust?: LineAdjust };
@@ -301,7 +301,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     }
   };
 
-  const accept = (q: number, level: PriceLevel, ov: QtyOverride | null, more: { discount: Discount; belowCostOk: boolean }) => {
+  const accept = (q: number, level: PriceLevel, ov: QtyOverride | null, more: { discount: Discount; belowCostOk: boolean; termsDays: number | null }) => {
     if (!qtyFor) return;
     const { product, edit } = qtyFor;
     // Override and Disc from the Qty box.
@@ -318,10 +318,34 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
         ? [...ls, withAdjust({ product, qty: q, level }, adjustFor())]
         : ls.map((l, i) => (i === edit ? withAdjust({ ...l, qty: q, level }, adjustFor()) : l)),
     );
+    // A terms price is paid later: the invoice turns to CHARGE with those TERMS (the last one picked, if items differ).
+    if (more.termsDays !== null) {
+      if (invType !== "CHARGE") {
+        setInvType("CHARGE");
+        setCustomer((c) => (c === WALK_IN ? "" : c));
+        setMop("Cash");
+        setRefNo("");
+      }
+      setTerms(daysTerms(more.termsDays));
+    }
     setQtyFor(null);
     setSaveError(null);
     searchRef.current?.focus();
     searchRef.current?.select();
+  };
+
+  /** A price changed with a pencil (the list or the Qty box): the list, the open Qty box and this item's lines show it. */
+  const priceSaved = (id: number, field: GridPriceField, cents: number) => {
+    const update = (p: Product): Product => {
+      if (p.id !== id) return p;
+      if (field === "cost") return { ...p, costCents: cents };
+      if (field === "cash") return { ...p, priceCents: cents };
+      return { ...p, levels: { ...p.levels, [field === "credit" ? "creditCents" : "priceACents"]: cents } };
+    };
+    setItems((list) => list && list.map(update));
+    setQtyFor((f) => f && { ...f, product: update(f.product) });
+    // Lines of this item are priced again (the database prices them on SAVE as well).
+    setLines((ls) => ls.map((l) => (l.product.id === id ? { ...l, product: update(l.product) } : l)));
   };
 
   const removeDetail = () => {
@@ -762,6 +786,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
               ) : (
                 <>
                   <option value="">—</option>
+                  {terms && terms !== "CASH" && !CHARGE_TERMS.includes(terms) && <option value={terms}>{terms}</option>}
                   {CHARGE_TERMS.map((t) => (
                     <option key={t} value={t}>
                       {t}
@@ -876,6 +901,9 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
               })()
             : {})}
           allowNewRetail={pricesAt === null}
+          date={date}
+          mayEditPrices={pricesAt === null && encoder?.level !== "cashier"}
+          onPriceSaved={(field, cents) => priceSaved(qtyFor.product.id, field, cents)}
           onAccept={accept}
           onCancel={() => {
             setQtyFor(null);
@@ -979,18 +1007,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
           field={gridEdit.field}
           onCancel={() => setGridEdit(null)}
           onSaved={(cents) => {
-            const { product, field } = gridEdit;
-            const update = (p: Product): Product =>
-              p.id !== product.id
-                ? p
-                : field === "cost"
-                  ? { ...p, costCents: cents }
-                  : field === "cash"
-                    ? { ...p, priceCents: cents }
-                    : { ...p, levels: { ...p.levels, creditCents: cents } };
-            setItems((list) => list && list.map(update));
-            // Lines of this item are priced again (the database prices them on SAVE as well).
-            setLines((ls) => ls.map((l) => (l.product.id === product.id ? { ...l, product: update(l.product) } : l)));
+            priceSaved(gridEdit.product.id, gridEdit.field, cents);
             setGridEdit(null);
           }}
         />

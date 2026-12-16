@@ -5,16 +5,18 @@ import { toCents } from "../../lib/format";
 import { Modal } from "../../components/Modal";
 import { amount } from "./format";
 
-export type GridPriceField = "cost" | "cash" | "credit";
+export type GridPriceField = "cost" | "cash" | "credit" | "priceA";
 
 /** The grid's column names for each price. */
-export const GRID_PRICE_LABEL: Record<GridPriceField, string> = { cost: "Unit Price", cash: "Retail Price", credit: "Credit Price" };
+export const GRID_PRICE_LABEL: Record<GridPriceField, string> = { cost: "Unit Price", cash: "Retail Price", credit: "Credit Price", priceA: "Terms 60 Days" };
 
-export const gridPriceOf = (p: Product, f: GridPriceField) => (f === "cost" ? p.costCents : f === "cash" ? p.priceCents : p.levels.creditCents);
+export const gridPriceOf = (p: Product, f: GridPriceField) => (f === "cost" ? p.costCents : f === "cash" ? p.priceCents : f === "credit" ? p.levels.creditCents : p.levels.priceACents);
 
 type Props = {
   product: Product;
   field: GridPriceField;
+  /** What the price is called where the pencil was (the Qty box: Terms 30 Days). */
+  label?: string;
   /** Told the saved price so the grid (and lines of this item) show it. */
   onSaved: (cents: number) => void;
   onCancel: () => void;
@@ -25,8 +27,8 @@ type Props = {
  * Retail or Credit Price right there. Nothing changes until "Save price", so a stray click is harmless;
  * the box says that it saves to Product Entry and Price history at once.
  */
-export function GridPriceBox({ product, field, onSaved, onCancel }: Props) {
-  const label = GRID_PRICE_LABEL[field];
+export function GridPriceBox({ product, field, label: called, onSaved, onCancel }: Props) {
+  const label = called ?? GRID_PRICE_LABEL[field];
   const now = gridPriceOf(product, field);
   const [text, setText] = useState((now / 100).toFixed(2));
   const [error, setError] = useState<string | null>(null);

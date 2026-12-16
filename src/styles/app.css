@@ -2159,6 +2159,9 @@ dd.totals__grand {
   gap: var(--s-2);
 }
 
+.qtybox__amount { display: inline-flex; align-items: center; gap: var(--s-1); }
+.qtybox__terms { display: grid; grid-template-columns: 1fr 1.6fr; gap: var(--s-2); }
+.qtybox__due { margin: 0; color: var(--text-muted); font-size: var(--text-sm); }
 .qtybox__choice.is-soon { opacity: 0.55; }
 .qtybox__error { grid-column: 1 / -1; color: var(--danger); margin: 0; }
 .qtybox__actions { grid-column: 1 / -1; }

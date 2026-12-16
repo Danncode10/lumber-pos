@@ -43,7 +43,8 @@ pub fn set_one(
         PriceField::Cash => "price_cents",
         PriceField::Cost => "cost_cents",
         PriceField::Credit => "credit_cents",
-        PriceField::PriceA | PriceField::PriceB => {
+        PriceField::PriceA => "price_a_cents",
+        PriceField::PriceB => {
             return Err(AppError::invalid("That price is changed in Product Entry."));
         }
     };
@@ -354,7 +355,8 @@ mod tests {
         assert_eq!(last.note, "Customer Sales Entry (price list)");
         assert!(set_one(&db, p.id, PriceField::Cash, 0, "x").is_err());
         assert!(set_one(&db, p.id, PriceField::Cost, -1, "x").is_err());
-        assert!(set_one(&db, p.id, PriceField::PriceA, 100, "x").is_err());
+        assert!(set_one(&db, p.id, PriceField::PriceB, 100, "x").is_err());
+        set_one(&db, p.id, PriceField::PriceA, 100, "x").unwrap();
     }
 
     use super::*;

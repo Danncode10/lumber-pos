@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import type { Discount, PriceLevel, Product } from "../../lib/api";
 import { NOT_COUNTED_HINT, toCents } from "../../lib/format";
 import { Modal } from "../../components/Modal";
+import { Icon } from "../../components/Icon";
+import { MAX_TERMS_DAYS, addDays, daysBetween } from "../../lib/terms";
 import { PriceHistoryDialog } from "../products/PriceHistoryDialog";
 import { amount } from "./format";
+import { GridPriceBox } from "./GridPriceBox";
 import { lineMath, parseDisc, parseQty } from "./lineMath";
 
 /** "Select Price" in the old Qty box, in its order. Whole Sale is hidden there too. */
@@ -12,6 +15,16 @@ export const PRICE_CHOICES: { level: PriceLevel; label: string; cents: (p: Produ
   { level: "terms30", label: "Terms 30 Days", cents: (p) => p.levels.creditCents },
   { level: "terms60", label: "Terms 60 Days", cents: (p) => p.levels.priceACents },
 ];
+
+/** Days to pay of a price choice, and which saved price its pencil changes. */
+const TERMS_OF: Partial<Record<PriceLevel, { days: number; field: "credit" | "priceA" }>> = {
+  terms30: { days: 30, field: "credit" },
+  terms60: { days: 60, field: "priceA" },
+};
+/** The reason saved with an "Other terms" price; it also tells the box to open that choice again. */
+const otherReason = (days: number) => `Terms ${days} days`;
+const otherDays = (reason: string | undefined) => /^Terms (\d+) days$/.exec(reason ?? "")?.[1] ?? "";
+const dueDay = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" });
 
 export const priceOf = (p: Product, level: PriceLevel) =>
   level === "wholesale" ? p.levels.priceBCents : (PRICE_CHOICES.find((c) => c.level === level)?.cents(p) ?? p.priceCents);
@@ -28,8 +41,13 @@ type Props = {
   start?: { qty: number; level: PriceLevel; override?: QtyOverride | null; discount?: Discount };
   /** False with an earlier Date: a new Retail Price is set on today's invoices only. */
   allowNewRetail?: boolean;
-  /** `discount`: the Disc box; `belowCostOk`: the encoder ticked "sell below the Unit Price (cost)". */
-  onAccept: (qty: number, level: PriceLevel, override: QtyOverride | null, more: { discount: Discount; belowCostOk: boolean }) => void;
+  /** The invoice's Date: due dates count from it. */
+  date: string;
+  /** The pencils on Terms 30 / 60 Days (encoders and the admin, today's prices only). */
+  mayEditPrices?: boolean;
+  onPriceSaved?: (field: "credit" | "priceA", cents: number) => void;
+  /** `termsDays`: a terms price was picked, so the invoice is CHARGE with these days to pay. `discount`: the Disc box; `belowCostOk`: the encoder ticked "sell below the Unit Price (cost)". */
+  onAccept: (qty: number, level: PriceLevel, override: QtyOverride | null, more: { discount: Discount; belowCostOk: boolean; termsDays: number | null }) => void;
   onCancel: () => void;
 };
 
@@ -42,10 +60,14 @@ const discText = (d: Discount | undefined) => (!d || d.kind === "none" ? "" : d.
  * price, with a reason; below the
  * Unit Price (cost) asks for a tick. The database checks it all again on SAVE.
  */
-export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCancel }: Props) {
+export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPrices = false, onPriceSaved, onAccept, onCancel }: Props) {
   const [qtyText, setQtyText] = useState(start ? String(start.qty) : "");
   const [level, setLevel] = useState<PriceLevel>(start?.level ?? "retail");
-  const [override, setOverride] = useState(Boolean(start?.override));
+  /** Other terms: any number of days (or a due date) at a typed price. */
+  const [other, setOther] = useState(otherDays(start?.override?.reason) !== "");
+  const [daysText, setDaysText] = useState(otherDays(start?.override?.reason));
+  const [pricing, setPricing] = useState<{ level: PriceLevel; field: "credit" | "priceA"; label: string } | null>(null);
+  const [override, setOverride] = useState(Boolean(start?.override) && !other);
   const [priceText, setPriceText] = useState(money(start?.override?.cents ?? priceOf(product, start?.level ?? "retail")));
   const [reason, setReason] = useState(start?.override?.reason ?? "");
   const [belowOk, setBelowOk] = useState(start?.override?.belowCostOk ?? false);
@@ -55,14 +77,17 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
   /** Price history open on top (what was typed here stays). */
   const [history, setHistory] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setError(null), [qtyText, level, override, priceText, reason, belowOk, newRetail, discInput, costText]);
+  useEffect(() => setError(null), [qtyText, level, override, priceText, reason, belowOk, newRetail, discInput, costText, other, daysText]);
 
   const q = parseQty(qtyText);
   // A new Retail Price replaces the Retail Price, so it is compared with (and saved as) that price.
-  const listCents = priceOf(product, override && newRetail ? "retail" : level);
+  const listCents = priceOf(product, other || (override && newRetail) ? "retail" : level);
   const typed = toCents(priceText);
-  const price = override ? (typed ?? 0) : listCents;
-  const changed = override && typed !== null && typed !== listCents;
+  const typing = override || other;
+  const days = /^\d+$/.test(daysText.trim()) && Number(daysText) >= 1 && Number(daysText) <= MAX_TERMS_DAYS ? Number(daysText) : null;
+  const termsDays = other ? days : override ? null : (TERMS_OF[level]?.days ?? null);
+  const price = typing ? (typed ?? 0) : listCents;
+  const changed = typing && typed !== null && typed !== listCents;
   const disc = parseDisc(discInput);
   // With a New Retail Price the Unit Price (cost) can change too; the line is costed at it.
   const typedCost = toCents(costText);
@@ -73,7 +98,13 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
     if (q === null) return setError("Type the Qty.");
     if (disc === null) return setError("Disc: pesos (e.g. 50) or a whole percent (e.g. 5%).");
     if (math.off > math.gross) return setError("The discount is more than the line.");
-    const more = { discount: disc, belowCostOk: math.belowCost && belowOk };
+    const more = { discount: disc, belowCostOk: math.belowCost && belowOk, termsDays };
+    if (other) {
+      if (days === null) return setError(`Type how many days to pay (1 to ${MAX_TERMS_DAYS}), or pick the due date.`);
+      if (typed === null || typed <= 0) return setError("Type the price to charge (above 0).");
+      if (math.belowCost && !belowOk) return setError("This sells below the Unit Price (cost). Tick the box to confirm.");
+      return onAccept(q, "retail", changed ? { cents: typed, reason: otherReason(days), belowCostOk: math.belowCost && belowOk, newRetail: false, newCostCents: null } : null, more);
+    }
     if (override) {
       if (typed === null || typed <= 0) return setError("Type the price to charge (above 0).");
       if (newRetail && (typedCost === null || typedCost <= 0)) return setError("Type the Unit Price (cost) above 0.");
@@ -86,12 +117,29 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
         more,
       );
     }
-    if (listCents <= 0) return setError("This price is not set. Choose another, use Override, or set it in Product Entry.");
+    if (listCents <= 0) return setError("This price is not set. Set it with the pencil, or use Other terms.");
     if (math.belowCost && !belowOk) return setError("This sells below the Unit Price (cost). Tick the box to confirm.");
     onAccept(q, level, null, more);
   };
 
   if (history) return <PriceHistoryDialog product={product} onClose={() => setHistory(false)} />;
+
+  if (pricing)
+    return (
+      <GridPriceBox
+        product={product}
+        field={pricing.field}
+        label={pricing.label}
+        onCancel={() => setPricing(null)}
+        onSaved={(cents) => {
+          onPriceSaved?.(pricing.field, cents);
+          setLevel(pricing.level);
+          setOverride(false);
+          setOther(false);
+          setPricing(null);
+        }}
+      />
+    );
 
   return (
     <Modal
@@ -134,13 +182,13 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
               id="qb-price"
               className="input num"
               inputMode="decimal"
-              value={override ? priceText : amount(listCents)}
+              value={typing ? priceText : amount(listCents)}
               title="Type another price to charge: Override is chosen for you"
               onFocus={(e) => e.target.select()}
               onChange={(e) => {
                 // Typing a price here picks Override (owner's request); the radio buttons put a list price back.
                 setPriceText(e.target.value);
-                setOverride(true);
+                if (!other) setOverride(true);
               }}
             />
           </div>
@@ -169,16 +217,68 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
               <input
                 type="radio"
                 name="qb-level"
-                checked={!override && level === c.level}
+                checked={!typing && level === c.level}
                 onChange={() => {
                   setLevel(c.level);
                   setOverride(false);
+                  setOther(false);
                 }}
               />
               <span>{c.label}</span>
-              <span className="num">{amount(c.cents(product))}</span>
+              <span className="num qtybox__amount">
+                {mayEditPrices && TERMS_OF[c.level] && (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--small"
+                    aria-label={`${c.cents(product) > 0 ? "Change" : "Set"} the ${c.label} price`}
+                    onClick={() => setPricing({ level: c.level, field: TERMS_OF[c.level]!.field, label: c.label })}
+                  >
+                    {c.cents(product) > 0 ? <Icon name="pencil" size={14} /> : "Set price"}
+                  </button>
+                )}
+                {c.cents(product) > 0 ? amount(c.cents(product)) : mayEditPrices && TERMS_OF[c.level] ? null : "Not set"}
+              </span>
             </label>
           ))}
+          <label className="qtybox__choice">
+            <input
+              type="radio"
+              name="qb-level"
+              checked={other}
+              onChange={() => {
+                setPriceText(money(typing ? (typed ?? listCents) : listCents > 0 ? listCents : product.priceCents));
+                setOther(true);
+                setOverride(false);
+                setNewRetail(false);
+                window.setTimeout(() => document.getElementById("qb-days")?.focus(), 0);
+              }}
+            />
+            <span>Other terms</span>
+            <span className="muted">choose the days</span>
+          </label>
+          {other && (
+            <div className="qtybox__terms">
+              <div className="field">
+                <label htmlFor="qb-days">Days to pay</label>
+                <input id="qb-days" className="input num" inputMode="numeric" maxLength={3} value={daysText} onChange={(e) => setDaysText(e.target.value)} />
+              </div>
+              <div className="field">
+                <label htmlFor="qb-due">or Due date</label>
+                <input
+                  id="qb-due"
+                  className="input"
+                  type="date"
+                  min={addDays(date, 1)}
+                  max={addDays(date, MAX_TERMS_DAYS)}
+                  value={days === null ? "" : addDays(date, days)}
+                  onChange={(e) => {
+                    const n = e.target.value ? daysBetween(date, e.target.value) : 0;
+                    if (n >= 1 && n <= MAX_TERMS_DAYS) setDaysText(String(n));
+                  }}
+                />
+              </div>
+            </div>
+          )}
           <label className="qtybox__choice">
             <input
               type="radio"
@@ -186,6 +286,7 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
               checked={override}
               onChange={() => {
                 setOverride(true);
+                setOther(false);
                 setPriceText(money(listCents));
                 window.setTimeout(() => document.getElementById("qb-price")?.focus(), 0);
               }}
@@ -193,7 +294,7 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
             <span>Override</span>
             <span className="muted">type the price</span>
           </label>
-          {changed && allowNewRetail && (
+          {changed && !other && allowNewRetail && (
             <div className="qtybox__kind" role="radiogroup" aria-label="What is this price?">
               <label className="check">
                 <input type="radio" name="qb-kind" checked={!newRetail} onChange={() => setNewRetail(false)} />
@@ -212,11 +313,16 @@ export function QtyBox({ product, start, allowNewRetail = true, onAccept, onCanc
               {newRetail && <small>Saved in Product Entry and Price history when you SAVE. Old sales keep their price.</small>}
             </div>
           )}
-          {changed && !newRetail && (
+          {changed && !other && !newRetail && (
             <label className="dialog__field qtybox__reason">
               Reason for the new price
               <input className="input" value={reason} maxLength={80} placeholder="suki, damaged, bulk order…" onChange={(e) => setReason(e.target.value)} />
             </label>
+          )}
+          {termsDays !== null && (
+            <p className="qtybox__due">
+              The invoice becomes CHARGE (pay later), due <strong>{dueDay(addDays(date, termsDays))}</strong>.
+            </p>
           )}
         </fieldset>
         {math.belowCost && (
