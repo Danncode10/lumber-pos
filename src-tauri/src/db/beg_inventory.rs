@@ -3,7 +3,7 @@
 //! count (like Products → Edit → Stock on Hand), with the Date in the note: their BPROD kept the same per item.
 
 use super::Db;
-use super::products::{apply_count, get_with};
+use super::products::{apply_count, get_with, last_move, sign_moves};
 use crate::error::{AppError, AppResult};
 use serde::Deserialize;
 
@@ -19,7 +19,7 @@ pub struct CountEntry {
 }
 
 /// Post: every count in one transaction (all or none). `date_label` is the Date as staff see it (e.g. 12/08/2026).
-pub fn post(db: &Db, date_label: &str, entries: &[CountEntry]) -> AppResult<usize> {
+pub fn post_by(db: &Db, date_label: &str, entries: &[CountEntry], who: &str) -> AppResult<usize> {
     if entries.is_empty() {
         return Err(AppError::invalid(
             "Nothing to post: add an item with its count first.",
@@ -36,12 +36,14 @@ pub fn post(db: &Db, date_label: &str, entries: &[CountEntry]) -> AppResult<usiz
     );
     let mut conn = db.conn();
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    let since = last_move(&tx)?;
     for e in entries {
         let product = get_with(&tx, e.product_id)?;
         apply_count(&tx, &product, e.qty, &note).map_err(|err| {
             AppError::invalid(format!("{}: {}", product.name, err.user_message()))
         })?;
     }
+    sign_moves(&tx, since, who)?;
     tx.commit()?;
     Ok(entries.len())
 }
@@ -50,6 +52,10 @@ pub fn post(db: &Db, date_label: &str, entries: &[CountEntry]) -> AppResult<usiz
 mod tests {
     use super::*;
     use crate::db::products::{self, tests::cement};
+
+    fn post(db: &Db, date_label: &str, entries: &[CountEntry]) -> AppResult<usize> {
+        post_by(db, date_label, entries, "ana")
+    }
 
     #[test]
     fn posting_sets_the_counted_stock_and_logs_it() {

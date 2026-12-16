@@ -265,11 +265,18 @@ pub fn count(db: &Db) -> AppResult<i64> {
         .query_row("SELECT COUNT(*) FROM products", [], |r| r.get(0))?)
 }
 
-/// Add a product (with its starting stock) or update one. Stock is never changed by editing.
+/// `save_by` without a name (tests and sample data).
+#[cfg(any(test, debug_assertions))]
 pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
+    save_by(db, input, "")
+}
+
+/// Add a product (with its starting stock) or update one; a typed count is logged with who saved it.
+pub fn save_by(db: &Db, input: &ProductInput, who: &str) -> AppResult<Product> {
     let mut p = validate(input)?;
     let mut conn = db.conn();
     let tx = conn.transaction()?;
+    let since = last_move(&tx)?;
     p.category = super::categories::ensure(&tx, &p.category)?;
     let taken: Option<i64> = tx
         .query_row(
@@ -325,7 +332,7 @@ pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
             }
             if let Some(counted) = input.stock_count {
                 let current = get_with(&tx, id)?;
-                apply_count(&tx, &current, counted, "edited in product form")?;
+                apply_count(&tx, &current, counted, "Product Entry")?;
             }
             id
         }
@@ -346,6 +353,7 @@ pub fn save(db: &Db, input: &ProductInput) -> AppResult<Product> {
             id
         }
     };
+    sign_moves(&tx, since, who)?;
     let product = get_with(&tx, id)?;
     tx.commit()?;
     Ok(product)
@@ -428,7 +436,26 @@ pub enum StockReason {
     Count,
 }
 
-/// Receive a delivery or record a physical count. Every change is logged in `stock_moves`.
+/// Newest stock line so far: `sign_moves` puts the staff's name on the ones written after it.
+pub(crate) fn last_move(conn: &Connection) -> AppResult<i64> {
+    Ok(
+        conn.query_row("SELECT COALESCE(MAX(id), 0) FROM stock_moves", [], |r| {
+            r.get(0)
+        })?,
+    )
+}
+
+/// Keep who saved the stock lines written after `since` (same transaction), for Stock Movement.
+pub(crate) fn sign_moves(conn: &Connection, since: i64, who: &str) -> AppResult<()> {
+    conn.execute(
+        "UPDATE stock_moves SET encoder = ?1 WHERE id > ?2",
+        params![who, since],
+    )?;
+    Ok(())
+}
+
+/// `change_stock_by` without a name (tests and sample data).
+#[cfg(any(test, debug_assertions))]
 pub fn change_stock(
     db: &Db,
     id: i64,
@@ -436,8 +463,21 @@ pub fn change_stock(
     qty: f64,
     note: &str,
 ) -> AppResult<Product> {
+    change_stock_by(db, id, reason, qty, note, "")
+}
+
+/// Receive a delivery or record a physical count. Every change is logged in `stock_moves`.
+pub fn change_stock_by(
+    db: &Db,
+    id: i64,
+    reason: StockReason,
+    qty: f64,
+    note: &str,
+    who: &str,
+) -> AppResult<Product> {
     let mut conn = db.conn();
     let tx = conn.transaction()?;
+    let since = last_move(&tx)?;
     let product = get_with(&tx, id)?;
     let note: String = note.trim().chars().take(120).collect();
     match reason {
@@ -448,6 +488,7 @@ pub fn change_stock(
         }
         StockReason::Count => apply_count(&tx, &product, qty, &note)?,
     }
+    sign_moves(&tx, since, who)?;
     let product = get_with(&tx, id)?;
     tx.commit()?;
     Ok(product)
@@ -481,6 +522,9 @@ pub(crate) fn apply_count(
     add_stock(conn, product.id, delta, "count", note)
 }
 
+/// Note of the line written when a NaN item starts from 0.
+pub const NAN_NOTE: &str = "NaN counted as 0";
+
 /// Stock is coming in (delivery, Add stock, Delivery Item In, Sales Return): a NaN item counts as 0 first, so 2 that
 /// arrive make it 2 (the user, 2026-12-16). Logged at `at` (the paper's date) as a count, just before what came in,
 /// also when nothing changes. A sale doesn't do this: what is sold says nothing about what is left.
@@ -499,7 +543,7 @@ pub(crate) fn start_at_zero(conn: &Connection, id: i64, at: i64) -> AppResult<()
         )?;
         conn.execute(
             "INSERT INTO stock_moves (product_id, delta, reason, note, created_at) VALUES (?1, ?2, 'count', ?3, ?4)",
-            params![id, 0.0 - stock, "NaN counted as 0", at],
+            params![id, 0.0 - stock, NAN_NOTE, at],
         )?;
     }
     Ok(())

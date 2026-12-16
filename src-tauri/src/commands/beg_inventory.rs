@@ -14,7 +14,7 @@ pub async fn beg_inventory_post(
     date_label: String,
     entries: Vec<CountEntry>,
 ) -> AppResult<usize> {
-    let out = beg_inventory::post(&db, &date_label, &entries);
+    let out = beg_inventory::post_by(&db, &date_label, &entries, &session.require()?.username);
     note(&db, &session, &out, "Beg. Inventory posted", |_| {
         format!("{} items · {date_label}", entries.len())
     });

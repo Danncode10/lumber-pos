@@ -2,8 +2,11 @@
 //! (`domain::stock` builds the ledger). No new table: `stock_moves` already records every change.
 
 use super::Db;
+use super::products::NAN_NOTE;
 use crate::domain::customers::WALK_IN;
-use crate::domain::stock::{LedgerRow, Move, difference, kind_label, ledger, round_qty};
+use crate::domain::stock::{
+    LedgerRow, Move, difference, kind_label, ledger, round_qty, staff_line,
+};
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, params};
 use serde::Serialize;
@@ -46,9 +49,12 @@ fn moves(conn: &Connection, product_id: i64) -> AppResult<Vec<Move>> {
     let mut stmt = conn.prepare(
         "SELECT sm.id, sm.delta, sm.reason, sm.note, sm.created_at,
                 s.id, s.created_at, s.inv_ref, s.receipt_no, s.customer, s.encoded_by,
-                e.id, e.spent_at, e.note, sm.party, sm.price_cents
+                e.id, e.spent_at, e.note, sm.party, sm.price_cents,
+                COALESCE(NULLIF(sm.encoder, ''), p.encoded_by, ''), COALESCE(u.staff_name, '')
            FROM stock_moves sm
            LEFT JOIN sales s ON sm.reason = 'sale' AND s.receipt_no = sm.note
+           LEFT JOIN purchases p ON sm.reason = 'delivery' AND p.inv_ref = sm.note COLLATE NOCASE
+           LEFT JOIN users u ON u.username = COALESCE(NULLIF(sm.encoder, ''), p.encoded_by)
            LEFT JOIN expenses e ON sm.reason = 'receive' AND sm.note LIKE 'Expense #%'
                 AND e.id = CAST(substr(sm.note, 10) AS INTEGER)
           WHERE sm.product_id = ?1",
@@ -61,6 +67,8 @@ fn moves(conn: &Connection, product_id: i64) -> AppResult<Vec<Move>> {
         saved_at: i64,
         party: String,
         price_cents: i64,
+        encoder: String,
+        staff: String,
         sale: Option<(i64, i64, String, String, String, String)>,
         expense: Option<(i64, i64, String)>,
     }
@@ -76,6 +84,8 @@ fn moves(conn: &Connection, product_id: i64) -> AppResult<Vec<Move>> {
                 saved_at: r.get(4)?,
                 party: r.get(14)?,
                 price_cents: r.get(15)?,
+                encoder: r.get(16)?,
+                staff: r.get(17)?,
                 sale: match sale_id {
                     Some(id) => Some((id, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?)),
                     None => None,
@@ -144,11 +154,20 @@ fn moves(conn: &Connection, product_id: i64) -> AppResult<Vec<Move>> {
                 } else {
                     raw.note.clone()
                 },
-                party: raw.party.clone(),
+                party: if raw.party.is_empty() {
+                    let who = if raw.staff.is_empty() {
+                        &raw.encoder
+                    } else {
+                        &raw.staff
+                    };
+                    staff_line(&raw.reason, raw.note == NAN_NOTE, who)
+                } else {
+                    raw.party.clone()
+                },
                 price_cents: raw.price_cents,
                 agent: String::new(),
                 sec_no: String::new(),
-                encoder: String::new(),
+                encoder: raw.encoder.clone(),
             },
         };
         order.push((m.at_ms, raw.id));

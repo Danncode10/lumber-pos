@@ -48,6 +48,23 @@ pub fn kind_label(reason: &str) -> &'static str {
     }
 }
 
+/// Customer / Supplier of a change made by staff, where there is none: "Stock counted by Ana" (the user,
+/// 2026-12-16). Without a name (older lines) it says only what happened. `from_nan`: a NaN item started from 0.
+pub fn staff_line(reason: &str, from_nan: bool, who: &str) -> String {
+    let what = match reason {
+        "count" if from_nan => "Started from 0 (was NaN)",
+        "count" => "Stock counted",
+        "receive" => "Stock added",
+        "initial" => "Opening stock",
+        _ => return String::new(),
+    };
+    if who.trim().is_empty() {
+        what.into()
+    } else {
+        format!("{what} by {}", who.trim())
+    }
+}
+
 /// One stored change, already matched to its sale or purchase.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Move {

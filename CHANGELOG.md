@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Stock Movement shows who changed the stock ("Stock counted by Ana"), in the table and the graph; the
+  graph also names the customer or supplier, and pointing at a step shows its details
 - Stock on Hand NaN counts as 0 when stock comes in: receive 2 and it shows 2
 - Stock Movement has a Price history button for the item you are looking at
 - Purchase Entry starts with CASH; CASH (paid now) and CHARGE (pay later) now say what they mean

@@ -33,7 +33,7 @@ pub async fn product_save(
     session: State<'_, Session>,
     input: ProductInput,
 ) -> AppResult<Product> {
-    let out = products::save(&db, &input);
+    let out = products::save_by(&db, &input, &session.require()?.username);
     note(&db, &session, &out, "Item saved", |p| {
         format!("{} {}", p.sku, p.name)
     });
@@ -85,7 +85,7 @@ pub async fn stock_change(
     qty: f64,
     note: String,
 ) -> AppResult<Product> {
-    let out = products::change_stock(&db, id, reason, qty, &note);
+    let out = products::change_stock_by(&db, id, reason, qty, &note, &session.require()?.username);
     super::auth::note(&db, &session, &out, "Stock changed", |p: &Product| {
         format!("{} {} · {qty} · {note}", p.sku, p.name)
     });

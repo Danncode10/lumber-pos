@@ -456,6 +456,9 @@ const MIGRATIONS: &[&str] = &[
     "ALTER TABLE sales ADD COLUMN agent TEXT NOT NULL DEFAULT '';
     CREATE INDEX sales_agent ON sales(agent, created_at);
     CREATE INDEX sales_encoded_by ON sales(encoded_by, created_at);",
+    // v32: who saved a stock change (a count, Add stock, a delivery), for Stock Movement's Encoder and graph.
+    // Older lines keep '': nobody's name was kept then.
+    "ALTER TABLE stock_moves ADD COLUMN encoder TEXT NOT NULL DEFAULT '';",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

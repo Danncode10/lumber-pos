@@ -5,7 +5,7 @@
 
 use super::Db;
 use super::now_ms;
-use super::products::{get_with as get_product, start_at_zero};
+use super::products::{get_with as get_product, last_move, sign_moves, start_at_zero};
 use crate::domain::money::Cents;
 use crate::domain::prices::{Change, PriceField};
 use crate::domain::purchase::{PurchaseInput, clean, line, totals};
@@ -196,6 +196,7 @@ pub fn save(db: &Db, input: &PurchaseInput) -> AppResult<Purchase> {
     }
     let (total, freight) = totals(&figures)?;
 
+    let since = last_move(&tx)?;
     tx.execute(
         "INSERT INTO purchases (inv_ref, inv_type, po_number, supplier_id, supplier, address, purchased_at, terms_days,
            due_at, total_cents, freight_cents, encoded_by, created_at)
@@ -254,6 +255,7 @@ pub fn save(db: &Db, input: &PurchaseInput) -> AppResult<Purchase> {
             &note,
         )?;
     }
+    sign_moves(&tx, since, &head.encoded_by)?;
     let saved = get_with(&tx, id)?;
     tx.commit()?;
     log::info!("delivery {} saved", saved.inv_ref);

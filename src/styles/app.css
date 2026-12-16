@@ -2359,6 +2359,7 @@ dd.totals__grand {
 .stockchart__below { fill: var(--danger); opacity: 0.08; }
 .chart__grid line.stockchart__zero { stroke: var(--text-muted); stroke-dasharray: none; }
 .stockchart__dot { fill: var(--accent); }
+.stockchart__who { fill: var(--text); }
 .stockchart__dot.is-negative { fill: var(--danger); }
 .stockchart__key--below::before { height: 10px; border: 0; background: var(--danger); opacity: 0.3; }
 
