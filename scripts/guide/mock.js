@@ -20,6 +20,8 @@
     item(3, "HAR-0002", "SAMPLE COMMON NAILS 2\"", "kg", 3, 10),
     ...Array.from({ length: 60 }, (_, i) => item(i + 4, `HAR-${String(i + 3).padStart(4, "0")}`, `SAMPLE ITEM ${i + 1}`, "pc", (i * 7) % 40, 0)),
   ];
+  // "delivered" in a picture: after the sample delivery of 20 bags at ₱250 was saved.
+  if (shot.delivered) Object.assign(PRODUCTS[0], { stock: 86, costCents: 25000 });
   const party = (id, name, address, contact, creditLimitCents = 0, balanceCents = 0, pdcCents = 0) => ({ id, code: String(100 + id), name, address, contact, creditLimitCents, balanceCents, pdcCents });
   const CUSTOMERS = [
     party(1, "SAMPLE BUILDERS", "Sample St., Sample Town", "0900-000-0001", 5000000, 1234500, 500000),
@@ -79,7 +81,7 @@
       // Show hidden: one hidden item on top (made up, added by mistake).
       const all = filter.includeInactive ? [{ ...PRODUCTS[0], id: 999, sku: "NF-0001", name: "SAMPLE CEMENT (TWICE)", stock: 0, active: false }, ...PRODUCTS] : PRODUCTS;
       const items = all.filter((p) => (p.name + p.sku + p.location).toLowerCase().includes(q) && (!filter.category || p.category === filter.category));
-      return { items: items.slice(filter.offset, filter.offset + filter.limit), total: items.length };
+      return { items: items.slice(filter.offset ?? 0, (filter.offset ?? 0) + (filter.limit ?? 50)), total: items.length };
     },
     product_suggest_sku: ({ category }) => `${category.slice(0, 3).toUpperCase()}-0002`,
     products_similar: () => [],
@@ -91,15 +93,20 @@
     price_history: () => ({ changes: [], sold: [], soldTotal: 0 }),
     stock_ledger: ({ productId }) => {
       const p = PRODUCTS.find((x) => x.id === productId);
-      const at = new Date(2026, 11, 14).getTime();
-      const line = (o) => ({ atMs: at, reference: "", party: "", priceCents: 0, qtyIn: 0, qtyOut: 0, balance: 0, agent: "", secNo: "", encoder: "", kind: "", opening: false, ...o });
+      const day = (n) => new Date(2026, 11, n).getTime();
+      const line = (o) => ({ atMs: day(1), reference: "", party: "", priceCents: 0, qtyIn: 0, qtyOut: 0, balance: 0, agent: "", secNo: "", encoder: "", kind: "", opening: false, ...o });
       const rows = [
         line({ atMs: 0, reference: "Beg. Bal", opening: true }),
-        line({ reference: "NaN counted as 0", kind: "Count" }),
-        line({ reference: "DR-1001", party: "SAMPLE STEEL AND CEMENT SUPPLY", priceCents: 24000, qtyIn: p.stock, balance: p.stock, kind: "Dlvry" }),
+        line({ reference: "Product Entry", party: "Stock counted by Sample Ben", qtyIn: 70, balance: 70, encoder: "ben", kind: "Count" }),
+        line({ atMs: day(9), reference: "000551", party: "SAMPLE BUILDERS", priceCents: 26500, qtyOut: 4, balance: 66, secNo: "00000012", encoder: "ana", kind: "SALES" }),
+        line({ atMs: day(16), reference: "DR-1001", party: "SAMPLE STEEL AND CEMENT SUPPLY", priceCents: 25000, qtyIn: 20, balance: 86, encoder: "ana", kind: "Dlvry" }),
       ];
-      return { item: p, rows, totalRows: 2, closing: p.stock, difference: null };
+      return { item: p, rows, totalRows: 3, closing: 86, difference: null };
     },
+    purchase_edit_find: () => ({
+      id: 1, invRef: "DR-1001", invType: "CHARGE", poNumber: "", supplierId: 2, supplier: "SAMPLE STEEL AND CEMENT SUPPLY", address: "Sample Highway, Sample Town", purchasedAt: now, termsDays: 30, dueAt: now + 30 * DAY, totalCents: 500000, freightCents: 10000, encodedBy: "ana",
+      items: [{ id: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", qty: 20, unitCostCents: 25000, retailCents: 26500, freightCents: 500, amountCents: 500000 }],
+    }),
     price_preview: ({ cents }) => ({ shelfCents: cents, vatableCents: Math.round(cents / 1.12), vatCents: cents - Math.round(cents / 1.12) }),
     categories_in_use: () => [{ name: "Cement", count: 4 }, { name: "Hardware", count: 120 }, { name: "Lumber", count: 36 }],
     setup_list_save: ({ id, name, number }) => ({ id: id ?? 99, name: name.toUpperCase(), number, items: id ? 12 : 0 }),

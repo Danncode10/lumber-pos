@@ -1,0 +1,424 @@
+{
+ "shots": [
+  {
+   "name": "l04-menu",
+   "user": "cashier",
+   "size": [
+    1280,
+    760
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": ".menubar__menu:nth-child(2) > button",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "at": "text=Purchase Entry",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "l04-qty",
+   "user": "cashier",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Purchase Entry"
+    ],
+    [
+     "type",
+     "#pur-search",
+     "cement"
+    ],
+    [
+     "click",
+     "table[aria-label='Stock list'] tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#pq-qty",
+     "20"
+    ],
+    [
+     "type",
+     "#pq-price",
+     "250"
+    ],
+    [
+     "type",
+     "#pq-freight",
+     "5"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 3,
+     "at": "#pq-qty",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "at": "#pq-price",
+     "side": "left"
+    },
+    {
+     "n": 5,
+     "at": "#pq-freight",
+     "side": "left"
+    },
+    {
+     "n": 6,
+     "at": "text=Accept",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "l04-price",
+   "user": "cashier",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Purchase Entry"
+    ],
+    [
+     "type",
+     "#pur-search",
+     "cement"
+    ],
+    [
+     "click",
+     "table[aria-label='Stock list'] tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#pq-qty",
+     "20"
+    ],
+    [
+     "type",
+     "#pq-price",
+     "250"
+    ],
+    [
+     "type",
+     "#pq-selling",
+     "280"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": ".qtybox fieldset",
+     "side": "right"
+    },
+    {
+     "n": 2,
+     "at": "#pq-selling",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "l04-paper",
+   "user": "cashier",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Purchase Entry"
+    ],
+    [
+     "type",
+     "#pur-search",
+     "cement"
+    ],
+    [
+     "click",
+     "table[aria-label='Stock list'] tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#pq-qty",
+     "20"
+    ],
+    [
+     "type",
+     "#pq-price",
+     "250"
+    ],
+    [
+     "type",
+     "#pq-freight",
+     "5"
+    ],
+    [
+     "click",
+     "text=Accept"
+    ],
+    [
+     "click",
+     "text=CHARGE"
+    ],
+    [
+     "type",
+     "#pur-invref",
+     "DR-1001"
+    ],
+    [
+     "type",
+     "#pur-supplier",
+     "SAMPLE STEEL AND CEMENT SUPPLY"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": ".work .segmented",
+     "side": "top"
+    },
+    {
+     "n": 2,
+     "at": "#pur-invref",
+     "side": "top"
+    },
+    {
+     "n": 3,
+     "at": "#pur-days",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "at": "#pur-supplier",
+     "side": "left"
+    },
+    {
+     "n": 5,
+     "at": "text=Save",
+     "side": "left"
+    }
+   ]
+  },
+  {
+   "name": "l04-moves",
+   "user": "cashier",
+   "delivered": true,
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(3) > button"
+    ],
+    [
+     "click",
+     "text=Stock Movement"
+    ],
+    [
+     "click",
+     "table[aria-label='Items'] tbody tr:nth-child(1)"
+    ],
+    [
+     "click",
+     "text=Graph"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 2,
+     "at": "table[aria-label='Items'] tbody tr:nth-child(1)",
+     "side": "bottom"
+    },
+    {
+     "n": 3,
+     "at": "text=Graph",
+     "side": "right"
+    }
+   ]
+  },
+  {
+   "name": "l04-supplier",
+   "user": "cashier",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Purchase Entry"
+    ],
+    [
+     "type",
+     "#pur-supplier",
+     "TEST DEPOT"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": "#pur-supplier",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "at": "text=+ Add supplier",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "l04-line",
+   "user": "cashier",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Purchase Entry"
+    ],
+    [
+     "type",
+     "#pur-search",
+     "cement"
+    ],
+    [
+     "click",
+     "table[aria-label='Stock list'] tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#pq-qty",
+     "20"
+    ],
+    [
+     "type",
+     "#pq-price",
+     "250"
+    ],
+    [
+     "click",
+     "text=Accept"
+    ],
+    [
+     "click",
+     "table[aria-label='Delivery details'] tbody tr"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 2,
+     "at": "#pq-qty",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "at": "text=Remove Detail",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "l04-fix",
+   "user": "encoder",
+   "size": [
+    1280,
+    860
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Edit/Delete Purchase"
+    ],
+    [
+     "type",
+     "#ep-ref",
+     "DR-1001"
+    ],
+    [
+     "click",
+     "text=Find"
+    ],
+    [
+     "click",
+     "table[aria-label='Delivery items'] tbody tr"
+    ],
+    [
+     "type",
+     "#ep-qty",
+     "18"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 2,
+     "at": "#ep-ref",
+     "side": "right"
+    },
+    {
+     "n": 3,
+     "at": "table[aria-label='Delivery items'] tbody tr",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "at": "#ep-qty",
+     "side": "bottom"
+    },
+    {
+     "n": 5,
+     "at": ".entry__buttons .btn--primary",
+     "side": "left"
+    }
+   ]
+  }
+ ]
+}

@@ -104,7 +104,7 @@ the purchase), Qty-in, Qty-out, **Avail Bal.** (running balance), Agent, Sec no.
 The first line is **Beg. Bal**: the balance before From. Ours adds **Show** (All, This year, This month,
 This week from Monday, Today, or Custom with From / To; From empty = from the first movement; picking a period
 shows it at once), a **Stock on Hand** column in the item list and beside the item's name (red below 0), the newest line on top (Beg. Bal at the
-bottom; print and CSV the same), **Price history** of the item shown (the same window as in Product Entry), **Table / Graph** (Avail Bal. after each movement as steps, below 0
+bottom; print and CSV the same), **Price history** of the item shown (the same window as in Product Entry), the staff who changed the stock ("Stock counted by …", their username under Encoder), **Table / Graph** (names under each date, details when pointing at a step; Avail Bal. after each movement as steps, below 0
 shaded red), a **Type** column (SALES, Dlvry, STK-- / STK-+ transfers, SRTRN / PRTRN returns, Count,
 Old system, Opening stock), **Download CSV**
 (every line; the screen shows the newest 1,000 lines, the older ones counted in Beg. Bal) and **PRINT STOCK MOVEMENT**. Their screen overwrote Stock on Hand with the ledger's balance

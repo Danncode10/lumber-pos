@@ -390,6 +390,53 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn stock_movement_says_who_saved_each_change() {
+        use crate::db::{beg_inventory, stock, users};
+        let db = Db::in_memory().unwrap();
+        let admin = users::tests::admin(&db);
+        supplier(&db, "Test Steel");
+        let c = products::save_by(&db, &cement(), &admin.username).unwrap();
+        let count = products::StockReason::Count;
+        products::change_stock_by(&db, c.id, count, 40.0, "", &admin.username).unwrap();
+        beg_inventory::post_by(
+            &db,
+            "12/16/2026",
+            &[beg_inventory::CountEntry {
+                product_id: c.id,
+                qty: 30.0,
+            }],
+            "gone",
+        )
+        .unwrap();
+        products::change_stock(&db, c.id, count, 20.0, "").unwrap();
+        let mut d = delivery(c.id, 5.0, 24_000, 26_500);
+        d.encoded_by = "ben".into();
+        save(&db, &d).unwrap();
+        let rows = stock::item_ledger(&db, c.id, 0, i64::MAX).unwrap().rows;
+        let said: Vec<(&str, &str)> = rows[1..]
+            .iter()
+            .map(|r| (r.party.as_str(), r.encoder.as_str()))
+            .collect();
+        let (name, user) = (&admin.staff_name, admin.username.as_str());
+        assert_eq!(
+            said,
+            [
+                (format!("Opening stock by {name}").as_str(), user),
+                (format!("Stock counted by {name}").as_str(), user),
+                ("Stock counted by gone", "gone"), // not a staff any more: the username
+                ("Stock counted", ""),             // older lines kept no name
+                ("Test Steel", "ben"),
+            ]
+        );
+        // A delivery saved before names were kept still shows who encoded it.
+        db.conn()
+            .execute("UPDATE stock_moves SET encoder = ''", [])
+            .unwrap();
+        let rows = stock::item_ledger(&db, c.id, 0, i64::MAX).unwrap().rows;
+        assert_eq!(rows.last().unwrap().encoder, "ben");
+    }
+
+    #[test]
     fn same_prices_log_nothing_and_the_number_is_used_once() {
         let db = Db::in_memory().unwrap();
         supplier(&db, "Test Steel");

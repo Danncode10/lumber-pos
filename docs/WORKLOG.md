@@ -31,6 +31,24 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-16 · Who changed the stock, in Stock Movement
+
+**What staff see:** Monitoring → Stock Movement. A count says "Stock counted by Sample Ben" under Customer / Supplier, Add stock says
+"Stock added by …", a NaN item that a delivery started from 0 says "Started from 0 (was NaN) by …", and the username is under Encoder
+(deliveries too). The graph shows the customer, supplier or staff under the date; pointing at a step shows the type, the Inv. No., the
+quantity and the Avail Bal.
+**How it works:** made-up example: Ben types 70 in Stock on Hand → the line "Stock counted by Sample Ben", +70, Avail Bal. 70.
+**Rules and checks:** the name is the staff logged on, kept in the same transaction as the stock. Older lines say only "Stock counted".
+When an item has many steps, only some have room for a name; the last one always shows.
+**Why this way:** the user asked who updated the count, and whose delivery or sale each step of the graph is. One column on
+`stock_moves` filled at the end of the transaction, so no stock function needs a new parameter.
+**Where in the code:** migration v32 (`stock_moves.encoder`); `db::products::{last_move, sign_moves}`, used by `save_by`, `change_stock_by`,
+`beg_inventory::post_by`, `purchases::save`; `domain::stock::staff_line`; `db::stock::moves`; `StockChart.tsx`.
+**Tests:** who saved a count, Add stock, a posted count and a delivery; the words of each; long names; the details of a step.
+**Commits:** a6845b3 feat: show who changed the stock in stock movement.
+**Guide:** lesson 4 section 5; the rest is a line in docs/guide/TODO.md.
+**Open:** transfers, returns and edits of a saved invoice don't keep a name yet.
+
 ## 2026-12-16 · Purchase Entry starts with CASH
 
 **What staff see:** Transaction → Purchase Entry: Inv Type starts with **CASH**, "Paid now" under it. Press CHARGE: "Pay the supplier

@@ -279,6 +279,10 @@ mod tests {
     fn reasons_read_in_the_old_words() {
         assert_eq!(kind_label("sale"), "SALES");
         assert_eq!(kind_label("receive"), "Dlvry");
+        assert_eq!(staff_line("count", false, "Ana"), "Stock counted by Ana");
+        assert_eq!(staff_line("count", true, ""), "Started from 0 (was NaN)");
+        assert_eq!(staff_line("receive", false, " "), "Stock added");
+        assert_eq!(staff_line("sale_edit", false, "Ana"), "");
         assert_eq!(kind_label("import"), "Old system");
         assert_eq!(kind_label("whatever"), "Other");
     }
