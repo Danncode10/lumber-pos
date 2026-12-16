@@ -5,6 +5,7 @@ import { NOT_COUNTED_HINT, qty as showQty, stockText, toCents, today } from "../
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { AddPartyDialog } from "../parties/AddPartyDialog";
 import { AddItem, useNoItem } from "../products/AddItem";
+import { PriceHistoryDialog } from "../products/PriceHistoryDialog";
 import { Modal } from "../../components/Modal";
 import { amount } from "../billing/format";
 
@@ -13,6 +14,8 @@ const DAY_MS = 86_400_000;
 
 /** Money without the peso sign, like the old grid. */
 const plain = (cents: number) => amount(cents).replace("₱", "");
+/** An amount as typed in a box. */
+const money = (cents: number) => (cents / 100).toFixed(2);
 
 /** One line of the delivery (before SAVE). */
 type Line = { key: number; product: Product; qty: number; costCents: number; retailCents: number; freightCents: number };
@@ -20,62 +23,161 @@ type Line = { key: number; product: Product; qty: number; costCents: number; ret
 const lineAmount = (l: Line) => Math.round(l.costCents * l.qty);
 const lineFreight = (l: Line) => Math.round(l.freightCents * l.qty);
 
-/** The Qty box (their Container2): Qty, Price (cost), Selling Price, Freight, Total; Accept / Cancel. */
-function QtyBox({ product, onAccept, onCancel }: { product: Product; onAccept: (l: Omit<Line, "key">) => void; onCancel: () => void }) {
+type QtyBoxProps = {
+  product: Product;
+  /** The Selling Price already typed for this item on another line (one Selling Price per item). */
+  startRetailCents: number | undefined;
+  onAccept: (l: Omit<Line, "key">) => void;
+  onCancel: () => void;
+};
+
+/**
+ * The Qty box (their Container2): Qty, Price (cost), Selling Price, Freight, Total; Accept / Cancel. Laid out like the
+ * sales Qty box (the user's request): keep the Retail Price or type a new one, with Price history at the top right.
+ */
+function QtyBox({ product, startRetailCents, onAccept, onCancel }: QtyBoxProps) {
   const [qty, setQty] = useState("1");
-  const [price, setPrice] = useState((product.costCents / 100).toFixed(2));
-  const [selling, setSelling] = useState((product.priceCents / 100).toFixed(2));
+  const [price, setPrice] = useState(money(product.costCents));
+  const [newPrice, setNewPrice] = useState(startRetailCents !== undefined && startRetailCents !== product.priceCents);
+  const [selling, setSelling] = useState(money(startRetailCents ?? product.priceCents));
   const [freight, setFreight] = useState("0");
+  /** Price history open on top (what was typed here stays). */
+  const [history, setHistory] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const sellingRef = useRef<HTMLInputElement>(null);
   const q = Number(qty);
   const cost = toCents(price);
+  const retail = newPrice ? toCents(selling) : product.priceCents;
   const total = Number.isFinite(q) && cost !== null ? Math.round(cost * q) : null;
+  const costDiff = cost !== null && cost > 0 && product.costCents > 0 ? cost - product.costCents : 0;
+  const earns = cost !== null && cost > 0 && retail !== null && retail > 0 ? retail - cost : null;
 
   const accept = () => {
-    const retail = toCents(selling);
     const fr = freight.trim() === "" ? 0 : toCents(freight);
     if (!Number.isFinite(q) || q <= 0) return setError("Type a Qty above 0.");
     if (cost === null || cost < 0) return setError("Type the Price (what the supplier charges per unit).");
-    if (retail === null || retail < 0) return setError("Type the Selling Price.");
+    if (retail === null || retail < 0 || (newPrice && retail === 0)) return setError("Type the new Selling Price (above 0).");
     if (fr === null || fr < 0) return setError("Freight must be an amount (0 for none).");
     onAccept({ product, qty: q, costCents: cost, retailCents: retail, freightCents: fr });
   };
 
+  if (history) return <PriceHistoryDialog product={product} onClose={() => setHistory(false)} />;
+
   return (
-    <Modal title={product.name} onClose={onCancel}>
+    <Modal
+      title={product.name}
+      onClose={onCancel}
+      headerAction={
+        <button type="button" className="btn btn--ghost" onClick={() => setHistory(true)} title="Every price change, with a graph, and the prices it was sold at">
+          Price history
+        </button>
+      }
+    >
       <form
-        className="form"
+        className="qtybox"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           accept();
         }}
       >
-        <p className="muted">
+        <p className="muted qtybox__about">
           {product.sku} · {product.unit} · Stock on Hand {stockText(product)}
         </p>
-        <label htmlFor="pq-qty">Qty</label>
-        <input id="pq-qty" className="input" inputMode="decimal" value={qty} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => setQty(e.target.value)} />
-        <label htmlFor="pq-price">Price</label>
-        <input id="pq-price" className="input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
-        <label htmlFor="pq-selling">Selling Price</label>
-        <input id="pq-selling" className="input" inputMode="decimal" value={selling} onChange={(e) => setSelling(e.target.value)} />
-        <label htmlFor="pq-freight">Freight</label>
-        <input id="pq-freight" className="input" inputMode="decimal" value={freight} onChange={(e) => setFreight(e.target.value)} />
-        <label htmlFor="pq-total">Total</label>
-        <output id="pq-total" className="strong">
-          {total !== null && total >= 0 ? amount(total) : "—"}
-        </output>
+        <div className="qtybox__left">
+          <div className="field">
+            <label htmlFor="pq-qty">Qty</label>
+            <input id="pq-qty" className="input num" inputMode="decimal" value={qty} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => setQty(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="pq-price">Price</label>
+            <input
+              id="pq-price"
+              className="input num"
+              inputMode="decimal"
+              title="What the supplier charges per unit"
+              aria-describedby={costDiff ? "pq-price-was" : undefined}
+              value={price}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => setPrice(e.target.value)}
+            />
+            {costDiff !== 0 && (
+              <small id="pq-price-was" className="muted">
+                Was {amount(product.costCents)}, {costDiff > 0 ? "up" : "down"} {amount(Math.abs(costDiff))}
+              </small>
+            )}
+          </div>
+          <div className="field">
+            <label htmlFor="pq-selling">Selling Price</label>
+            <input
+              id="pq-selling"
+              ref={sellingRef}
+              className="input num"
+              inputMode="decimal"
+              title="Type another price: New price is chosen for you"
+              value={newPrice ? selling : money(product.priceCents)}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => {
+                setSelling(e.target.value);
+                setNewPrice(true);
+              }}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="pq-freight">Freight</label>
+            <input id="pq-freight" className="input num" inputMode="decimal" title="Per unit, 0 for none" value={freight} onFocus={(e) => e.target.select()} onChange={(e) => setFreight(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="pq-total">Total</label>
+            <input id="pq-total" className="input num" value={total !== null && total >= 0 ? amount(total) : "—"} disabled />
+          </div>
+        </div>
+        <fieldset className="qtybox__prices">
+          <legend>Select Selling Price</legend>
+          <label className="qtybox__choice">
+            <input type="radio" name="pq-kind" checked={!newPrice} onChange={() => setNewPrice(false)} />
+            <span>Same Retail Price</span>
+            <span className="num">{amount(product.priceCents)}</span>
+          </label>
+          <label className="qtybox__choice">
+            <input
+              type="radio"
+              name="pq-kind"
+              checked={newPrice}
+              onChange={() => {
+                setSelling(money(product.priceCents));
+                setNewPrice(true);
+                window.setTimeout(() => sellingRef.current?.focus(), 0);
+              }}
+            />
+            <span>New price</span>
+            <span className="muted">type the price</span>
+          </label>
+          <div className="qtybox__kind">
+            {earns !== null && earns > 0 && (
+              <p>
+                You earn <strong>{amount(earns)}</strong> per {product.unit}
+              </p>
+            )}
+            {earns !== null && earns <= 0 && (
+              <p className="field-error" role="status">
+                {earns === 0 ? "You earn nothing: it sells for what you pay." : `You lose ${amount(-earns)} per ${product.unit}: it sells below what you pay.`}
+              </p>
+            )}
+            {newPrice && <small>Saved in Product Entry and Price history when you SAVE. Old sales keep their price.</small>}
+          </div>
+        </fieldset>
         {error && (
-          <p className="field-error" role="alert">
+          <p className="qtybox__error" role="alert">
             {error}
           </p>
         )}
-        <div className="dialog__actions">
-          <button type="button" className="btn" onClick={onCancel}>
-            Cancel
-          </button>
+        <div className="dialog__actions qtybox__actions">
           <button type="submit" className="btn btn--primary">
             Accept
+          </button>
+          <button type="button" className="btn" onClick={onCancel}>
+            Cancel
           </button>
         </div>
       </form>
@@ -442,6 +544,7 @@ export function PurchaseScreen({ onClose, onDirty }: { onClose: () => void; onDi
       {adding && (
         <QtyBox
           product={adding}
+          startRetailCents={lines.filter((l) => l.product.id === adding.id).at(-1)?.retailCents}
           onCancel={() => setAdding(null)}
           onAccept={(l) => {
             setLines((ls) => [...ls, { ...l, key: keyRef.current++ }]);

@@ -408,7 +408,10 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Like the old **Product Delivery Entry**: the stock list on top with their columns (Description, Code, Um, **Cost Price**
   and **Retail Price** in red, Stock on Hand, Location), 50 a page; **Search Stock Description** below it.
 - Click an item (or Enter on it) → the Qty box: **Qty**, **Price** (what the supplier charges per unit, starts at the
-  item's Cost Price), **Selling Price** (starts at its Retail Price), **Freight** per unit, **Total** → **Accept**.
+  item's Cost Price; a different one shows "Was ₱240.00, up ₱15.00"), **Selling Price**, **Freight** per unit, **Total** →
+  **Accept**. **Select Selling Price**: **Same Retail Price** or **New price** (typing in Selling Price picks it). It shows
+  what the store earns per unit, in red when it sells for the cost or less (allowed). **Price history** (top right) opens
+  the item's price changes and graph; what was typed stays.
 - Details: **Date** (an earlier day is fine), **INV TYPE** (CASH = paid now, CHARGE = owed), **INV REF NO** (the
   supplier's invoice or DR number: "INV REF NO DR-1 Already Exist." as soon as a used one is typed), **P. O. Number**,
   **TERMS** Day(s) and the **Due date** it gives, **SUPPLIER** (from Setup → Supplier) and its **ADDRESS**.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Purchase Entry: when adding an item, keep its selling price or type a new one, see what you earn on
+  each and how much the supplier's price changed, and open its Price history
 - An item can't be saved without its Category, Stock Code, Description, Um, Cash Price and Unit Price;
   the empty boxes turn red and say what to type
 - Product Entry: a hidden item that was never used can be deleted forever (the admin only)

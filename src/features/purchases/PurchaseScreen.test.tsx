@@ -7,7 +7,7 @@ import { UserContext } from "../auth/AuthGate";
 vi.mock("../../lib/api", () => ({
   productsApi: { list: vi.fn(), units: vi.fn(), locations: vi.fn(), save: vi.fn(), suggestSku: vi.fn(), pricePreview: vi.fn() },
   categoriesApi: { list: vi.fn() },
-  pricesApi: { similar: vi.fn() },
+  pricesApi: { similar: vi.fn(), history: vi.fn() },
   partiesApi: { list: vi.fn(), save: vi.fn() },
   purchasesApi: { save: vi.fn(), refUsed: vi.fn() },
 }));
@@ -73,6 +73,53 @@ describe("PurchaseScreen (Transaction → Purchase Entry)", () => {
         purchasedAt: null,
       }),
     );
+  });
+
+  it("Qty box: keep the Retail Price or type a new one, with what the store earns", async () => {
+    render(<PurchaseScreen onClose={() => {}} />);
+    fireEvent.click(await within(screen.getByRole("table", { name: "Stock list" })).findByText("TEST CEMENT"));
+    const box = screen.getByRole("dialog", { name: "TEST CEMENT" });
+    const selling = within(box).getByLabelText("Selling Price") as HTMLInputElement;
+    const same = within(box).getByRole("radio", { name: /Same Retail Price/ }) as HTMLInputElement;
+    const fresh = within(box).getByRole("radio", { name: /New price/ }) as HTMLInputElement;
+    expect(same.checked).toBe(true);
+    expect(box.textContent).toContain("You earn ₱25.00 per BAG");
+
+    // The supplier's price went up: the old one is shown, and the store sees it would lose.
+    fireEvent.change(within(box).getByLabelText("Price"), { target: { value: "270" } });
+    expect(box.textContent).toContain("Was ₱240.00, up ₱30.00");
+    expect(box.textContent).toContain("You lose ₱5.00 per BAG");
+
+    // Typing a Selling Price picks New price; Same Retail Price puts the old one back.
+    fireEvent.change(selling, { target: { value: "295" } });
+    expect(fresh.checked).toBe(true);
+    expect(box.textContent).toContain("You earn ₱25.00 per BAG");
+    fireEvent.click(same);
+    expect(selling.value).toBe("265.00");
+    fireEvent.change(selling, { target: { value: "" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    expect(within(box).getByRole("alert").textContent).toContain("Type the new Selling Price");
+  });
+
+  it("Qty box: Price history opens on top and what was typed stays", async () => {
+    vi.mocked(pricesApi).history.mockResolvedValue({ changes: [], sold: [] } as never);
+    render(<PurchaseScreen onClose={() => {}} />);
+    fireEvent.click(await within(screen.getByRole("table", { name: "Stock list" })).findByText("TEST CEMENT"));
+    fireEvent.change(screen.getByLabelText("Qty"), { target: { value: "20" } });
+    fireEvent.change(screen.getByLabelText("Selling Price"), { target: { value: "295" } });
+    fireEvent.click(screen.getByRole("button", { name: "Price history" }));
+    expect(await screen.findByRole("dialog", { name: "Price history: TEST CEMENT" })).toBeTruthy();
+    expect(pricesApi.history).toHaveBeenCalledWith(1);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect((screen.getByLabelText("Qty") as HTMLInputElement).value).toBe("20");
+    expect((screen.getByLabelText("Selling Price") as HTMLInputElement).value).toBe("295");
+  });
+
+  it("the same item again starts with the Selling Price already typed for it", async () => {
+    render(<PurchaseScreen onClose={() => {}} />);
+    await addCement("2", "250", "275");
+    fireEvent.click(within(screen.getByRole("table", { name: "Stock list" })).getByText("TEST CEMENT"));
+    expect((screen.getByLabelText("Selling Price") as HTMLInputElement).value).toBe("275.00");
   });
 
   it("SAVE checks the boxes like theirs; a used INV REF NO says Already Exist", async () => {

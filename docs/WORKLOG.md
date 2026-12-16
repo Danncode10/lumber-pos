@@ -31,6 +31,26 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-16 · Purchase Entry: Select Selling Price and Price history in the Qty box
+
+**What staff see:** Transaction → Purchase Entry → click an item. The box now looks like the sales one: Qty, Price, Selling Price,
+Freight and Total on the left; **Select Selling Price** on the right (**Same Retail Price** or **New price**); **Price history** at
+the top right. Under Price: "Was ₱240.00, up ₱15.00". Beside the choices: "You earn ₱10.00 per bag".
+**How it works:** made-up example: cement cost ₱240 and sells for ₱265. The supplier now asks ₱270: "You lose ₱5.00 per bag: it
+sells below what you pay." Type 295 in Selling Price → New price is picked → "You earn ₱25.00 per bag". On SAVE the item costs ₱270
+and sells for ₱295 from then on; old sales keep their price.
+**Rules and checks:** a new price must be above 0 ("Type the new Selling Price (above 0)."). Selling at or below the cost is shown
+in red but allowed. Freight isn't taken off what is earned. The same item on a second line starts with the Selling Price already
+typed, because one delivery can't give an item two Selling Prices.
+**Why this way:** the user: prices change between deliveries, so show the old one and let them change it right there, like the sales
+Qty box. Selling Price could be typed before too, but nothing said so. Only the Retail Price is set here; Terms 30 / 60 Days stay
+in Product Entry.
+**Where in the code:** `src/features/purchases/PurchaseScreen.tsx` (`QtyBox`), `PriceHistoryDialog.tsx` (shared). Nothing in Rust.
+**Tests:** `PurchaseScreen.test.tsx`: keep or change the price, what is earned or lost, history keeps what was typed, second line.
+**Commits:** (this commit) feat: set a new selling price when a delivery arrives.
+**Guide:** a new line in docs/guide/TODO.md.
+**Open:** nothing.
+
 ## 2026-12-15 · Guide: Lesson 3 Setup, before the first sale
 
 **What staff see:** **Guide** → **Lesson 3: Setup, before the first sale** (encoder or admin), thirteen cards: what is needed first, add an

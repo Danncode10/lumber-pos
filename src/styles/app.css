@@ -2110,7 +2110,7 @@ dd.totals__grand {
 .qtybox__prices {
   display: grid;
   gap: var(--s-2);
-  align-content: start;
+  align-self: start;
   margin: 0;
   padding: var(--s-3);
   border: 1px solid var(--border);
@@ -2388,6 +2388,8 @@ dd.totals__grand {
 .billgrid tr.is-pick .billing__cellinput.is-changed:not(:focus) { background: var(--brand-red); color: var(--brand-white); }
 .qtybox__reason { margin-top: var(--s-2); font-size: var(--text-sm); }
 .qtybox__kind { display: grid; gap: var(--s-1); margin-top: var(--s-2); font-size: var(--text-sm); }
+.qtybox__kind p { margin: 0; }
+.qtybox__about { grid-column: 1 / -1; margin: 0; }
 .qtybox__kind small { color: var(--text-muted); }
 .billgrid__price { position: relative; }
 .billgrid__edit {
