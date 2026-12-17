@@ -21,11 +21,9 @@ pub async fn transfer_save(
 ) -> AppResult<Transfer> {
     let out = transfers::save(&db, &input);
     note(&db, &session, &out, "Stock Transfer saved", |r| {
-        format!(
-            "{} · {} items",
-            look(&db, Thing::Transfer(r.id)).text(),
-            r.lines.len()
-        )
+        let now = look(&db, Thing::Transfer(r.id));
+        let text = format!("{} · {} items", now.text(), r.lines.len());
+        now.added().saying(text)
     });
     out
 }
@@ -64,7 +62,7 @@ pub async fn transfer_delete_line(
     let before = look(&db, Thing::TransferLine(item_id));
     let out = transfers::delete_line(&db, item_id);
     note(&db, &session, &out, "Stock Transfer item deleted", |_| {
-        before.text()
+        before.gone()
     });
     out
 }
@@ -78,7 +76,7 @@ pub async fn transfer_delete_all(
     let before = look(&db, Thing::Transfer(transfer_id));
     let out = transfers::delete_all(&db, transfer_id);
     note(&db, &session, &out, "Stock Transfer deleted", |_| {
-        before.text()
+        before.gone()
     });
     out
 }

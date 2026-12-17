@@ -2,7 +2,7 @@
 
 use super::reports::save_to_downloads;
 use crate::db::Db;
-use crate::db::activity::{self, ActivityPage, ActivityQuery};
+use crate::db::activity::{self, ActivityMore, ActivityPage, ActivityQuery};
 use crate::error::AppResult;
 use tauri::{AppHandle, State};
 
@@ -14,6 +14,12 @@ pub async fn activity_page(
     limit: i64,
 ) -> AppResult<ActivityPage> {
     activity::page(&db, &query, offset, limit)
+}
+
+/// A line clicked: what it was before and after.
+#[tauri::command]
+pub async fn activity_one(db: State<'_, Db>, id: i64) -> AppResult<ActivityMore> {
+    activity::one(&db, id)
 }
 
 /// Every line the screen's filters show, not only its page; returns where the file went.

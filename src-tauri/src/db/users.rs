@@ -1,6 +1,7 @@
 //! Staff who may use the program (Setup → Employee, their Username Entry) and the activity log (8.1).
 
 use super::{Db, now_ms};
+use crate::domain::activity::Said;
 use crate::domain::users::{Level, UserInput, validate};
 use crate::error::{AppError, AppResult};
 use argon2::Argon2;
@@ -235,14 +236,30 @@ pub fn log_on(db: &Db, username: &str, password: &str) -> AppResult<User> {
 
 /// One line in the activity log: who (the logged-on user, or nobody), what and details. Never a password.
 pub fn record(conn: &Connection, who: Option<&User>, action: &str, detail: &str) -> AppResult<()> {
+    record_said(conn, who, action, &Said::from(detail.to_string()))
+}
+
+/// [`record`] with what clicking the line shows.
+pub fn record_said(
+    conn: &Connection,
+    who: Option<&User>,
+    action: &str,
+    said: &Said,
+) -> AppResult<()> {
+    let sheet = said
+        .sheet
+        .as_ref()
+        .and_then(|s| serde_json::to_string(s).ok())
+        .unwrap_or_default();
     conn.execute(
-        "INSERT INTO activity (at, user_id, username, action, detail) VALUES (?1, ?2, ?3, ?4, ?5)",
+        "INSERT INTO activity (at, user_id, username, action, detail, sheet) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         params![
             now_ms(),
             who.map(|u| u.id),
             who.map_or("", |u| u.username.as_str()),
             action,
-            detail
+            said.text,
+            sheet
         ],
     )?;
     Ok(())

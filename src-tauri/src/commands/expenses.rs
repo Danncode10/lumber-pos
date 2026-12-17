@@ -29,7 +29,7 @@ pub async fn expense_add(
 ) -> AppResult<Expense> {
     let out = expenses::add(&db, &input);
     note(&db, &session, &out, "Expense added", |r| {
-        look(&db, Thing::Expense(r.id)).text()
+        look(&db, Thing::Expense(r.id)).added()
     });
     out
 }
@@ -59,7 +59,7 @@ pub async fn expense_delete(
 ) -> AppResult<()> {
     let before = look(&db, Thing::Expense(id));
     let out = expenses::delete(&db, id);
-    note(&db, &session, &out, "Expense deleted", |_| before.text());
+    note(&db, &session, &out, "Expense deleted", |_| before.gone());
     out
 }
 

@@ -2,7 +2,7 @@
 
 use super::auth::{Session, note_by, note_new_customer};
 use crate::db::Db;
-use crate::db::activity::newest_customer;
+use crate::db::activity::{Thing, look, newest_customer};
 use crate::db::sales::{self, CartLine, CheckoutInput, Quote, Sale, Summary};
 use crate::db::users;
 use crate::db::users::User;
@@ -82,7 +82,7 @@ pub fn checkout_as(db: &Db, user: &User, mut input: CheckoutInput) -> AppResult<
         });
     }
     note_by(db, Some(user), &out, "Sale saved", |s| {
-        format!(
+        let text = format!(
             "{} {} · {} · ₱{}",
             if s.inv_ref.is_empty() {
                 "Slip"
@@ -96,7 +96,8 @@ pub fn checkout_as(db: &Db, user: &User, mut input: CheckoutInput) -> AppResult<
             },
             s.customer,
             pesos(s.totals.total_cents)
-        )
+        );
+        look(db, Thing::Sale(s.id)).added().saying(text)
     });
     out
 }

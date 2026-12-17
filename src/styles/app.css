@@ -3017,6 +3017,21 @@ tr:hover .rowedit__btn,
 .activity__what.is-new::before { background: var(--ok); }
 .activity__what.is-gone::before { background: var(--danger); }
 .activity__detail { overflow-wrap: anywhere; }
+.table--click tbody tr.activity__day, .table--click tbody tr.activity__day:hover { cursor: default; background: none; }
+/* A line clicked: before and after. */
+.activity__who { margin: 0 0 var(--s-3); color: var(--text-muted); }
+.activity__title { margin: 0 0 var(--s-3); font-size: var(--text-md); font-weight: 600; overflow-wrap: anywhere; }
+.activity__more { max-height: 60vh; overflow: auto; }
+.activity__changes th[scope="row"] { text-align: left; font-weight: 600; }
+.activity__changes td { overflow-wrap: anywhere; }
+.activity__old { color: var(--danger); text-decoration: line-through; }
+.activity__old .muted { text-decoration: none; display: inline-block; }
+.activity__new { font-weight: 600; color: var(--ok); }
+.activity__sub { margin: var(--s-4) 0 var(--s-2); font-size: var(--text-sm); color: var(--text-muted); }
+.activity__boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--s-3); margin: 0; }
+.activity__boxes dt { font-size: var(--text-sm); color: var(--text-muted); }
+.activity__boxes dd { margin: 0; overflow-wrap: anywhere; }
+.activity__lines { margin: 0; padding-left: var(--s-4); }
 /* A long list with the picked one beside it (Product Entry): find left, what it is and what you can do right. */
 .work__body--side {
   grid-template-columns: minmax(0, 1fr) 19rem;

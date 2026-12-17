@@ -223,6 +223,7 @@ pub fn run() {
             commands::vouchers::voucher_received_names,
             commands::charges::charges_page,
             commands::activity::activity_page,
+            commands::activity::activity_one,
             commands::activity::activity_export,
             commands::item_terms::item_terms_list,
             commands::item_terms::item_terms_save,

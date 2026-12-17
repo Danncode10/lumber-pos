@@ -4,6 +4,7 @@ import type { AppError } from "../../lib/errors";
 import { dateTime, dayRange, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Pager } from "../../components/Pager";
+import { ActivityDialog } from "./ActivityDialog";
 import { PrintList, type PrintJob } from "../../components/PrintList";
 
 const PAGE = 50;
@@ -60,6 +61,7 @@ export function ActivityLogScreen({ store, onExit }: { store: StoreSettings | nu
   const [saved, setSaved] = useState("");
   const [job, setJob] = useState<PrintJob | null>(null);
   const endPrint = useCallback(() => setJob(null), []);
+  const [open, setOpen] = useState<ActivityRow | null>(null);
   const request = useRef(0);
 
   const bad = period === "dates" && (!from || !to || to < from);
@@ -180,6 +182,7 @@ export function ActivityLogScreen({ store, onExit }: { store: StoreSettings | nu
                   {page.total} {page.total === 1 ? "activity" : "activities"}
                 </span>
               )}
+              <span className="muted">Click a line to see what changed.</span>
               {page && !bad && <Pager offset={offset} limit={PAGE} total={page.total} onPage={setOffset} label="Activity pages" />}
             </div>
             {bad && <p className="is-low">The second date must be the same day or later.</p>}
@@ -190,7 +193,7 @@ export function ActivityLogScreen({ store, onExit }: { store: StoreSettings | nu
             )}
             {error && <ErrorBanner error={error} onRetry={() => void load()} />}
             <div className="work__list work__list--full activity__list">
-              <table className="table" aria-label="Activities">
+              <table className="table table--click" aria-label="Activities">
                 <thead>
                   <tr>
                     <th>Time</th>
@@ -216,7 +219,7 @@ export function ActivityLogScreen({ store, onExit }: { store: StoreSettings | nu
                           </th>
                         </tr>
                       )}
-                      <tr>
+                      <tr tabIndex={0} title="See what changed" onClick={() => setOpen(r)} onKeyDown={(e) => e.key === "Enter" && setOpen(r)}>
                         <td className="nowrap">{time(r.at)}</td>
                         <td className="nowrap">
                           <strong>{who(r)}</strong>
@@ -246,6 +249,7 @@ export function ActivityLogScreen({ store, onExit }: { store: StoreSettings | nu
           </div>
         </div>
       </div>
+      {open && <ActivityDialog row={open} onClose={() => setOpen(null)} />}
       {job && <PrintList job={job} onDone={endPrint} />}
     </section>
   );

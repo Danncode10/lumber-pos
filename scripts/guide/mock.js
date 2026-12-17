@@ -92,6 +92,12 @@
       }).filter((r) => (!query.work || r.work === query.work) && `${r.action} ${r.detail}`.toLowerCase().includes(query.find.toLowerCase()));
       return { items: all.slice(offset, offset + limit), total: all.length, staff: [{ id: 1, username: "ana", active: true }, { id: 2, username: "boss", active: true }] };
     },
+    activity_one: ({ id }) =>
+      (1000 - id) % 9 === 5
+        ? { around: [], sheet: { title: "INV REF NO T0009 · SAMPLE PLYWOOD 1/4", lines: [], fields: [["Qty", "2"], ["Price", "₱420.00"], ["Amount", "₱840.00"], ["Customer", "SAMPLE BUILDERS"], ["Invoice Total", "₱1,635.00"]].map(([label, old]) => ({ label, old, new: null })) } }
+        : (1000 - id) % 9 === 1
+          ? { around: [], sheet: { title: "INV REF NO T0012", lines: ["SAMPLE CEMENT 40KG · 4 bag × ₱265.00 = ₱1,060.00", "SAMPLE NAILS 2\" · 2 kg × ₱95.00 = ₱190.00"], fields: [["Customer", "SAMPLE BUILDERS"], ["Date", "2026-12-17"], ["INV TYPE", "CHARGE"], ["Terms", "30 Days"], ["Sales Agent", "ana"], ["Total", "₱1,250.00"]].map(([label, v]) => ({ label, old: null, new: v })) } }
+          : { around: [], sheet: { title: "N-001 SAMPLE NAILS 2\"", lines: [], fields: [["Cash Price", "₱75.00", "₱80.00"], ["Unit Price", "₱60.00", "₱62.00"], ["Category", "NAILS", "NAILS"], ["Um", "kg", "kg"], ["Stock on Hand", "40", "40"], ["Stante Location", "A1", "A1"]].map(([label, old, v]) => ({ label, old, new: v })) } },
     charges_page: ({ filter, query }) => {
       const today = new Date().setHours(0, 0, 0, 0);
       const items = CHARGES.filter((c) => c.customer.toLowerCase().includes(query.toLowerCase()) && (filter === "late" ? c.dueAt < today : filter === "collect" ? c.dueAt < today + 8 * DAY : filter === "unpaid"));

@@ -45,7 +45,7 @@ pub async fn purchase_edit_delete_line(
     let before = look(&db, Thing::PurchaseLine(line_id));
     let out = purchase_edit::delete_line(&db, line_id);
     note(&db, &session, &out, "Purchase item deleted", |_| {
-        before.text()
+        before.gone()
     });
     out
 }
@@ -58,7 +58,7 @@ pub async fn purchase_edit_delete_all(
 ) -> AppResult<String> {
     let before = look(&db, Thing::Purchase(purchase_id));
     let out = purchase_edit::delete_all(&db, purchase_id);
-    note(&db, &session, &out, "Purchase deleted", |_| before.text());
+    note(&db, &session, &out, "Purchase deleted", |_| before.gone());
     out
 }
 

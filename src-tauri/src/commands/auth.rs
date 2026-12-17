@@ -4,7 +4,7 @@
 use crate::db::Db;
 use crate::db::activity::{Thing, look, newest_customer};
 use crate::db::users::{self, User};
-use crate::domain::activity::Look;
+use crate::domain::activity::{Look, Said};
 use crate::domain::parties::Party;
 use crate::domain::users::{Level, UserInput};
 use crate::error::{AppError, AppResult};
@@ -124,8 +124,8 @@ pub async fn users_create(
 ) -> AppResult<User> {
     let by = session.require()?;
     let user = users::create(&db, &input)?;
-    let detail = format!("{} ({})", user.username, user.level.as_str());
-    users::record(&db.conn(), Some(&by), "Staff added", &detail)?;
+    let said = look(&db, Thing::Staff(user.id)).added();
+    users::record_said(&db.conn(), Some(&by), "Staff added", &said)?;
     Ok(user)
 }
 
@@ -160,7 +160,8 @@ fn note_staff_changes(db: &Db, by: &User, before: &Look, after: &Look, new_passw
     let (old, new) = (before.field("Level"), after.field("Level"));
     if old != new {
         note_by(db, Some(by), &done, "Level changed", |()| {
-            format!("{} · {old} → {new}", after.title)
+            let text = format!("{} · {old} → {new}", after.title);
+            before.changed(after).unwrap_or_default().saying(text)
         });
     }
     if new_password {
@@ -170,7 +171,7 @@ fn note_staff_changes(db: &Db, by: &User, before: &Look, after: &Look, new_passw
     }
     let mut same_level = after.clone();
     same_level.fields.retain(|(l, _)| l != "Level");
-    if let Some(said) = before.changes(&same_level) {
+    if let Some(said) = before.changed(&same_level) {
         note_by(db, Some(by), &done, "Staff changed", |()| said);
     }
 }
@@ -183,24 +184,20 @@ pub async fn users_remove(
     id: i64,
 ) -> AppResult<()> {
     let by = session.require()?;
-    let name = users::list(&db)?
-        .into_iter()
-        .find(|u| u.id == id)
-        .map(|u| u.username)
-        .unwrap_or_default();
+    let said = look(&db, Thing::Staff(id)).gone();
     users::remove(&db, id, &by)?;
-    users::record(&db.conn(), Some(&by), "Staff removed", &name)?;
+    users::record_said(&db.conn(), Some(&by), "Staff removed", &said)?;
     Ok(())
 }
 
 /// Activity log (8.1): one line for the logged-on staff when `out` succeeded. It never fails the command (the work
 /// is already saved); a failure to write it only goes to the log file.
-pub fn note<T>(
+pub fn note<T, S: Into<Said>>(
     db: &Db,
     session: &Session,
     out: &AppResult<T>,
     action: &str,
-    detail: impl FnOnce(&T) -> String,
+    detail: impl FnOnce(&T) -> S,
 ) {
     note_by(db, session.user().as_ref(), out, action, detail);
 }
@@ -216,24 +213,24 @@ pub fn note_change<T>(
     thing: Thing,
 ) {
     if out.is_ok()
-        && let Some(said) = before.changes(&look(db, thing))
+        && let Some(said) = before.changed(&look(db, thing))
     {
         note(db, session, out, action, |_| said);
     }
 }
 
 /// [`note`] for a known staff (a tablet's, 8.2).
-pub fn note_by<T>(
+pub fn note_by<T, S: Into<Said>>(
     db: &Db,
     who: Option<&User>,
     out: &AppResult<T>,
     action: &str,
-    detail: impl FnOnce(&T) -> String,
+    detail: impl FnOnce(&T) -> S,
 ) {
     let Ok(value) = out else { return };
     // Before taking the database: the text may read it too, and one lock can't be taken twice.
-    let detail = detail(value);
-    if let Err(e) = users::record(&db.conn(), who, action, &detail) {
+    let said: Said = detail(value).into();
+    if let Err(e) = users::record_said(&db.conn(), who, action, &said) {
         log::warn!("activity not recorded: {e}");
     }
 }
@@ -244,7 +241,8 @@ pub fn note_new_customer<T>(db: &Db, who: Option<&User>, out: &AppResult<T>, bef
     if now > before {
         note_by(db, who, out, "Customer added", |_| {
             let added = look(db, Thing::Party(Party::Customer, now));
-            format!("{} · with a sale", added.text())
+            let text = format!("{} · with a sale", added.text());
+            added.added().saying(text)
         });
     }
 }

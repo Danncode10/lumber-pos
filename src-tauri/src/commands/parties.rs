@@ -44,7 +44,7 @@ pub async fn parties_save(
             note_change(&db, &session, &out, changed, before, thing(id));
         }
         _ => note(&db, &session, &out, added, |r| {
-            look(&db, thing(r.id)).text()
+            look(&db, thing(r.id)).added()
         }),
     }
     out
@@ -63,6 +63,6 @@ pub async fn parties_hide(
         Party::Customer => "Customer deleted",
         Party::Supplier => "Supplier deleted",
     };
-    note(&db, &session, &out, action, |()| before.title.clone());
+    note(&db, &session, &out, action, |()| before.gone());
     out
 }

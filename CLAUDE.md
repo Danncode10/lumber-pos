@@ -53,8 +53,12 @@ and old → new. Never a password, not even its length.
 - A command that changes data writes its line: `note` (added, deleted) or `note_change` (old → new, with `db::activity::look`)
   in `commands/auth.rs`, under a name listed in `domain/activity.rs`. The test
   `every_command_that_changes_data_is_in_the_activity_log` fails for a command that doesn't.
+- **Clicking a line must answer "what changed, and what was it before?"** (the user, 2026-12-17). So a line is never only a text:
+  changed = `note_change` or `before.changed(&now)`; new = `look(..).added()`; deleted = `before.gone()` (looked at before deleting);
+  many at once = `Said::many` with each one's old → new. A new box on a screen goes in its `Thing` in `db/activity.rs`; papers list
+  their items in `lines_sql`.
 - **While the user explores a section of the explore guide, do this in the background, without being asked:** go through that
-  section's lesson and cards; every action it teaches must leave a clear line (the item's or customer's name, not "#12").
+  section's lesson and cards; every action it teaches must leave a clear line (the item's or customer's name, not "#12") whose window shows before and after.
   Fix what is missing or unclear, and add the section's row to the table in `docs/guide/TODO.md` → **Activity Log, lesson by
   lesson**. One short line in the reply is enough.
 - When the Utility section comes, its lesson explains the Activity Log from that table.

@@ -26,6 +26,7 @@ fn boxes(s: &StoreSettings) -> Look {
         ]
         .map(|(l, v)| (l.to_string(), v.clone()))
         .to_vec(),
+        lines: Vec::new(),
     }
 }
 
@@ -40,8 +41,8 @@ pub async fn store_set(
     note(&db, &session, &out, "Store details changed", |s| {
         before
             .as_ref()
-            .and_then(|b| b.changes(&boxes(s)))
-            .unwrap_or_else(|| "saved, nothing different".into())
+            .and_then(|b| b.changed(&boxes(s)))
+            .unwrap_or_else(|| "saved, nothing different".to_string().into())
     });
     out
 }

@@ -33,7 +33,7 @@ pub fn app_exit(app: AppHandle, db: State<'_, Db>, session: State<'_, Session>) 
     let out = AppResult::Ok(());
     if session.user().is_some() {
         note(&db, &session, &out, "Log off", |()| {
-            "closed the program".into()
+            "closed the program".to_string()
         });
     }
     log::info!("exit from the Utility menu");

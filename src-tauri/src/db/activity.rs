@@ -3,13 +3,14 @@
 //! Lines are written by `db::users::record`; they are only ever added.
 
 use super::Db;
-use crate::domain::activity::{Look, Work, work_of};
+use crate::domain::activity::{Look, Sheet, Work, work_of};
 use crate::domain::money::pesos;
 use crate::domain::parties::Party;
 use crate::domain::report::{csv_text, local_date_time};
+use crate::domain::stock::kind_label;
 use crate::error::{AppError, AppResult};
 use rusqlite::types::{Value, ValueRef};
-use rusqlite::{OptionalExtension, params_from_iter};
+use rusqlite::{OptionalExtension, params, params_from_iter};
 use serde::{Deserialize, Serialize};
 
 const MAX_PAGE: i64 = 500;
@@ -155,6 +156,76 @@ pub fn page(db: &Db, q: &ActivityQuery, offset: i64, limit: i64) -> AppResult<Ac
     })
 }
 
+/// A line older than its window, or written without one: what changed in stock and prices within this long before it.
+const SAME_MOMENT_MS: i64 = 2_000;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ActivityMore {
+    /// Every box before and after, and the items. None: the line was written without them.
+    pub sheet: Option<Sheet>,
+    /// Without a sheet: the stock and price changes saved at the same moment by the same staff.
+    pub around: Vec<String>,
+}
+
+/// What clicking one line shows.
+pub fn one(db: &Db, id: i64) -> AppResult<ActivityMore> {
+    let conn = db.conn();
+    let (at, username, action, sheet): (i64, String, String, String) = conn
+        .query_row(
+            "SELECT at, username, action, sheet FROM activity WHERE id = ?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .optional()?
+        .ok_or_else(|| AppError::not_found("That activity is no longer in the log."))?;
+    let sheet: Option<Sheet> = serde_json::from_str(&sheet).ok();
+    let mut around = Vec::new();
+    let moves_things = matches!(
+        work_of(&action),
+        Some(Work::Selling | Work::Deliveries | Work::Items | Work::Stock)
+    );
+    if sheet.is_none() && moves_things {
+        let mut stmt = conn.prepare(
+            "SELECT p.sku || ' ' || p.name, m.delta, m.reason, p.unit FROM stock_moves m JOIN products p ON p.id = m.product_id
+              WHERE m.created_at BETWEEN ?1 AND ?2 AND m.encoder IN ('', ?3) ORDER BY m.id LIMIT 100",
+        )?;
+        let moves = stmt.query_map(params![at - SAME_MOMENT_MS, at, username], |r| {
+            let delta: f64 = r.get(1)?;
+            Ok(format!(
+                "{} · Stock on Hand {}{} {} ({})",
+                r.get::<_, String>(0)?,
+                if delta > 0.0 { "+" } else { "" },
+                cell(r.get_ref(1)?, false),
+                r.get::<_, String>(3)?,
+                kind_label(&r.get::<_, String>(2)?)
+            ))
+        })?;
+        for m in moves {
+            around.push(m?);
+        }
+        let mut stmt = conn.prepare(
+            "SELECT p.sku || ' ' || p.name, CASE c.field WHEN 'cash' THEN 'Cash Price' WHEN 'cost' THEN 'Unit Price'
+                    WHEN 'credit' THEN 'Credit' WHEN 'price_a' THEN 'Price A' ELSE 'Price B' END, c.old_cents, c.new_cents
+               FROM price_changes c JOIN products p ON p.id = c.product_id
+              WHERE c.changed_at BETWEEN ?1 AND ?2 AND c.changed_by IN ('', ?3) ORDER BY c.id LIMIT 100",
+        )?;
+        let prices = stmt.query_map(params![at - SAME_MOMENT_MS, at, username], |r| {
+            let old = cell(r.get_ref(2)?, true);
+            Ok(format!(
+                "{} · {} {} → {}",
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                if old.is_empty() { "(blank)" } else { &old },
+                cell(r.get_ref(3)?, true)
+            ))
+        })?;
+        for p in prices {
+            around.push(p?);
+        }
+    }
+    Ok(ActivityMore { sheet, around })
+}
+
 /// Every line asked for, as CSV, in the computer's time zone.
 pub fn csv(db: &Db, q: &ActivityQuery, tz_offset_min: i32) -> AppResult<String> {
     let mut out = String::from("Date,Time,Username,Staff Name,Activity,Details\n");
@@ -199,6 +270,7 @@ pub enum Thing {
     Transfer(i64),
     TransferLine(i64),
     Adjustment(i64),
+    Payment(i64),
     /// One invoice paid by a payment.
     PaidLine(i64),
     Expense(i64),
@@ -248,16 +320,18 @@ impl Thing {
                 vec![id],
             ),
             Self::Sale(id) => (
-                "SELECT 'INV REF NO ' || inv_ref, inv_ref AS 'INV REF NO', customer AS 'Customer',
+                "SELECT CASE inv_ref WHEN '' THEN 'Slip ' || receipt_no ELSE 'INV REF NO ' || inv_ref END, inv_ref AS 'INV REF NO', customer AS 'Customer',
                         date(created_at / 1000, 'unixepoch', 'localtime') AS 'Date', inv_type AS 'INV TYPE', terms AS 'Terms', po_number AS 'P.O.',
-                        address AS 'Address', agent AS 'Sales Agent', total_cents AS '₱Total'
+                        address AS 'Address', agent AS 'Sales Agent', payment_method AS 'Mode of Payment',
+                        reference AS 'REF NO', discount_cents AS '₱Discount', total_cents AS '₱Total'
                    FROM sales WHERE id = ?1"
                     .into(),
                 vec![id],
             ),
             Self::SaleLine(id) => (
                 "SELECT 'INV REF NO ' || s.inv_ref || ' · ' || i.name, i.qty AS 'Qty', i.price_cents AS '₱Price',
-                        i.discount_cents AS '₱Discount', i.line_total_cents AS '₱Amount'
+                        i.discount_cents AS '₱Discount', i.line_total_cents AS '₱Amount',
+                        s.customer AS 'Customer', s.total_cents AS '₱Invoice Total'
                    FROM sale_items i JOIN sales s ON s.id = i.sale_id WHERE i.id = ?1"
                     .into(),
                 vec![id],
@@ -271,7 +345,8 @@ impl Thing {
             ),
             Self::PurchaseLine(id) => (
                 "SELECT 'INV REF NO ' || p.inv_ref || ' · ' || i.name, i.qty AS 'Qty',
-                        i.unit_cost_cents AS '₱Cost Price', i.freight_cents AS '₱Freight', i.amount_cents AS '₱Amount'
+                        i.unit_cost_cents AS '₱Cost Price', i.freight_cents AS '₱Freight', i.amount_cents AS '₱Amount',
+                        p.supplier AS 'Supplier', p.total_cents AS '₱Delivery Total'
                    FROM purchase_items i JOIN purchases p ON p.id = i.purchase_id WHERE i.id = ?1"
                     .into(),
                 vec![id],
@@ -313,6 +388,13 @@ impl Thing {
                     .into(),
                 vec![id],
             ),
+            Self::Payment(id) => (
+                "SELECT party_name, date(paid_at / 1000, 'unixepoch', 'localtime') AS 'Date', amount_cents AS '₱Amount', mode AS 'Mode',
+                        bank AS 'Bank', check_no AS 'Check No', date(check_date / 1000, 'unixepoch', 'localtime') AS 'Check Date', or_no AS 'O.R. No'
+                   FROM payments WHERE id = ?1"
+                    .into(),
+                vec![id],
+            ),
             Self::PaidLine(id) => (
                 "SELECT p.party_name || ' · INV REF NO ' || COALESCE(s.inv_ref, d.inv_ref, ''), date(p.paid_at / 1000, 'unixepoch', 'localtime') AS 'Date',
                         l.amount_cents AS '₱Amount', p.mode AS 'Mode', p.bank AS 'Bank', p.check_no AS 'Check No',
@@ -338,6 +420,40 @@ impl Thing {
             ),
         }
     }
+
+    /// The items it has, as one text each: (SQL, id).
+    fn lines_sql(self) -> Option<(&'static str, i64)> {
+        Some(match self {
+            Self::Sale(id) => ("SELECT name, qty, unit, price_cents, line_total_cents FROM sale_items WHERE sale_id = ?1 ORDER BY id", id),
+            Self::Purchase(id) => ("SELECT name, qty, unit, unit_cost_cents, amount_cents FROM purchase_items WHERE purchase_id = ?1 ORDER BY id", id),
+            Self::SalesReturn(id) => ("SELECT name, qty, unit, price_cents, amount_cents FROM sales_return_items WHERE return_id = ?1 ORDER BY id", id),
+            Self::PurchaseReturn(id) => ("SELECT name, qty, unit, price_cents, amount_cents FROM purchase_return_items WHERE return_id = ?1 ORDER BY id", id),
+            Self::Transfer(id) => ("SELECT name, qty, unit, NULL, NULL FROM stock_transfer_items WHERE transfer_id = ?1 ORDER BY id", id),
+            Self::Payment(id) => (
+                "SELECT 'INV REF NO ' || COALESCE(s.inv_ref, d.inv_ref, ''), NULL, '', NULL, l.amount_cents
+                   FROM payment_lines l LEFT JOIN sales s ON s.id = l.sale_id LEFT JOIN purchases d ON d.id = l.purchase_id
+                  WHERE l.payment_id = ?1 ORDER BY l.id",
+                id,
+            ),
+            _ => return None,
+        })
+    }
+}
+
+/// "SAMPLE CEMENT · 2 bag × ₱265.00 = ₱530.00"
+fn line_text(r: &rusqlite::Row<'_>) -> rusqlite::Result<String> {
+    let name: String = r.get(0)?;
+    let qty = cell(r.get_ref(1)?, false);
+    let unit: String = r.get(2)?;
+    let money = |i: usize| -> rusqlite::Result<Option<String>> {
+        Ok(r.get::<_, Option<i64>>(i)?
+            .map(|c| format!("₱{}", pesos(c))))
+    };
+    Ok(match (money(3)?, money(4)?) {
+        (Some(price), Some(amount)) => format!("{name} · {qty} {unit} × {price} = {amount}"),
+        (None, Some(amount)) => format!("{name} · {amount}"),
+        _ => format!("{name} · {qty} {unit}"),
+    })
 }
 
 fn return_line(table: &str, prefix: &str) -> String {
@@ -361,6 +477,13 @@ fn cell(v: ValueRef<'_>, money: bool) -> String {
 fn read(db: &Db, thing: Thing) -> AppResult<Option<Look>> {
     let (sql, ids) = thing.sql();
     let conn = db.conn();
+    let lines = match thing.lines_sql() {
+        Some((sql, id)) => conn
+            .prepare(sql)?
+            .query_map([id], line_text)?
+            .collect::<Result<_, _>>()?,
+        None => Vec::new(),
+    };
     let mut stmt = conn.prepare(&sql)?;
     let labels: Vec<String> = stmt.column_names().map(str::to_string).collect();
     Ok(stmt
@@ -368,6 +491,7 @@ fn read(db: &Db, thing: Thing) -> AppResult<Option<Look>> {
             let mut look = Look {
                 title: cell(r.get_ref(0)?, false),
                 fields: Vec::new(),
+                lines,
             };
             for (i, label) in labels.iter().enumerate().skip(1) {
                 let name = label.trim_start_matches('₱');
@@ -387,6 +511,14 @@ pub fn look(db: &Db, thing: Thing) -> Look {
             None
         })
         .unwrap_or_default()
+}
+
+/// What is different now in each of these, one text each (a posted count or price list).
+pub fn looks_changed(db: &Db, before: &[(Thing, Look)]) -> Vec<String> {
+    before
+        .iter()
+        .filter_map(|(thing, was)| was.changes(&look(db, *thing)))
+        .collect()
 }
 
 /// The last customer added. A sale can add the customer typed on it: a higher number afterwards says so.
@@ -468,6 +600,49 @@ mod tests {
         assert!(!said.contains("Description"), "{said}");
     }
 
+    #[test]
+    fn a_line_opens_every_box_and_an_old_line_what_happened_then() {
+        let db = Db::in_memory().unwrap();
+        let boss = users::tests::admin(&db);
+        let item = products::save(&db, &products::tests::cement()).unwrap();
+        let before = look(&db, Thing::Item(item.id));
+        db.conn()
+            .execute(
+                "UPDATE products SET price_cents = 30000 WHERE id = ?1",
+                [item.id],
+            )
+            .unwrap();
+        let said = before.changed(&look(&db, Thing::Item(item.id))).unwrap();
+        users::record_said(&db.conn(), Some(&boss), "Item changed", &said).unwrap();
+        record(&db.conn(), Some(&boss), "Item saved", "SAMPLE").unwrap();
+        record(&db.conn(), Some(&boss), "Password changed", "ana").unwrap();
+        let ids: Vec<i64> = page(&db, &ActivityQuery::default(), 0, 3)
+            .unwrap()
+            .items
+            .iter()
+            .map(|r| r.id)
+            .collect();
+        let new = one(&db, ids[2]).unwrap();
+        assert!(new.around.is_empty());
+        let sheet = new.sheet.unwrap();
+        let cash = sheet
+            .fields
+            .iter()
+            .find(|f| f.label == "Cash Price")
+            .unwrap();
+        assert_eq!(cash.new.as_deref(), Some("₱300.00"));
+        assert_ne!(cash.old, cash.new);
+        let old = one(&db, ids[1]).unwrap();
+        assert!(old.sheet.is_none());
+        assert!(
+            old.around.iter().any(|l| l.contains("Stock on Hand +")),
+            "{:?}",
+            old.around
+        );
+        assert!(one(&db, ids[0]).unwrap().around.is_empty());
+        assert!(one(&db, 999).is_err());
+    }
+
     /// Every kind of thing can be read with the database as it is now (a wrong column would only show in the log file).
     #[test]
     fn every_look_reads_the_tables() {
@@ -490,11 +665,15 @@ mod tests {
             Thing::Transfer(1),
             Thing::TransferLine(1),
             Thing::Adjustment(1),
+            Thing::Payment(1),
             Thing::PaidLine(1),
             Thing::Expense(1),
             Thing::StockCheck(1),
         ] {
             read(&db, thing).unwrap_or_else(|e| panic!("{thing:?}: {e}"));
+            if let Some((sql, _)) = thing.lines_sql() {
+                db.conn().prepare(sql).unwrap();
+            }
         }
     }
 }

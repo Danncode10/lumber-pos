@@ -171,7 +171,7 @@ Written: `lesson-03-setup.md` (2026-12-15). Left for other lessons:
   in Chrome or Safari, log on, tap items, type the **INV REF NO**, **SAVE**.
 
 - [ ] 2026-12-17 · Utility → Activity Log (admin) is a new screen: Find, Staff, Kind of work, days, page numbers, Print, Download
-  CSV; every add, change and delete is in it, with old → new · guide: the Utility lesson, "Activity Log", from the table below ·
+  CSV; every add, change and delete is in it, with old → new; click a line for everything before and after · guide: the Utility lesson, "Activity Log", from the table below ·
   log: Activity Log: every staff action, and a screen to find it · feat/activity-log
 
 #### Activity Log, lesson by lesson

@@ -17,7 +17,7 @@ pub async fn adjustment_save(
 ) -> AppResult<Adjustment> {
     let out = adjustments::save(&db, &input);
     note(&db, &session, &out, "Adjustment added", |r| {
-        look(&db, Thing::Adjustment(r.id)).text()
+        look(&db, Thing::Adjustment(r.id)).added()
     });
     out
 }
@@ -62,6 +62,6 @@ pub async fn adjustment_delete(
 ) -> AppResult<()> {
     let before = look(&db, Thing::Adjustment(id));
     let out = adjustments::delete(&db, party, id);
-    note(&db, &session, &out, "Adjustment deleted", |_| before.text());
+    note(&db, &session, &out, "Adjustment deleted", |_| before.gone());
     out
 }

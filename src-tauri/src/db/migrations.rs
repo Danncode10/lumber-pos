@@ -467,6 +467,8 @@ const MIGRATIONS: &[&str] = &[
         updated_at  INTEGER NOT NULL,
         PRIMARY KEY (product_id, days)
     ) WITHOUT ROWID;",
+    // v34: what clicking a line of the Activity Log shows: every box before and after, and the items (JSON, '' = none).
+    "ALTER TABLE activity ADD COLUMN sheet TEXT NOT NULL DEFAULT '';",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

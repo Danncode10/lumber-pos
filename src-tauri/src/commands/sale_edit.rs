@@ -43,7 +43,7 @@ pub async fn sale_edit_delete_line(
     let before = look(&db, Thing::SaleLine(line_id));
     let out = sale_edit::delete_line(&db, line_id);
     note(&db, &session, &out, "Invoice item deleted", |_| {
-        before.text()
+        before.gone()
     });
     out
 }
@@ -56,7 +56,7 @@ pub async fn sale_edit_delete_all(
 ) -> AppResult<String> {
     let before = look(&db, Thing::Sale(sale_id));
     let out = sale_edit::delete_invoice(&db, sale_id);
-    note(&db, &session, &out, "Invoice deleted", |_| before.text());
+    note(&db, &session, &out, "Invoice deleted", |_| before.gone());
     out
 }
 

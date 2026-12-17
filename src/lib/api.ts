@@ -355,10 +355,15 @@ export type Work = "selling" | "deliveries" | "items" | "stock" | "payments" | "
 /** null / empty = all of them. `fromMs` inclusive, `toMs` exclusive. */
 export type ActivityQuery = { fromMs: number | null; toMs: number | null; userId: number | null; work: Work | null; find: string };
 export type ActivityRow = { id: number; at: number; username: string; staffName: string; action: string; detail: string; work: Work | null };
+/** One box before and after: old null = new, new null = deleted. */
+export type SheetField = { label: string; old: string | null; new: string | null };
+/** sheet null = an older line, written without it; `around` = the stock and price changes of the same moment. */
+export type ActivityMore = { sheet: { title: string; fields: SheetField[]; lines: string[] } | null; around: string[] };
 export type ActivityPage = { items: ActivityRow[]; total: number; staff: { id: number; username: string; active: boolean }[] };
 export const activityApi = {
   /** Who did what, the latest first. */
   page: (query: ActivityQuery, offset: number, limit: number) => call<ActivityPage>("activity_page", { query, offset, limit }),
+  one: (id: number) => call<ActivityMore>("activity_one", { id }),
   /** Every line the filters show as CSV in Downloads; returns the file's path. */
   exportCsv: (query: ActivityQuery, tzOffsetMin: number, label: string) => call<string>("activity_export", { query, tzOffsetMin, label }),
 };

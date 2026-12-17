@@ -48,6 +48,6 @@ pub async fn paid_delete(
 ) -> AppResult<()> {
     let before = look(&db, Thing::PaidLine(line_id));
     let out = payment_edit::delete(&db, party, line_id);
-    note(&db, &session, &out, "Payment deleted", |_| before.text());
+    note(&db, &session, &out, "Payment deleted", |_| before.gone());
     out
 }

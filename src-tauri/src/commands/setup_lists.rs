@@ -103,8 +103,6 @@ pub async fn setup_list_hide(
 ) -> AppResult<()> {
     let before = look(&db, Thing::Entry(id));
     let out = setup_lists::hide(&db, kind, id);
-    note(&db, &session, &out, names(kind)[2], |()| {
-        before.title.clone()
-    });
+    note(&db, &session, &out, names(kind)[2], |()| before.gone());
     out
 }

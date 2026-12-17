@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Activity Log: click a line to see what it was before and after, and the items of a saved or deleted invoice
 - Sales Agent fills in by itself with who is logged on; its list shows only current staff
 - Stock Movement shows the Sales Agent of each sale
 - Wrong dates: select many saved invoices or deliveries (boxes, Shift+click, Shift+arrow) and change their date at once

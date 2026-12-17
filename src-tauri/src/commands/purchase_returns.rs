@@ -30,7 +30,7 @@ pub async fn purchase_return_save(
 ) -> AppResult<PurchaseReturn> {
     let out = purchase_returns::save(&db, &input);
     note(&db, &session, &out, "Purchase Return saved", |r| {
-        look(&db, Thing::PurchaseReturn(r.id)).text()
+        look(&db, Thing::PurchaseReturn(r.id)).added()
     });
     out
 }
@@ -70,7 +70,7 @@ pub async fn purchase_return_delete_line(
     let before = look(&db, Thing::PurchaseReturnLine(item_id));
     let out = purchase_returns::delete_line(&db, item_id);
     note(&db, &session, &out, "Purchase Return item deleted", |_| {
-        before.text()
+        before.gone()
     });
     out
 }
@@ -84,7 +84,7 @@ pub async fn purchase_return_delete_all(
     let before = look(&db, Thing::PurchaseReturn(id));
     let out = purchase_returns::delete_all(&db, id);
     note(&db, &session, &out, "Purchase Return deleted", |_| {
-        before.text()
+        before.gone()
     });
     out
 }

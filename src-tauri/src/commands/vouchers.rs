@@ -16,7 +16,7 @@ pub async fn voucher_save(
 ) -> AppResult<Voucher> {
     let out = vouchers::save(&db, &input);
     note(&db, &session, &out, "Expense added", |r| {
-        look(&db, Thing::Expense(r.id)).text()
+        look(&db, Thing::Expense(r.id)).added()
     });
     out
 }

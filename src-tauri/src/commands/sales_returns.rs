@@ -30,7 +30,7 @@ pub async fn sales_return_save(
 ) -> AppResult<SalesReturn> {
     let out = sales_returns::save(&db, &input);
     note(&db, &session, &out, "Sales Return saved", |r| {
-        look(&db, Thing::SalesReturn(r.id)).text()
+        look(&db, Thing::SalesReturn(r.id)).added()
     });
     out
 }
@@ -70,7 +70,7 @@ pub async fn sales_return_delete_line(
     let before = look(&db, Thing::SalesReturnLine(item_id));
     let out = sales_returns::delete_line(&db, item_id);
     note(&db, &session, &out, "Sales Return item deleted", |_| {
-        before.text()
+        before.gone()
     });
     out
 }
@@ -84,7 +84,7 @@ pub async fn sales_return_delete_all(
     let before = look(&db, Thing::SalesReturn(id));
     let out = sales_returns::delete_all(&db, id);
     note(&db, &session, &out, "Sales Return deleted", |_| {
-        before.text()
+        before.gone()
     });
     out
 }

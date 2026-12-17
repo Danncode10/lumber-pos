@@ -27,7 +27,7 @@ guide written **the way they explain it**. The steps below still apply, with the
 5. Afterwards: set `reply` on the `doc-<key>` item ("Written: docs/guide/…"), keeping every other field as read, `say`
    included. Show them the text, ask what isn't how they'd say it, fix it, and save what you learned in the memory note.
 
-6. Check the section's actions in the **Activity Log** (CLAUDE.md → Activity Log) and add its row to the table in
+6. Check the section's actions in the **Activity Log**, and that clicking each line shows before and after (CLAUDE.md → Activity Log) and add its row to the table in
    `docs/guide/TODO.md` → **Activity Log, lesson by lesson**. The Utility lesson is written from that table.
 
 ## 1. Before starting

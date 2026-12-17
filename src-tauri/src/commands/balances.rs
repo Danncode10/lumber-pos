@@ -2,7 +2,10 @@
 
 use super::auth::{Session, note};
 use crate::db::Db;
+use crate::db::activity::{Thing, look};
 use crate::db::balances::{self, BalanceEntry, BalancePage};
+use crate::domain::activity::Said;
+use crate::domain::money::pesos;
 use crate::domain::parties::Party;
 use crate::error::AppResult;
 use tauri::State;
@@ -30,7 +33,11 @@ pub async fn balances_post(
 ) -> AppResult<usize> {
     let out = balances::post_many(&db, party, as_of_ms, &entries);
     note(&db, &session, &out, "Beg. Balance posted", |n| {
-        format!("{party:?} · {n} accounts")
+        let each = entries.iter().map(|e| {
+            let who = look(&db, Thing::Party(party, e.party_id)).title;
+            format!("{who} · ₱{}", pesos(e.amount_cents))
+        });
+        Said::many(format!("{party:?} · {n} accounts"), each.collect())
     });
     out
 }

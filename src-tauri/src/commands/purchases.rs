@@ -24,13 +24,14 @@ pub async fn purchase_save(
         .collect();
     let out = purchases::save(&db, &input);
     note(&db, &session, &out, "Delivery saved", |p| {
-        format!(
+        let text = format!(
             "INV REF NO {} · {} · {} items · ₱{}",
             p.inv_ref,
             p.supplier,
             p.items.len(),
             pesos(p.total_cents)
-        )
+        );
+        look(&db, Thing::Purchase(p.id)).added().saying(text)
     });
     // A new Selling Price on the delivery is a price change like any other.
     for (id, before) in items {
@@ -38,10 +39,11 @@ pub async fn purchase_save(
         let (old, new) = (before.field("Cash Price"), now.field("Cash Price"));
         if old != new {
             note(&db, &session, &out, "Price changed", |p| {
-                format!(
+                let text = format!(
                     "{} · Cash Price {old} → {new} · delivery {}",
                     now.title, p.inv_ref
-                )
+                );
+                before.changed(&now).unwrap_or_default().saying(text)
             });
         }
     }

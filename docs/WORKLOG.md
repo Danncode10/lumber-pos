@@ -31,6 +31,22 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Activity Log: click a line to see before and after
+
+**What staff see (admin):** click a line, for example "Invoice item changed": who, when, then Qty **4 → 3**, Amount ₱1,060.00 → ₱795.00,
+Invoice Total, and under it what did not change (Price, Customer). A saved or deleted invoice, delivery, return or transfer lists its items.
+**How it works:** each action reads the thing before and after it and saves every box with the line (`activity.sheet`, JSON), so it
+still shows what a deleted invoice had. Never a password.
+**Older lines** were written without it. They show their text, and the stock and price changes of the 2 seconds before the line by the same staff.
+They don't guess a before.
+**Rules:** admin only, like the log. A window lists at most 500 lines ("and 12 more").
+**Why this way:** "INV REF NO 990002" alone doesn't say what was changed or what it was before.
+**Where in the code:** migration v34; `domain/activity.rs` (`Sheet`, `Said`, `Look::added / gone / changed`), `db/activity.rs` (`one`,
+`lines_sql`), `commands/auth.rs` (`note`), `src/features/activity/ActivityDialog.tsx`.
+**Tests:** every box before and after, an older line, the window, every `Thing` and its items read.
+**Commits:** `feat: click an activity to see what changed` (feat/activity-details).
+**Guide:** the Utility lesson. **Open:** nothing.
+
 ## 2026-12-17 · Sales Agent fills in by itself
 
 **What staff see:** nothing to pick. ana logs on and saves invoice T0602: its Sales Agent is ana. A sale from a tablet takes the

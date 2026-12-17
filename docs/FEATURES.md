@@ -183,6 +183,12 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   takes any words; Staff, Kind of work and the days (Today, Last 7 days, Last 30 days, All, Pick dates) narrow it down;
   50 lines a page; Print and Download CSV give what the filters show.
 
+## Activity Log: click a line
+- Opens a window: who, when, then **Changed / Before / After**, and under it what did not change. Something new shows "What was saved",
+  something deleted "What was deleted", both with their items (or the invoices a payment paid). A posted count or price list shows each item.
+- It is saved with the line, so a deleted invoice can still be read. Lines written before this show their text and the stock and prices
+  that changed at that same moment.
+
 ## Sales agents (8.4)
 - **Automatic (the user, 2026-12-17):** saving a sale, on the PC or a tablet, sets SALES AGENT to who is logged on.
   Stock Movement's Agent column shows it.

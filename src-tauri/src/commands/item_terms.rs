@@ -32,7 +32,7 @@ pub async fn item_terms_save(
     // Other days typed for it: the old days are gone.
     if let Some(old) = moved {
         note(&db, &session, &out, "Price changed", |_| {
-            format!("{} · removed", old.text())
+            old.gone().saying(format!("{} · removed", old.text()))
         });
     }
     out
@@ -48,7 +48,7 @@ pub async fn item_terms_remove(
     let before = look(&db, Thing::Terms(product_id, days));
     let out = item_terms::remove(&db, product_id, days);
     note(&db, &session, &out, "Price changed", |_| {
-        format!("{} · removed", before.text())
+        before.gone().saying(format!("{} · removed", before.text()))
     });
     out
 }

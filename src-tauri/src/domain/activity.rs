@@ -154,7 +154,65 @@ pub fn work_of(action: &str) -> Option<Work> {
 pub struct Look {
     pub title: String,
     pub fields: Vec<(String, String)>,
+    /// The items of an invoice, a delivery, a return or a transfer, or the invoices a payment paid.
+    pub lines: Vec<String>,
 }
+
+/// One box in the window a line of the log opens. `old` None = new, `new` None = deleted.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SheetField {
+    pub label: String,
+    pub old: Option<String>,
+    pub new: Option<String>,
+}
+
+/// What a line of the log opens (the user, 2026-12-17): every box before and after, and the items. Saved with the
+/// line, so it still shows what a deleted invoice had.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Sheet {
+    pub title: String,
+    pub fields: Vec<SheetField>,
+    pub lines: Vec<String>,
+}
+
+/// What `commands::auth::note` writes: the line's text, and its [`Sheet`] when there is more to show.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Said {
+    pub text: String,
+    pub sheet: Option<Sheet>,
+}
+
+impl From<String> for Said {
+    fn from(text: String) -> Self {
+        Self { text, sheet: None }
+    }
+}
+
+impl Said {
+    /// The same window, with another text in the list.
+    pub fn saying(self, text: String) -> Self {
+        Self { text, ..self }
+    }
+
+    /// Many changed at once: how many in the list, each of them in the window.
+    pub fn many(text: String, mut lines: Vec<String>) -> Self {
+        let more = lines.len().saturating_sub(MAX_LINES);
+        lines.truncate(MAX_LINES);
+        if more > 0 {
+            lines.push(format!("and {more} more"));
+        }
+        Self {
+            text,
+            sheet: Some(Sheet {
+                lines,
+                ..Sheet::default()
+            }),
+        }
+    }
+}
+
+/// A window never lists more than this.
+const MAX_LINES: usize = 500;
 
 /// Boxes that are usually in the title already: not said twice.
 const NAMES: &[&str] = &[
@@ -204,6 +262,50 @@ impl Look {
         (!out.is_empty()).then(|| format!("{} · {}", self.title, out.join(" · ")))
     }
 
+    fn sheet(&self, box_of: impl Fn(&str, &str) -> SheetField) -> Sheet {
+        Sheet {
+            title: self.title.clone(),
+            fields: self.fields.iter().map(|(l, v)| box_of(l, v)).collect(),
+            lines: self.lines.clone(),
+        }
+    }
+
+    /// Something new: its boxes as they were saved.
+    pub fn added(&self) -> Said {
+        Said {
+            text: self.text(),
+            sheet: Some(self.sheet(|l, v| SheetField {
+                label: l.into(),
+                old: None,
+                new: Some(v.into()),
+            })),
+        }
+    }
+
+    /// Something deleted: its boxes as they were just before.
+    pub fn gone(&self) -> Said {
+        Said {
+            text: self.text(),
+            sheet: Some(self.sheet(|l, v| SheetField {
+                label: l.into(),
+                old: Some(v.into()),
+                new: None,
+            })),
+        }
+    }
+
+    /// Something changed: every box before and after, also the ones that stayed the same. None = nothing changed.
+    pub fn changed(&self, after: &Look) -> Option<Said> {
+        Some(Said {
+            text: self.changes(after)?,
+            sheet: Some(after.sheet(|l, v| SheetField {
+                label: l.into(),
+                old: Some(self.field(l).into()),
+                new: Some(v.into()),
+            })),
+        })
+    }
+
     pub fn field(&self, label: &str) -> &str {
         self.fields
             .iter()
@@ -220,6 +322,7 @@ mod tests {
         Look {
             title: "SAMPLE NAILS".into(),
             fields: vec![("Qty".into(), qty.into()), ("Reason".into(), reason.into())],
+            lines: vec![],
         }
     }
 
@@ -254,6 +357,29 @@ mod tests {
         );
     }
 
+    #[test]
+    fn the_window_has_every_box_before_and_after() {
+        let (a, b) = (look("5", ""), look("6", ""));
+        let boxes = |s: Said| -> Vec<(Option<String>, Option<String>)> {
+            s.sheet
+                .unwrap()
+                .fields
+                .into_iter()
+                .map(|f| (f.old, f.new))
+                .collect()
+        };
+        let t = |s: &str| Some(s.to_string());
+        assert_eq!(a.changed(&a), None);
+        assert_eq!(
+            boxes(a.changed(&b).unwrap()),
+            [(t("5"), t("6")), (t(""), t(""))]
+        );
+        assert_eq!(boxes(a.added())[0], (None, t("5")));
+        assert_eq!(boxes(a.gone())[0], (t("5"), None));
+        let many = Said::many("x".into(), vec!["a".into(); 502]).sheet.unwrap();
+        assert_eq!(many.lines.last().unwrap(), "and 2 more");
+    }
+
     /// The standing rule: a command that changes data writes to the activity log, under a listed name. A new command
     /// fails here until it records what it did, or is added to `READS` because it changes nothing.
     #[test]
@@ -274,6 +400,7 @@ mod tests {
             "categories_in_use",
             "charges_page",
             "activity_page",
+            "activity_one",
             "activity_export",
             "customers_search",
             "expense_categories",
@@ -357,6 +484,7 @@ mod tests {
                     "note_change(",
                     "note_by(",
                     "record(",
+                    "record_said(",
                     "checkout_as(",
                 ]
                 .iter()

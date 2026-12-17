@@ -2,6 +2,7 @@
 
 use super::auth::{Session, note};
 use crate::db::Db;
+use crate::db::activity::{Thing, look};
 use crate::db::payments::{self, OpenInvoice, Owed, Payment};
 use crate::domain::money::pesos;
 use crate::domain::parties::Party;
@@ -32,13 +33,14 @@ pub async fn payment_save(
             "to"
         };
         let invoices: Vec<&str> = p.lines.iter().map(|l| l.inv_ref.as_str()).collect();
-        format!(
+        let text = format!(
             "{to} {} · ₱{} {} · INV REF NO {}",
             p.party_name,
             pesos(p.amount_cents),
             p.mode,
             invoices.join(", ")
-        )
+        );
+        look(&db, Thing::Payment(p.id)).added().saying(text)
     });
     out
 }

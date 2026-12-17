@@ -41,7 +41,7 @@ pub async fn product_save(
             note_change(&db, &session, &out, "Item changed", b, Thing::Item(id));
         }
         _ => note(&db, &session, &out, "Item added", |p| {
-            look(&db, Thing::Item(p.id)).text()
+            look(&db, Thing::Item(p.id)).added()
         }),
     }
     out
@@ -64,7 +64,11 @@ pub async fn product_set_active(
         } else {
             "Item deleted (hidden)"
         },
-        |p| format!("{} {}", p.sku, p.name),
+        |p| {
+            let now = look(&db, Thing::Item(id));
+            let said = if active { now.added() } else { now.gone() };
+            said.saying(format!("{} {}", p.sku, p.name))
+        },
     );
     out
 }
@@ -76,9 +80,10 @@ pub async fn product_delete_forever(
     session: State<'_, Session>,
     id: i64,
 ) -> AppResult<Product> {
+    let before = look(&db, Thing::Item(id));
     let out = products::delete_forever(&db, id);
     note(&db, &session, &out, "Item deleted forever", |p| {
-        format!("{} {}", p.sku, p.name)
+        before.gone().saying(format!("{} {}", p.sku, p.name))
     });
     out
 }
@@ -102,7 +107,8 @@ pub async fn stock_change(
         } else {
             format!(" · {note}")
         };
-        format!("{} {} · Stock on Hand {old} → {new}{why}", p.sku, p.name)
+        let text = format!("{} {} · Stock on Hand {old} → {new}{why}", p.sku, p.name);
+        before.changed(&now).unwrap_or_default().saying(text)
     });
     out
 }

@@ -61,8 +61,8 @@ pub async fn stock_check_decide(
     note(&db, &session, &out, "Stock on Hand check decided", |()| {
         let now = look(&db, Thing::StockCheck(move_id));
         before
-            .changes(&now)
-            .unwrap_or_else(|| format!("{} · kept", before.text()))
+            .changed(&now)
+            .unwrap_or_else(|| format!("{} · kept", before.text()).into())
     });
     out
 }

@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ActivityLogScreen } from "./ActivityLogScreen";
 import { activityApi, type ActivityPage } from "../../lib/api";
 
-vi.mock("../../lib/api", () => ({ activityApi: { page: vi.fn(), exportCsv: vi.fn() } }));
+vi.mock("../../lib/api", () => ({ activityApi: { page: vi.fn(), one: vi.fn(), exportCsv: vi.fn() } }));
 
 const now = new Date().setHours(12, 0, 0, 0);
 const staff = [
@@ -57,6 +57,32 @@ describe("Activity Log", () => {
     fireEvent.click(screen.getByLabelText("Pick dates"));
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2020-01-01" } });
     expect(screen.getByText("The second date must be the same day or later.")).toBeTruthy();
+  });
+
+  it("a line clicked shows before and after, what stayed the same, and the items", async () => {
+    vi.mocked(activityApi.one).mockResolvedValue({
+      sheet: { title: "INV REF NO T0001", fields: [{ label: "Qty", old: "4", new: "3" }, { label: "Customer", old: "SAMPLE BUILDERS", new: "SAMPLE BUILDERS" }], lines: ["SAMPLE NAILS · 3 kg"] },
+      around: [],
+    });
+    render(<ActivityLogScreen store={null} onExit={() => {}} />);
+    fireEvent.click(await screen.findByText("Password changed"));
+    const changes = await screen.findByRole("table", { name: "What changed" });
+    expect(changes.textContent).toContain("Qty43");
+    expect(changes.textContent).not.toContain("SAMPLE BUILDERS");
+    expect(screen.getByText("Not changed")).toBeTruthy();
+    expect(screen.getByText("SAMPLE NAILS · 3 kg")).toBeTruthy();
+    expect(activityApi.one).toHaveBeenCalledWith(3);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("an older line shows what stock and prices did at that moment", async () => {
+    vi.mocked(activityApi.page).mockResolvedValue({ ...page, items: [{ ...page.items[0]!, action: "Invoice item changed", detail: "INV REF NO T0001", work: "selling" }] });
+    vi.mocked(activityApi.one).mockResolvedValue({ sheet: null, around: ["SAMPLE CEMENT · Stock on Hand +1 bag (SALES edited)"] });
+    render(<ActivityLogScreen store={null} onExit={() => {}} />);
+    fireEvent.click(await screen.findByText("Invoice item changed"));
+    expect(await screen.findByText(/Stock on Hand \+1 bag/)).toBeTruthy();
+    expect(screen.getByText(/has no before and after/)).toBeTruthy();
   });
 
   it("Download CSV saves what the filters show", async () => {
