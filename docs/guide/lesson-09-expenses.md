@@ -25,7 +25,7 @@ The driver needs **₱1,500.00** for fuel before leaving on a delivery.
 
 - **Same Ref. no. twice?** Refused — each voucher has its own Ref. no.
 - **Change your mind before saving?** Press **Cancel** → **Clear it**.
-- **Where it shows up:** **Home** updates today's **Expenses**, and **Monitoring → View Expense by Description** lists expenses over any date range.
+- **Where it shows up:** **Home** updates today's **Expenses**, and **Report → Print Daily Expense** lists expenses over any date range.
 
 ## 2. Paying an expense by check
 
@@ -69,4 +69,4 @@ The driver comes back with **₱200.00** left over from the ₱1,500.00 gas mone
 
 - **Typed more than what was given out?** The box stops you: *"The Cash Return must be from ₱0.00 to ₱1,500.00."*
 - **Saved a voucher by mistake?** Click the row and press **Delete** → confirm to remove it.
-- **Check one kind of expense over a whole month?** Press **Select Description** here, or open **Monitoring → View Expense by Description**.
+- **Check one kind of expense over a whole month?** Switch **Monthly** (or **Yearly**) here and press **Select Description**.

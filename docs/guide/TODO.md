@@ -35,16 +35,8 @@ Changes that staff never see (refactors, tests, build) don't go here.
 - **Settings → Export all data** saves everything in one .zip in Downloads.
 
 - [ ] 2026-12-05 · Reports · "Discounts given" now includes line discounts from Customer Sales Entry (the number may be higher than before) · guide: update "Reports" tiles, if it lists them · log: Reports: "Discounts given" counts line discounts too · 99a9d2f
-- [ ] 2026-12-05 · Monitoring → View Customer Sales Entry · a discount on the whole invoice is taken off each line's Cash / Credit and profit (in proportion), so Total Cash = what was paid · guide: update "View Customer Sales Entry" (reading the columns) · log: Discount on the whole invoice · baa6b22
 - [ ] 2026-12-05 · Reports · Sales by category and Best sellers are now after discounts (hint under the list says so) and add up to Total sales · guide: update "Reports" if it explains these lists · log: Discount on the whole invoice · 763d26b
 - [ ] 2026-12-06 · every screen with amounts or quantities · quantities show as 2 / 0.5 (not 2.00), amounts with ₱ · guide: retake pictures that show amounts · log: Typing in Customer Query Details, Override in the Qty box · feat/phase-1
-- [ ] 2026-12-06 · Monitoring → Stock Movement · new Show choice (All, This year, This month, This week, Today, Custom → From / To) replaces the always-visible From / To; Stock on Hand column in the item list and beside the item's name · guide: update "Stock Movement" (new screenshot) · log: Stock Movement: Show period and Stock on Hand · feat/phase-1
-- [ ] 2026-12-06 · Monitoring → Stock Movement · newest line on top (Beg. Bal at the bottom); Table / Graph switch shows the stock over time · guide: update "Stock Movement" (how to read it bottom to top, graph picture) · log: Stock Movement newest first and graph; Trandate shows at once · feat/phase-1
-- [ ] 2026-12-06 · Monitoring → View Customer Sales Entry · Display button gone: picking a Trandate shows it at once and greys Daily / Monthly / Yearly; Display by Description is on / off · guide: update "View Customer Sales Entry" · log: Stock Movement newest first and graph; Trandate shows at once · feat/phase-1
-- [ ] 2026-12-06 · View Customer Sales Entry, Stock Movement (print, CSV), Reports CSV downloads · newest date at the top everywhere · guide: update screenshots and any "read from the top" wording · log: Newest first everywhere · feat/phase-1
-- [ ] 2026-12-06 · Monitoring → View Customer Sales Entry · newest 200 lines first, more load while scrolling (or Show more); the totals count every line · guide: update "View Customer Sales Entry" · log: View Customer Sales Entry pages while scrolling · feat/phase-1
-- [ ] 2026-12-06 · Monitoring → Stock Movement, Home, Reports, Product Entry · Type column has STK-- / STK-+ / SRTRN / PRTRN; newest 1,000 lines on screen; Low stock counts only items with a warn level, "0 = no warning" under Warn when stock is at or below · guide: "Stock Movement", "Home", "Product Entry" · log: Old system history in every screen · feat/phase-1
-- [ ] 2026-12-07 · Monitoring → View Customer Sales Entry · MODE OF PAYMENT and REF NO. columns at the end (Customer Sales Entry is in lesson 5) · guide: the Monitoring lesson · log: Mode of Payment and Ref No. · feat/phase-1
 
 ### Phase 2: their real data
 
@@ -72,17 +64,7 @@ Written: `lesson-04-stock-coming-in.md`, `lesson-05-selling.md`, `lesson-06-fixi
 
 ### Phase 5: the Monitoring menu
 
-**How to get around.**
-- **Monitoring → AR Ledger - Customer** (or **- Supplier**): type part of the name in the box above the list, click the
-  name → **Display Ledger** (or double-click it). The newest line's **Avail Bal.** is what they owe now; scroll down for
-  older lines. **Total PDC** = post-dated checks not yet due.
-- **The Monitoring View screens** (Paid and Unpaid, History, Sales Per Item, Returns, Expense by Description, Supplier's
-  DueDate…): change **Trandate** From / To, pick how to sort (**Display**, **by Description**, **by Invref**), use
-  **Select…** to see one item / customer / supplier (× to see all again). Click a sale's line to see its slip.
-  **Download CSV** saves the whole range for Excel.
-
-- [ ] 2026-12-08 · Monitoring → AR Ledger - Customer / - Supplier · new screens · guide: new section "Checking what a customer owes" · log: AR Ledger - Customer and - Supplier · feat/phase-5
-- [ ] 2026-12-08 · Monitoring → View Supplier Purchase Entry, Sales Per Item, Stock Delivery / Transfer, Paid and Unpaid (+ Supplier), History Customer / Supplier Purchases, Sales Return, Purchase Return, Expense by Description, Supplier's DueDate · new screens · guide: new section "Looking things up (Monitoring)" · log: The Monitoring View screens · feat/phase-5
+Written: `lesson-10-monitoring.md` (2026-12-17). All 6 unified Monitoring screens (Stock Movement, AR Ledger, Customer Sales + Insights, Supplier Purchases + Insights, Paid & Unpaid, Returns & Transfers) are in the guide.
 
 ### Phase 6: the Report menu
 
@@ -152,14 +134,11 @@ What staff do in each lesson and the line the admin then sees. Add a row when a 
 | 7 Payments | Save a customer or supplier payment (cash, check, PDC); add a bank while paying; edit or delete a saved payment; add, edit or delete a payment adjustment (+ or −) | Payment saved (Payment ID, customer or supplier, amount, mode, PDC, invoices paid) · Bank added (if new) · Payment changed (old → new amount, date, mode, bank, check, OR) · Payment deleted (what was deleted, balance restored) · Adjustment added / Adjustment changed (old → new) / Adjustment deleted (customer or supplier, Inv No., + or − amount, Reason) |
 | 8 Returns and stock transfers | Save, edit or delete a Sales Return, Purchase Return, or Stock Transfer (Delivery Item In / Item Out) | Sales Return saved / item changed / item deleted / changed / deleted (REF. NO `SRT…`, invoice, customer, items, old → new) · Purchase Return saved / item changed / item deleted / changed / deleted (`PRT…`, delivery, supplier, items) · Stock Transfer saved / item changed / item deleted / changed / deleted (`DLR…` / `STK…`, items, reason, old → new) |
 | 9 Expenses | Save a cash or check voucher; add a new expense description on the spot; record Cash Return (change brought back) or delete an expense | Expense added (Ref. no., Expense for, Received by, Amount, M O P) · Expense Description added (if new) · Cash Return changed (old → new Cash Return and Actual Expense) · Expense deleted (what was deleted) |
+| 10 Monitoring | Check Stock Movement, AR Ledger (Customer / Supplier), Customer Sales & Insights, Supplier Purchases & Insights, Paid & Unpaid (incl. Bills Due & Checks), Returns & Transfers; print or export CSV | Read-only screens — checking history, ledgers, insights, printing, or exporting CSV never changes data, so nothing is written to the Activity Log |
 
-- [ ] 2026-12-08 · Monitoring → View Customer Sales-Agent (SALES AGENT / ENCODER + Display) · new screen (Edit/Delete Cust. Sales Entry's Sales Agent is in Lesson 6) · guide: the Monitoring lesson · log: Sales agents · feat/phase-8
 - [ ] 2026-12-08 · Utility → Connected Devices (admin): Let tablets connect, the address to open, the device list with Disconnect; the top bar shows Tablets: N; the tablet page (Log on, search, tap to add, CASH / CHARGE, INV REF NO, SAVE) · new screen and a new way to sell · guide: new section "Selling from a tablet" (with the Windows "Allow on private networks" question) · log: Tablets on the shop Wi-Fi · feat/phase-8
 - [ ] 2026-12-15 · Utility → Connected Devices · the steps to connect are always on the screen; new list "Devices that have logged on" (who used which tablet or phone, and when) · guide: section "Selling from a tablet" · log: Connected Devices: how to connect and device history · feat/device-history
 - [ ] 2026-12-15 · Transaction → Purchase Entry, Customer Sales Entry, Stock Transfer; Utility → Post Balance · "+ Add new …" for a supplier, customer or item, right in the screen (Expense Entry is in Lesson 9) · guide: Purchase Entry, Setup lists · log: Add it where you are, no trip to Setup · feat/no-trips-to-setup
 - [ ] 2026-12-15 · every Edit/Delete screen, Setup → Invoice Control · no Edit or Start button: click a row and type, then Update · guide: every lesson that says "press Edit" or "press Start" · log: Boxes open right away, everywhere · feat/no-trips-to-setup
 - [ ] 2026-12-16 · every long list (Product Entry, Customer, Supplier, Purchase Entry, Stock Transfer, AR Ledger, Statement, Post Balance) · page numbers instead of Previous / Next · guide: pictures that show a long list · log: Page numbers under long lists · feat/modern-purchase-entry
-- [ ] 2026-12-16 · Monitoring → Stock Movement · "Stock counted by …" with the staff name; names under the graph; point at a step for its details; Price history button · guide: lesson 4 section 5 has the short version; left: the Monitoring lesson · log: Who changed the stock, in Stock Movement · feat/who-counted
-- [ ] 2026-12-17 · Monitoring → View Sales Per Item (Table | Insights) & all Monitoring/Report/Utility views · modern card look, Daily/Monthly/Yearly PeriodPicker, plus visual Shop Insights (most profitable, fastest moving, most restocked, top customers, pricing watch) · guide: the Monitoring lesson · log: Modern look for all Monitoring/Report views + Shop Insights in View Sales Per Item · feat/modern-views-and-insights
-- [ ] 2026-12-17 · Monitoring → View Customer Sales Entry & Sales-Agent · modern look: 4 summary total tiles at top, aligned period/date filter bar, dense clickable table with column hover tips · guide: the Monitoring lesson · log: Modern look: View Customer Sales Entry & Sales-Agent · feat/modern-view-sales-entry
-- [ ] 2026-12-17 · AR Ledger, Statement, Inventory lists, Post Balance, Post Beg. Inventory, Update Pricelist · modern look: AR Ledger loads on click; Inventory/Post/Pricelist auto-load items; plain-English menu hints everywhere · guide: Monitoring, Report, Utility lessons · log: Modern look across remaining unexplored screens · feat/modern-unexplored
+- [ ] 2026-12-17 · Statement, Inventory lists, Post Balance, Post Beg. Inventory, Update Pricelist · modern look: Inventory/Post/Pricelist auto-load items; plain-English menu hints everywhere · guide: Report, Utility lessons · log: Modern look across remaining unexplored screens · feat/modern-unexplored

@@ -1,0 +1,102 @@
+{
+  "shots": [
+    {
+      "name": "l10-stock-movement",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(3) > button"],
+        ["click", ".menu .menu__group:nth-of-type(1) > div:nth-of-type(1) .menu__item"],
+        ["click", "tbody tr:nth-child(1)"]
+      ],
+      "marks": [
+        { "n": 2, "at": "tbody tr:nth-child(1)", "side": "right" },
+        { "n": 4, "at": "text=Graph", "side": "top" },
+        { "n": 5, "at": "text=PRINT STOCK MOVEMENT", "side": "top" }
+      ]
+    },
+    {
+      "name": "l10-ar-ledger",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(3) > button"],
+        ["click", ".menu .menu__group:nth-of-type(1) > div:nth-of-type(2) .menu__item"],
+        ["click", "tbody tr:nth-child(1)"]
+      ],
+      "marks": [
+        { "n": 2, "at": "text=Supplier", "side": "top" },
+        { "n": 3, "at": "tbody tr:nth-child(1)", "side": "right" }
+      ]
+    },
+    {
+      "name": "l10-customer-sales",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(3) > button"],
+        ["click", ".menu .menu__group:nth-of-type(2) > div:nth-of-type(1) .menu__item"]
+      ],
+      "marks": [
+        { "n": 1, "at": ".salesview__stats", "side": "top" },
+        { "n": 2, "at": ".salesview__pickwho", "side": "bottom" },
+        { "n": 4, "at": "text=By Item", "side": "top" },
+        { "n": 5, "at": "text=Insights", "side": "top" }
+      ]
+    },
+    {
+      "name": "l10-sales-insights",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(3) > button"],
+        ["click", ".menu .menu__group:nth-of-type(2) > div:nth-of-type(1) .menu__item"],
+        ["click", "text=Insights"]
+      ],
+      "marks": [
+        { "n": 5, "at": "text=Insights", "side": "top" }
+      ]
+    },
+    {
+      "name": "l10-purchase-insights",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(3) > button"],
+        ["click", ".menu .menu__group:nth-of-type(2) > div:nth-of-type(2) .menu__item"],
+        ["click", "text=Insights"]
+      ],
+      "marks": [
+        { "n": 1, "at": "text=SELECT SUPPLIER", "side": "bottom" },
+        { "n": 2, "at": "text=Insights", "side": "top" }
+      ]
+    },
+    {
+      "name": "l10-paid-unpaid",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(3) > button"],
+        ["click", ".menu .menu__group:nth-of-type(3) > div:nth-of-type(1) .menu__item"]
+      ],
+      "marks": [
+        { "n": 1, "at": "text=Customer Unpaid", "side": "top" },
+        { "n": 3, "at": "text=Supplier Unpaid", "side": "top" },
+        { "n": 4, "at": "text=Bills Due", "side": "top" }
+      ]
+    },
+    {
+      "name": "l10-returns-transfers",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(3) > button"],
+        ["click", ".menu .menu__group:nth-of-type(3) > div:nth-of-type(2) .menu__item"]
+      ],
+      "marks": [
+        { "n": 2, "at": "text=Purchase Return", "side": "top" },
+        { "n": 3, "at": "text=Download CSV", "side": "top" }
+      ]
+    }
+  ]
+}

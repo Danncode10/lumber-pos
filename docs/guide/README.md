@@ -16,5 +16,6 @@ New to the app? Start with [Finding your way around](../NAVIGATION.md) (menus an
 | [Lesson 7: Payments](lesson-07-payments.md) | Utang vs Payment, paying one or many invoices (oldest first), cash and PDC checks, paying suppliers, fixing or deleting a payment, adding or subtracting from a balance | Everyone; fixing or deleting: encoder, admin |
 | [Lesson 8: Returns and stock transfers](lesson-08-returns-and-transfers.md) | Return vs stock transfer, Sales Return, Purchase Return, Delivery Item In, Item Out, and fixing or deleting saved ones | Stock transfer: everyone; returns & fixing saved: encoder, admin |
 | [Lesson 9: Expenses](lesson-09-expenses.md) | Cash and check vouchers, adding a new expense kind on the spot, Cash Return (change brought back), deleting and printing daily expenses | Expense Entry: everyone; Cash Return, delete & print: encoder, admin |
+| [Lesson 10: Monitoring](lesson-10-monitoring.md) | Tracing stock (Stock Movement), Customer & Supplier AR Ledger, Customer Sales & Shop Insights, Supplier Purchases & Purchase Insights, Paid & Unpaid (incl. Bills Due), Returns & Transfers | Stock, Ledger, Sales, Purchases: everyone; Paid & Unpaid, Returns & Transfers: encoder, admin |
 
 Pictures use made-up sample items and customers, never the store's real data.

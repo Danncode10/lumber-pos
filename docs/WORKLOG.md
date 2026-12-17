@@ -31,6 +31,14 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Staff Guide Lesson 10: Monitoring
+
+**What staff see:** **Guide → Lesson 10: Monitoring** walks through all 6 unified Monitoring screens with 7 annotated screenshots, answering *"Where did my cement go?"* (**Stock Movement**) and *"Who still owes me?"* (**Paid & Unpaid** and **AR Ledger**), plus **Customer Sales** (with **Insights**), **Supplier Purchases** (with **Insights**), and **Returns & Transfers**. Also updated two Expense guide references from the removed `View Expense by Description` to **Report → Print Daily Expense** (**Select Description**).
+**Where in the code:** `docs/guide/lesson-10-monitoring.md`, `docs/guide/shots/lesson-10.json`, `docs/guide/img/l10-*.png`, `docs/guide/lesson-09-expenses.md`, `docs/guide/README.md`, `docs/guide/TODO.md`, `scripts/guide/mock.js`.
+**Tests:** Full `pnpm verify` (including `GuideScreen.test.tsx`, all web tests, `clippy`, and all Rust tests).
+**Commits:** `feat/guide-lesson-10`.
+**Guide:** Written (`lesson-10-monitoring.md`); cleared Monitoring lines from `docs/guide/TODO.md` and added Lesson 10 row to Activity Log table. **Open:** none.
+
 ## 2026-12-17 · Unify Monitoring menu from 16 screens down to 6
 
 **What staff see:** **Monitoring** now has 6 plain-English items instead of 16 overlapping ones (nothing removed):

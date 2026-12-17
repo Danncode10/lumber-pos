@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Guide: Lesson 10, Monitoring (tracing stock in Stock Movement, Customer/Supplier AR Ledger, Customer Sales & Shop Insights, Supplier Purchases & Purchase Insights, Paid & Unpaid with Bills Due & Checks Issued, and Returns & Transfers)
 - Simplified the **Monitoring** menu from 16 screens down to 6 clean, unified screens with zero data lost: **Stock Movement**, **AR Ledger** (Customer | Supplier), **Customer Sales** (All Sales with inline Agent/Encoder filters | By Item | Insights | By Customer), **Supplier Purchases** (By Item | By Delivery | Insights), **Paid & Unpaid** (Customer/Supplier Unpaid & Paid, Bills Due, Checks Issued), and **Returns & Transfers** (Sales Return | Purchase Return | Stock Transfers)
 - Modern look + Daily / Monthly / Yearly period picker across all Monitoring, Report, and Utility view screens (`ViewScreen`), plus visual **Insights** tabs in **View Sales Per Item** (most profitable, fastest moving, most restocked, top customers, pricing watch) and **View Supplier Purchase Entry** (top suppliers by spend, biggest spend items, most restocked, freight costs, and supplier price hike watch)
 - Modern look for Monitoring → View Customer Sales Entry and View Customer Sales-Agent: one clean card with 4 summary totals up top, aligned period/date filters, dense clickable sales table with hover explanations on Unit Cost / S-Price / Net / Cm / Tcm, and Print/CSV/Exit in the footer

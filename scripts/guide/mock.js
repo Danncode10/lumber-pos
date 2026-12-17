@@ -336,6 +336,35 @@
         { productId: 9, sku: "STL-0004", name: "SAMPLE DEFORMED BAR 10MM", unit: "pc", qty: 50, invoices: 6, revenueCents: 925000, costCents: 890000, profitCents: 35000, marginPct: 3.8, stock: 12, reorderLevel: 10 },
       ],
     }),
+    ledger_page: ({ party }) =>
+      party === "supplier"
+        ? {
+            name: "SAMPLE STEEL AND CEMENT SUPPLY",
+            address: "Sample Highway",
+            creditLimitCents: 0,
+            pdcCents: 150000,
+            balanceCents: 250000,
+            total: 3,
+            items: [
+              { at: now - DAY, invNo: "PRT1", description: "Purchase Return", debitCents: 0, creditCents: 50000, balanceCents: 250000, mode: "", bank: "", checkNo: "", checkDate: null, orNo: "" },
+              { at: now - 2 * DAY, invNo: "DR-1001", description: "Payment", debitCents: 0, creditCents: 150000, balanceCents: 300000, mode: "Check", bank: "SAMPLE BANK", checkNo: "000120", checkDate: now + 15 * DAY, orNo: "OR-0201" },
+              { at: now - 5 * DAY, invNo: "DR-1001", description: "CHARGE", debitCents: 450000, creditCents: 0, balanceCents: 450000, mode: "", bank: "", checkNo: "", checkDate: null, orNo: "" },
+            ],
+          }
+        : {
+            name: "SAMPLE BUILDERS",
+            address: "Sample Street",
+            creditLimitCents: 5000000,
+            pdcCents: 50000,
+            balanceCents: 1234500,
+            total: 4,
+            items: [
+              { at: now - DAY, invNo: "SRT1", description: "Sales Return", debitCents: 0, creditCents: 26500, balanceCents: 1234500, mode: "", bank: "", checkNo: "", checkDate: null, orNo: "" },
+              { at: now - 2 * DAY, invNo: "T0602", description: "Payment", debitCents: 0, creditCents: 100000, balanceCents: 1261000, mode: "Cash", bank: "", checkNo: "", checkDate: null, orNo: "OR-0101" },
+              { at: now - 4 * DAY, invNo: "T0603", description: "CHARGE", debitCents: 34000, creditCents: 0, balanceCents: 1361000, mode: "", bank: "", checkNo: "", checkDate: null, orNo: "" },
+              { at: now - 8 * DAY, invNo: "T0602", description: "CHARGE", debitCents: 1327000, creditCents: 0, balanceCents: 1327000, mode: "", bank: "", checkNo: "", checkDate: null, orNo: "" },
+            ],
+          },
     view_page: ({ query }) =>
       query?.kind === "salesPerItem"
         ? {
@@ -362,6 +391,52 @@
             rows: [
               { link: 1, cells: [now, "T0604", "SAMPLE BUILDERS", "SAMPLE CEMENT 40KG", 3, 24000, 28500, 0, 85500, 13500] },
               { link: 2, cells: [now - DAY, "T0603", "Cash / Walk-in", 'SAMPLE ADJUSTABLE WRENCH 10"', 2, 34125, 48000, 96000, 0, 27750] },
+            ],
+          }
+        : query?.kind === "unpaidCustomer"
+        ? {
+            columns: [
+              { label: "Trandate", kind: "date" },
+              { label: "Invref", kind: "text" },
+              { label: "Company", kind: "text" },
+              { label: "Cramnt", kind: "cents" },
+              { label: "Paid", kind: "cents" },
+              { label: "Balance", kind: "cents" },
+              { label: "Datedue", kind: "date" },
+              { label: "Terms", kind: "text" },
+            ],
+            totalRows: 3,
+            dated: true,
+            totals: [
+              { label: "Total Cramnt ===>", kind: "cents", value: 458500 },
+              { label: "Total Balance ===>", kind: "cents", value: 358500 },
+            ],
+            rows: [
+              { link: 1, cells: [now - 5 * DAY, "T0603", "SAMPLE BUILDERS", 79500, 20500, 59000, now + 25 * DAY, "30 Days"] },
+              { link: 2, cells: [now - 10 * DAY, "T0598", "SAMPLE CONTRACTOR AND GENERAL CONSTRUCTION SERVICES", 345000, 79500, 265500, now + 2 * DAY, "30 Days"] },
+              { link: 3, cells: [now - 14 * DAY, "T0590", "SAMPLE FURNITURE", 34000, 0, 34000, now - 3 * DAY, "30 Days"] },
+            ],
+          }
+        : query?.kind === "salesReturns"
+        ? {
+            columns: [
+              { label: "Trandate", kind: "date" },
+              { label: "REF. NO", kind: "text" },
+              { label: "Inv. Ref. No.", kind: "text" },
+              { label: "Description", kind: "text" },
+              { label: "Um", kind: "text" },
+              { label: "Qty", kind: "qty" },
+              { label: "Price", kind: "cents" },
+              { label: "Amount", kind: "cents" },
+              { label: "Customer", kind: "text" },
+              { label: "Reason", kind: "text" },
+            ],
+            totalRows: 2,
+            dated: true,
+            totals: [{ label: "Total ===>", kind: "cents", value: 35000 }],
+            rows: [
+              { link: 1, cells: [now, "SRT2", "T0602", "SAMPLE CEMENT 40KG", "bag", 1, 26500, 26500, "SAMPLE BUILDERS", "Extra bag returned"] },
+              { link: 2, cells: [now - 2 * DAY, "SRT1", "T0598", 'SAMPLE COMMON NAILS 2"', "kg", 1, 8500, 8500, "SAMPLE FURNITURE", "Wrong size bought"] },
             ],
           }
         : query?.kind === "dailyExpense"
