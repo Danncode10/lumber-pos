@@ -19,9 +19,9 @@ describe("EditAdjustmentScreen", () => {
     api.update.mockResolvedValue({ ...a, kind: "minus", amountCents: 10_000 });
     render(<EditAdjustmentScreen party="customer" onExit={() => {}} />);
     const grid = screen.getByRole("table", { name: "Customer adjustments" });
-    expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Trandate", "Inv. no", "Customer", "Amount", "Description", "Adjust Type"]);
+    expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Trandate", "Inv. no", "Customer", "Amount", "Reason", "Adjust Type"]);
     fireEvent.click(await within(grid).findByText("INT-1"));
-    fireEvent.change(screen.getByLabelText("Adjust Type"), { target: { value: "minus" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Less" }));
     fireEvent.change(screen.getByLabelText("Adjust"), { target: { value: "100" } });
     fireEvent.click(screen.getByRole("button", { name: "Update" }));
     expect(screen.getByRole("dialog").textContent).toContain("Are you sure you want to Update this Entry?");

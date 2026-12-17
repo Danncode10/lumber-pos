@@ -22,17 +22,18 @@ describe("EditTransferScreen (Edit /Delete Stock Transfer)", () => {
     render(<EditTransferScreen onExit={() => {}} />);
     fireEvent.change(screen.getByLabelText("Ref no / Inv No"), { target: { value: "stk7" } });
     fireEvent.click(screen.getByRole("button", { name: "Find" }));
-    fireEvent.click(await within(screen.getByRole("table", { name: "Transfer items" })).findByText("TEST CEMENT"));
+    return screen.findByRole("table", { name: "Transfer items" });
   }
 
   it("finds by Ref no, edits Qty Out and updates", async () => {
     api.line.mockResolvedValue({ ...t, lines: [{ ...t.lines[0]!, qty: 1 }] });
-    await findIt();
+    const grid = await findIt();
     expect(api.find).toHaveBeenCalledWith("stk7");
-    expect((screen.getByLabelText("Inv Type") as HTMLInputElement).value).toBe("STK TRA");
-    expect((screen.getByLabelText("Qty Out") as HTMLInputElement).value).toBe("2");
-    fireEvent.change(screen.getByLabelText("Qty Out"), { target: { value: "1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Update" }));
+    fireEvent.click(within(grid).getByText("TEST CEMENT"));
+    const modal = screen.getByRole("dialog", { name: "TEST CEMENT" });
+    expect((within(modal).getByLabelText("Qty Out") as HTMLInputElement).value).toBe("2");
+    fireEvent.change(within(modal).getByLabelText("Qty Out"), { target: { value: "1" } });
+    fireEvent.click(within(modal).getByRole("button", { name: "Update" }));
     fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     expect(await screen.findByText("Successfully Updated")).toBeTruthy();
     expect(api.line).toHaveBeenCalledWith(1, 1);

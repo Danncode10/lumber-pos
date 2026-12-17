@@ -71,11 +71,11 @@ describe("Statement of Account - Customer", () => {
     vi.mocked(statementApi.history).mockResolvedValue([{ at: day(5), invRef: "T0001", amountCents: 60_000, balanceCents: 46_000, mode: "Cash", paymentId: "3", bank: "", checkNo: "", checkDate: null, orNo: "OR-1" }]);
     render(<StatementScreen store={null} onExit={() => {}} />);
     fireEvent.click(await screen.findByText("SAMPLE BUILDERS"));
-    fireEvent.click(screen.getByRole("tab", { name: "Customer - Invoice Payment History" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Invoice Payment History" }));
     expect(screen.getByText("Click an invoice in Customers Unpaid Inv first.")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Customers Unpaid Inv" }));
     fireEvent.click(await screen.findByText("T0001"));
-    fireEvent.click(screen.getByRole("tab", { name: "Customer - Invoice Payment History" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Invoice Payment History" }));
     expect(await screen.findByText("OR-1")).toBeTruthy();
     expect(statementApi.history).toHaveBeenCalledWith(1);
   });

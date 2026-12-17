@@ -36,7 +36,8 @@ describe("EditPaymentScreen (Transaction → Edit/Delete Payment ▸ Customer)",
     fireEvent.click(screen.getByRole("button", { name: "Update" }));
     expect(screen.getByRole("alert").textContent).toContain("more than INV REF NO T0002's balance (₱1,060.00)");
     fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "500" } });
-    fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Check" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Check" }));
+    await screen.findByRole("option", { name: "TEST BANK" });
     fireEvent.change(screen.getByLabelText("Bank Name"), { target: { value: "TEST BANK" } });
     fireEvent.change(screen.getByLabelText("Check number"), { target: { value: "0042" } });
     fireEvent.click(screen.getByRole("button", { name: "Update" }));

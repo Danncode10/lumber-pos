@@ -32,11 +32,10 @@ describe("AR Ledger - Customer", () => {
     parties.list.mockResolvedValue({ items: [builder], total: 1 });
   });
 
-  it("click a customer → Display Ledger → its lines, CREDIT LIMIT and Total PDC", async () => {
+  it("click a customer → loads its lines, CREDIT LIMIT and Total PDC", async () => {
     api.page.mockResolvedValue(ledger);
     render(<ArLedgerScreen party="customer" onExit={() => {}} />);
     fireEvent.click(await screen.findByText("SAMPLE BUILDERS"));
-    fireEvent.click(screen.getByRole("button", { name: "Display Ledger" }));
     const grid = screen.getByRole("table", { name: "Ledger" });
     expect(await within(grid).findByText("OR-1")).toBeTruthy();
     expect(api.page).toHaveBeenCalledWith("customer", 7, 0, 100);
@@ -46,11 +45,10 @@ describe("AR Ledger - Customer", () => {
     expect(within(grid).getByText("Showing the newest 2 of 3 lines.", { exact: false })).toBeTruthy();
   });
 
-  it("Display Ledger with nobody picked says so; a supplier has no CREDIT LIMIT", async () => {
+  it("before clicking a supplier, prompts to pick one and has no CREDIT LIMIT", async () => {
     render(<ArLedgerScreen party="supplier" onExit={() => {}} />);
     await screen.findByText("SAMPLE BUILDERS");
-    fireEvent.click(screen.getByRole("button", { name: "Display Ledger" }));
-    expect(screen.getByRole("alert").textContent).toContain("Click a supplier in the list first.");
+    expect(screen.getByText("Click a supplier on the left to see their ledger.")).toBeTruthy();
     expect(screen.queryByLabelText("CREDIT LIMIT")).toBeNull();
   });
 });

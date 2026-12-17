@@ -3197,9 +3197,6 @@ tr:hover .rowedit__btn,
 .work__body--pay {
   grid-template-columns: minmax(17rem, 0.68fr) minmax(0, 1.38fr);
 }
-.work__body--pay > .work__pane {
-  gap: var(--s-2);
-}
 .work__subbar {
   display: flex;
   align-items: center;
@@ -3212,11 +3209,6 @@ tr:hover .rowedit__btn,
 }
 .work__subbar .work__bar {
   flex: none;
-}
-.work__body--desk > .work__pane > .work__list--short {
-  flex: 1 1 0;
-  min-height: 4rem;
-  max-height: 7.5rem;
 }
 .pay__note {
   margin: 0;
@@ -3257,6 +3249,15 @@ tr:hover .rowedit__btn,
   flex: 1 1 0;
   min-height: 7.5rem;
   max-height: none;
+}
+.work__body--pay > .work__pane {
+  gap: var(--s-2);
+  padding-block: var(--s-3);
+}
+.work__body--desk > .work__pane > .work__list--short {
+  flex: 1 1 0;
+  min-height: 4rem;
+  max-height: 6.5rem;
 }
 .work__body--desk .work__find .input {
   flex: 1;

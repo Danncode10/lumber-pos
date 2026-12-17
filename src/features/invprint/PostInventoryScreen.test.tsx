@@ -29,7 +29,6 @@ describe("Post Beg. Inventory (Post inventory by location)", () => {
   it("type the counts, Add, Post asks and posts them all", async () => {
     vi.mocked(begInventoryApi.post).mockResolvedValue(2);
     render(<PostInventoryScreen onExit={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "Display" }));
     const grid = screen.getByRole("table", { name: "Items" });
     fireEvent.click(await within(grid).findByText("SAMPLE CEMENT"));
     expect((screen.getByLabelText("Counted") as HTMLInputElement).value).toBe("50");
@@ -53,7 +52,6 @@ describe("Post Beg. Inventory (Post inventory by location)", () => {
   it("a wrong count is refused, the database's refusal keeps the list", async () => {
     vi.mocked(begInventoryApi.post).mockRejectedValue({ kind: "invalid", message: "SAMPLE CEMENT: Stock on hand: sacks are whole numbers." });
     render(<PostInventoryScreen onExit={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "Display" }));
     fireEvent.click(await screen.findByText("SAMPLE CEMENT"));
     fireEvent.change(screen.getByLabelText("Counted"), { target: { value: "-1" } });
     expect(screen.getByRole("alert").textContent).toContain("0 or more");

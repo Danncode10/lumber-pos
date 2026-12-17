@@ -47,7 +47,7 @@ describe("Post Customer / Supplier Beginning Balance", () => {
     render(<PostBalanceScreen party="supplier" onExit={onExit} />);
     fireEvent.click(await screen.findByText("SAMPLE BUILDERS"));
     fireEvent.change(screen.getByLabelText("Balance"), { target: { value: "abc" } });
-    expect(screen.getByRole("alert").textContent).toContain("in pesos");
+    expect(screen.getByRole("alert").textContent).toContain("Type pesos");
     expect(screen.getByRole("button", { name: "Add" })).toHaveProperty("disabled", true);
     fireEvent.change(screen.getByLabelText("Balance"), { target: { value: "10" } });
     fireEvent.click(screen.getByRole("button", { name: "Add" }));

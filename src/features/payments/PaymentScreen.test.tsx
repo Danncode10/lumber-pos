@@ -35,7 +35,7 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
     expect(spread(80_000, [inv(1, "a", 1, 53_000), inv(2, "b", 2, 106_000)])).toEqual([53_000, 27_000]);
   });
 
-  it("Select all → Add → TOTAL AMOUNT; Compute → Save asks and saves", async () => {
+  it("Select all → Add → TOTAL AMOUNT; splits live → Save asks and saves", async () => {
     payments.save.mockResolvedValue({ id: 7, amountCents: 80_000, partyName: "SAMPLE BUILDERS", pdc: false } as never);
     render(<PaymentScreen party="customer" onExit={() => {}} />);
     await pickBuilders();
@@ -46,10 +46,7 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
     expect(screen.getByLabelText("TOTAL AMOUNT").textContent).toBe("1,590.00");
     expect((screen.getByLabelText("TOTAL PAYMENT") as HTMLInputElement).value).toBe("1590.00");
     fireEvent.change(screen.getByLabelText("TOTAL PAYMENT"), { target: { value: "800" } });
-    // Save before Compute says what to do first instead of sitting dead.
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(screen.getByRole("alert").textContent).toContain("Press Compute first.");
-    fireEvent.click(screen.getByRole("button", { name: "Compute" }));
+    // Split updates automatically oldest first (no Compute button needed).
     const toPay = screen.getByRole("table", { name: "Invoices to pay" });
     expect(within(toPay).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[3]!.textContent)).toEqual(["530.00", "270.00"]);
     // Cash is selected by default; missing OR Number says so.
@@ -65,14 +62,14 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
     );
   });
 
-  it("Compute refuses more than the invoices picked", async () => {
+  it("Save refuses more than the invoices picked", async () => {
     render(<PaymentScreen party="customer" onExit={() => {}} />);
     await pickBuilders();
     fireEvent.click(screen.getByRole("checkbox", { name: "Pick T0001" }));
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     fireEvent.change(screen.getByLabelText("TOTAL PAYMENT"), { target: { value: "600" } });
-    fireEvent.click(screen.getByRole("button", { name: "Compute" }));
-    expect(screen.getByRole("alert").textContent).toContain("more than the TOTAL AMOUNT");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getAllByRole("alert").map((e) => e.textContent).join(" ")).toContain("more than the TOTAL AMOUNT");
   });
 
   it("a supplier check takes the bank's next Check Number", async () => {
