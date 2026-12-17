@@ -13,13 +13,44 @@ const byDesc = { sort: "description", label: "Display by Description" } as const
 /** Monitoring's View screens, by menu item. */
 export const VIEWS = {
   supplierPurchases: {
-    title: "View Supplier Delivery Entry",
-    kinds: [{ kind: "supplierPurchases", label: "Deliveries" }],
+    title: "Supplier Purchases",
+    kinds: [
+      { kind: "supplierPurchases", label: "By Item" },
+      { kind: "historySupplier", label: "By Delivery" },
+    ],
     sorts: [byDate, byDesc],
     filter: { button: "SELECT SUPPLIER", title: "Select Supplier", search: parties("supplier") },
     empty: "No supplier deliveries",
     start: "month",
     insights: "purchase",
+  },
+  paidUnpaid: {
+    title: "Paid & Unpaid",
+    kinds: [
+      { kind: "unpaidCustomer", label: "Customer Unpaid" },
+      { kind: "paidCustomer", label: "Customer Paid" },
+      { kind: "unpaidSupplier", label: "Supplier Unpaid" },
+      { kind: "paidSupplier", label: "Supplier Paid" },
+      { kind: "supplierDue", label: "Bills Due" },
+      { kind: "supplierChecks", label: "Checks Issued" },
+    ],
+    sorts: [
+      { sort: "date", label: "by Date" },
+      { sort: "ref", label: "by Invref" },
+    ],
+    empty: "No CHARGE records",
+    start: "month",
+  },
+  returnsTransfers: {
+    title: "Returns & Stock Transfers",
+    kinds: [
+      { kind: "salesReturns", label: "Sales Return" },
+      { kind: "purchaseReturns", label: "Purchase Return" },
+      { kind: "transfers", label: "Stock Transfers" },
+    ],
+    sorts: [byDate, byDesc],
+    empty: "No returns or transfers",
+    start: "month",
   },
   salesPerItem: {
     title: "View Sales Per Item",
@@ -62,8 +93,8 @@ export const VIEWS = {
   supplierDue: {
     title: "View Supplier Due Date",
     kinds: [
-      { kind: "supplierDue", label: "Due Date" },
-      { kind: "supplierChecks", label: "Date Issue" },
+      { kind: "supplierDue", label: "Bills Due" },
+      { kind: "supplierChecks", label: "Checks Issued" },
     ],
     sorts: [byDate, { sort: "description", label: "Display by Supplier" }],
     empty: "Nothing due",
@@ -97,25 +128,25 @@ export const VIEWS = {
     start: "month",
   },
   historyCustomer: {
-    title: "History of Customer Sales Summary",
+    title: "Customer Sales History",
     kinds: [
-      { kind: "historyCustomer", label: "Display Purchase Entry" },
-      { kind: "historyCustomerItems", label: "Display Purchase item Entry" },
+      { kind: "historyCustomer", label: "By Invoice" },
+      { kind: "historyCustomerItems", label: "By Item" },
     ],
     sorts: [byDate, byDesc],
     filter: { button: "SELECT CUSTOMER", title: "SELECT CUSTOMER", search: parties("customer") },
-    empty: "No purchases",
+    empty: "No sales",
     start: "month",
   },
   historySupplier: {
-    title: "History of Suppliers Purchases Summary",
+    title: "Supplier Purchase History",
     kinds: [
-      { kind: "historySupplier", label: "Display Purchase Entry" },
-      { kind: "historySupplierItems", label: "Display Purchase item Entry" },
+      { kind: "historySupplier", label: "By Delivery" },
+      { kind: "historySupplierItems", label: "By Item" },
     ],
     sorts: [byDate, byDesc],
     filter: { button: "SELECT SUPPLIER", title: "SELECT SUPPLIER", search: parties("supplier") },
-    empty: "No purchases",
+    empty: "No deliveries",
     start: "month",
   },
   dailyExpense: {

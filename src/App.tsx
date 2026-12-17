@@ -5,6 +5,7 @@ import { UpdateDialog } from "./features/updater/UpdateDialog";
 import { AboutDialog } from "./features/about/AboutDialog";
 import { SellScreen } from "./features/sell/SellScreen";
 import { BillingScreen } from "./features/billing/BillingScreen";
+import { CustomerSalesMonitor } from "./features/salesview/CustomerSalesMonitor";
 import { ViewSalesEntryScreen } from "./features/salesview/ViewSalesEntryScreen";
 import { StockMovementScreen } from "./features/stock/StockMovementScreen";
 import { EditSalesScreen } from "./features/billing/EditSalesScreen";
@@ -214,7 +215,7 @@ export default function App({ session }: { session: Session }) {
         {go.screen === "home" && <HomeScreen store={store} onPick={pick} />}
         {go.screen === "sell" && <SellScreen store={store} onGoToProducts={() => goTo("product-entry")} />}
         {go.screen === "billing" && <BillingScreen store={store} onDirty={onDirty} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
-        {go.screen === "salesView" && <ViewSalesEntryScreen store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
+        {go.screen === "salesView" && <CustomerSalesMonitor store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "salesAgent" && <ViewSalesEntryScreen byAgent store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "stockMovement" && <StockMovementScreen key={"deleted" in go ? "deleted" : "all"} deleted={"deleted" in go} store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "products" && (

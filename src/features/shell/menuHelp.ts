@@ -176,67 +176,28 @@ export const MENU_HELP: Record<string, MenuHelp> = {
     title: "Complete history of one item's stock",
     text: "See every single time an item went IN or OUT (sales, deliveries, counts, returns, transfers), who did it, running stock balance, and a graph.",
   },
-  "ar-customer": {
-    title: "One customer's full utang history (ledger)",
-    text: "Running tally for one customer: every CHARGE sale (Debit = owes more), payment & return (Credit = owes less), and current Avail. Balance.",
-  },
-  "ar-supplier": {
-    title: "One supplier's full history (what shop owes)",
-    text: "Running tally for one supplier: every CHARGE delivery (Debit = shop owes more), payments & returns (Credit = shop owes less), and balance left.",
+  "ar-ledger": {
+    title: "Full utang history for one customer or supplier",
+    text: "Switch Customer or Supplier on the left, click a name, and see their running tally: CHARGE sales/deliveries (Debit), payments & returns (Credit), and Avail. Balance.",
   },
   "view-sales": {
-    title: "Every item sold by day, month, or year",
-    text: "List of every individual line sold with Cash, Credit, Cost, Profit, Mode of Payment, and Ref No. Click any row to view its sales slip.",
-  },
-  "sales-per-item": {
-    title: "Sales & Shop Insights per item (Daily / Monthly / Yearly)",
-    text: "Filter sales by Daily, Monthly, Yearly or custom dates, pick one item or all, and switch to Insights to see most profitable items, fastest movers, most restocked items, top customers, and low-margin pricing alerts.",
-    example: "Example: switch to Yearly + Insights to see which items make the most profit and which fast movers need bulk restocking.",
+    title: "Everything sold — All Sales, By Item, Insights & By Customer",
+    text: "One hub for customer sales: browse all lines (with instant Sales Agent & Encoder filters), filter By Item, check Shop Insights (profit, fast movers, low margin), or look up one customer's full history.",
+    example: "Example: switch to Insights + Yearly to see your biggest money-makers and low-stock fast movers.",
   },
   "view-purchases": {
-    title: "Supplier deliveries & Purchase Insights (Daily / Monthly / Yearly)",
-    text: "Look up all items received from suppliers in any Daily, Monthly, Yearly or custom range, filter by supplier, and switch to Insights to see top suppliers by spend, biggest-spend items, most restocked items, freight costs, and supplier price hikes.",
-    example: "Example: switch to Yearly + Insights to see which supplier gets most of your budget and which items had supplier cost hikes.",
+    title: "Everything bought from suppliers — By Item, By Delivery & Insights",
+    text: "Check all deliveries from suppliers by item or by delivery, filter to one supplier, and switch to Insights for top suppliers by spend, freight costs, and supplier price hikes.",
+    example: "Example: switch to Insights + Yearly to spot which suppliers raised unit costs by 5% or more.",
   },
-  "view-transfers": {
-    title: "List of stock transfers (In & Out)",
-    text: "Look up all non-sale stock moves (Delivery Item In and Item Out) with dates and reasons.",
+  "paid-unpaid": {
+    title: "All Paid & Unpaid utang, plus Supplier Bills Due & Checks",
+    text: "Switch tabs to see Customer Unpaid/Paid invoices, Supplier Unpaid/Paid deliveries, upcoming Bills Due (soonest first), and Checks Issued to suppliers.",
+    example: "Example: open Bills Due to see which supplier deliveries need payment next so there's money in the bank.",
   },
-  "paid-unpaid-customer": {
-    title: "Customer invoices: Paid vs Unpaid",
-    text: "Check which customer CHARGE invoices in a date range are already fully PAID and which are still UNPAID.",
-  },
-  "history-customer": {
-    title: "Summary of a customer's purchases",
-    text: "Total invoices and payments per customer over any date range.",
-  },
-  "paid-unpaid-supplier": {
-    title: "Supplier bills: Paid vs Unpaid",
-    text: "Check which supplier CHARGE deliveries are already PAID and which the shop still needs to pay.",
-  },
-  "history-supplier": {
-    title: "Summary of deliveries from suppliers",
-    text: "Total deliveries and payments per supplier over any date range.",
-  },
-  "view-sales-return": {
-    title: "List of customer returns",
-    text: "See all items customers returned in a date range, with reasons and amounts.",
-  },
-  "view-purchase-return": {
-    title: "List of supplier returns",
-    text: "See all items the shop returned to suppliers in a date range.",
-  },
-  "sales-agent": {
-    title: "Sales by staff / Sales Agent",
-    text: "Filter sales lines by which staff member brought the sale (SALES AGENT) or typed it in (ENCODER).",
-  },
-  "expense-by-description": {
-    title: "Store expenses grouped by category",
-    text: "See how much the shop spent on GASOLINE, MEALS, ELECTRICITY, etc. in any date range.",
-  },
-  "supplier-due": {
-    title: "Upcoming supplier bills due soon",
-    text: "See which unpaid supplier CHARGE deliveries are coming due (or overdue) so you know who to pay next.",
+  "returns-transfers": {
+    title: "All Sales Returns, Purchase Returns & Stock Transfers",
+    text: "One place to inspect every item customers brought back, items sent back to suppliers, and non-sale stock moves (Delivery Item In and Item Out).",
   },
 
   // ── Report menu ────────────────────────────────────────────────────────────

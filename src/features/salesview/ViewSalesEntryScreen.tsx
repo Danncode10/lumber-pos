@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { NOBODY, reportsApi, salesApi, type EntryPage, type People, type Period, type Sale, type StoreSettings, type Who } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { PAYMENT_LABELS, dayRange, qty as showQty, today } from "../../lib/format";
@@ -41,14 +41,14 @@ function Names({ staff, all }: { staff: string[]; all: string[] }) {
   );
 }
 
-type Props = { store: StoreSettings | null; onExit: () => void; byAgent?: boolean };
+type Props = { store: StoreSettings | null; onExit: () => void; byAgent?: boolean; showPeople?: boolean; topTabs?: ReactNode };
 
 /**
- * Monitoring → View Customer Sales Entry (and View Customer Sales-Agent when `byAgent` is true): modern card layout
- * with 4 summary totals up top, aligned Period + Trandate filter bar, dense clickable sales table (click any row for
- * its slip), and CSV / Print / Exit in the footer. Keeps every old column, label and rule.
+ * Monitoring → Customer Sales (and View Customer Sales-Agent when `byAgent` is true): modern card layout
+ * with 4 summary totals up top, aligned Period + Trandate + optional instant Sales Agent / Encoder filter bar,
+ * dense clickable sales table (click any row for its slip), and CSV / Print / Exit in the footer.
  */
-export function ViewSalesEntryScreen({ store, onExit, byAgent = false }: Props) {
+export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeople = false, topTabs }: Props) {
   const [periodPick, setPeriodPick] = useState<PeriodPick>(() => todayPick());
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(today());
@@ -61,12 +61,13 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false }: Props) 
   const [agent, setAgent] = useState("");
   const [encoder, setEncoder] = useState("");
   useEffect(() => {
-    if (!byAgent) return;
+    if (!byAgent && !showPeople) return;
+    if (!salesApi.people) return;
     salesApi
       .people()
       .then(setPeople)
       .catch((e: AppError) => setError(e));
-  }, [byAgent]);
+  }, [byAgent, showPeople]);
   const [page, setPage] = useState<EntryPage | null>(null);
   const [error, setError] = useState<AppError | null>(null);
   const [loading, setLoading] = useState(false);
@@ -200,10 +201,13 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false }: Props) 
       <div className="work work--fill">
         <div className="work__pane salesview__pane">
           <div className="work__head">
-            <h2>{byAgent ? "View Customer Sales-Agent" : "View Customer Sales Entry"}</h2>
-            <span className="work__state">
-              {loading ? "Loading…" : page ? `${page.totalRows.toLocaleString("en-PH")} ${page.totalRows === 1 ? "line" : "lines"} · ${rangeText}` : rangeText}
-            </span>
+            <h2>{byAgent ? "View Customer Sales-Agent" : topTabs ? "Customer Sales" : "View Customer Sales Entry"}</h2>
+            <div className="salesview__head-right">
+              {topTabs}
+              <span className="work__state">
+                {loading ? "Loading…" : page ? `${page.totalRows.toLocaleString("en-PH")} ${page.totalRows === 1 ? "line" : "lines"} · ${rangeText}` : rangeText}
+              </span>
+            </div>
           </div>
 
           <dl className="salesview__stats" aria-label="Sales totals">
@@ -244,6 +248,38 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false }: Props) 
               >
                 Display by Description
               </button>
+            )}
+            {showPeople && !byAgent && people && (
+              <>
+                <select
+                  aria-label="Sales Agent"
+                  className="input salesview__pickwho"
+                  value={agent}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setAgent(v);
+                    if (v) setEncoder("");
+                    setShown((s) => ({ ...s, who: { agent: v, encoder: "" } }));
+                  }}
+                >
+                  <option value="">Agent: All</option>
+                  <Names staff={people.staff} all={people.agents} />
+                </select>
+                <select
+                  aria-label="Encoder"
+                  className="input salesview__pickwho"
+                  value={encoder}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setEncoder(v);
+                    if (v) setAgent("");
+                    setShown((s) => ({ ...s, who: { agent: "", encoder: v } }));
+                  }}
+                >
+                  <option value="">Encoder: All</option>
+                  <Names staff={people.staff} all={people.encoders} />
+                </select>
+              </>
             )}
           </div>
 

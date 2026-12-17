@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { expensesApi, salesApi, viewsApi, type ItemInsights, type PurchaseInsights, type Sale, type StoreSettings, type ViewColKind, type ViewKind, type ViewPage, type ViewQuery, type ViewSort } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { dayRange, qty as showQty, today } from "../../lib/format";
@@ -122,7 +122,23 @@ function Picker({ title, search, onPick, onClose }: { title: string; search: (q:
  * Yearly PeriodPicker alongside custom Trandate dates, segmented tabs, dense clickable table (plus visual Shop Insights
  * tab on View Sales Per Item), and CSV / Print / Edit / Delete / Exit pinned in the footer.
  */
-export function ViewScreen({ config, store, onExit }: { config: ViewConfig; store: StoreSettings | null; onExit: () => void }) {
+export function ViewScreen({
+  config,
+  store,
+  onExit,
+  mode: controlledMode,
+  onModeChange,
+  hideModeSwitch = false,
+  topTabs,
+}: {
+  config: ViewConfig;
+  store: StoreSettings | null;
+  onExit: () => void;
+  mode?: "table" | "insights";
+  onModeChange?: (next: "table" | "insights") => void;
+  hideModeSwitch?: boolean;
+  topTabs?: ReactNode;
+}) {
   const [kind, setKind] = useState<ViewKind>(config.kinds[0]!.kind);
   const [sort, setSort] = useState<ViewSort>(config.sorts[0]!.sort);
   const [from, setFrom] = useState(config.start === "today" ? today() : monthStart());
@@ -132,7 +148,12 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
     period: config.start === "today" ? "day" : "month",
   }));
   const [periodOn, setPeriodOn] = useState(!config.ahead);
-  const [mode, setMode] = useState<"table" | "insights">("table");
+  const [localMode, setLocalMode] = useState<"table" | "insights">(controlledMode ?? "table");
+  const mode = controlledMode ?? localMode;
+  const setMode = (next: "table" | "insights") => {
+    setLocalMode(next);
+    onModeChange?.(next);
+  };
   const [filter, setFilter] = useState<Choice | null>(null);
   const [picking, setPicking] = useState(false);
   const [page, setPage] = useState<ViewPage | null>(null);
@@ -306,6 +327,15 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
   const totals = page?.totals ?? [];
   const showDates = page?.dated !== false;
 
+  const selectKind = (next: ViewKind) => {
+    setMode("table");
+    setKind(next);
+    if ((next === "supplierDue" || next === "supplierChecks") && to <= today()) {
+      setTo(daysFromToday(30));
+      setPeriodOn(false);
+    }
+  };
+
   return (
     <section className="page--desk" aria-labelledby="view-title">
       <h1 id="view-title" className="sr-only">
@@ -317,27 +347,29 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
         <div className="work__pane salesview__pane">
           <div className="work__head">
             <h2>
-              {config.title}
-              {config.kinds.length > 1 && tab ? ` · ${tab.label}` : ""}
+              {topTabs ? "Customer Sales" : config.title}
+              {!topTabs && config.kinds.length > 1 && tab && mode === "table" ? ` · ${tab.label}` : ""}
             </h2>
             <div className="salesview__head-right">
-              {config.insights && (
-                <div className="segmented" role="tablist" aria-label="View mode">
-                  <button type="button" role="tab" aria-selected={mode === "table"} className={`segmented__item${mode === "table" ? " is-on" : ""}`} onClick={() => setMode("table")}>
-                    Table
-                  </button>
-                  <button type="button" role="tab" aria-selected={mode === "insights"} className={`segmented__item${mode === "insights" ? " is-on" : ""}`} onClick={() => setMode("insights")}>
-                    Insights
-                  </button>
-                </div>
-              )}
-              {config.kinds.length > 1 && (
+              {topTabs}
+              {!topTabs && !hideModeSwitch && (config.kinds.length > 1 || config.insights) && (
                 <div className="segmented" role="tablist" aria-label="Show">
-                  {config.kinds.map((k) => (
-                    <button key={k.kind} type="button" role="tab" aria-selected={k.kind === kind} className={`segmented__item${k.kind === kind ? " is-on" : ""}`} onClick={() => setKind(k.kind)}>
-                      {k.label}
+                  {config.kinds.length > 1 ? (
+                    config.kinds.map((k) => (
+                      <button key={k.kind} type="button" role="tab" aria-selected={mode === "table" && k.kind === kind} className={`segmented__item${mode === "table" && k.kind === kind ? " is-on" : ""}`} onClick={() => selectKind(k.kind)}>
+                        {k.label}
+                      </button>
+                    ))
+                  ) : (
+                    <button type="button" role="tab" aria-selected={mode === "table"} className={`segmented__item${mode === "table" ? " is-on" : ""}`} onClick={() => setMode("table")}>
+                      Table
                     </button>
-                  ))}
+                  )}
+                  {config.insights && (
+                    <button type="button" role="tab" aria-selected={mode === "insights"} className={`segmented__item${mode === "insights" ? " is-on" : ""}`} onClick={() => setMode("insights")}>
+                      Insights
+                    </button>
+                  )}
                 </div>
               )}
               <span className="work__state">
@@ -390,6 +422,15 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
                 }}
               />
             </fieldset>
+            {topTabs && config.kinds.length > 1 && (
+              <div className="segmented" role="tablist" aria-label="Show">
+                {config.kinds.map((k) => (
+                  <button key={k.kind} type="button" role="tab" aria-selected={k.kind === kind} className={`segmented__item${k.kind === kind ? " is-on" : ""}`} onClick={() => selectKind(k.kind)}>
+                    {k.label}
+                  </button>
+                ))}
+              </div>
+            )}
             {mode === "table" &&
               config.sorts.length > 1 &&
               config.sorts.map((s) => (

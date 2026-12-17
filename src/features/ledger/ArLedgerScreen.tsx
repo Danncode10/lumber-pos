@@ -14,7 +14,8 @@ const day = (ms: number) => new Date(ms).toLocaleDateString("en-PH", { year: "nu
  * Monitoring → AR Ledger - Customer / - Supplier (modern look): find and click a customer or supplier on the left
  * (with their Balance) to load their running ledger immediately on the right, newest first.
  */
-export function ArLedgerScreen({ party, onExit }: { party: Party; onExit: () => void }) {
+export function ArLedgerScreen({ party: initialParty = "customer", onExit }: { party?: Party; onExit: () => void }) {
+  const [party, setParty] = useState<Party>(initialParty);
   const who = party === "customer" ? "Customer" : "Supplier";
   const [query, setQuery] = useState("");
   const [offset, setOffset] = useState(0);
@@ -29,6 +30,19 @@ export function ArLedgerScreen({ party, onExit }: { party: Party; onExit: () => 
   const request = useRef(0);
   const sentinel = useRef<HTMLTableRowElement | null>(null);
   const box = useRef<HTMLDivElement | null>(null);
+
+  const switchParty = (next: Party) => {
+    if (next === party) return;
+    setParty(next);
+    setQuery("");
+    setOffset(0);
+    setRows(null);
+    setTotal(0);
+    setChosen(null);
+    setLedger(null);
+    setError(null);
+    setListError(null);
+  };
 
   const loadList = useCallback(async () => {
     try {
@@ -98,6 +112,14 @@ export function ArLedgerScreen({ party, onExit }: { party: Party; onExit: () => 
       <div className="work work--fill">
         <div className="work__body work__body--desk work__body--pay">
           <div className="work__pane">
+            <div className="segmented" role="tablist" aria-label="AR Ledger">
+              <button type="button" role="tab" aria-selected={party === "customer"} className={`segmented__item${party === "customer" ? " is-on" : ""}`} onClick={() => switchParty("customer")}>
+                Customer
+              </button>
+              <button type="button" role="tab" aria-selected={party === "supplier"} className={`segmented__item${party === "supplier" ? " is-on" : ""}`} onClick={() => switchParty("supplier")}>
+                Supplier
+              </button>
+            </div>
             <div className="work__find">
               <label htmlFor="arl-find" className="label">
                 Find

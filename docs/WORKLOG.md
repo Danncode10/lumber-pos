@@ -31,6 +31,23 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Unify Monitoring menu from 16 screens down to 6
+
+**What staff see:** **Monitoring** now has 6 plain-English items instead of 16 overlapping ones (nothing removed):
+1. **Stock Movement** (unchanged)
+2. **AR Ledger** — **Customer | Supplier** switch at the top of the left list
+3. **Customer Sales** — **All Sales** (with instant inline **Agent** and **Encoder** dropdowns, no Display buttons) | **By Item** | **Insights** | **By Customer** (**By Invoice | By Item**)
+4. **Supplier Purchases** — **By Item | By Delivery | Insights** + **SELECT SUPPLIER**
+5. **Paid & Unpaid** — **Customer Unpaid | Customer Paid | Supplier Unpaid | Supplier Paid | Bills Due | Checks Issued** (switching to **Bills Due** or **Checks Issued** auto-extends To date 30 days ahead)
+6. **Returns & Transfers** — **Sales Return | Purchase Return | Stock Transfers**
+
+Duplicate **View Expense by Description** was dropped (Report → **Print Daily Expense** already has `Select Description`, Daily/Monthly/Yearly, Cash Return, Print, and CSV).
+**Why this way:** 16 near-duplicate FoxPro screens made everyday lookups exhausting for staff; grouping by question (stock, ledger, sales, purchases, utang/due dates, returns/transfers) keeps every column, filter, print, and CSV while cutting 10 menu items.
+**Where in the code:** `src/features/shell/{menus,menuHelp}.ts`, `src/App.tsx`, `src/features/salesview/{CustomerSalesMonitor,ViewSalesEntryScreen}.tsx`, `src/features/ledger/ArLedgerScreen.tsx`, `src/features/views/{ViewScreen,configs}.ts`, `src/styles/app.css`, `docs/NAVIGATION.md`.
+**Tests:** `tsc --noEmit`, `MenuBar.test.tsx`, `ViewSalesEntryScreen.test.tsx`, `ViewScreen.test.tsx`, `ArLedgerScreen.test.tsx`, `HomeScreen.test.tsx` (29/29 passed); visual screenshot check of Monitoring menu, Customer Sales, Paid & Unpaid, and AR Ledger.
+**Commits:** `feat/unified-monitoring`.
+**Guide:** Monitoring lesson. **Open:** none.
+
 ## 2026-12-17 · Purchase Insights tab in Monitoring → View Supplier Purchase Entry
 
 **What staff see:** **Monitoring → View Supplier Purchase Entry** now has a **Table | Insights** toggle and **SELECT SUPPLIER** filter. **Insights** shows 4 KPI cards (Total Purchased with Cash/Charge split, Total Freight & % of spend, Deliveries Received, Active Suppliers), **Top Suppliers by Spend** (clickable to inspect one supplier with a **← Back to all suppliers** bar), **Biggest Spend by Item**, **Most Frequently Restocked Items**, **Highest Freight Costs**, and **Supplier Price Hike Watch** (+5% or more unit cost increase across deliveries in the period).
