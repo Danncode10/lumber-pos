@@ -1,7 +1,8 @@
 //! Transaction → Stock Transfer - Delivery Item In / Item Out, Edit /Delete Stock Transfer. Thin wrappers.
 
-use super::auth::{Session, note};
+use super::auth::{Session, note, note_change};
 use crate::db::Db;
+use crate::db::activity::{Thing, look};
 use crate::db::transfers::{self, Transfer, TransferHeadInput};
 use crate::domain::transfers::{Direction, TransferInput};
 use crate::error::AppResult;
@@ -13,8 +14,20 @@ pub async fn transfer_next_ref(db: State<'_, Db>, direction: Direction) -> AppRe
 }
 
 #[tauri::command]
-pub async fn transfer_save(db: State<'_, Db>, input: TransferInput) -> AppResult<Transfer> {
-    transfers::save(&db, &input)
+pub async fn transfer_save(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    input: TransferInput,
+) -> AppResult<Transfer> {
+    let out = transfers::save(&db, &input);
+    note(&db, &session, &out, "Stock Transfer saved", |r| {
+        format!(
+            "{} · {} items",
+            look(&db, Thing::Transfer(r.id)).text(),
+            r.lines.len()
+        )
+    });
+    out
 }
 
 #[tauri::command]
@@ -23,13 +36,37 @@ pub async fn transfer_find(db: State<'_, Db>, no: String) -> AppResult<Transfer>
 }
 
 #[tauri::command]
-pub async fn transfer_line(db: State<'_, Db>, item_id: i64, qty: f64) -> AppResult<Transfer> {
-    transfers::update_line(&db, item_id, qty)
+pub async fn transfer_line(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    item_id: i64,
+    qty: f64,
+) -> AppResult<Transfer> {
+    let before = look(&db, Thing::TransferLine(item_id));
+    let out = transfers::update_line(&db, item_id, qty);
+    note_change(
+        &db,
+        &session,
+        &out,
+        "Stock Transfer item changed",
+        &before,
+        Thing::TransferLine(item_id),
+    );
+    out
 }
 
 #[tauri::command]
-pub async fn transfer_delete_line(db: State<'_, Db>, item_id: i64) -> AppResult<Option<Transfer>> {
-    transfers::delete_line(&db, item_id)
+pub async fn transfer_delete_line(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    item_id: i64,
+) -> AppResult<Option<Transfer>> {
+    let before = look(&db, Thing::TransferLine(item_id));
+    let out = transfers::delete_line(&db, item_id);
+    note(&db, &session, &out, "Stock Transfer item deleted", |_| {
+        before.text()
+    });
+    out
 }
 
 #[tauri::command]
@@ -38,14 +75,29 @@ pub async fn transfer_delete_all(
     session: State<'_, Session>,
     transfer_id: i64,
 ) -> AppResult<()> {
+    let before = look(&db, Thing::Transfer(transfer_id));
     let out = transfers::delete_all(&db, transfer_id);
     note(&db, &session, &out, "Stock Transfer deleted", |_| {
-        format!("#{transfer_id}")
+        before.text()
     });
     out
 }
 
 #[tauri::command]
-pub async fn transfer_header(db: State<'_, Db>, head: TransferHeadInput) -> AppResult<Transfer> {
-    transfers::update_head(&db, &head)
+pub async fn transfer_header(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    head: TransferHeadInput,
+) -> AppResult<Transfer> {
+    let before = look(&db, Thing::Transfer(head.transfer_id));
+    let out = transfers::update_head(&db, &head);
+    note_change(
+        &db,
+        &session,
+        &out,
+        "Stock Transfer changed",
+        &before,
+        Thing::Transfer(head.transfer_id),
+    );
+    out
 }

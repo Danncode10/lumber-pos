@@ -3006,6 +3006,17 @@ tr:hover .rowedit__btn,
 .work__find .check {
   flex: none;
 }
+/* Activity Log: a line for each day, the time first, and a small color mark for what was added or taken away. */
+.activity__filters { flex-wrap: wrap; }
+.work__list.activity__list { height: calc(100vh - 28.5rem); } /* one more row of filters above it */
+.activity__filters .segmented { flex: none; }
+.activity__filters input[type="date"] { width: 10rem; }
+.activity__day th { position: static; padding-top: var(--s-4); color: var(--text); font-size: var(--text-md); background: none; }
+.activity__what { white-space: nowrap; font-weight: 600; }
+.activity__what::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: var(--s-2); border-radius: 50%; background: var(--border-strong); }
+.activity__what.is-new::before { background: var(--ok); }
+.activity__what.is-gone::before { background: var(--danger); }
+.activity__detail { overflow-wrap: anywhere; }
 /* A long list with the picked one beside it (Product Entry): find left, what it is and what you can do right. */
 .work__body--side {
   grid-template-columns: minmax(0, 1fr) 19rem;

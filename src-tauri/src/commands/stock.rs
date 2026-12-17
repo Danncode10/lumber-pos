@@ -3,6 +3,7 @@
 use super::auth::{Session, note};
 use super::reports::save_to_downloads;
 use crate::db::Db;
+use crate::db::activity::{Thing, look};
 use crate::db::stock::{self, StockLedger};
 use crate::domain::stock::{csv, csv_file_name};
 use crate::error::AppResult;
@@ -55,9 +56,13 @@ pub async fn stock_check_decide(
     move_id: i64,
     use_history: bool,
 ) -> AppResult<()> {
+    let before = look(&db, Thing::StockCheck(move_id));
     let out = crate::db::stock_check::decide(&db, move_id, use_history);
-    note(&db, &session, &out, "Stock on Hand check decided", |_| {
-        format!("stock line #{move_id}")
+    note(&db, &session, &out, "Stock on Hand check decided", |()| {
+        let now = look(&db, Thing::StockCheck(move_id));
+        before
+            .changes(&now)
+            .unwrap_or_else(|| format!("{} · kept", before.text()))
     });
     out
 }

@@ -2,6 +2,7 @@
 //! level checked like on the PC (`domain::access`), then the same `db` functions the PC uses.
 
 use super::{Lan, net};
+use crate::commands::auth::note_by;
 use crate::commands::sales::checkout_as;
 use crate::db::sales::{self, CartLine, CheckoutInput};
 use crate::db::users::{self, User};
@@ -9,7 +10,7 @@ use crate::db::{Db, customers, products, settings};
 use crate::domain::access;
 use crate::domain::products::ProductQuery;
 use crate::domain::sale::Discount;
-use crate::error::AppError;
+use crate::error::{AppError, AppResult};
 use axum::extract::{ConnectInfo, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
@@ -239,7 +240,16 @@ async fn log_on<R: Runtime>(
 
 async fn log_off<R: Runtime>(State(app): State<AppHandle<R>>, headers: HeaderMap) -> Response {
     if let Some(t) = token(&headers) {
-        app.state::<Lan>().log_off(&t);
+        let left = app.state::<Lan>().log_off(&t);
+        if let Some((user, device)) = left {
+            note_by(
+                &app.state::<Db>(),
+                Some(&user),
+                &AppResult::Ok(()),
+                "Tablet log off",
+                |()| device,
+            );
+        }
     }
     let mut res = StatusCode::NO_CONTENT.into_response();
     res.headers_mut().insert(

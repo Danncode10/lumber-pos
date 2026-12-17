@@ -1,7 +1,8 @@
 //! Transaction → Edit/Delete Payment ▸ Customer / Supplier. Thin wrappers.
 
-use super::auth::{Session, note};
+use super::auth::{Session, note, note_change};
 use crate::db::Db;
+use crate::db::activity::{Thing, look};
 use crate::db::payment_edit::{self, PaidEdit, PaidPage, PaidRow};
 use crate::domain::parties::Party;
 use crate::error::AppResult;
@@ -25,10 +26,16 @@ pub async fn paid_update(
     party: Party,
     edit: PaidEdit,
 ) -> AppResult<PaidRow> {
+    let before = look(&db, Thing::PaidLine(edit.line_id));
     let out = payment_edit::update(&db, party, &edit);
-    note(&db, &session, &out, "Payment changed", |_| {
-        format!("{party:?}")
-    });
+    note_change(
+        &db,
+        &session,
+        &out,
+        "Payment changed",
+        &before,
+        Thing::PaidLine(edit.line_id),
+    );
     out
 }
 
@@ -39,9 +46,8 @@ pub async fn paid_delete(
     party: Party,
     line_id: i64,
 ) -> AppResult<()> {
+    let before = look(&db, Thing::PaidLine(line_id));
     let out = payment_edit::delete(&db, party, line_id);
-    note(&db, &session, &out, "Payment deleted", |_| {
-        format!("{party:?} · line #{line_id}")
-    });
+    note(&db, &session, &out, "Payment deleted", |_| before.text());
     out
 }

@@ -1,7 +1,8 @@
 //! Products and stock commands. Thin wrappers over `db::products`.
 
-use super::auth::{Session, note};
+use super::auth::{Session, note, note_change};
 use crate::db::Db;
+use crate::db::activity::{Thing, look};
 use crate::db::categories;
 use crate::db::products::{self, Product, ProductPage, StockReason};
 use crate::domain::lumber::{self, LumberQuote, LumberSpec};
@@ -33,10 +34,16 @@ pub async fn product_save(
     session: State<'_, Session>,
     input: ProductInput,
 ) -> AppResult<Product> {
+    let before = input.id.map(|id| look(&db, Thing::Item(id)));
     let out = products::save_by(&db, &input, &session.require()?.username);
-    note(&db, &session, &out, "Item saved", |p| {
-        format!("{} {}", p.sku, p.name)
-    });
+    match (&before, input.id) {
+        (Some(b), Some(id)) => {
+            note_change(&db, &session, &out, "Item changed", b, Thing::Item(id));
+        }
+        _ => note(&db, &session, &out, "Item added", |p| {
+            look(&db, Thing::Item(p.id)).text()
+        }),
+    }
     out
 }
 
@@ -85,9 +92,17 @@ pub async fn stock_change(
     qty: f64,
     note: String,
 ) -> AppResult<Product> {
+    let before = look(&db, Thing::Item(id));
     let out = products::change_stock_by(&db, id, reason, qty, &note, &session.require()?.username);
     super::auth::note(&db, &session, &out, "Stock changed", |p: &Product| {
-        format!("{} {} · {qty} · {note}", p.sku, p.name)
+        let now = look(&db, Thing::Item(id));
+        let (old, new) = (before.field("Stock on Hand"), now.field("Stock on Hand"));
+        let why = if note.is_empty() {
+            String::new()
+        } else {
+            format!(" · {note}")
+        };
+        format!("{} {} · Stock on Hand {old} → {new}{why}", p.sku, p.name)
     });
     out
 }
@@ -125,8 +140,14 @@ pub async fn categories_in_use(db: State<'_, Db>) -> AppResult<Vec<categories::C
 }
 
 #[tauri::command]
-pub async fn category_add(db: State<'_, Db>, name: String) -> AppResult<String> {
-    categories::add(&db, &name)
+pub async fn category_add(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    name: String,
+) -> AppResult<String> {
+    let out = categories::add(&db, &name);
+    note(&db, &session, &out, "Category added", |r| r.clone());
+    out
 }
 
 /// Setup Location → the pencil on a Category: its items follow.

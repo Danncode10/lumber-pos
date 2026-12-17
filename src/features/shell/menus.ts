@@ -32,6 +32,7 @@ export type Go =
   | { screen: "statement" }
   /** Transaction → Utang (Charge): who owes, and Mark as paid. */
   | { screen: "charges" }
+  | { screen: "activity" }
   /** Utility → Post Customer / Supplier Balance. */
   | { screen: "postBalance"; party: "customer" | "supplier" }
   /** Utility → Post Beg. Inventory. */
@@ -291,7 +292,7 @@ export const MENUS: Menu[] = [
         { id: "maintenance", label: "Maintenance", go: { screen: "settings" }, hint: "Store details, appearance, import" },
         { id: "deleted-items", label: "View Deleted Items", go: { screen: "view", view: "deletedItems" } },
         { id: "deleted-item-individual", label: "View Deleted Item-individual", go: { screen: "stockMovement", deleted: true } },
-        { id: "activity-log", label: "Activity Log", go: { screen: "view", view: "activityLog" }, hint: "Who did what and when (admin)" },
+        { id: "activity-log", label: "Activity Log", go: { screen: "activity" }, hint: "Who did what and when (admin)" },
         { id: "connected-devices", label: "Connected Devices", go: { screen: "devices" }, hint: "Tablets on the shop Wi-Fi (admin)" },
       ],
       [

@@ -74,6 +74,24 @@
     booklet_of: () => ({ controlNo: 12, outside: false }),
     products_prices_at: ({ productIds }) => productIds.map((productId) => ({ productId, cashCents: 26000, costCents: 23500, creditCents: 27000, priceACents: 28000, priceBCents: 0 })),
     item_terms_list: () => (shot.savedTerms ? [{ days: 12, priceCents: 27000 }] : []),
+    activity_page: ({ query, offset, limit }) => {
+      const said = [
+        ["boss", "Price changed", "N-001 SAMPLE NAILS 2\" · Cash Price ₱75.00 → ₱80.00", "items", 4],
+        ["ana", "Sale saved", "INV REF NO T0012 · SAMPLE BUILDERS · ₱1,250.00", "selling", 18],
+        ["ana", "Log on", "", "staff", 25],
+        ["boss", "Password changed", "ana", "staff", 40],
+        ["boss", "Level changed", "ana · cashier → encoder", "staff", 41],
+        ["ana", "Invoice item deleted", "INV REF NO T0009 · SAMPLE PLYWOOD 1/4 · Qty 2 · Price ₱420.00 · Amount ₱840.00", "selling", 1500],
+        ["boss", "Customer added", "SAMPLE BUILDERS · Company SAMPLE BUILDERS · Code 12 · Address Sample Street", "people", 1530],
+        ["boss", "Delivery saved", "INV REF NO D-0001 · SAMPLE SUPPLY · 3 items · ₱12,500.50", "deliveries", 1560],
+        ["", "Log on refused", "ann", "staff", 1600],
+      ];
+      const all = Array.from({ length: 126 }, (_, i) => {
+        const [username, action, detail, work, min] = said[i % said.length];
+        return { id: 1000 - i, at: now - (min + Math.floor(i / said.length) * 1700) * 60000, username, staffName: username === "boss" ? "Sample Boss" : username ? "Ana Sample" : "", action, detail, work };
+      }).filter((r) => (!query.work || r.work === query.work) && `${r.action} ${r.detail}`.toLowerCase().includes(query.find.toLowerCase()));
+      return { items: all.slice(offset, offset + limit), total: all.length, staff: [{ id: 1, username: "ana", active: true }, { id: 2, username: "boss", active: true }] };
+    },
     charges_page: ({ filter, query }) => {
       const today = new Date().setHours(0, 0, 0, 0);
       const items = CHARGES.filter((c) => c.customer.toLowerCase().includes(query.toLowerCase()) && (filter === "late" ? c.dueAt < today : filter === "collect" ? c.dueAt < today + 8 * DAY : filter === "unpaid"));

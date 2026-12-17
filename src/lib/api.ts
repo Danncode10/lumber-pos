@@ -348,6 +348,19 @@ export const chargesApi = {
   page: (filter: ChargeFilter, query: string, todayMs: number, offset: number, limit: number) => call<ChargePage>("charges_page", { filter, query, todayMs, offset, limit }),
 };
 
+// ── Utility → Activity Log (admin) ──────────────────────────────────────────
+export type Work = "selling" | "deliveries" | "items" | "stock" | "payments" | "expenses" | "people" | "staff" | "setup";
+/** null / empty = all of them. `fromMs` inclusive, `toMs` exclusive. */
+export type ActivityQuery = { fromMs: number | null; toMs: number | null; userId: number | null; work: Work | null; find: string };
+export type ActivityRow = { id: number; at: number; username: string; staffName: string; action: string; detail: string; work: Work | null };
+export type ActivityPage = { items: ActivityRow[]; total: number; staff: { id: number; username: string; active: boolean }[] };
+export const activityApi = {
+  /** Who did what, the latest first. */
+  page: (query: ActivityQuery, offset: number, limit: number) => call<ActivityPage>("activity_page", { query, offset, limit }),
+  /** Every line the filters show as CSV in Downloads; returns the file's path. */
+  exportCsv: (query: ActivityQuery, tzOffsetMin: number, label: string) => call<string>("activity_export", { query, tzOffsetMin, label }),
+};
+
 export const paymentsApi = {
   /** Unpaid CHARGE invoices (customer) or deliveries (supplier), oldest first. */
   unpaid: (party: Party, partyId: number) => call<OpenInvoice[]>("payments_unpaid", { party, partyId }),
@@ -842,8 +855,7 @@ export type ViewKind =
   | "checksByCheckDate"
   | "checksByDueDate"
   | "deletedSales"
-  | "deletedItems"
-  | "activity";
+  | "deletedItems";
 export type ViewSort = "date" | "description" | "ref";
 export type ViewQuery = { kind: ViewKind; fromMs: number; toMs: number; sort: ViewSort; filter: string | null };
 export type ViewColKind = "date" | "text" | "cents" | "qty" | "int";

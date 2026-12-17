@@ -1,7 +1,8 @@
 //! Transaction → Purchase Return and Edit Delete Purchase Return. Thin wrappers.
 
-use super::auth::{Session, note};
+use super::auth::{Session, note, note_change};
 use crate::db::Db;
+use crate::db::activity::{Thing, look};
 use crate::db::purchase_returns::{self, PurchaseReturn, ReturnableDelivery};
 use crate::domain::money::Cents;
 use crate::domain::returns::ReturnInput;
@@ -29,7 +30,7 @@ pub async fn purchase_return_save(
 ) -> AppResult<PurchaseReturn> {
     let out = purchase_returns::save(&db, &input);
     note(&db, &session, &out, "Purchase Return saved", |r| {
-        format!("{} · INV REF NO {} · {}", r.ref_no, r.inv_ref, r.supplier)
+        look(&db, Thing::PurchaseReturn(r.id)).text()
     });
     out
 }
@@ -42,19 +43,36 @@ pub async fn purchase_return_find(db: State<'_, Db>, no: String) -> AppResult<Pu
 #[tauri::command]
 pub async fn purchase_return_line(
     db: State<'_, Db>,
+    session: State<'_, Session>,
     item_id: i64,
     qty: f64,
     price_cents: Cents,
 ) -> AppResult<PurchaseReturn> {
-    purchase_returns::update_line(&db, item_id, qty, price_cents)
+    let before = look(&db, Thing::PurchaseReturnLine(item_id));
+    let out = purchase_returns::update_line(&db, item_id, qty, price_cents);
+    note_change(
+        &db,
+        &session,
+        &out,
+        "Purchase Return item changed",
+        &before,
+        Thing::PurchaseReturnLine(item_id),
+    );
+    out
 }
 
 #[tauri::command]
 pub async fn purchase_return_delete_line(
     db: State<'_, Db>,
+    session: State<'_, Session>,
     item_id: i64,
 ) -> AppResult<Option<PurchaseReturn>> {
-    purchase_returns::delete_line(&db, item_id)
+    let before = look(&db, Thing::PurchaseReturnLine(item_id));
+    let out = purchase_returns::delete_line(&db, item_id);
+    note(&db, &session, &out, "Purchase Return item deleted", |_| {
+        before.text()
+    });
+    out
 }
 
 #[tauri::command]
@@ -63,9 +81,10 @@ pub async fn purchase_return_delete_all(
     session: State<'_, Session>,
     id: i64,
 ) -> AppResult<()> {
+    let before = look(&db, Thing::PurchaseReturn(id));
     let out = purchase_returns::delete_all(&db, id);
     note(&db, &session, &out, "Purchase Return deleted", |_| {
-        format!("#{id}")
+        before.text()
     });
     out
 }
@@ -73,9 +92,20 @@ pub async fn purchase_return_delete_all(
 #[tauri::command]
 pub async fn purchase_return_header(
     db: State<'_, Db>,
+    session: State<'_, Session>,
     id: i64,
     at: i64,
     reason: String,
 ) -> AppResult<PurchaseReturn> {
-    purchase_returns::update_head(&db, id, at, &reason)
+    let before = look(&db, Thing::PurchaseReturn(id));
+    let out = purchase_returns::update_head(&db, id, at, &reason);
+    note_change(
+        &db,
+        &session,
+        &out,
+        "Purchase Return changed",
+        &before,
+        Thing::PurchaseReturn(id),
+    );
+    out
 }

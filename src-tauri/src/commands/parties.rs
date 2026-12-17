@@ -1,6 +1,8 @@
 //! Setup → Customer / Supplier. Thin wrappers over `db::parties`.
 
+use super::auth::{Session, note, note_change};
 use crate::db::Db;
+use crate::db::activity::{Thing, look};
 use crate::db::parties::{self, PartyPage, PartyRow};
 use crate::domain::parties::{Party, PartyInput};
 use crate::error::AppResult;
@@ -26,13 +28,41 @@ pub async fn parties_next_code(db: State<'_, Db>, party: Party) -> AppResult<Str
 #[tauri::command]
 pub async fn parties_save(
     db: State<'_, Db>,
+    session: State<'_, Session>,
     party: Party,
     input: PartyInput,
 ) -> AppResult<PartyRow> {
-    parties::save(&db, party, &input)
+    let (added, changed) = match party {
+        Party::Customer => ("Customer added", "Customer changed"),
+        Party::Supplier => ("Supplier added", "Supplier changed"),
+    };
+    let thing = |id| Thing::Party(party, id);
+    let before = input.id.map(|id| look(&db, thing(id)));
+    let out = parties::save(&db, party, &input);
+    match (&before, input.id) {
+        (Some(before), Some(id)) => {
+            note_change(&db, &session, &out, changed, before, thing(id));
+        }
+        _ => note(&db, &session, &out, added, |r| {
+            look(&db, thing(r.id)).text()
+        }),
+    }
+    out
 }
 
 #[tauri::command]
-pub async fn parties_hide(db: State<'_, Db>, party: Party, id: i64) -> AppResult<()> {
-    parties::hide(&db, party, id)
+pub async fn parties_hide(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    party: Party,
+    id: i64,
+) -> AppResult<()> {
+    let before = look(&db, Thing::Party(party, id));
+    let out = parties::hide(&db, party, id);
+    let action = match party {
+        Party::Customer => "Customer deleted",
+        Party::Supplier => "Supplier deleted",
+    };
+    note(&db, &session, &out, action, |()| before.title.clone());
+    out
 }

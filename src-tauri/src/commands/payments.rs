@@ -26,7 +26,19 @@ pub async fn payment_save(
 ) -> AppResult<Payment> {
     let out = payments::save(&db, &input);
     note(&db, &session, &out, "Payment saved", |p| {
-        format!("{} · ₱{}", p.party_name, pesos(p.amount_cents))
+        let to = if p.party == Party::Customer {
+            "from"
+        } else {
+            "to"
+        };
+        let invoices: Vec<&str> = p.lines.iter().map(|l| l.inv_ref.as_str()).collect();
+        format!(
+            "{to} {} · ₱{} {} · INV REF NO {}",
+            p.party_name,
+            pesos(p.amount_cents),
+            p.mode,
+            invoices.join(", ")
+        )
     });
     out
 }

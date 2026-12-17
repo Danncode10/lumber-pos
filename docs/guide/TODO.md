@@ -170,7 +170,22 @@ Written: `lesson-03-setup.md` (2026-12-15). Left for other lessons:
 - **Utility → Connected Devices** (admin): **Let tablets connect**, then on the tablet open the address it shows
   in Chrome or Safari, log on, tap items, type the **INV REF NO**, **SAVE**.
 
-- [ ] 2026-12-08 · Utility → Activity Log lists sales, deletes, payments, returns, price and stock changes · more lines in the log · guide: the Utility lesson, "Activity Log" (what the admin sees) · log: Activity log records the store's work · feat/phase-8
+- [ ] 2026-12-17 · Utility → Activity Log (admin) is a new screen: Find, Staff, Kind of work, days, page numbers, Print, Download
+  CSV; every add, change and delete is in it, with old → new · guide: the Utility lesson, "Activity Log", from the table below ·
+  log: Activity Log: every staff action, and a screen to find it · feat/activity-log
+
+#### Activity Log, lesson by lesson
+
+What staff do in each lesson and the line the admin then sees. Add a row when a section is explored.
+
+| Lesson | What staff do | What the Activity Log says |
+|---|---|---|
+| 1 Getting around | Log on, log off, close the program, a wrong password | Log on · Log off · Log off (closed the program) · Log on refused (what was typed as Username) |
+| 2 Staff and log on | Add, change or remove staff; new Level; new password | Staff added · Staff changed (old → new) · Level changed (ana · cashier → encoder) · Password changed (ana, never the password) · Staff removed |
+| 3 Items and lists | Item, stock count, customer, supplier, shelf, category, bank, expense description, invoice booklets | Item added / changed / deleted (hidden) / brought back / deleted forever · Stock changed (Stock on Hand NaN → 12) · Customer / Supplier added, changed, deleted · Stante Location, Category, Bank, Expense Description added, renamed or changed, deleted · Invoice booklets added |
+| 4 Stock coming in | Save a delivery, with a new selling price; fix or delete it | Delivery saved · Price changed (₱75.00 → ₱80.00, delivery D-0001) · Purchase changed · Purchase item changed / deleted · Purchase deleted |
+| 5 Selling | Sale, discount approved by a supervisor, price changed in the list, terms price, utang paid | Sale saved · Override / discount approved (by whom) · Price changed (Terms 45 Days) · Payment saved (from whom, how much, which invoice) |
+
 - [ ] 2026-12-08 · Edit/Delete Cust. Sales Entry → SALES AGENT works (saved at once); Monitoring → View Customer Sales-Agent (SALES AGENT / ENCODER + Display) · changed box and a new screen · guide: Edit/Delete Cust. Sales Entry section, new "View Customer Sales-Agent" under Monitoring · log: Sales agents · feat/phase-8
 - [ ] 2026-12-08 · Utility → Connected Devices (admin): Let tablets connect, the address to open, the device list with Disconnect; the top bar shows Tablets: N; the tablet page (Log on, search, tap to add, CASH / CHARGE, INV REF NO, SAVE) · new screen and a new way to sell · guide: new section "Selling from a tablet" (with the Windows "Allow on private networks" question) · log: Tablets on the shop Wi-Fi · feat/phase-8
 - [ ] 2026-12-15 · Utility → Connected Devices · the steps to connect are always on the screen; new list "Devices that have logged on" (who used which tablet or phone, and when) · guide: section "Selling from a tablet" · log: Connected Devices: how to connect and device history · feat/device-history

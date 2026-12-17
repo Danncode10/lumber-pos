@@ -1,8 +1,10 @@
 //! App-level info for the About section and support requests.
 
+use super::auth::{Session, note};
+use crate::db::Db;
 use crate::error::AppResult;
 use serde::Serialize;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, State};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -27,7 +29,13 @@ pub async fn app_info(app: AppHandle) -> AppResult<AppInfo> {
 
 /// Utility → Exit (F12): closes the program (the database is saved after every change, so nothing is lost).
 #[tauri::command]
-pub fn app_exit(app: AppHandle) {
+pub fn app_exit(app: AppHandle, db: State<'_, Db>, session: State<'_, Session>) {
+    let out = AppResult::Ok(());
+    if session.user().is_some() {
+        note(&db, &session, &out, "Log off", |()| {
+            "closed the program".into()
+        });
+    }
     log::info!("exit from the Utility menu");
     app.exit(0);
 }

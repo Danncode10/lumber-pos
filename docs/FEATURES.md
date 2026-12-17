@@ -177,9 +177,11 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   types their Username and Password (the Activity Log says who approved it).
 - **Encode by** in Customer Sales Entry (and on Purchase Entry's papers) is the logged-on staff, written by the
   program; nobody types it.
-- The top bar shows who is logged on and **Log off**. **Utility → Activity Log** (admin) lists who did what and when:
-  log on / off, sales saved, invoice items changed or deleted, payments, returns, prices, stock changes, the
-  Utility posts, staff changes.
+- The top bar shows who is logged on and **Log off**. **Utility → Activity Log** (admin) lists who did what and when, the
+  latest first under a title for each day: every log on / off and everything added, changed or deleted, with old → new
+  ("Cash Price ₱75.00 → ₱80.00"). A new password or Level has its own line; the password itself is never written. Find
+  takes any words; Staff, Kind of work and the days (Today, Last 7 days, Last 30 days, All, Pick dates) narrow it down;
+  50 lines a page; Print and Download CSV give what the filters show.
 
 ## Sales agents (8.4)
 - **Edit/Delete Cust. Sales Entry → SALES AGENT**: find the invoice, pick a name: it is saved for the whole invoice at

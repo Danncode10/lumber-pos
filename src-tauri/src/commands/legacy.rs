@@ -68,7 +68,8 @@ pub async fn legacy_import(
     let p = plan_of(&files)?;
     let out = legacy::import(&db, &p);
     note(&db, &session, &out, "Imported from old system", |_| {
-        String::new()
+        let p = preview(&p);
+        format!("{} items", p.products)
     });
     out
 }

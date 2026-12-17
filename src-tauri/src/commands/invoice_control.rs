@@ -1,5 +1,6 @@
 //! Setup → Invoice Control, and the booklet shown beside INV REF NO. Thin wrappers.
 
+use super::auth::{Session, note};
 use crate::db::Db;
 use crate::db::invoice_control::{self, BookletOf, BookletPage};
 use crate::domain::invoice_control::{Booklet, plan};
@@ -13,8 +14,18 @@ pub async fn booklets_plan(control_no: i64, start_no: i64, end_no: i64) -> AppRe
 }
 
 #[tauri::command]
-pub async fn booklets_save(db: State<'_, Db>, booklets: Vec<Booklet>) -> AppResult<usize> {
-    invoice_control::save(&db, &booklets)
+pub async fn booklets_save(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    booklets: Vec<Booklet>,
+) -> AppResult<usize> {
+    let out = invoice_control::save(&db, &booklets);
+    note(&db, &session, &out, "Invoice booklets added", |n| {
+        let from = booklets.iter().map(|b| b.start_no).min().unwrap_or(0);
+        let to = booklets.iter().map(|b| b.end_no).max().unwrap_or(0);
+        format!("{n} booklets · {from} to {to}")
+    });
+    out
 }
 
 #[tauri::command]

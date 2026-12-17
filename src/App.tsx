@@ -28,6 +28,7 @@ import { ExitDialog } from "./features/shell/ExitDialog";
 import { UsernameEntryScreen } from "./features/users/UsernameEntryScreen";
 import { ConnectedDevicesScreen } from "./features/devices/ConnectedDevicesScreen";
 import type { Session } from "./features/auth/AuthGate";
+import { ActivityLogScreen } from "./features/activity/ActivityLogScreen";
 import { VIEWS } from "./features/views/configs";
 import { EditReturnScreen } from "./features/returns/EditReturnScreen";
 import { purchaseAdapter, salesAdapter } from "./features/returns/adapters";
@@ -210,6 +211,7 @@ export default function App({ session }: { session: Session }) {
         {go.screen === "charges" && (
           <ChargesScreen onFixPayment={level === "cashier" ? undefined : () => goTo("edit-payment-customer")} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}
+        {go.screen === "activity" && <ActivityLogScreen store={store} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "payment" && (
           <PaymentScreen key={go.party} party={go.party} mayAddBank={go.party === "customer" || level !== "cashier"} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}

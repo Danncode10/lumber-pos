@@ -1,12 +1,12 @@
 //! Expense commands. Thin wrappers over `db::expenses`.
 
-use super::auth::{Session, note};
+use super::auth::{Session, note, note_change};
 use crate::db::Db;
+use crate::db::activity::{Thing, look};
 use crate::db::expenses::{self, CashFlow, Expense, ExpensePage};
 use crate::domain::expenses::{
     EXPENSE_CATEGORIES, ExpenseInput, ExpenseItemInput, ItemsQuote, items_quote,
 };
-use crate::domain::money::pesos;
 use crate::error::AppResult;
 use tauri::State;
 
@@ -22,8 +22,16 @@ pub async fn expense_items_total(items: Vec<ExpenseItemInput>) -> ItemsQuote {
 }
 
 #[tauri::command]
-pub async fn expense_add(db: State<'_, Db>, input: ExpenseInput) -> AppResult<Expense> {
-    expenses::add(&db, &input)
+pub async fn expense_add(
+    db: State<'_, Db>,
+    session: State<'_, Session>,
+    input: ExpenseInput,
+) -> AppResult<Expense> {
+    let out = expenses::add(&db, &input);
+    note(&db, &session, &out, "Expense added", |r| {
+        look(&db, Thing::Expense(r.id)).text()
+    });
+    out
 }
 
 #[tauri::command]
@@ -49,10 +57,9 @@ pub async fn expense_delete(
     session: State<'_, Session>,
     id: i64,
 ) -> AppResult<()> {
+    let before = look(&db, Thing::Expense(id));
     let out = expenses::delete(&db, id);
-    note(&db, &session, &out, "Expense deleted", |_| {
-        format!("Expense #{id}")
-    });
+    note(&db, &session, &out, "Expense deleted", |_| before.text());
     out
 }
 
@@ -64,9 +71,15 @@ pub async fn expense_cash_return(
     id: i64,
     cash_return_cents: crate::domain::money::Cents,
 ) -> AppResult<Expense> {
+    let before = look(&db, Thing::Expense(id));
     let out = expenses::set_cash_return(&db, id, cash_return_cents);
-    note(&db, &session, &out, "Cash Return changed", |_| {
-        format!("Expense #{id} · ₱{}", pesos(cash_return_cents))
-    });
+    note_change(
+        &db,
+        &session,
+        &out,
+        "Cash Return changed",
+        &before,
+        Thing::Expense(id),
+    );
     out
 }

@@ -31,6 +31,27 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Activity Log: every staff action, and a screen to find it
+
+**What staff see:** Utility → Activity Log (admin) is a new screen: Find, All staff, All kinds of work, the days (Last 7 days
+first), page numbers, a title for each day, then the time, who, what and details. Print and Download CSV give what the filters show.
+**How it works:** before a change the program looks at the thing, after it looks again, and writes only what is different. Example:
+N-001 from ₱75.00 to ₱80.00 → "Price changed · N-001 SAMPLE NAILS · Cash Price ₱75.00 → ₱80.00". Deleted things keep their name,
+quantity and amount in the line. Saved with nothing different = no line.
+**New in the log:** customers and suppliers, deliveries (and the new selling price on one), expenses, stock transfers, adjustments
+added, return edits, banks, shelves, categories and expense descriptions added or deleted, invoice booklets, data exported, closing
+the program, a tablet's log off. A new Level and a new password have their own lines; the password is never written.
+**Rules and checks:** admin only, also in Rust. "Nothing found. Try more days, or All staff." "The second date must be the same day
+or later." Print stops at 2,000 lines and says to use Download CSV. Nothing in the log can be edited.
+**Why this way:** lines said "#12" or only "Item saved", which tells the admin nothing. A test now fails for any new command that
+changes data without a line, so it can't be forgotten again. Older lines keep their old words.
+**Where in the code:** `domain/activity.rs` (names by kind of work, old → new, the test), `db/activity.rs` (pages, CSV, `look`),
+`commands/auth.rs` (`note`, `note_change`), every `commands/*.rs` that changes data, `src/features/activity/`. No migration.
+**Tests:** filters and pages, old → new, every table readable, level and password lines without the password, a line whose text reads
+the database doesn't freeze the program, the screen's filters, pages, errors and CSV.
+**Commits:** `feat: record every staff action in the activity log` (feat/activity-log).
+**Guide:** `docs/guide/TODO.md` → Activity Log, lesson by lesson. **Open:** none.
+
 ## 2026-12-17 · Guide: Open in web, old Part 1 removed
 
 **What staff see:** Guide → **Open in web** (top of the list on the left) opens all lessons as one page in the web browser. Part 1 is gone.

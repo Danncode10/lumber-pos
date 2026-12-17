@@ -2,7 +2,10 @@
 //! Thin wrappers over `db::users`; the logged-on staff lives in [`Session`] until Log off or the program closes.
 
 use crate::db::Db;
+use crate::db::activity::{Thing, look, newest_customer};
 use crate::db::users::{self, User};
+use crate::domain::activity::Look;
+use crate::domain::parties::Party;
 use crate::domain::users::{Level, UserInput};
 use crate::error::{AppError, AppResult};
 use serde::Serialize;
@@ -98,8 +101,9 @@ pub async fn auth_log_on(
 /// Log off: back to the Log on window.
 #[tauri::command]
 pub async fn auth_log_off(db: State<'_, Db>, session: State<'_, Session>) -> AppResult<()> {
-    if let Some(user) = session.user() {
-        users::record(&db.conn(), Some(&user), "Log off", "")?;
+    let out = AppResult::Ok(());
+    if session.user().is_some() {
+        note(&db, &session, &out, "Log off", |()| String::new());
     }
     session.set(None);
     Ok(())
@@ -134,22 +138,41 @@ pub async fn users_update(
     input: UserInput,
 ) -> AppResult<User> {
     let by = session.require()?;
+    let before = look(&db, Thing::Staff(id));
     let user = users::update(&db, id, &input)?;
-    let detail = format!(
-        "{} ({}){}",
-        user.username,
-        user.level.as_str(),
-        if input.password.is_empty() {
-            ""
-        } else {
-            ", new password"
-        }
+    note_staff_changes(
+        &db,
+        &by,
+        &before,
+        &look(&db, Thing::Staff(id)),
+        !input.password.is_empty(),
     );
-    users::record(&db.conn(), Some(&by), "Staff changed", &detail)?;
     if user.id == by.id {
         session.set(Some(user.clone()));
     }
     Ok(user)
+}
+
+/// A staff's change in the activity log: the new password and the new Level each get their own line, so they are easy
+/// to find. The password itself is never written.
+fn note_staff_changes(db: &Db, by: &User, before: &Look, after: &Look, new_password: bool) {
+    let done = AppResult::Ok(());
+    let (old, new) = (before.field("Level"), after.field("Level"));
+    if old != new {
+        note_by(db, Some(by), &done, "Level changed", |()| {
+            format!("{} · {old} → {new}", after.title)
+        });
+    }
+    if new_password {
+        note_by(db, Some(by), &done, "Password changed", |()| {
+            after.title.clone()
+        });
+    }
+    let mut same_level = after.clone();
+    same_level.fields.retain(|(l, _)| l != "Level");
+    if let Some(said) = before.changes(&same_level) {
+        note_by(db, Some(by), &done, "Staff changed", |()| said);
+    }
 }
 
 /// Username Entry → Remove.
@@ -182,6 +205,23 @@ pub fn note<T>(
     note_by(db, session.user().as_ref(), out, action, detail);
 }
 
+/// [`note`] for something changed: only what is different from `before`, old → new. Saved with nothing different
+/// writes nothing.
+pub fn note_change<T>(
+    db: &Db,
+    session: &Session,
+    out: &AppResult<T>,
+    action: &str,
+    before: &Look,
+    thing: Thing,
+) {
+    if out.is_ok()
+        && let Some(said) = before.changes(&look(db, thing))
+    {
+        note(db, session, out, action, |_| said);
+    }
+}
+
 /// [`note`] for a known staff (a tablet's, 8.2).
 pub fn note_by<T>(
     db: &Db,
@@ -190,10 +230,22 @@ pub fn note_by<T>(
     action: &str,
     detail: impl FnOnce(&T) -> String,
 ) {
-    if let Ok(value) = out
-        && let Err(e) = users::record(&db.conn(), who, action, &detail(value))
-    {
+    let Ok(value) = out else { return };
+    // Before taking the database: the text may read it too, and one lock can't be taken twice.
+    let detail = detail(value);
+    if let Err(e) = users::record(&db.conn(), who, action, &detail) {
         log::warn!("activity not recorded: {e}");
+    }
+}
+
+/// A customer typed on a sale and added with it (`before` = [`newest_customer`] before the sale).
+pub fn note_new_customer<T>(db: &Db, who: Option<&User>, out: &AppResult<T>, before: i64) {
+    let now = newest_customer(db);
+    if now > before {
+        note_by(db, who, out, "Customer added", |_| {
+            let added = look(db, Thing::Party(Party::Customer, now));
+            format!("{} · with a sale", added.text())
+        });
     }
 }
 
@@ -209,6 +261,59 @@ mod tests {
                 |r| r.get(0),
             )
             .unwrap()
+    }
+
+    #[test]
+    fn a_staffs_new_level_and_password_have_their_own_lines_without_the_password() {
+        let db = Db::in_memory().unwrap();
+        let boss = users::tests::admin(&db);
+        let ana = users::create(&db, &users::tests::input("ana", Level::Cashier)).unwrap();
+        let before = look(&db, Thing::Staff(ana.id));
+        let mut input = users::tests::input("ana", Level::Encoder);
+        input.password = "secret99".into();
+        input.confirm = "secret99".into();
+        users::update(&db, ana.id, &input).unwrap();
+        note_staff_changes(&db, &boss, &before, &look(&db, Thing::Staff(ana.id)), true);
+        assert_eq!(count(&db, "Password changed"), 1);
+        assert_eq!(count(&db, "Staff changed"), 0);
+        let all: String = db
+            .conn()
+            .query_row(
+                "SELECT group_concat(action || detail) FROM activity",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(all.contains("ana · cashier → encoder"), "{all}");
+        assert!(!all.contains("secret99"));
+    }
+
+    #[test]
+    fn a_text_that_reads_the_database_doesnt_freeze_the_program() {
+        let db = Db::in_memory().unwrap();
+        let boss = users::tests::admin(&db);
+        let thing = Thing::Staff(boss.id);
+        note_by(&db, Some(&boss), &AppResult::Ok(()), "Staff added", |()| {
+            look(&db, thing).text()
+        });
+        assert_eq!(count(&db, "Staff added"), 1);
+    }
+
+    #[test]
+    fn a_customer_added_by_a_sale_is_recorded_once() {
+        let db = Db::in_memory().unwrap();
+        let boss = users::tests::admin(&db);
+        let before = newest_customer(&db);
+        db.conn()
+            .execute(
+                "INSERT INTO customers (name, created_at) VALUES ('SAMPLE BUILDERS', 0)",
+                [],
+            )
+            .unwrap();
+        let out = AppResult::Ok(());
+        note_new_customer(&db, Some(&boss), &out, before);
+        note_new_customer(&db, Some(&boss), &out, newest_customer(&db));
+        assert_eq!(count(&db, "Customer added"), 1);
     }
 
     #[test]

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Activity Log is a new screen: find by staff, kind of work, words or days, with page numbers
+- Activity Log now has everything staff add, change or delete (staff, passwords, levels, items, customers,
+  suppliers, deliveries, expenses, transfers, returns, lists), with what it was and what it became
 - Guide → Open in web: read the lessons in your web browser while you use the app
 - Guide: step numbers match the red numbers on the pictures again
 - Guide: Lesson 5, Selling: paid now, utang, discounts, and who still owes

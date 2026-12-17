@@ -51,9 +51,15 @@ pub async fn lan_disconnect(
     session: State<'_, Session>,
     id: u64,
 ) -> AppResult<LanStatus> {
+    let device = lan
+        .status(&db)?
+        .devices
+        .into_iter()
+        .find(|d| d.id == id)
+        .map_or_else(String::new, |d| format!("{} · {}", d.name, d.username));
     let out: AppResult<bool> = Ok(lan.disconnect(id));
     note(&db, &session, &out, "Device disconnected", |_| {
-        format!("device #{id}")
+        device.clone()
     });
     lan.status(&db)
 }

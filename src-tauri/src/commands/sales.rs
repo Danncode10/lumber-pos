@@ -1,7 +1,8 @@
 //! Selling and sales history commands. Thin wrappers over `db::sales`.
 
-use super::auth::{Session, note_by};
+use super::auth::{Session, note_by, note_new_customer};
 use crate::db::Db;
+use crate::db::activity::newest_customer;
 use crate::db::sales::{self, CartLine, CheckoutInput, Quote, Sale, Summary};
 use crate::db::users;
 use crate::db::users::User;
@@ -72,7 +73,9 @@ pub fn checkout_as(db: &Db, user: &User, mut input: CheckoutInput) -> AppResult<
     if let Some(inv) = input.invoice.as_mut() {
         inv.encoded_by = user.username.clone();
     }
+    let newest = newest_customer(db);
     let out = sales::checkout(db, &input);
+    note_new_customer(db, Some(user), &out, newest);
     if let Some(by) = approved_by {
         note_by(db, Some(user), &out, "Override / discount approved", |s| {
             format!("{} · approved by {by}", s.inv_ref)

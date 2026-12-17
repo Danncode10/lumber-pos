@@ -186,8 +186,10 @@ impl Lan {
         }
     }
 
-    fn log_off(&self, token: &str) {
-        self.state().devices.remove(token);
+    /// Who was logged on there and the device, for the activity log.
+    fn log_off(&self, token: &str) -> Option<(User, String)> {
+        let d = self.state().devices.remove(token)?;
+        Some((d.user, d.name))
     }
 
     /// Utility → Connected Devices → Disconnect: the device goes back to its Log on page.

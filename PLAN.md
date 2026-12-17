@@ -486,7 +486,8 @@ next step is obvious. Models: Employee (a form), Product Entry (a long list). On
 - [ ] Monitoring → View Customer Sales Entry, Sales-Agent, Stock Movement
 - [ ] Monitoring → AR Ledgers and the other views (`ViewScreen`)
 - [ ] Report → Statement of Account, inventory lists, price list, expenses and cheques (screen only, not the paper)
-- [ ] Utility → Post Balance, Post Beg. Inventory, Update Pricelist, deleted items, Activity Log, Connected Devices
+- [x] Utility → Activity Log (2026-12-17; ours, not in the old program)
+- [ ] Utility → Post Balance, Post Beg. Inventory, Update Pricelist, deleted items, Connected Devices
 - [ ] Home → Check Issue panel
 
 ## Parity: where ours differs from theirs (keep up to date)

@@ -1,5 +1,6 @@
 //! Settings → Export all data. Thin wrapper over `db::export`; the zip goes to Downloads.
 
+use super::auth::{Session, note};
 use super::reports::downloads_file;
 use crate::db::export::{self, ExportSummary};
 use crate::db::{Db, now_ms};
@@ -14,12 +15,17 @@ use tauri_plugin_opener::OpenerExt;
 pub async fn export_all_data(
     app: AppHandle,
     db: State<'_, Db>,
+    session: State<'_, Session>,
     tz_offset_min: i32,
 ) -> AppResult<ExportSummary> {
     let now = now_ms();
     let path = downloads_file(&app, &zip_name(now, tz_offset_min))?;
     let version = app.package_info().version.to_string();
-    let summary = export::write_zip(&db, &path, &version, now, tz_offset_min)?;
+    let out = export::write_zip(&db, &path, &version, now, tz_offset_min);
+    note(&db, &session, &out, "Data exported", |s| {
+        format!("{} tables, to Downloads", s.tables)
+    });
+    let summary = out?;
     log::info!("all data exported ({} tables)", summary.tables);
     Ok(summary)
 }
@@ -38,6 +44,7 @@ pub struct SentToDeveloper {
 pub async fn send_to_developer(
     app: AppHandle,
     db: State<'_, Db>,
+    session: State<'_, Session>,
     tz_offset_min: i32,
 ) -> AppResult<SentToDeveloper> {
     let store = crate::db::settings::get(&db)?;
@@ -50,7 +57,11 @@ pub async fn send_to_developer(
     let name = zip_name(now, tz_offset_min);
     let path = downloads_file(&app, &name)?;
     let version = app.package_info().version.to_string();
-    let summary = export::write_zip(&db, &path, &version, now, tz_offset_min)?;
+    let out = export::write_zip(&db, &path, &version, now, tz_offset_min);
+    note(&db, &session, &out, "Data exported", |s| {
+        format!("{} tables, for the developer", s.tables)
+    });
+    let summary = out?;
     let opener = app.opener();
     if let Err(e) = opener.reveal_item_in_dir(&path) {
         log::warn!("could not show the export in its folder: {e}");
