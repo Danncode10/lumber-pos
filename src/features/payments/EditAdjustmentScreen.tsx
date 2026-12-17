@@ -148,7 +148,7 @@ export function EditAdjustmentScreen({ party, onExit, onDirty }: { party: Party;
                     <th>Inv. no</th>
                     <th>{who}</th>
                     <th className="num">Amount</th>
-                    <th>Description</th>
+                    <th>Reason</th>
                     <th>Adjust Type</th>
                   </tr>
                 </thead>
@@ -231,7 +231,7 @@ export function EditAdjustmentScreen({ party, onExit, onDirty }: { party: Party;
                     <p className="field__hint">{form.kind === "plus" ? "Adds to balance" : "Takes off balance"}</p>
                   </div>
                 </div>
-                <Field id="edadj-desc" label="Description">
+                <Field id="edadj-desc" label="Reason (Description)">
                   <input id="edadj-desc" className="input" maxLength={120} disabled={busy} value={form.description} onChange={(e) => set({ description: e.target.value })} />
                 </Field>
               </>

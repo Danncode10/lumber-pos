@@ -130,6 +130,9 @@ export function AdjustmentScreen({ party, kind, onExit, onDirty }: { party: Part
     quiet();
   };
 
+  const cents = toCents(money);
+  const nextBal = chosen && cents !== null && cents > 0 ? chosen.balanceCents + (kind === "plus" ? cents : -cents) : null;
+
   return (
     <section className="page" aria-labelledby="adjust-title">
       <header className="page__head">
@@ -137,6 +140,11 @@ export function AdjustmentScreen({ party, kind, onExit, onDirty }: { party: Part
       </header>
       <div className="work adjust">
         <div className="work__pane">
+          <p className="muted pay__note">
+            {kind === "plus"
+              ? `Add an extra amount the ${party === "customer" ? "customer owes the shop" : "shop owes the supplier"} (like late interest or a fee) — no invoice needed.`
+              : `Take an amount off what the ${party === "customer" ? "customer owes the shop" : "shop owes the supplier"} (like a rebate or goodwill discount) — no invoice needed.`}
+          </p>
           <Field
             id="adj-name"
             label={`Company / ${words.who}'s Name`}
@@ -144,7 +152,13 @@ export function AdjustmentScreen({ party, kind, onExit, onDirty }: { party: Part
             hint={
               chosen ? (
                 <>
-                  Code <output aria-label="Code">{chosen.code}</output>
+                  Code <output aria-label="Code">{chosen.code}</output> · Balance now: <strong>{amount(chosen.balanceCents)}</strong>
+                  {nextBal !== null && (
+                    <>
+                      {" "}
+                      → after this: <strong>{amount(nextBal)}</strong>
+                    </>
+                  )}
                 </>
               ) : (
                 "Type part of the name, then click it in the list."
@@ -188,12 +202,19 @@ export function AdjustmentScreen({ party, kind, onExit, onDirty }: { party: Part
             <Field id="adj-date" label="Date">
               <input id="adj-date" className="input" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} />
             </Field>
-            <Field id="adj-ref" label="Inv No." error={wrong("adj-ref")}>
-              <input id="adj-ref" className="input" maxLength={20} aria-describedby={noteId("adj-ref")} aria-invalid={wrong("adj-ref") !== null} value={refNo} onChange={edit(setRefNo)} />
+            <Field id="adj-ref" label="Inv No." hint="Any ref no. for this adjustment (e.g. INT-1)" error={wrong("adj-ref")}>
+              <input id="adj-ref" className="input" maxLength={20} placeholder={kind === "plus" ? "INT-1" : "LESS-1"} aria-describedby={noteId("adj-ref")} aria-invalid={wrong("adj-ref") !== null} value={refNo} onChange={edit(setRefNo)} />
             </Field>
           </div>
-          <Field id="adj-desc" label="Description">
-            <input id="adj-desc" className="input" maxLength={120} value={description} onChange={edit(setDescription)} />
+          <Field id="adj-desc" label="Reason (Description)">
+            <input
+              id="adj-desc"
+              className="input"
+              maxLength={120}
+              placeholder={kind === "plus" ? "Why they owe more (e.g. late interest, delivery fee)" : "Why they owe less (e.g. rebate, discount, correction)"}
+              value={description}
+              onChange={edit(setDescription)}
+            />
           </Field>
           <Field id="adj-amount" label={words.amountLabel} hint={kind === "plus" ? `Adds to what the ${party === "customer" ? "customer owes us" : "store owes the supplier"}.` : `Takes off what the ${party === "customer" ? "customer owes us" : "store owes the supplier"}.`} error={wrong("adj-amount")}>
             <input id="adj-amount" className="input num" inputMode="decimal" aria-describedby={noteId("adj-amount")} aria-invalid={wrong("adj-amount") !== null} value={money} onChange={edit(setMoney)} />
