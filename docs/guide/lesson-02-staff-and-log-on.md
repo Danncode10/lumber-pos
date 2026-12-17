@@ -8,6 +8,8 @@ A new cashier starts today. After this lesson you can give them their own name a
 
 ## 1. Add a new staff
 
+**Where:** **Setup → Employee**
+
 1. Click **Setup**, then **Employee**.
 2. Type a **Username**. This is the short name they log on with.
 3. Type a **Password**, then the same one again in **Confirm Password**.
@@ -22,6 +24,8 @@ A new cashier starts today. After this lesson you can give them their own name a
 If a box turns red, read the line under it. It says what is missing.
 
 ## 2. Pick the right Level
+
+**Where:** **Setup → Employee**
 
 The Level decides what a person can open and change.
 
@@ -55,6 +59,8 @@ When they're done, click **Log off** and log on as yourself again.
 
 ## 4. Change a name or a Level
 
+**Where:** **Setup → Employee**
+
 1. In **Setup → Employee**, click the person in the list. Their details fill the boxes.
 2. Check that it says **Changing** and the right username.
 3. Type over what is wrong, or click another **Level**.
@@ -67,6 +73,8 @@ When they're done, click **Log off** and log on as yourself again.
 Is the list long? Type part of the name in **Staff nick name to retrieve** and press **Retrieve**.
 
 ## 5. Someone forgot their password
+
+**Where:** **Setup → Employee**
 
 Nobody can look up an old password, not even the admin. You give them a new one.
 
@@ -81,6 +89,8 @@ Nobody can look up an old password, not even the admin. You give them a new one.
 If both password boxes are empty when you press Update, the old password stays.
 
 ## 6. Someone stops working here
+
+**Where:** **Setup → Employee**
 
 1. Click the person in the list.
 2. Press **Remove**.

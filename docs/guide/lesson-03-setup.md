@@ -22,6 +22,8 @@ What about the other pages?
 
 ## 2. Add an item
 
+**Where:** **Setup → Product Entry**
+
 Example: the store starts selling TEST CEMENT. A bag costs the store ₱240, customers pay ₱265, and there are 50 bags.
 
 1. In **Product Entry**, click **Add New**.
@@ -48,6 +50,8 @@ Good to know:
 
 ## 3. Know which price is which
 
+**Where:** **Setup → Product Entry**
+
 One item can have more than one price. You see them again when you sell it, in **Select Price**.
 
 1. **Retail Price** is the **Cash Price**: the customer pays now.
@@ -62,6 +66,8 @@ One item can have more than one price. You see them again when you sell it, in *
 
 ## 4. Find an item and change it
 
+**Where:** **Setup → Product Entry**
+
 1. Type part of the name, the code or the shelf in **Find**. The box beside it shows only one category.
 2. Click the item. Its prices, its stock and its buttons open on the right.
 3. Click **Edit**, change what is wrong, then press **Save**.
@@ -73,6 +79,8 @@ One item can have more than one price. You see them again when you sell it, in *
 A new price is only for new sales. Old invoices keep their old price, and **Price history** shows every price the item had.
 
 ## 5. Stock on Hand says NaN
+
+**Where:** **Setup → Product Entry**
 
 **NaN** means nobody has counted this item yet, so the program doesn't guess. You can still sell it.
 
@@ -90,6 +98,8 @@ More of it arrived? Don't type over the number. Enter the delivery in **Transact
 
 ## 6. Delete an item, or bring it back
 
+**Where:** **Setup → Product Entry**
+
 1. Click the item, then **Delete**, then **Yes**. It is now hidden: nobody can sell it, but old invoices still show it.
 2. Changed your mind? Go back to the list.
 3. Tick **Show hidden**. The hidden items show in gray.
@@ -102,6 +112,8 @@ More of it arrived? Don't type over the number. Enter the delivery in **Transact
 **Delete forever** is for an item added by mistake, for example twice. Only the admin sees it, and it can't be undone. An item that was already sold, bought, returned or moved can't be deleted forever.
 
 ## 7. Lumber: price by board foot
+
+**Where:** **Setup → Product Entry**
 
 Wood can be priced by how much wood is in it, the way meat is priced per kilo. One **board foot** is a piece 1 foot long, 1 foot wide and 1 inch thick.
 
@@ -135,6 +147,8 @@ A **customer** must be in the list when they take the goods now and pay later (a
 - *"There is already a customer named…"* means they are in the list already. Look them up in **Find**.
 
 ## 9. Add a supplier, or fix their details
+
+**Where:** **Setup → Supplier**
 
 A **supplier** is someone the store buys from. The program needs the name when a delivery comes in, so it knows who you have to pay.
 

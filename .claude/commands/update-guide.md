@@ -69,6 +69,8 @@ progress bar in the app. It replaces the longer section layout above:
   match the steps, `**You should see:** …`, then at most one short note (a message they may meet, copied from the code).
 - A store or accounting word (Check Issue, PDC, AR Ledger, Charge) is explained the first time it appears: what it means
   in everyday words, then a small peso example. The user is a programmer, not a bookkeeper (2026-12-15).
+- **Every card says where it happens**, even in the middle of a lesson: `**Where:** **Transaction → Customer Sales Entry**` right under the
+  title, unless its first steps already open the menu. People open one card without reading the ones before (the user, 2026-12-17).
 - Every step must work for the lowest level that uses the screen (`LEVEL_OF` in `menus.ts`).
 - **Never put "for the owner" / "how to explain it" notes in the guide:** the store reads it (the user, 2026-12-15; a test
   checks). Sentences the user can say to the owner go in the `reply` of the private explore guide's `doc-…` card.

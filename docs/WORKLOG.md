@@ -37,6 +37,8 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 reminder, discounts, another price, Price history, another day's invoice, and the messages when it won't save. Lesson 1 shows Utang to collect on Home.
 Part 1 keeps only Stock Movement, "Same item?" and Export all data; its selling pages are now in the lesson.
 Also fixed: Uprc showed "₱265.0" cut off in Customer Query Details, and "Terms 30 Days" broke into two lines beside its pencil.
+2026-12-17, after the user's review: cards in lessons 2 to 5 say **Where** they happen (card 4 sent them to Utang (Charge) instead of Customer
+Sales Entry), and the page numbers of Utang (Charge) moved beside Find, where the bottom bar can't cover them.
 **How it works:** pictures come from `docs/guide/shots/lesson-05.json` with made-up answers in `scripts/guide/mock.js`.
 **Why this way:** CHARGE is always said with "pay later (utang)", and INV REF NO / REF NO. are explained side by side: both confused the user.
 **Where in the code:** `docs/guide/lesson-05-selling.md`, `BillingScreen.tsx` (`CellInput`), `app.css` (`qtybox`).

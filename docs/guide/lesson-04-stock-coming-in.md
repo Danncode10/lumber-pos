@@ -25,6 +25,8 @@ Nothing changes before Save, so you can fix or cancel anything until then.
 
 ## 2. Put the cement in the delivery
 
+**Where:** **Transaction → Purchase Entry**
+
 1. Type part of the name in **Find**.
 2. Click the item. A box opens.
 3. Type the **Qty**: how many came.
@@ -42,6 +44,8 @@ More items on the paper? Do the same for each one.
 
 ## 3. Decide if your selling price should go up
 
+**Where:** **Transaction → Purchase Entry**
+
 The supplier raised the price, so you earn less. The box shows it before you accept: *You earn ₱15.00 per bag*. It was ₱25 before.
 
 1. Look at **Select Selling Price**. **Same Retail Price** keeps the price customers pay now.
@@ -57,6 +61,8 @@ The supplier raised the price, so you earn less. The box shows it before you acc
 - *You lose…* in red means you would sell it for less than you paid.
 
 ## 4. Paid now, or pay later
+
+**Where:** **Transaction → Purchase Entry**
 
 This is **Inv Type**. It asks one thing: did the store pay the supplier already?
 
@@ -100,6 +106,8 @@ Was the item **NaN** (not counted yet)? Then it starts from 0: 20 bags came, so 
 
 ## 6. The supplier or the item isn't in the list
 
+**Where:** **Transaction → Purchase Entry**
+
 You don't have to leave the delivery. What you typed stays.
 
 1. Type the name in **Supplier**.
@@ -113,6 +121,8 @@ You don't have to leave the delivery. What you typed stays.
 A new item works the same way: press **+ Add new item** beside **Find**. Only an encoder or the admin sees that button. A cashier asks one of them to add it.
 
 ## 7. Fix a line before you save
+
+**Where:** **Transaction → Purchase Entry**
 
 You typed 20, but the paper says 18. You haven't pressed Save yet.
 

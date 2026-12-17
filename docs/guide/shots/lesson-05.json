@@ -27,6 +27,32 @@
    ]
   },
   {
+   "name": "l05-utang-menu",
+   "user": "cashier",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 1,
+     "at": ".menubar__menu:nth-child(2) > button",
+     "side": "left"
+    },
+    {
+     "n": 2,
+     "at": "text=Utang (Charge)Who still owes, and mark it paid",
+     "side": "left"
+    }
+   ]
+  },
+  {
    "name": "l05-qty",
    "user": "cashier",
    "size": [
@@ -250,17 +276,17 @@
    ],
    "marks": [
     {
-     "n": 2,
+     "n": 4,
      "at": "#qb-qty",
      "side": "left"
     },
     {
-     "n": 3,
+     "n": 5,
      "at": ".qtybox__prices > label:nth-of-type(2)",
      "side": "right"
     },
     {
-     "n": 4,
+     "n": 6,
      "at": ".qtybox__actions .btn--primary",
      "side": "left"
     }
@@ -317,17 +343,17 @@
    ],
    "marks": [
     {
-     "n": 1,
+     "n": 7,
      "at": "#bill-customer",
      "side": "left"
     },
     {
-     "n": 2,
+     "n": 8,
      "at": "#bill-invref",
      "side": "bottom"
     },
     {
-     "n": 3,
+     "n": 9,
      "at": ".billing__buttons .btn--primary",
      "side": "top"
     }

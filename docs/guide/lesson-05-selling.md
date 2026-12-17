@@ -27,6 +27,8 @@ More items? Do the same for each one. You can fix a **Qty** by typing on the lin
 
 ## 2. They pay now: cash or GCash
 
+**Where:** **Transaction → Customer Sales Entry**, with the cement already on the invoice
+
 The customer pays the ₱530 before leaving. That is a **CASH** invoice, even if they use GCash. CASH only means *paid now*.
 
 1. Leave **INV TYPE** on **CASH (paid now)**.
@@ -43,6 +45,8 @@ The customer pays the ₱530 before leaving. That is a **CASH** invoice, even if
 
 ## 3. Give them the slip
 
+**Where:** the slip opens by itself after **SAVE**
+
 1. Press **Print** to print it, or to save it as a PDF.
 2. Press **Next invoice** for the next customer.
 
@@ -54,32 +58,40 @@ The slip says **THIS IS NOT AN OFFICIAL RECEIPT**. It is only a list of what the
 
 ## 4. They pay later (utang)
 
+**Where:** **Transaction → Customer Sales Entry**, the same page as every sale
+
 The second customer takes 4 bags now and pays in 30 days. The store calls this **CHARGE**. It is the same as *utang*.
 
-1. Search for the cement and click it.
-2. Type the **Qty**.
-3. Pick **Terms 30 Days**. **Terms** means how long they have to pay. This price can be higher, because the store waits for its money.
-4. Press **Accept**.
+1. Click **Transaction**.
+2. Click **Customer Sales Entry**.
+
+![Utang starts in Customer Sales Entry too](img/l05-menu.png)
+
+3. Search for the cement and click it. A box opens.
+4. Type the **Qty**.
+5. Pick **Terms 30 Days**. **Terms** means how long they have to pay. This price can be higher, because the store waits for its money.
+6. Press **Accept**.
 
 ![4 bags at the 30 days price](img/l05-terms.png)
 
-**You should see:** the day they must pay, under the prices: *The invoice becomes CHARGE (pay later), due Jan 15, 2027.*
-
 The invoice is now **CHARGE**, and **TERMS** is already filled in. You only finish the rest:
 
-1. Type the **CUSTOMER**. The program must know who owes.
-2. Type the **INV REF NO**.
-3. Press **SAVE**, then **Yes**.
+7. Type the **CUSTOMER**. The program must know who owes.
+8. Type the **INV REF NO**.
+9. Press **SAVE**, then **Yes**.
 
 ![The invoice is CHARGE by itself](img/l05-charge.png)
 
-**You should see:** the slip. The stock goes down now, even if the money comes later.
+**You should see:** the slip. The stock goes down now, even if the money comes later. This invoice is now in **Transaction → Utang (Charge)**, until they pay (card 6).
 
+- **Don't start in Utang (Charge).** You can't sell there. It only shows who still owes.
 - **30 days at the normal price?** Pick **Retail Price**, then change **INV TYPE** to **CHARGE** and pick the **TERMS** yourself.
 - **New customer?** Just type the name. They are added to your customers when you save.
 - *"A CHARGE invoice needs the CUSTOMER."* means you left the name empty.
 
 ## 5. Other days, with their own price
+
+**Where:** **Transaction → Customer Sales Entry**
 
 They ask for 12 days, not 30 or 60.
 
@@ -105,6 +117,9 @@ When an encoder or the admin does this, the program remembers the price. Next ti
 
 1. Click **Transaction**.
 2. Click **Utang (Charge)**.
+
+![The Transaction menu, with Utang (Charge)](img/l05-utang-menu.png)
+
 3. Choose what to see: **Not paid**, **Late** or **Paid**. Or type the customer's name in **Find**.
 4. The customer came to pay? Press **Mark as paid** on their line.
 
@@ -124,6 +139,8 @@ When an encoder or the admin does this, the program remembers the price. Next ti
 
 ## 7. Home reminds you
 
+**Where:** **Home**, at the top left
+
 You don't have to open the list every day to check.
 
 1. Look at **Utang to collect** on **Home**. Press **Mark as paid** there when they pay.
@@ -134,6 +151,8 @@ You don't have to open the list every day to check.
 **You should see:** who is late, and who must pay in the next 7 days. If there is nobody, it says *Nobody's utang is due this week.*
 
 ## 8. Give a discount
+
+**Where:** **Transaction → Customer Sales Entry**
 
 **On the whole invoice:**
 
@@ -154,6 +173,8 @@ You don't have to open the list every day to check.
 
 ## 9. Sell at a different price
 
+**Where:** **Transaction → Customer Sales Entry**
+
 A *suki* asks for a lower price.
 
 1. In the Qty box, type the new **Price**.
@@ -172,6 +193,8 @@ A *suki* asks for a lower price.
 
 ## 10. Check an item while the customer waits
 
+**Where:** **Transaction → Customer Sales Entry**
+
 You can look without losing the invoice.
 
 1. **What was the price before?** Press **Price history** in the Qty box.
@@ -185,6 +208,8 @@ Press **Close** or **Exit** to go back. The invoice is still there.
 
 ## 11. Type in an invoice from another day
 
+**Where:** **Transaction → Customer Sales Entry**
+
 The paper says December 9, but you are typing it today.
 
 1. Change the **Date** at the top right, before you pick the items.
@@ -196,6 +221,8 @@ The paper says December 9, but you are typing it today.
 Change the **Date** back when you finish. It stays on that day until you do.
 
 ## 12. When it won't save
+
+**Where:** **Transaction → Customer Sales Entry**
 
 Nothing is lost. Read the red message, fix it, and press SAVE again.
 
