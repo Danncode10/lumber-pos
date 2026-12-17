@@ -238,11 +238,11 @@ export default function App({ session }: { session: Session }) {
           <EditAdjustmentScreen key={go.party} party={go.party} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}
         {go.screen === "transfer" && (
-          <TransferScreen key={go.direction} direction={go.direction} onDirty={onDirty} onEdit={() => goTo("edit-transfer")} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
+          <TransferScreen key={go.direction} direction={go.direction} mayEdit={level !== "cashier"} onDirty={onDirty} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}
         {go.screen === "editTransfer" && <EditTransferScreen onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "salesReturn" && (
-          <ReturnScreen adapter={salesAdapter} onDirty={onDirty} onEdit={() => goTo("edit-sales-return")} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
+          <ReturnScreen adapter={salesAdapter} mayEdit={level !== "cashier"} onDirty={onDirty} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}
         {go.screen === "priceList" && <PriceListScreen onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "begInventory" && <PostInventoryScreen onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
@@ -253,7 +253,7 @@ export default function App({ session }: { session: Session }) {
         {go.screen === "arLedger" && <ArLedgerScreen key={go.party} party={go.party} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "voucher" && <VoucherScreen onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "purchaseReturn" && (
-          <ReturnScreen adapter={purchaseAdapter} onDirty={onDirty} onEdit={() => goTo("edit-purchase-return")} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
+          <ReturnScreen adapter={purchaseAdapter} mayEdit={level !== "cashier"} onDirty={onDirty} onClose={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />
         )}
         {go.screen === "editPurchaseReturn" && <EditReturnScreen adapter={purchaseAdapter} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}
         {go.screen === "editSalesReturn" && <EditReturnScreen adapter={salesAdapter} onDirty={onDirty} onExit={() => setView((v) => ({ ...HOME, nonce: v.nonce + 1 }))} />}

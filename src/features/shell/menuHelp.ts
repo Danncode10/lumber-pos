@@ -147,35 +147,23 @@ export const MENU_HELP: Record<string, MenuHelp> = {
   },
   "delivery-in": {
     title: "Move items INTO stock (no bill / no payment)",
-    text: "Adds items to Stock on Hand WITHOUT creating a supplier purchase bill (Stock goes UP, ₱0 owed).",
+    text: "Adds items to Stock on Hand WITHOUT creating a supplier purchase bill (Stock goes UP, ₱0 owed). Switch to Saved transfers on the same page to fix or delete a past one.",
     example: "Example: moving cement from a separate warehouse into the store, or adding repacked items.",
   },
   "item-out": {
     title: "Take items OUT of stock (not a sale)",
-    text: "Removes items from Stock on Hand when nobody bought them (Stock goes DOWN).",
+    text: "Removes items from Stock on Hand when nobody bought them (Stock goes DOWN). Switch to Saved transfers on the same page to fix or delete a past one.",
     example: "Example: broken/damaged bags, items used for shop repairs, or moved to display.",
-  },
-  "edit-transfer": {
-    title: "Fix or delete a stock transfer (In or Out)",
-    text: "Find a saved DLR… (In) or STK… (Out) stock transfer to fix its quantity, date, or reason, or delete it. Stock follows.",
   },
   "sales-return": {
     title: "Customer returns items they bought",
-    text: "Pick the customer's invoice and what they brought back. Stock goes UP and what they owe goes DOWN (or shows the refund for cash sales).",
+    text: "Pick the customer's invoice and what they brought back (Stock goes UP, what they owe goes DOWN). Switch to Saved returns on the same page to fix or delete a past return.",
     example: "Example: customer returns 1 of 4 bags of cement (₱265) → +1 bag in stock, ₱265 off their bill.",
-  },
-  "edit-sales-return": {
-    title: "Fix or delete a saved customer return",
-    text: "Look up an SRT… return (or the invoice number) to fix returned quantity/price or delete it.",
   },
   "purchase-return": {
     title: "Shop sends items back to a supplier",
-    text: "Pick the supplier's delivery and what you're returning. Stock goes DOWN and what the shop owes that supplier goes DOWN.",
+    text: "Pick the supplier's delivery and what you're returning (Stock goes DOWN, what the shop owes goes DOWN). Switch to Saved returns on the same page to fix or delete a past return.",
     example: "Example: 2 damaged bags sent back to supplier → −2 bags in stock, ₱500 off what you owe them.",
-  },
-  "edit-purchase-return": {
-    title: "Fix or delete a saved supplier return",
-    text: "Look up a PRT… return (or delivery number) to fix or delete it.",
   },
   "expense-entry": {
     title: "Record store spending (cash/check voucher)",

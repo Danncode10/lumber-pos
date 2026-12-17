@@ -3,7 +3,7 @@
 use super::auth::{Session, note, note_change};
 use crate::db::Db;
 use crate::db::activity::{Thing, look};
-use crate::db::purchase_returns::{self, PurchaseReturn, ReturnableDelivery};
+use crate::db::purchase_returns::{self, PurchaseReturn, PurchaseReturnPage, ReturnableDelivery};
 use crate::domain::money::Cents;
 use crate::domain::returns::ReturnInput;
 use crate::error::AppResult;
@@ -33,6 +33,16 @@ pub async fn purchase_return_save(
         look(&db, Thing::PurchaseReturn(r.id)).added()
     });
     out
+}
+
+#[tauri::command]
+pub async fn purchase_return_list(
+    db: State<'_, Db>,
+    query: String,
+    offset: i64,
+    limit: i64,
+) -> AppResult<PurchaseReturnPage> {
+    purchase_returns::list(&db, &query, offset, limit)
 }
 
 #[tauri::command]

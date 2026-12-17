@@ -298,6 +298,75 @@ pub fn save(db: &Db, input: &ReturnInput) -> AppResult<PurchaseReturn> {
 }
 
 /// Edit's find: by REF. NO (PRT12) or the delivery's INV REF NO (its newest return).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PurchaseReturnRow {
+    pub id: i64,
+    pub ref_no: String,
+    pub inv_ref: String,
+    pub supplier: String,
+    pub reason: String,
+    pub at: i64,
+    pub total_cents: Cents,
+    pub item_count: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PurchaseReturnPage {
+    pub items: Vec<PurchaseReturnRow>,
+    pub total: i64,
+}
+
+/// Paginated saved purchase returns, newest first; searches REF. NO, Inv. Ref. No., supplier, reason or item.
+pub fn list(db: &Db, query: &str, offset: i64, limit: i64) -> AppResult<PurchaseReturnPage> {
+    let conn = db.conn();
+    let q = query.trim();
+    let like = format!("%{q}%");
+    let by_ref = q
+        .to_ascii_uppercase()
+        .strip_prefix(PREFIX)
+        .and_then(|n| n.parse::<i64>().ok())
+        .unwrap_or(-1);
+    let where_sql = "WHERE (?1 = '' OR r.id = ?2
+        OR s.inv_ref LIKE ?3 COLLATE NOCASE
+        OR s.supplier LIKE ?3 COLLATE NOCASE
+        OR r.reason LIKE ?3 COLLATE NOCASE
+        OR EXISTS (SELECT 1 FROM purchase_return_items i WHERE i.return_id = r.id AND (i.name LIKE ?3 COLLATE NOCASE OR i.sku LIKE ?3 COLLATE NOCASE)))";
+    let total: i64 = conn.query_row(
+        &format!("SELECT COUNT(*) FROM purchase_returns r JOIN purchases s ON s.id = r.purchase_id {where_sql}"),
+        params![q, by_ref, like],
+        |r| r.get(0),
+    )?;
+    let items = conn
+        .prepare(&format!(
+            "SELECT r.id, s.inv_ref, s.supplier, r.reason, r.at, r.total_cents,
+                    (SELECT COUNT(*) FROM purchase_return_items i WHERE i.return_id = r.id)
+               FROM purchase_returns r JOIN purchases s ON s.id = r.purchase_id
+              {where_sql}
+              ORDER BY r.at DESC, r.id DESC
+              LIMIT ?4 OFFSET ?5"
+        ))?
+        .query_map(
+            params![q, by_ref, like, limit.clamp(1, 200), offset.max(0)],
+            |r| {
+                let id: i64 = r.get(0)?;
+                Ok(PurchaseReturnRow {
+                    id,
+                    ref_no: ref_no(PREFIX, id),
+                    inv_ref: r.get(1)?,
+                    supplier: r.get(2)?,
+                    reason: r.get(3)?,
+                    at: r.get(4)?,
+                    total_cents: r.get(5)?,
+                    item_count: r.get(6)?,
+                })
+            },
+        )?
+        .collect::<Result<_, _>>()?;
+    Ok(PurchaseReturnPage { items, total })
+}
+
 pub fn find(db: &Db, no: &str) -> AppResult<PurchaseReturn> {
     let conn = db.conn();
     let no = no.trim();

@@ -5,6 +5,8 @@ export type SourceLine = { itemId: number; sku: string; name: string; unit: stri
 export type Source = { id: number; invRef: string; party: string; invType: string; at: number; lines: SourceLine[] };
 export type SavedLine = { id: number; itemId: number; sku: string; name: string; unit: string; qty: number; priceCents: number; amountCents: number };
 export type Saved = { id: number; refNo: string; invRef: string; party: string; reason: string; at: number; totalCents: number; lines: SavedLine[] };
+export type SavedRow = { id: number; refNo: string; invRef: string; party: string; reason: string; at: number; totalCents: number; itemCount: number };
+export type SavedPage = { items: SavedRow[]; total: number };
 
 /** What the Return screens need: their words, and the calls of one kind of return. */
 export type ReturnAdapter = {
@@ -24,6 +26,7 @@ export type ReturnAdapter = {
   source: (invRef: string) => Promise<Source>;
   nextRef: () => Promise<string>;
   save: (input: ReturnInput) => Promise<Saved>;
+  list: (query: string, offset: number, limit: number) => Promise<SavedPage>;
   find: (no: string) => Promise<Saved>;
   line: (itemId: number, qty: number, priceCents: number) => Promise<Saved>;
   deleteLine: (itemId: number) => Promise<Saved | null>;
@@ -64,6 +67,13 @@ export const salesAdapter: ReturnAdapter = {
   },
   nextRef: () => salesReturnsApi.nextRef(),
   save: async (input) => fromSales(await salesReturnsApi.save(input)),
+  list: async (query, offset, limit) => {
+    const p = await salesReturnsApi.list(query, offset, limit);
+    return {
+      total: p.total,
+      items: p.items.map((r) => ({ id: r.id, refNo: r.refNo, invRef: r.invRef, party: r.customer, reason: r.reason, at: r.at, totalCents: r.totalCents, itemCount: r.itemCount })),
+    };
+  },
   find: async (no) => fromSales(await salesReturnsApi.find(no)),
   line: async (itemId, qty, price) => fromSales(await salesReturnsApi.line(itemId, qty, price)),
   deleteLine: async (itemId) => {
@@ -107,6 +117,13 @@ export const purchaseAdapter: ReturnAdapter = {
   },
   nextRef: () => purchaseReturnsApi.nextRef(),
   save: async (input) => fromPurchase(await purchaseReturnsApi.save(input)),
+  list: async (query, offset, limit) => {
+    const p = await purchaseReturnsApi.list(query, offset, limit);
+    return {
+      total: p.total,
+      items: p.items.map((r) => ({ id: r.id, refNo: r.refNo, invRef: r.invRef, party: r.supplier, reason: r.reason, at: r.at, totalCents: r.totalCents, itemCount: r.itemCount })),
+    };
+  },
   find: async (no) => fromPurchase(await purchaseReturnsApi.find(no)),
   line: async (itemId, qty, price) => fromPurchase(await purchaseReturnsApi.line(itemId, qty, price)),
   deleteLine: async (itemId) => {

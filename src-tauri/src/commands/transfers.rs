@@ -3,7 +3,7 @@
 use super::auth::{Session, note, note_change};
 use crate::db::Db;
 use crate::db::activity::{Thing, look};
-use crate::db::transfers::{self, Transfer, TransferHeadInput};
+use crate::db::transfers::{self, Transfer, TransferHeadInput, TransferPage};
 use crate::domain::transfers::{Direction, TransferInput};
 use crate::error::AppResult;
 use tauri::State;
@@ -26,6 +26,17 @@ pub async fn transfer_save(
         now.added().saying(text)
     });
     out
+}
+
+#[tauri::command]
+pub async fn transfer_list(
+    db: State<'_, Db>,
+    direction: Option<Direction>,
+    query: String,
+    offset: i64,
+    limit: i64,
+) -> AppResult<TransferPage> {
+    transfers::list(&db, direction, &query, offset, limit)
 }
 
 #[tauri::command]

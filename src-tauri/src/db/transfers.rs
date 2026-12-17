@@ -218,6 +218,90 @@ pub fn save(db: &Db, input: &TransferInput) -> AppResult<Transfer> {
 }
 
 /// Edit's find: by REF. NO (DLR12 / STK12) or by Inv. Ref. No. (the newest with it).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferRow {
+    pub id: i64,
+    pub direction: Direction,
+    pub inv_type: String,
+    pub ref_no: String,
+    pub inv_ref: String,
+    pub reason: String,
+    pub supplier: String,
+    pub at: i64,
+    pub item_count: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferPage {
+    pub items: Vec<TransferRow>,
+    pub total: i64,
+}
+
+/// Paginated saved stock transfers, newest first; optional direction filter, searches REF. NO, Inv No, supplier, reason or item.
+pub fn list(
+    db: &Db,
+    direction: Option<Direction>,
+    query: &str,
+    offset: i64,
+    limit: i64,
+) -> AppResult<TransferPage> {
+    let conn = db.conn();
+    let q = query.trim();
+    let like = format!("%{q}%");
+    let upper = q.to_ascii_uppercase();
+    let by_ref = ["DLR", "STK"]
+        .iter()
+        .find_map(|p| upper.strip_prefix(p).and_then(|n| n.parse::<i64>().ok()))
+        .unwrap_or(-1);
+    let dir_str = match direction {
+        Some(Direction::In) => "in",
+        Some(Direction::Out) => "out",
+        None => "",
+    };
+    let where_sql = "WHERE (?1 = '' OR t.direction = ?1)
+        AND (?2 = '' OR t.id = ?3
+            OR t.inv_ref LIKE ?4 COLLATE NOCASE
+            OR t.supplier LIKE ?4 COLLATE NOCASE
+            OR t.reason LIKE ?4 COLLATE NOCASE
+            OR EXISTS (SELECT 1 FROM stock_transfer_items i WHERE i.transfer_id = t.id AND (i.name LIKE ?4 COLLATE NOCASE OR i.sku LIKE ?4 COLLATE NOCASE)))";
+    let total: i64 = conn.query_row(
+        &format!("SELECT COUNT(*) FROM stock_transfers t {where_sql}"),
+        params![dir_str, q, by_ref, like],
+        |r| r.get(0),
+    )?;
+    let items = conn
+        .prepare(&format!(
+            "SELECT t.id, t.direction, t.inv_ref, t.reason, t.supplier, t.at,
+                    (SELECT COUNT(*) FROM stock_transfer_items i WHERE i.transfer_id = t.id)
+               FROM stock_transfers t
+              {where_sql}
+              ORDER BY t.at DESC, t.id DESC
+              LIMIT ?5 OFFSET ?6"
+        ))?
+        .query_map(
+            params![dir_str, q, by_ref, like, limit.clamp(1, 200), offset.max(0)],
+            |r| {
+                let id: i64 = r.get(0)?;
+                let d = Direction::parse(&r.get::<_, String>(1)?);
+                Ok(TransferRow {
+                    id,
+                    direction: d,
+                    inv_type: d.inv_type().into(),
+                    ref_no: d.ref_no(id),
+                    inv_ref: r.get(2)?,
+                    reason: r.get(3)?,
+                    supplier: r.get(4)?,
+                    at: r.get(5)?,
+                    item_count: r.get(6)?,
+                })
+            },
+        )?
+        .collect::<Result<_, _>>()?;
+    Ok(TransferPage { items, total })
+}
+
 pub fn find(db: &Db, no: &str) -> AppResult<Transfer> {
     let conn = db.conn();
     let no = no.trim();

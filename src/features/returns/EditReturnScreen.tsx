@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { AppError } from "../../lib/errors";
 import { qty as showQty, toCents, today } from "../../lib/format";
 import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
+import { Pager } from "../../components/Pager";
 import { WorkSay } from "../../components/Work";
 import { amount } from "../billing/format";
-import type { ReturnAdapter, Saved, SavedLine } from "./adapters";
+import type { ReturnAdapter, Saved, SavedLine, SavedRow } from "./adapters";
 
+const PAGE = 50;
 const plain = (cents: number) => amount(cents).replace("₱", "");
+const day = (ms: number) => new Date(ms).toLocaleDateString("en-PH");
 function ymd(ms: number): string {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -16,11 +19,25 @@ function ymd(ms: number): string {
 type Ask = "update" | "deleteItem" | "deleteAll" | "header" | "exit";
 
 /**
- * Transaction → Edit Delete Sales Return / Purchase Return (modern look): find by REF. NO or the invoice/delivery
- * number; click an item to fix its Qty / U-Price or delete it in a small box; change Date or Reason at the top.
+ * Saved Sales Returns / Purchase Returns (two-pane desk): pick a saved return from the searchable list on the left
+ * (newest first) or type a REF. NO and press Enter; on the right, click an item to fix its Qty / U-Price or delete
+ * it, edit Date or Reason, or Delete All to undo the return.
  */
-export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: ReturnAdapter; onExit: () => void; onDirty?: (dirty: boolean) => void }) {
+export function EditReturnScreen({
+  adapter,
+  onExit,
+  onDirty,
+  topBar,
+}: {
+  adapter: ReturnAdapter;
+  onExit: () => void;
+  onDirty?: ((dirty: boolean) => void) | undefined;
+  topBar?: ReactNode;
+}) {
   const [no, setNo] = useState("");
+  const [rows, setRows] = useState<SavedRow[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [offset, setOffset] = useState(0);
   const [r, setR] = useState<Saved | null>(null);
   const [picked, setPicked] = useState<SavedLine | null>(null);
   const [qty, setQty] = useState("");
@@ -34,6 +51,22 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
   const [done, setDone] = useState<string | null>(null);
 
   const dirty = editingLine || head !== null;
+
+  const loadList = useCallback(async () => {
+    try {
+      const page = await adapter.list(no, offset, PAGE);
+      setRows(page.items);
+      setTotal(page.total);
+    } catch (e) {
+      setError(e as AppError);
+      setRows([]);
+    }
+  }, [adapter, no, offset]);
+  useEffect(() => setOffset(0), [no]);
+  useEffect(() => {
+    const t = setTimeout(() => void loadList(), no ? 160 : 0);
+    return () => clearTimeout(t);
+  }, [loadList, no]);
 
   const show = (next: Saved | null) => {
     setR(next);
@@ -61,11 +94,13 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
     }
   };
 
-  const find = () =>
-    run(async () => {
+  const openRef = (ref: string) => {
+    if (dirty) return setError({ kind: "invalid", message: "Press Update Header or Cancel Header first." });
+    void run(async () => {
       setDone(null);
-      show(await adapter.find(no));
+      show(await adapter.find(ref));
     });
+  };
 
   const editLine = (set: (v: string) => void, v: string) => {
     set(v);
@@ -105,136 +140,192 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
   };
 
   return (
-    <section className="page page--wide" aria-labelledby="edret-title">
-      <header className="page__head">
-        <h1 id="edret-title">{adapter.editTitle}</h1>
-      </header>
-      <div className="work">
-        <div className="work__pane">
-          <form
-            className="work__find"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (no.trim() && !busy && !dirty) void find();
-            }}
-          >
-            <label htmlFor="er-no" className="label">
-              Ref. Invoice Number
-            </label>
-            <input
-              id="er-no"
-              className="input"
-              placeholder={`REF. NO (SRT… / PRT…) or the ${adapter.doc}'s Inv. Ref. No.`}
-              value={no}
-              autoFocus
-              disabled={dirty}
-              onChange={(e) => setNo(e.target.value)}
-            />
-            <button type="submit" className="btn btn--primary" disabled={busy || dirty || !no.trim()}>
-              Find
-            </button>
-          </form>
-
-          {!r ? (
-            <p className="muted">Type the REF. NO or the {adapter.doc}'s Inv. Ref. No. and press Find.</p>
-          ) : (
-            <>
-              <div className="work__head">
-                <h2>
-                  {r.refNo} · INV REF NO {r.invRef} · {r.party}
-                </h2>
-                <span className={`work__state${head ? " is-changing" : ""}`}>{head ? "Not updated yet" : `Total ${amount(r.totalCents)}`}</span>
-              </div>
-              <div className="work__three">
-                <Field id="er-date" label="Date">
-                  <input id="er-date" className="input" type="date" max={today()} disabled={busy} value={head ? head.date : ymd(r.at)} onChange={(e) => editHead({ date: e.target.value || today() })} />
-                </Field>
-                <div className="work__span2">
-                  <Field id="er-reason" label="Reason">
-                    <input id="er-reason" className="input" maxLength={200} disabled={busy} value={head ? head.reason : r.reason} onChange={(e) => editHead({ reason: e.target.value })} />
-                  </Field>
-                </div>
-              </div>
-              {head && (
-                <div className="work__bar">
-                  <button type="button" className="btn btn--primary" disabled={busy} onClick={() => setAsk("header")}>
-                    Update Header
-                  </button>
-                  <button
-                    type="button"
-                    className="btn"
-                    disabled={busy}
-                    onClick={() => {
-                      setHead(null);
-                      onDirty?.(false);
-                    }}
-                  >
-                    Cancel Header
-                  </button>
-                </div>
-              )}
-
-              <div className="work__list work__list--dense">
-                <table className="table table--click" aria-label="Returned items">
-                  <thead>
+    <section className="page--desk" aria-labelledby="edret-title">
+      <h1 id="edret-title" className="sr-only">
+        {adapter.editTitle}
+      </h1>
+      <div className="work work--fill">
+        <div className="work__body work__body--desk work__body--pay">
+          <div className="work__pane">
+            {topBar}
+            <form
+              className="work__find"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (no.trim() && !busy && !dirty) openRef(no);
+              }}
+            >
+              <label htmlFor="er-no" className="label">
+                Find
+              </label>
+              <input
+                id="er-no"
+                className="input"
+                type="search"
+                placeholder={`REF. NO, Inv. Ref., ${adapter.partyLabel.toLowerCase()}, item or reason…`}
+                value={no}
+                autoFocus
+                disabled={dirty}
+                onChange={(e) => setNo(e.target.value)}
+              />
+            </form>
+            <div className="work__list work__list--dense">
+              <table className="table table--click" aria-label={`Saved ${adapter.title.toLowerCase()}s`}>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>REF. NO</th>
+                    <th>Inv. Ref.</th>
+                    <th>{adapter.partyLabel}</th>
+                    <th className="num">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows === null && (
                     <tr>
-                      <th>Code</th>
-                      <th>Description</th>
-                      <th className="num">Qty</th>
-                      <th className="num">S-Price</th>
-                      <th className="num">Amount</th>
+                      <td colSpan={5} className="muted">
+                        Loading…
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {r.lines.map((l) => (
-                      <tr
-                        key={l.id}
-                        tabIndex={0}
-                        title="Click to change or delete it"
-                        onClick={() => {
-                          if (head) return setError({ kind: "invalid", message: "Press Update Header or Cancel Header first." });
-                          setError(null);
-                          setLineError(null);
-                          setPicked(l);
-                          setQty(String(l.qty));
-                          setPrice((l.priceCents / 100).toFixed(2));
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !head) {
+                  )}
+                  {rows?.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="muted">
+                        {no ? `No saved return matches "${no}".` : `No saved ${adapter.title.toLowerCase()}s yet.`}
+                      </td>
+                    </tr>
+                  )}
+                  {rows?.map((row) => (
+                    <tr
+                      key={row.id}
+                      tabIndex={0}
+                      className={r?.id === row.id ? "is-pick" : undefined}
+                      aria-selected={r?.id === row.id}
+                      onClick={() => openRef(row.refNo)}
+                      onKeyDown={(e) => e.key === "Enter" && openRef(row.refNo)}
+                    >
+                      <td>{day(row.at)}</td>
+                      <td className="strong">{row.refNo}</td>
+                      <td>{row.invRef}</td>
+                      <td className="work__name">{row.party || "Walk-in"}</td>
+                      <td className="num strong">{plain(row.totalCents)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Pager offset={offset} limit={PAGE} total={total} onPage={setOffset} label="Saved return pages" />
+          </div>
+
+          <div className="work__pane">
+            {!r ? (
+              <>
+                <div className="work__head">
+                  <h2>Saved {adapter.title}s</h2>
+                </div>
+                <p className="muted pay__note">
+                  Click any saved return on the left to fix a wrong Qty or price, edit its date/reason, or delete it (stock and balance adjust automatically).
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="work__head">
+                  <h2>
+                    {r.refNo} · Inv. {r.invRef} · {r.party}
+                  </h2>
+                  <span className={`work__state${head ? " is-changing" : ""}`}>{head ? "Not updated yet" : `Total ${amount(r.totalCents)}`}</span>
+                </div>
+                <div className="work__three">
+                  <Field id="er-date" label="Date">
+                    <input id="er-date" className="input" type="date" max={today()} disabled={busy} value={head ? head.date : ymd(r.at)} onChange={(e) => editHead({ date: e.target.value || today() })} />
+                  </Field>
+                  <div className="work__span2">
+                    <Field id="er-reason" label="Reason">
+                      <input id="er-reason" className="input" maxLength={200} disabled={busy} value={head ? head.reason : r.reason} onChange={(e) => editHead({ reason: e.target.value })} />
+                    </Field>
+                  </div>
+                </div>
+                {head && (
+                  <div className="work__bar">
+                    <button type="button" className="btn btn--primary" disabled={busy} onClick={() => setAsk("header")}>
+                      Update Header
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busy}
+                      onClick={() => {
+                        setHead(null);
+                        onDirty?.(false);
+                      }}
+                    >
+                      Cancel Header
+                    </button>
+                  </div>
+                )}
+
+                <div className="work__list work__list--dense">
+                  <table className="table table--click" aria-label="Returned items">
+                    <thead>
+                      <tr>
+                        <th>Code</th>
+                        <th>Description</th>
+                        <th className="num">Qty</th>
+                        <th className="num">S-Price</th>
+                        <th className="num">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {r.lines.map((l) => (
+                        <tr
+                          key={l.id}
+                          tabIndex={0}
+                          title="Click to change or delete it"
+                          onClick={() => {
+                            if (head) return setError({ kind: "invalid", message: "Press Update Header or Cancel Header first." });
+                            setError(null);
+                            setLineError(null);
                             setPicked(l);
                             setQty(String(l.qty));
                             setPrice((l.priceCents / 100).toFixed(2));
-                          }
-                        }}
-                      >
-                        <td>{l.sku}</td>
-                        <td className="work__name strong">{l.name}</td>
-                        <td className="num">
-                          {showQty(l.qty)} {l.unit}
-                        </td>
-                        <td className="num">{plain(l.priceCents)}</td>
-                        <td className="num strong">{plain(l.amountCents)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="muted work__count">Click an item to change its Qty or price, or delete it.</p>
-            </>
-          )}
-        </div>
-
-        <div className="work__foot">
-          <WorkSay error={error} done={done} />
-          <div className="work__bar">
-            {r && !head && (
-              <button type="button" className="btn btn--danger-quiet" disabled={busy} onClick={() => setAsk("deleteAll")}>
-                Delete All
-              </button>
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !head) {
+                              setPicked(l);
+                              setQty(String(l.qty));
+                              setPrice((l.priceCents / 100).toFixed(2));
+                            }
+                          }}
+                        >
+                          <td>{l.sku}</td>
+                          <td className="work__name strong">{l.name}</td>
+                          <td className="num">
+                            {showQty(l.qty)} {l.unit}
+                          </td>
+                          <td className="num">{plain(l.priceCents)}</td>
+                          <td className="num strong">{plain(l.amountCents)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="muted work__count">Click an item to change its Qty or price, or delete it.</p>
+              </>
             )}
-            <button type="button" className="btn btn--ghost work__close" onClick={() => (dirty ? setAsk("exit") : onExit())}>
-              Exit
-            </button>
+
+            <div className="desk__end">
+              <WorkSay error={error} done={done} />
+              <div className="work__bar">
+                {r && !head && (
+                  <button type="button" className="btn btn--danger-quiet" disabled={busy} onClick={() => setAsk("deleteAll")}>
+                    Delete All
+                  </button>
+                )}
+                <button type="button" className="btn btn--ghost work__close" onClick={() => (dirty ? setAsk("exit") : onExit())}>
+                  Exit
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -297,6 +388,7 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
                 void run(async () => {
                   show(await adapter.line(picked.id, Number(qty), toCents(price) ?? 0));
                   setDone("Successfully Updated");
+                  await loadList();
                 })
               }
             >
@@ -322,6 +414,7 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
                   const left = await adapter.deleteLine(picked.id);
                   show(left);
                   setDone(left ? "Successfully Deleted" : `Successfully Deleted: ${r?.refNo} had no more items, so it is gone.`);
+                  await loadList();
                 })
               }
             >
@@ -347,6 +440,7 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
                   await adapter.deleteAll(r.id);
                   show(null);
                   setDone(`Successfully Deleted: ${r.refNo}.`);
+                  await loadList();
                 })
               }
             >
@@ -368,6 +462,7 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
                 void run(async () => {
                   show(await adapter.header(r.id, head.date === ymd(r.at) ? r.at : Math.min(new Date(`${head.date}T12:00:00`).getTime(), Date.now()), head.reason));
                   setDone("Successfully Updated");
+                  await loadList();
                 })
               }
             >

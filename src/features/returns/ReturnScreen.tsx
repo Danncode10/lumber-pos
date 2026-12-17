@@ -8,6 +8,7 @@ import { Pager } from "../../components/Pager";
 import { WorkSay } from "../../components/Work";
 import { amount } from "../billing/format";
 import type { ReturnAdapter, Source, SourceLine } from "./adapters";
+import { EditReturnScreen } from "./EditReturnScreen";
 
 const PAGE = 50;
 const plain = (cents: number) => amount(cents).replace("₱", "");
@@ -77,7 +78,19 @@ function QtyBox({ src, room, canBack, onAccept, onCancel }: { src: SourceLine; r
  * Transaction → Sales Return / Purchase Return (modern look): find and click the saved invoice or delivery on the left
  * (by number, name or item — no memorizing Inv. Ref. No.), click returned items on the right, type Reason and Save.
  */
-export function ReturnScreen({ adapter, onClose, onEdit, onDirty }: { adapter: ReturnAdapter; onClose: () => void; onEdit: () => void; onDirty?: (dirty: boolean) => void }) {
+export function ReturnScreen({
+  adapter,
+  mayEdit = true,
+  onClose,
+  onDirty,
+}: {
+  adapter: ReturnAdapter;
+  mayEdit?: boolean;
+  onClose: () => void;
+  onEdit?: () => void;
+  onDirty?: (dirty: boolean) => void;
+}) {
+  const [mode, setMode] = useState<"new" | "saved">("new");
   const kind: PaperKind = adapter.doc === "invoice" ? "sale" : "purchase";
   const [invRef, setInvRef] = useState("");
   const [papers, setPapers] = useState<Paper[] | null>(null);
@@ -189,9 +202,26 @@ export function ReturnScreen({ adapter, onClose, onEdit, onDirty }: { adapter: R
   };
 
   const leaveToEdit = () => {
+    setAsk(null);
+    reset();
     onDirty?.(false);
-    onEdit();
+    setMode("saved");
   };
+
+  const modeBar = mayEdit ? (
+    <div className="segmented" role="tablist" aria-label={adapter.title}>
+      <button type="button" role="tab" aria-selected={mode === "new"} className={`segmented__item${mode === "new" ? " is-on" : ""}`} onClick={() => setMode("new")}>
+        New return
+      </button>
+      <button type="button" role="tab" aria-selected={mode === "saved"} className={`segmented__item${mode === "saved" ? " is-on" : ""}`} onClick={() => (mode === "new" && dirty ? setAsk("edit") : setMode("saved"))}>
+        Saved returns
+      </button>
+    </div>
+  ) : null;
+
+  if (mode === "saved") {
+    return <EditReturnScreen adapter={adapter} onExit={onClose} onDirty={onDirty} topBar={modeBar} />;
+  }
 
   return (
     <section className="page--desk" aria-labelledby="ret-title">
@@ -201,6 +231,7 @@ export function ReturnScreen({ adapter, onClose, onEdit, onDirty }: { adapter: R
       <div className="work work--fill">
         <div className="work__body work__body--desk work__body--pay">
           <div className="work__pane">
+            {modeBar}
             <div className="work__find">
               <label htmlFor="ret-inv" className="label">
                 Inv. Ref. No.
@@ -401,9 +432,6 @@ export function ReturnScreen({ adapter, onClose, onEdit, onDirty }: { adapter: R
                     Refresh
                   </button>
                 )}
-                <button type="button" className="btn btn--link" onClick={() => (dirty ? setAsk("edit") : leaveToEdit())}>
-                  {adapter.editMenu}
-                </button>
                 <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => (dirty ? setAsk("close") : onClose())}>
                   Close
                 </button>

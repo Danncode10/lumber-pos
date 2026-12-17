@@ -474,10 +474,25 @@ export type TransferInput = {
   supplier: string;
   lines: { productId: number; qty: number }[];
 };
+export type TransferRow = {
+  id: number;
+  direction: TransferDirection;
+  invType: string;
+  refNo: string;
+  invRef: string;
+  reason: string;
+  supplier: string;
+  at: number;
+  itemCount: number;
+};
+export type TransferPage = { items: TransferRow[]; total: number };
 export const transfersApi = {
   nextRef: (direction: TransferDirection) => call<string>("transfer_next_ref", { direction }),
   /** SAVE: every item or nothing; stock follows. */
   save: (input: TransferInput) => call<Transfer>("transfer_save", { input }),
+  /** Paginated saved transfers, newest first. */
+  list: (direction: TransferDirection | null, query: string, offset: number, limit: number) =>
+    call<TransferPage>("transfer_list", { direction, query, offset, limit }),
   /** By REF. NO (DLR12 / STK12) or Inv. Ref. No. */
   find: (no: string) => call<Transfer>("transfer_find", { no }),
   line: (itemId: number, qty: number) => call<Transfer>("transfer_line", { itemId, qty }),
@@ -494,11 +509,15 @@ export type ReturnableInvoice = { saleId: number; invRef: string; customer: stri
 export type ReturnItem = { id: number; saleItemId: number; productId: number; sku: string; name: string; unit: string; qty: number; priceCents: number; amountCents: number };
 export type SalesReturn = { id: number; refNo: string; saleId: number; invRef: string; customer: string; reason: string; at: number; totalCents: number; lines: ReturnItem[] };
 export type ReturnInput = { invoiceId: number; at: number | null; reason: string; lines: { itemId: number; qty: number; priceCents: number }[] };
+export type SalesReturnRow = { id: number; refNo: string; invRef: string; customer: string; reason: string; at: number; totalCents: number; itemCount: number };
+export type SalesReturnPage = { items: SalesReturnRow[]; total: number };
 export const salesReturnsApi = {
   /** The invoice typed in Inv. Ref. No., with what can still come back of each line. */
   invoice: (invRef: string) => call<ReturnableInvoice>("sales_return_invoice", { invRef }),
   nextRef: () => call<string>("sales_return_next_ref"),
   save: (input: ReturnInput) => call<SalesReturn>("sales_return_save", { input }),
+  /** Paginated saved sales returns, newest first. */
+  list: (query: string, offset: number, limit: number) => call<SalesReturnPage>("sales_return_list", { query, offset, limit }),
   /** By REF. NO (SRT12) or the invoice's Inv. Ref. No. */
   find: (no: string) => call<SalesReturn>("sales_return_find", { no }),
   line: (itemId: number, qty: number, priceCents: number) => call<SalesReturn>("sales_return_line", { itemId, qty, priceCents }),
@@ -512,11 +531,15 @@ export type BoughtLine = { purchaseItemId: number; productId: number; sku: strin
 export type ReturnableDelivery = { purchaseId: number; invRef: string; supplier: string; invType: string; boughtAt: number; lines: BoughtLine[] };
 export type PurchaseReturnItem = { id: number; purchaseItemId: number; productId: number; sku: string; name: string; unit: string; qty: number; priceCents: number; amountCents: number };
 export type PurchaseReturn = { id: number; refNo: string; purchaseId: number; invRef: string; supplier: string; reason: string; at: number; totalCents: number; lines: PurchaseReturnItem[] };
+export type PurchaseReturnRow = { id: number; refNo: string; invRef: string; supplier: string; reason: string; at: number; totalCents: number; itemCount: number };
+export type PurchaseReturnPage = { items: PurchaseReturnRow[]; total: number };
 export const purchaseReturnsApi = {
   /** The delivery typed in Inv. Ref. No., with what can still go back of each line. */
   invoice: (invRef: string) => call<ReturnableDelivery>("purchase_return_invoice", { invRef }),
   nextRef: () => call<string>("purchase_return_next_ref"),
   save: (input: ReturnInput) => call<PurchaseReturn>("purchase_return_save", { input }),
+  /** Paginated saved purchase returns, newest first. */
+  list: (query: string, offset: number, limit: number) => call<PurchaseReturnPage>("purchase_return_list", { query, offset, limit }),
   /** By REF. NO (PRT12) or the delivery's Inv. Ref. No. */
   find: (no: string) => call<PurchaseReturn>("purchase_return_find", { no }),
   line: (itemId: number, qty: number, priceCents: number) => call<PurchaseReturn>("purchase_return_line", { itemId, qty, priceCents }),

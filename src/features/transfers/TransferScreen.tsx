@@ -8,6 +8,7 @@ import { Modal } from "../../components/Modal";
 import { Pager } from "../../components/Pager";
 import { WorkSay } from "../../components/Work";
 import { AddItem, useNoItem } from "../products/AddItem";
+import { EditTransferScreen } from "./EditTransferScreen";
 
 const PAGE = 50;
 
@@ -71,15 +72,17 @@ function QtyBox({ product, out, onAccept, onCancel }: { product: Product; out: b
  */
 export function TransferScreen({
   direction,
+  mayEdit = true,
   onClose,
-  onEdit,
   onDirty,
 }: {
   direction: TransferDirection;
+  mayEdit?: boolean;
   onClose: () => void;
-  onEdit: () => void;
+  onEdit?: () => void;
   onDirty?: (dirty: boolean) => void;
 }) {
+  const [mode, setMode] = useState<"new" | "saved">("new");
   const words = TRANSFER_WORDS[direction];
   const noItem = useNoItem();
   const [query, setQuery] = useState("");
@@ -152,11 +155,6 @@ export function TransferScreen({
     loadRef();
   };
 
-  const leaveToEdit = () => {
-    onDirty?.(false);
-    onEdit();
-  };
-
   const trySave = () => {
     if (lines.length === 0) return setError({ kind: "invalid", message: "Add the items first: click one in the list and type its Qty." });
     setError(null);
@@ -185,6 +183,28 @@ export function TransferScreen({
     }
   };
 
+  const leaveToEdit = () => {
+    setAsk(null);
+    reset();
+    onDirty?.(false);
+    setMode("saved");
+  };
+
+  const modeBar = mayEdit ? (
+    <div className="segmented" role="tablist" aria-label={words.title}>
+      <button type="button" role="tab" aria-selected={mode === "new"} className={`segmented__item${mode === "new" ? " is-on" : ""}`} onClick={() => setMode("new")}>
+        New transfer
+      </button>
+      <button type="button" role="tab" aria-selected={mode === "saved"} className={`segmented__item${mode === "saved" ? " is-on" : ""}`} onClick={() => (mode === "new" && dirty ? setAsk("edit") : setMode("saved"))}>
+        Saved transfers
+      </button>
+    </div>
+  ) : null;
+
+  if (mode === "saved") {
+    return <EditTransferScreen direction={direction} onExit={onClose} onDirty={onDirty} topBar={modeBar} />;
+  }
+
   return (
     <section className="page--desk" aria-labelledby="transfer-title">
       <h1 id="transfer-title" className="sr-only">
@@ -193,6 +213,7 @@ export function TransferScreen({
       <div className="work work--fill">
         <div className="work__body work__body--desk">
           <div className="work__pane">
+            {modeBar}
             <div className="work__find">
               <label htmlFor="tr-search" className="label">
                 Find
@@ -345,9 +366,6 @@ export function TransferScreen({
                     Refresh
                   </button>
                 )}
-                <button type="button" className="btn btn--link" onClick={() => (dirty ? setAsk("edit") : leaveToEdit())}>
-                  Edit/Delete Stock Transfer
-                </button>
                 <button type="button" className="btn btn--ghost work__close" disabled={busy} onClick={() => (dirty ? setAsk("close") : onClose())}>
                   Close
                 </button>

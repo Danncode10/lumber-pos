@@ -31,6 +31,14 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Unified Sales Return, Purchase Return, and Stock Transfer screens
+
+**What staff see:** dropped the 3 separate blank-box menu items (**Edit Delete Sales Return**, **Edit Delete Purchase Return**, **Edit /Delete Stock Transfer**). Each of **Sales Return**, **Purchase Return**, **Stock Transfer - Delivery Item In**, and **Stock Transfer - Item Out** now has a **New … | Saved …** tab switch at the top of the left pane (encoders & admins only on Stock Transfer). **Saved returns / Saved transfers** shows a searchable, paginated list on the left (newest first — no memorizing `SRT…`, `PRT…`, `DLR…`, or `STK…`) and clicking any row opens it on the right to edit Qty/Price/header or delete it.
+**Where in the code:** `src-tauri/src/db/{sales_returns,purchase_returns,transfers}.rs`, `src-tauri/src/commands/{sales_returns,purchase_returns,transfers}.rs`, `src-tauri/src/lib.rs`, `src-tauri/src/domain/{access,activity}.rs`, `src/lib/api.ts`, `src/features/returns/{adapters,ReturnScreen,EditReturnScreen}.tsx`, `src/features/transfers/{TransferScreen,EditTransferScreen}.tsx`, `src/features/shell/{menus,menuHelp}.ts`, `src/App.tsx`, `docs/NAVIGATION.md`.
+**Tests:** `tsc --noEmit` + `cargo check` passed; full test updates deferred in `PENDING-TESTS.md` while exploring.
+**Commits:** `feat/unified-returns-transfers`.
+**Guide:** Returns and stock transfers lesson. **Open:** none.
+
 ## 2026-12-17 · Staff guide: Lesson 7 (Payments)
 
 **What staff see:** **Guide → Lesson 7: Payments** with 6 step-by-step cards and 6 annotated pictures (`l07-menu.png` through `l07-adjust.png`): telling apart Utang (Charge) vs Payment ▸ Customer (money IN) vs Payment ▸ Supplier (money OUT) plus hovering **i** / **What is this?**, splitting a partial cash payment across multiple invoices oldest-first (live, no Compute button), customer check & post-dated check (PDC) with `+ Add new bank…`, paying a supplier by check with auto-filled checkbook number, fixing or deleting a saved payment, and the unified one-page Payment Adjustment screen (Add `+` / Subtract `−`, live `Balance now → after this`, search, edit and delete).

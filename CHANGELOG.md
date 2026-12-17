@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sales Return, Purchase Return, and Stock Transfer (In & Out) now each include a Saved returns / Saved transfers tab with a clickable list to edit or delete past entries right on the same page (dropped the 3 separate Edit/Delete menu items and blank Find boxes)
 - Guide: Lesson 7, Payments (Utang vs Payment, splitting cash oldest-first, checks & PDC, paying suppliers, fixing/deleting payments, and one-page Payment Adjustments)
 - Payment Adjustment is now one page for Customer and one for Supplier (Add +, Subtract −, search, edit and delete all on the same screen instead of 6 nested menu items)
 
