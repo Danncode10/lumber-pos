@@ -334,39 +334,22 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Saved as an expense: the Expense lists, View Expense by Description and Print Daily Expense show it.
 
 ## Purchase Return (Transaction menu)
-- Like their **Purchase Return**: type the delivery's **Inv. Ref. No.** → its Supplier and items (Qty delivered,
-  Returned, Price = its cost). Click an item → Qty and Price → Accept. Date, Reason, REF. NO (PRT1), TOTAL DUE;
-  **SAVE** → "Successfully Save: REF. NO PRT1, ₱480.00 back on INV REF NO DR-1001 (TEST STEEL)."
-- The items go out of stock (Stock Movement: PRTRN) and what the store owes on the delivery goes down: a CHARGE
-  delivery of ₱2,400 with ₱480 back is owed ₱1,920 (Payment ▸ Supplier follows).
-- Never more than delivered less already returned. **Edit Delete Purchase Return** works like the sales one.
-- Edit/Delete Purchase Entry can't cut a returned item below what went back, delete it, or delete the delivery
-  while it has a return.
+- Unified two-pane page with **New return | Saved returns** tabs:
+  - **New return:** searchable list of saved deliveries on the left (no memorizing Inv. Ref. No.); click a delivery → its Supplier and items (Qty delivered, Returned, Price = its cost) show on the right. Click an item → Qty and Price → Accept. Date, Reason, REF. NO (PRT…), TOTAL DUE → **Save** ("Successfully Save: REF. NO PRT1, ₱480.00 back on INV REF NO DR-1001 (TEST STEEL).").
+  - **Saved returns:** searchable, paginated list of saved purchase returns on the left (newest first); click one to edit Qty/Price, Delete Item, Update Header, or Delete All.
+- The items go out of stock (Stock Movement: PRTRN) and what the store owes on the delivery goes down. Never more than delivered less already returned; Edit/Delete Purchase Entry can't cut a returned item below what went back or delete the delivery while it has a return.
 
 ## Sales Return (Transaction menu)
-- Like their **Sales Return**: type the sale's **Inv. Ref. No.** → its Customer and items (Qty sold, Returned,
-  Price). Click an item → Qty (starts at what is left) and Price (what one unit was sold for) → Accept. Date, Reason,
-  REF. NO (given: SRT3, never used twice), TOTAL DUE. **SAVE** → "Are you sure all detail are correct and final?" →
-  "Successfully Save: REF. NO SRT3, ₱530.00 back on INV REF NO T0001 (SAMPLE BUILDERS)."
-- The items go back in stock (Stock Movement: SRTRN) and the amount comes off the invoice's balance: a CHARGE
-  invoice of ₱1,060 with ₱530 back owes ₱530 (Payment's unpaid list and Avail. Balance follow).
-- Never more than sold less already returned ("Only 1 sack of … can come back: 4 sold, 3 already returned.").
-- **Edit Delete Sales Return**: Ref. Invoice Number (SRT3 or T0001) → Find; Edit → Qty, U-Price → Update; Delete
-  Item; Delete All; type over Date, Reason → Update Header. Stock and the balance follow.
-- Edit/Delete Cust. Sales Entry can't cut a returned item below what came back, delete it, or delete the invoice
-  while it has a return.
+- Unified two-pane page with **New return | Saved returns** tabs:
+  - **New return:** searchable list of saved invoices on the left (by number, customer or item); click an invoice → its Customer and items (Qty sold, Returned, Price) show on the right. Click an item → Qty (starts at what is left) and Price → Accept. Date, Reason, REF. NO (SRT…), TOTAL DUE → **Save** → "Are you sure all detail are correct and final?" → "Successfully Save: REF. NO SRT3, ₱530.00 back on INV REF NO T0001 (SAMPLE BUILDERS)."
+  - **Saved returns:** searchable, paginated list of saved sales returns on the left (newest first); click one to edit Qty/Price, Delete Item, Update Header, or Delete All.
+- The items go back in stock (Stock Movement: SRTRN) and the amount comes off the invoice's balance. Never more than sold less already returned; Edit/Delete Cust. Sales Entry can't cut a returned item below what came back or delete the invoice while it has a return.
 
 ## Stock Transfer (Transaction menu)
-- **Stock Transfer - Delivery Item In** ("Display / Deliveries Entry - For Retail", INV TYPE DELIVER) and **Item Out**
-  ("Stock Transfer Qty-out", INV TYPE STK TRA), like theirs: the item list on top (Description, Code, Um, Stock) with
-  Search Stock Description; click an item → Qty → Accept; Date, Inv. Ref. No. (optional), REF. NO (given by the
-  program: DLR7 / STK7, never used twice), Supplier, Reason; **SAVE** → "Are you sure all detail are correct and
-  final?" → "Successfully Save: REF. NO STK7, 1 item taken out of stock.". REFRESH, REMOVE DETAIL, CLOSE.
+- **Stock Transfer - Delivery Item In** ("Display / Deliveries Entry - For Retail", `DELIVER` / `DLR…`, Stock Movement `STK-+`) and **Stock Transfer - Item Out** ("Stock Transfer Qty-out", `STK TRA` / `STK…`, Stock Movement `STK--`), each unified with **New transfer | Saved transfers** tabs (encoders & admins see Saved transfers):
+  - **New transfer:** searchable item list on the left (with **+ Add new item**); click an item → Qty → Accept; Date, Inv. Ref. No. (optional), Supplier (optional), Reason → **Save** → stock moves with ₱0 bill/sale.
+  - **Saved transfers:** searchable, paginated list of saved transfers on the left (newest first); click one to edit Qty, Delete Item, Update Header, or Delete All. Stock follows (`STK edited` / `STK deleted`).
 - Item Out never takes more than a counted item has ("Only 5 BAG of TEST CEMENT is in stock.").
-- Stock Movement shows them as STK-+ / STK-- with the Inv. Ref. No. (or REF. NO) and the supplier or reason.
-- **Edit /Delete Stock Transfer**: Ref no (STK7 / DLR7) or Inv No → Find; click an item → Edit → Qty In / Qty Out →
-  Update; Delete Item; Delete All; type over Date, Inv No, Reason, Supplier → Update Header. Stock follows
-  (STK edited / STK deleted); taking back stock that was already sold is refused.
 
 ## Payment Adjustment ▸ Customer / Supplier (Transaction menu)
 - Unified two-pane page for **Customer** and **Supplier** (replaces the old 6 nested submenu items):

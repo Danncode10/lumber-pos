@@ -14,5 +14,6 @@ New to the app? Start with [Finding your way around](../NAVIGATION.md) (menus an
 | [Lesson 5: Selling](lesson-05-selling.md) | Paid now or pay later (utang), the slip, who owes and marking it paid, discounts, another price, invoices from another day | Everyone |
 | [Lesson 6: Fixing a saved invoice](lesson-06-fixing-a-saved-invoice.md) | Finding an invoice, fixing an item or price, date / customer / CASH or CHARGE, Sales Agent, changing many dates, deleting one or many | Encoder, admin |
 | [Lesson 7: Payments](lesson-07-payments.md) | Utang vs Payment, paying one or many invoices (oldest first), cash and PDC checks, paying suppliers, fixing or deleting a payment, adding or subtracting from a balance | Everyone; fixing or deleting: encoder, admin |
+| [Lesson 8: Returns and stock transfers](lesson-08-returns-and-transfers.md) | Return vs stock transfer, Sales Return, Purchase Return, Delivery Item In, Item Out, and fixing or deleting saved ones | Stock transfer: everyone; returns & fixing saved: encoder, admin |
 
 Pictures use made-up sample items and customers, never the store's real data.

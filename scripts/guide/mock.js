@@ -232,6 +232,52 @@
     papers_delete: () => null,
     paper_balance: ({ kind }) => (kind === "sale" ? (shot.twoItems ? 96500 : shot.fourBags ? 106000 : 79500) : 500000),
     paper_last_ref: () => "DR-1000",
+    sales_return_next_ref: () => "SRT2",
+    sales_return_invoice: () => ({
+      saleId: 1, invRef: "T0602", customer: "SAMPLE BUILDERS", invType: "CHARGE", soldAt: now - 2 * DAY,
+      lines: [
+        { saleItemId: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", soldQty: 4, returnedQty: 0, priceCents: 26500 },
+        { saleItemId: 2, productId: 3, sku: "HW-0002", name: 'SAMPLE COMMON NAILS 2"', unit: "kg", soldQty: 2, returnedQty: 0, priceCents: 8500 },
+      ],
+    }),
+    sales_return_list: () => ({
+      items: [
+        { id: 1, refNo: "SRT1", invRef: "T0602", customer: "SAMPLE BUILDERS", reason: "Extra bag returned", at: now - DAY, totalCents: 26500, itemCount: 1 },
+      ],
+      total: 1,
+    }),
+    sales_return_find: () => ({
+      id: 1, refNo: "SRT1", saleId: 1, invRef: "T0602", customer: "SAMPLE BUILDERS", reason: "Extra bag returned", at: now - DAY, totalCents: 26500,
+      lines: [{ id: 1, saleItemId: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", qty: 1, priceCents: 26500, amountCents: 26500 }],
+    }),
+    purchase_return_next_ref: () => "PRT2",
+    purchase_return_invoice: () => ({
+      purchaseId: 1, invRef: "DR-1001", supplier: "SAMPLE STEEL AND CEMENT SUPPLY", invType: "CHARGE", boughtAt: now - 3 * DAY,
+      lines: [
+        { purchaseItemId: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", boughtQty: 20, returnedQty: 0, priceCents: 25000 },
+      ],
+    }),
+    purchase_return_list: () => ({
+      items: [
+        { id: 1, refNo: "PRT1", invRef: "DR-1001", supplier: "SAMPLE STEEL AND CEMENT SUPPLY", reason: "Damaged bags", at: now - DAY, totalCents: 50000, itemCount: 1 },
+      ],
+      total: 1,
+    }),
+    purchase_return_find: () => ({
+      id: 1, refNo: "PRT1", purchaseId: 1, invRef: "DR-1001", supplier: "SAMPLE STEEL AND CEMENT SUPPLY", reason: "Damaged bags", at: now - DAY, totalCents: 50000,
+      lines: [{ id: 1, purchaseItemId: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", qty: 2, priceCents: 25000, amountCents: 50000 }],
+    }),
+    transfer_next_ref: ({ direction }) => (direction === "in" ? "DLR2" : "STK2"),
+    transfer_list: ({ direction }) => ({
+      items: direction === "in"
+        ? [{ id: 1, direction: "in", invType: "DELIVER", refNo: "DLR1", invRef: "", reason: "Repacked from bulk box", supplier: "", at: now - DAY, itemCount: 1 }]
+        : [{ id: 1, direction: "out", invType: "STK TRA", refNo: "STK1", invRef: "", reason: "Damaged / wet bag", supplier: "", at: now - DAY, itemCount: 1 }],
+      total: 1,
+    }),
+    transfer_find: () => ({
+      id: 1, direction: "out", invType: "STK TRA", refNo: "STK1", invRef: "", reason: "Damaged / wet bag", supplier: "", at: now - DAY,
+      lines: [{ id: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", qty: 1 }],
+    }),
     view_page: () => ({
       columns: [], totalRows: 1, dated: true, totals: [{ label: "Check Amt", kind: "cents", value: 1250050 }],
       rows: [{ link: null, cells: [now + 2 * DAY, now - DAY, "SAMPLE SUPPLY", "D-0001", 1250050, "000120", "SAMPLE BANK", ""] }],

@@ -1,0 +1,113 @@
+{
+  "shots": [
+    {
+      "name": "l08-menu",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"]
+      ],
+      "marks": [
+        { "n": 1, "at": "text=Sales ReturnCustomer returns items, or edit/delete saved", "side": "left" },
+        { "n": 2, "at": "text=Purchase ReturnSend items back to supplier, or edit/delete saved", "side": "left" },
+        { "n": 3, "at": "text=Stock Transfer - Delivery Item InAdd items into stock (no bill), or edit saved", "side": "left" },
+        { "n": 4, "at": "text=Stock Transfer - Item OutTake items out (display, loss, shop use), or edit saved", "side": "left" }
+      ]
+    },
+    {
+      "name": "l08-sales-return",
+      "user": "encoder",
+      "fourBags": true,
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"],
+        ["click", "text=Sales ReturnCustomer returns items, or edit/delete saved"],
+        ["click", "table[aria-label='Saved invoices'] tbody tr:nth-child(1)"],
+        ["click", "table[aria-label='Invoice items'] tbody tr:nth-child(1)"],
+        ["type", "#ret-qty", "1"],
+        ["click", "text=Accept"],
+        ["type", "#ret-reason", "Extra bag returned"]
+      ],
+      "marks": [
+        { "n": 2, "at": "table[aria-label='Saved invoices'] tbody tr:nth-child(1)", "side": "left" },
+        { "n": 3, "at": "table[aria-label='Invoice items'] tbody tr:nth-child(1)", "side": "left" },
+        { "n": 4, "at": "#ret-reason", "side": "top" },
+        { "n": 5, "at": "text=Save", "side": "left" }
+      ]
+    },
+    {
+      "name": "l08-saved-return",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"],
+        ["click", "text=Sales ReturnCustomer returns items, or edit/delete saved"],
+        ["click", "text=Saved returns"],
+        ["click", "table[aria-label='Saved sales returns'] tbody tr:nth-child(1)"]
+      ],
+      "marks": [
+        { "n": 1, "at": "text=Saved returns", "side": "top" },
+        { "n": 2, "at": "table[aria-label='Saved sales returns'] tbody tr:nth-child(1)", "side": "left" },
+        { "n": 3, "at": "table[aria-label='Returned items'] tbody tr:nth-child(1)", "side": "left" },
+        { "n": 4, "at": "text=Delete All", "side": "right" }
+      ]
+    },
+    {
+      "name": "l08-purchase-return",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"],
+        ["click", "text=Purchase ReturnSend items back to supplier, or edit/delete saved"],
+        ["click", "table[aria-label='Saved deliveries'] tbody tr:nth-child(1)"],
+        ["click", "table[aria-label='Delivery items'] tbody tr:nth-child(1)"],
+        ["type", "#ret-qty", "2"],
+        ["click", "text=Accept"],
+        ["type", "#ret-reason", "Damaged bags"]
+      ],
+      "marks": [
+        { "n": 2, "at": "table[aria-label='Saved deliveries'] tbody tr:nth-child(1)", "side": "left" },
+        { "n": 3, "at": "table[aria-label='Delivery items'] tbody tr:nth-child(1)", "side": "left" },
+        { "n": 4, "at": "#ret-reason", "side": "top" },
+        { "n": 5, "at": "text=Save", "side": "left" }
+      ]
+    },
+    {
+      "name": "l08-transfer-in",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"],
+        ["click", "text=Stock Transfer - Delivery Item InAdd items into stock (no bill), or edit saved"],
+        ["click", "table[aria-label='Stock list'] tbody tr:nth-child(3)"],
+        ["type", "#tr-qty", "50"],
+        ["click", "text=Accept"],
+        ["type", "#tr-reason", "Repacked from bulk box"]
+      ],
+      "marks": [
+        { "n": 2, "at": "table[aria-label='Stock list'] tbody tr:nth-child(3)", "side": "left" },
+        { "n": 3, "at": "#tr-reason", "side": "top" },
+        { "n": 4, "at": "text=Save", "side": "left" }
+      ]
+    },
+    {
+      "name": "l08-transfer-out",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"],
+        ["click", "text=Stock Transfer - Item OutTake items out (display, loss, shop use), or edit saved"],
+        ["click", "table[aria-label='Stock list'] tbody tr:nth-child(1)"],
+        ["type", "#tr-qty", "1"],
+        ["click", "text=Accept"],
+        ["type", "#tr-reason", "Damaged / wet bag"]
+      ],
+      "marks": [
+        { "n": 2, "at": "table[aria-label='Stock list'] tbody tr:nth-child(1)", "side": "left" },
+        { "n": 3, "at": "#tr-reason", "side": "top" },
+        { "n": 4, "at": "text=Save", "side": "left" },
+        { "n": 5, "at": "text=Saved transfers", "side": "top" }
+      ]
+    }
+  ]
+}

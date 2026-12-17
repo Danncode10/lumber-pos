@@ -31,6 +31,14 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Staff guide: Lesson 8 (Returns and stock transfers)
+
+**What staff see:** **Guide → Lesson 8: Returns and stock transfers** with 6 cards and 6 annotated pictures (`l08-menu.png` through `l08-transfer-out.png`): telling a return (changes stock + balance, tied to an invoice/delivery) apart from a stock transfer (changes stock only, ₱0 bill — repacking bulk boxes, moving from bodega, damaged bags), Sales Return, fixing/deleting on the **Saved returns** tab, Purchase Return, Delivery Item In, and Item Out + **Saved transfers** tab.
+**Where in the code:** `docs/guide/lesson-08-returns-and-transfers.md`, `docs/guide/README.md`, `docs/guide/TODO.md`, `docs/guide/shots/lesson-08.json`, `docs/guide/img/l08-*.png`, `scripts/guide/mock.js`, `docs/FEATURES.md`.
+**Tests:** updated `ReturnScreen.test.tsx` & `EditTransferScreen.test.tsx`, verified Activity Log coverage, ran full `pnpm verify`.
+**Commits:** `docs/guide-lesson-8`.
+**Guide:** done; cleared the Returns and Stock Transfers lines in `docs/guide/TODO.md`. **Open:** none.
+
 ## 2026-12-17 · Unified Sales Return, Purchase Return, and Stock Transfer screens
 
 **What staff see:** dropped the 3 separate blank-box menu items (**Edit Delete Sales Return**, **Edit Delete Purchase Return**, **Edit /Delete Stock Transfer**). Each of **Sales Return**, **Purchase Return**, **Stock Transfer - Delivery Item In**, and **Stock Transfer - Item Out** now has a **New … | Saved …** tab switch at the top of the left pane (encoders & admins only on Stock Transfer). **Saved returns / Saved transfers** shows a searchable, paginated list on the left (newest first — no memorizing `SRT…`, `PRT…`, `DLR…`, or `STK…`) and clicking any row opens it on the right to edit Qty/Price/header or delete it.
