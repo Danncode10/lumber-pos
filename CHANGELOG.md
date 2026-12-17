@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Guide: Lesson 7, Payments (Utang vs Payment, splitting cash oldest-first, checks & PDC, paying suppliers, fixing/deleting payments, and one-page Payment Adjustments)
 - Payment Adjustment is now one page for Customer and one for Supplier (Add +, Subtract −, search, edit and delete all on the same screen instead of 6 nested menu items)
 
 - Plain-English "i" info tooltips on every menu item and "What is this?" beside every screen breadcrumb — keeps the old system's names while explaining every tab in normal human words with peso examples

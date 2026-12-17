@@ -1,0 +1,120 @@
+{
+  "shots": [
+    {
+      "name": "l07-menu",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"],
+        ["click", "text=Payment"]
+      ],
+      "marks": [
+        { "n": 1, "at": "text=Utang (Charge)Who still owes, and mark it paid", "side": "left" },
+        { "n": 2, "at": "text=CustomerPay one or many invoices at once, oldest first", "side": "left" },
+        { "n": 3, "at": "text=SupplierPay supplier deliveries, oldest first", "side": "left" }
+      ]
+    },
+    {
+      "name": "l07-cash",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"],
+        ["click", "text=Payment"],
+        ["click", "text=CustomerPay one or many invoices at once, oldest first"],
+        ["click", "table[aria-label='Customers'] tbody tr:nth-child(1)"],
+        ["click", "text=Select all"],
+        ["click", "text=Add"],
+        ["type", "#pay-amount", "1000"],
+        ["type", "#pay-or", "OR-0101"]
+      ],
+      "marks": [
+        { "n": 2, "at": "table[aria-label='Customers'] tbody tr:nth-child(1)", "side": "left" },
+        { "n": 4, "at": "#pay-amount", "side": "left" },
+        { "n": 5, "at": "#pay-or", "side": "top" },
+        { "n": 6, "at": "text=Save", "side": "left" }
+      ]
+    },
+    {
+      "name": "l07-pdc",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"],
+        ["click", "text=Payment"],
+        ["click", "text=CustomerPay one or many invoices at once, oldest first"],
+        ["click", "table[aria-label='Customers'] tbody tr:nth-child(1)"],
+        ["click", "table[aria-label='Unpaid invoices'] tbody tr:nth-child(2)"],
+        ["click", "text=Add"],
+        ["click", "text=Check"],
+        ["pick", "#pay-bank", "SAMPLE CUSTOMER BANK"],
+        ["type", "#pay-checkno", "555001"],
+        ["type", "#pay-checkdate", "2027-01-17"],
+        ["type", "#pay-or", "OR-0102"]
+      ],
+      "marks": [
+        { "n": 2, "at": "text=Check", "side": "top" },
+        { "n": 3, "at": "#pay-bank", "side": "left" },
+        { "n": 4, "at": "#pay-checkdate", "side": "left" }
+      ]
+    },
+    {
+      "name": "l07-supplier",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"],
+        ["click", "text=Payment"],
+        ["click", "text=SupplierPay supplier deliveries, oldest first"],
+        ["click", "table[aria-label='Suppliers'] tbody tr:nth-child(2)"],
+        ["click", "text=Select all"],
+        ["click", "text=Add"],
+        ["click", "text=Check"],
+        ["pick", "#pay-bank", "SAMPLE BANK"]
+      ],
+      "marks": [
+        { "n": 2, "at": "table[aria-label='Suppliers'] tbody tr:nth-child(2)", "side": "left" },
+        { "n": 4, "at": "#pay-bank", "side": "left" },
+        { "n": 5, "at": "#pay-checkno", "side": "top" }
+      ]
+    },
+    {
+      "name": "l07-edit",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"],
+        ["click", "text=Edit/Delete Payment"],
+        ["click", "text=Customer"],
+        ["click", "table[aria-label='Customer payments'] tbody tr:nth-child(1)"],
+        ["type", "#edpay-amount", "750"]
+      ],
+      "marks": [
+        { "n": 2, "at": "table[aria-label='Customer payments'] tbody tr:nth-child(1)", "side": "left" },
+        { "n": 3, "at": "#edpay-amount", "side": "top" },
+        { "n": 4, "at": "text=Update", "side": "left" }
+      ]
+    },
+    {
+      "name": "l07-adjust",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"],
+        ["click", "text=Payment Adjustment"],
+        ["click", "text=CustomerAdd (+), subtract (−), edit or delete"],
+        ["type", "#adj-name", "SAMPLE BUILDERS"],
+        ["click", ".adjust__matches button"],
+        ["type", "#adj-ref", "INT-1"],
+        ["type", "#adj-desc", "Late interest"],
+        ["type", "#adj-amount", "150"]
+      ],
+      "marks": [
+        { "n": 2, "at": ".segmented", "side": "left" },
+        { "n": 3, "at": "#adj-name", "side": "left" },
+        { "n": 4, "at": "#adj-amount", "side": "left" },
+        { "n": 5, "at": "text=Save", "side": "left" }
+      ]
+    }
+  ]
+}

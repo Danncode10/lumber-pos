@@ -112,7 +112,21 @@
     lan_history: () => [],
     users_list: () => Object.values(USERS),
     payment_next_id: () => 12,
-    payments_unpaid: () => [],
+    payments_unpaid: ({ party }) =>
+      party === "supplier"
+        ? [{ id: 21, invRef: "DR-1001", at: now - 5 * DAY, dueAt: now + 25 * DAY, totalCents: 450000, paidCents: 0, balanceCents: 450000 }]
+        : [
+            { id: 10, invRef: "T0602", at: now - 10 * DAY, dueAt: now + 20 * DAY, totalCents: 79500, paidCents: 0, balanceCents: 79500 },
+            { id: 11, invRef: "T0603", at: now - 5 * DAY, dueAt: now + 25 * DAY, totalCents: 34000, paidCents: 0, balanceCents: 34000 },
+          ],
+    paid_list: () => ({
+      items: [
+        { lineId: 1, paymentId: 12, partyId: 1, partyName: "SAMPLE BUILDERS", invRef: "T0602", paidAt: now, amountCents: 79500, maxCents: 79500, mode: "Cash", bank: "", checkNo: "", checkDate: null, orNo: "OR-0101", remarks: "" },
+        { lineId: 2, paymentId: 12, partyId: 1, partyName: "SAMPLE BUILDERS", invRef: "T0603", paidAt: now, amountCents: 20500, maxCents: 34000, mode: "Cash", bank: "", checkNo: "", checkDate: null, orNo: "OR-0101", remarks: "" },
+        { lineId: 3, paymentId: 11, partyId: 3, partyName: "SAMPLE FURNITURE", invRef: "T0590", paidAt: now - 2 * DAY, amountCents: 50000, maxCents: 92500, mode: "Check", bank: "SAMPLE CUSTOMER BANK", checkNo: "555001", checkDate: now + 28 * DAY, orNo: "OR-0098", remarks: "PDC" },
+      ],
+      total: 3,
+    }),
     payment_next_check: () => "000120",
     customer_bank_add: ({ name }) => ({ id: 99, name, number: "" }),
     expense_description_add: ({ name }) => ({ id: 99, name: name.toUpperCase(), number: "", items: 0 }),
@@ -120,7 +134,11 @@
     booklets_plan: ({ controlNo, startNo, endNo }) => Array.from({ length: Math.ceil((endNo - startNo + 1) / 50) }, (_, i) => i).map((i) => ({ controlNo: controlNo + i, startNo: startNo + i * 50, endNo: startNo + i * 50 + 49 })),
     booklets_list: () => ({ items: [0, 1, 2].map((i) => ({ controlNo: 12 - i, startNo: 551 - i * 50, endNo: 600 - i * 50 })), total: 3 }),
     adjustments_list: () => ({
-      items: [1, 2].map((i) => ({ id: i, party: "customer", partyId: 2, partyName: "SAMPLE BUILDERS", kind: "plus", at: now - i * DAY, refNo: `INT-${i}`, description: "Interest", amountCents: 15000 * i })), total: 2,
+      items: [
+        { id: 1, party: "customer", partyId: 1, partyName: "SAMPLE BUILDERS", kind: "plus", at: now - DAY, refNo: "INT-1", description: "Late interest", amountCents: 15000 },
+        { id: 2, party: "customer", partyId: 1, partyName: "SAMPLE BUILDERS", kind: "minus", at: now - 2 * DAY, refNo: "LESS-1", description: "Goodwill rebate", amountCents: 5000 },
+      ],
+      total: 2,
     }),
     balances_page: () => ({ items: [{ id: 2, code: "12", name: "SAMPLE BUILDERS", openingCents: 0, asOfMs: null }], total: 1 }),
     purchase_ref_used: () => false,

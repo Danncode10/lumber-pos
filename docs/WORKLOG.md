@@ -31,6 +31,15 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Staff guide: Lesson 7 (Payments)
+
+**What staff see:** **Guide → Lesson 7: Payments** with 6 step-by-step cards and 6 annotated pictures (`l07-menu.png` through `l07-adjust.png`): telling apart Utang (Charge) vs Payment ▸ Customer (money IN) vs Payment ▸ Supplier (money OUT) plus hovering **i** / **What is this?**, splitting a partial cash payment across multiple invoices oldest-first (live, no Compute button), customer check & post-dated check (PDC) with `+ Add new bank…`, paying a supplier by check with auto-filled checkbook number, fixing or deleting a saved payment, and the unified one-page Payment Adjustment screen (Add `+` / Subtract `−`, live `Balance now → after this`, search, edit and delete).
+**How it works:** uses sample data (`SAMPLE BUILDERS` owing T0602 ₱795 + T0603 ₱340 paying ₱1,000; `SAMPLE STEEL AND CEMENT SUPPLY` delivery DR-1001 ₱4,500; `+₱150` late interest `INT-1`). Also fixed CSS specificity in `app.css` so `.work__list--short` keeps `Save` and `TOTAL AMOUNT` visible at 800px window height. Checked Activity Log coverage for every Payments action and logged Lesson 7's row in `docs/guide/TODO.md`.
+**Where in the code:** `docs/guide/lesson-07-payments.md`, `docs/guide/README.md`, `docs/guide/TODO.md`, `docs/guide/shots/lesson-07.json`, `docs/guide/img/l07-*.png`, `scripts/guide/mock.js`, `src/styles/app.css`.
+**Tests:** `GuideScreen.test.tsx` (pictures exist, links and wording checks) and full `pnpm verify` after updating modernized-screen web tests.
+**Commits:** `docs/guide-lesson-7`.
+**Guide:** done; cleared the Payments lines in `docs/guide/TODO.md`. **Open:** none.
+
 ## 2026-12-17 · Unified Payment Adjustment screen (Customer and Supplier)
 
 **What staff see:** **Transaction → Payment Adjustment** now has just two clean choices (**Customer** and **Supplier**) instead of 6 nested sub-sub-items. Each opens one two-pane screen: on the left, switch **Add (+) · owes more** or **Subtract (−) · owes less**, pick the name (with live **Balance now → after this** preview), enter Date, Inv No., Reason, and Amount → **Save**; on the right, search all saved adjustments and (for encoders & admins) click any row to **Update** or **Delete** it right there.

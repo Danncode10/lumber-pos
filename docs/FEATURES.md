@@ -369,14 +369,11 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   (STK edited / STK deleted); taking back stock that was already sold is refused.
 
 ## Payment Adjustment ▸ Customer / Supplier (Transaction menu)
-- **Adjustment +** (their "Adjust Payment + for Customers"): type the Company / Customer's Name and pick it
-  (its code shows; **+ Add customer** adds a new one) → Date, Inv No., Description, **Interest Amount** → **Save** → "Are you sure all detail are correct
-  and final?" → "Successfully Save". The customer owes that much more (Setup → Customer's Avail. Balance).
-- **Adjustment -** ("Adjust Payment Less"): the same with **Adjust Payment less Amount**: owed that much less.
+- Unified two-pane page for **Customer** and **Supplier** (replaces the old 6 nested submenu items):
+  - **Left pane (add / edit):** switch **Add (+) · owes more** (late interest, extra charge) or **Subtract (−) · owes less** (rebate, discount, write-off); pick the customer/supplier (shows Code and live **Balance now → after this** preview; **+ Add customer** / **+ Add supplier** adds a new one right here) → Date, Inv No., Reason (Description), Amount → **Save** → "Are you sure all detail are correct and final?".
+  - **Right pane (saved list):** searchable list of past adjustments (Date, Inv. no, Customer/Supplier, Type, Amount, Reason), newest first; encoders and the admin click any row to load it on the left, **Update**, or **Delete**.
 - The Inv No. is used once per customer / supplier ("Inv No. INT-1 Already Exist.").
-- **Edit/Delete**: grid Trandate, Inv. no, Customer, Amount, Description, Adjust Type, newest first, with Search;
-  click one → Date, Ref Inv No., Description, Adjust, Adjust Type (Less / Plus): type over them → **Update**, or **Delete**.
-- Example: Sample Builders owes ₱530; Adjustment + ₱150 (interest) → ₱680; Adjustment - ₱50 → ₱630.
+- Example: Sample Builders owes ₱530; Add (+) ₱150 (late interest) → ₱680; Subtract (−) ₱50 → ₱630.
 
 ## Utang (Charge) (Transaction menu)
 
@@ -399,20 +396,15 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   (Payment ID 7).").
 
 ## Payment ▸ Customer / Supplier (Transaction menu)
-- **Payment** is a submenu (▸) like theirs: click it to show **Customer** and **Supplier** under it. Edit/Delete Payment
-  and Payment Adjustment are submenus too (their items still Soon).
-- Like their **Payment Entry**: customers (or suppliers) on the left with Code and Balance, and a Find box. Click one →
+- **Payment**, **Edit/Delete Payment**, and **Payment Adjustment** are submenus (▸) with **Customer** and **Supplier**. Every menu item also has an **i** info tooltip and every screen breadcrumb has **What is this?** explaining it in plain English.
+- Modern two-pane layout: customers (or suppliers) on the left with Code and Balance, and a Find box. Click one →
   their unpaid CHARGE invoices (deliveries for suppliers) on the right, oldest first: Inv no., Date, Due (red when
   past), Inv. Total, Balance. Tick them or **Select all** → **Add**.
-- The red **Customer - Payment Entry** band: Date of Payment, Mode of Payment (Cash / Check), Bank (Setup → Bank Name),
-  Check Number, Check Date (later than the payment = **PDC**), OR Number, the next **Payment ID**, **TOTAL AMOUNT** (the
-  invoices' balances) and **TOTAL PAYMENT** (starts at the TOTAL AMOUNT; type less for a part payment).
+- Payment details flow top to bottom on the right: **TOTAL PAYMENT** (starts at the TOTAL AMOUNT; type less for a part payment), Date of Payment, Mode of Payment (**Cash** default / **Check** toggle; check fields stay gray "Check only" under Cash), OR Number, Bank (Setup → Bank Name), Check Number, Check Date (later than the payment = **PDC**), next **Payment ID**, and **TOTAL AMOUNT** at the bottom right.
 - **+ Add new bank…**, the last choice in Bank (also in Edit/Delete Payment), adds one without leaving the payment and picks it.
   A customer's bank needs only its name, and every staff may add it. One of our own banks (Payment ▸ Supplier) also takes the
   next check number; only encoders and the admin may add it, and a cashier reads who to ask. A name already in the list is just picked.
-- **Compute** spreads the TOTAL PAYMENT over the invoices, oldest first (example: ₱800 on ₱530 + ₱1,060 → ₱530 and ₱270;
-  the second keeps ₱790 to pay). **Save** (only after Compute) asks "Are you sure all detail are correct and final?".
-  **Remove** drops a line, **Cancel** empties the list, **Exit** asks while there is work.
+- **Auto-computed live (no Compute button):** the oldest-first split updates immediately as you add invoices or type TOTAL PAYMENT, with a live *"Still owed"* hint (example: ₱800 on ₱530 + ₱1,060 → ₱530 and ₱270; the second keeps ₱790 to pay). **Save** asks "Are you sure all detail are correct and final?". **Cancel** empties the list, **Exit** asks while there is work.
 - Customers need the **OR Number**, never used twice ("OR Number OR-55 is already used (Payment ID 7)."). A check needs
   its bank, number and date (within a year). For suppliers, picking a Bank fills its next Check Number, which moves on
   after Save. More than the invoices picked is refused.
