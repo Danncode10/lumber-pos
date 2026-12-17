@@ -66,6 +66,12 @@ describe("PaperFinder: selecting several", () => {
     expect(screen.getByRole("alert").textContent).toBe("The date can't be in the future.");
     pickDate("2026-03-05");
     fireEvent.click(screen.getByRole("button", { name: "Change 2 invoices" }));
+    expect(screen.getByRole("dialog", { name: "Are you sure?" }).textContent).toContain("2 invoices");
+    expect(api.setDates).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "No" }));
+    expect((screen.getByLabelText("Right date") as HTMLInputElement).value).toBe("2026-03-05");
+    fireEvent.click(screen.getByRole("button", { name: "Change 2 invoices" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     const right = new Date(2026, 2, 5, 9, 30).getTime();
     await waitFor(() =>
       expect(api.setDates).toHaveBeenCalledWith("sale", [
@@ -85,11 +91,13 @@ describe("PaperFinder: selecting several", () => {
     pickDate("2026-03-05");
     expect(screen.getByText("They become Mar 5, 2026 to Mar 7, 2026.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Change 4 invoices" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     await screen.findByText("INV REF NO T2 was deleted.");
     const days = () => api.setDates.mock.lastCall![1].map((d) => new Date(d.at).getDate());
     expect(days()).toEqual([7, 6, 5, 5]);
     fireEvent.click(screen.getByLabelText("All on the same day"));
     fireEvent.click(screen.getByRole("button", { name: "Change 4 invoices" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
     await waitFor(() => expect(days()).toEqual([5, 5, 5, 5]));
   });
 });

@@ -67,6 +67,7 @@ name logged on there. Edit/Delete Cust. Sales Entry can still correct it, from a
 with Shift+click, Shift+↓ or ↑, Space, the box on top for the page) shows "3 invoices selected", **Change date** and **Clear**.
 **How it works:** the old PC's clock was often wrong. With a clock 3 days behind, Dec 7, 9 and 11 are really Dec 10, 12 and 14: select
 them, type Dec 10 for the first day, and **Keep the days apart** moves all by 3 days. **All on the same day** gives one date to all.
+"Are you sure?" shows the old and new dates before anything changes; No goes back with the date still typed (added the same day).
 The time of day stays. Selected ones stay selected on other pages and after another Find. Only the date changes; due dates follow.
 **Rules and checks:** encoder and admin. All or none. "The date can't be in the future."; "The last one would be …, a day still to
 come."; "At most 500 at a time: select fewer."; "INV REF NO … was deleted. Nothing was changed: select again."

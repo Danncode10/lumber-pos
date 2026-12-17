@@ -36,6 +36,7 @@ The example: the clock was **3 days behind**. The invoices of December 7, 9 and 
 
 5. Type the right date of the **first day**. December 7 is really December 10.
 6. Read the line under it. Is it right? Press **Change 3 invoices**.
+7. *"Are you sure?"* Check the dates one last time, then press **Yes**. **No** goes back.
 
 ![The new date, and what the dates become](img/l06-dates.png)
 

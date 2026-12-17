@@ -34,6 +34,8 @@ export function PaperDateDialog({ kind, words, papers, onClose, onSaved }: { kin
   const several = ymd(first) !== ymd(last);
   const [date, setDate] = useState("");
   const [together, setTogether] = useState(true);
+  /** Are you sure: asked before any date changes (the user, 2026-12-17). */
+  const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
 
@@ -48,6 +50,8 @@ export function PaperDateDialog({ kind, words, papers, onClose, onSaved }: { kin
   const right = (at: number) => (ymd(move(at)) === today() ? Math.min(move(at), Date.now()) : move(at));
   const future = date !== "" && ymd(move(last)) > today();
 
+  const to = () => (several && together ? `${shown(move(first))} to ${shown(move(last))}` : shown(move(first)));
+
   const save = async () => {
     setBusy(true);
     setError(null);
@@ -56,13 +60,35 @@ export function PaperDateDialog({ kind, words, papers, onClose, onSaved }: { kin
         kind,
         [...papers].map(([invRef, at]) => ({ invRef, at: right(at) })),
       );
-      const to = several && together ? `${shown(move(first))} to ${shown(move(last))}` : shown(move(first));
-      onSaved(`Date of ${count} changed to ${to}.`);
+      onSaved(`Date of ${count} changed to ${to()}.`);
     } catch (e) {
       setError(e as AppError);
+      setSure(false);
       setBusy(false);
     }
   };
+
+  if (sure)
+    return (
+      <Modal title="Are you sure?" onClose={() => setSure(false)} locked={busy}>
+        <p>
+          The date of <strong>{count}</strong> will change:
+        </p>
+        <p>
+          {shown(first)}
+          {several && ` to ${shown(last)}`} → <strong>{to()}</strong>
+        </p>
+        {several && !together && <p className="is-low">They are from different days now. All of them will get the same date.</p>}
+        <div className="dialog__actions">
+          <button type="button" className="btn" autoFocus disabled={busy} onClick={() => setSure(false)}>
+            No
+          </button>
+          <button type="button" className="btn btn--primary" disabled={busy} onClick={() => void save()}>
+            {busy ? "Saving…" : "Yes"}
+          </button>
+        </div>
+      </Modal>
+    );
 
   return (
     <Modal title={`Change the date of ${count}`} onClose={onClose} locked={busy}>
@@ -91,13 +117,13 @@ export function PaperDateDialog({ kind, words, papers, onClose, onSaved }: { kin
       >
         <input id="paper-date" className="input" type="date" autoFocus max={today()} disabled={busy} value={date} onChange={(e) => setDate(e.target.value)} />
       </Field>
-      {error && <ErrorBanner error={error} onRetry={() => void save()} />}
+      {error && <ErrorBanner error={error} onRetry={() => setSure(true)} />}
       <div className="dialog__actions">
         <button type="button" className="btn" disabled={busy} onClick={onClose}>
           Cancel
         </button>
-        <button type="button" className="btn btn--primary" disabled={busy || !date || future} onClick={() => void save()}>
-          {busy ? "Saving…" : date ? `Change ${count}` : "Pick the right date first"}
+        <button type="button" className="btn btn--primary" disabled={!date || future} onClick={() => setSure(true)}>
+          {date ? `Change ${count}` : "Pick the right date first"}
         </button>
       </div>
     </Modal>

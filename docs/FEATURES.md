@@ -457,7 +457,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   date follows.
 - **Wrong dates, many at once** (here and in Edit/Delete Cust. Sales Entry): tick the boxes on the left (Shift+click or Shift+↓ for a
   run, the top box for the page, up to 500 over several pages) → **Change date**. Of several days: **Keep the days apart** moves them
-  together, **All on the same day** gives one date. All or none; due dates and Stock Movement follow.
+  together, **All on the same day** gives one date. It asks "Are you sure?" with the old and new dates first. All or none; due dates and Stock Movement follow.
 
 ## Edit/Delete Cust. Sales Entry (Transaction menu)
 - Like the old **Edit Delete Sales Entry**. Left: every saved invoice, found by Ref. Invoice Number (INV REF NO), customer or item,
