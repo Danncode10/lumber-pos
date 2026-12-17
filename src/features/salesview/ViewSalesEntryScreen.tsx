@@ -25,6 +25,24 @@ function periodRange(p: PeriodPick): [string, string] {
 
 /** byAgent: Monitoring → View Customer Sales-Agent (their vhsale002, 8.4): the same screen with SALES AGENT and
  * ENCODER, each with its own Display. */
+/** Who works here now first; names found only on old sales after them, so old sales can still be looked up. */
+function Names({ staff, all }: { staff: string[]; all: string[] }) {
+  const now = new Set(staff.map((n) => n.toLowerCase()));
+  const old = all.filter((n) => !now.has(n.toLowerCase()));
+  const options = (names: string[]) =>
+    names.map((n) => (
+      <option key={n} value={n}>
+        {n}
+      </option>
+    ));
+  return (
+    <>
+      {staff.length > 0 && <optgroup label="Staff now">{options(staff)}</optgroup>}
+      {old.length > 0 && <optgroup label="Only on old sales">{options(old)}</optgroup>}
+    </>
+  );
+}
+
 type Props = { store: StoreSettings | null; onExit: () => void; byAgent?: boolean };
 
 /**
@@ -215,11 +233,7 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false }: Props) 
           <label htmlFor="sv-agent">SALES AGENT</label>
           <select id="sv-agent" className="input" value={agent} onChange={(e) => setAgent(e.target.value)} disabled={!people}>
             <option value="">(everyone)</option>
-            {people?.agents.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
+            {people && <Names staff={people.staff} all={people.agents} />}
           </select>
           <button type="button" className="btn" aria-label="Display SALES AGENT" disabled={loading} onClick={() => setShown((s) => ({ ...s, who: { agent, encoder: "" } }))}>
             Display
@@ -227,11 +241,7 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false }: Props) 
           <label htmlFor="sv-encoder">ENCODER</label>
           <select id="sv-encoder" className="input" value={encoder} onChange={(e) => setEncoder(e.target.value)} disabled={!people}>
             <option value="">(everyone)</option>
-            {people?.encoders.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
+            {people && <Names staff={people.staff} all={people.encoders} />}
           </select>
           <button type="button" className="btn" aria-label="Display ENCODER" disabled={loading} onClick={() => setShown((s) => ({ ...s, who: { agent: "", encoder } }))}>
             Display

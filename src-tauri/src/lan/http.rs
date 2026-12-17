@@ -471,14 +471,14 @@ mod tests {
         let by: String = db
             .conn()
             .query_row(
-                "SELECT encoded_by FROM sales WHERE inv_ref = 'T-9'",
+                "SELECT encoded_by || '/' || agent FROM sales WHERE inv_ref = 'T-9'",
                 [],
                 |r| r.get(0),
             )
             .unwrap();
         assert_eq!(
-            by, "ana",
-            "Encode by is the tablet's staff, not what it sent"
+            by, "ana/ana",
+            "Encode by and Sales Agent are the tablet's staff, not what it sent"
         );
 
         // A cashier's discount needs a supervisor there too.

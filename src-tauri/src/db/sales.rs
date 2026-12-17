@@ -451,8 +451,8 @@ pub fn checkout(db: &Db, input: &CheckoutInput) -> AppResult<Sale> {
     tx.execute(
         "INSERT INTO sales (receipt_no, created_at, customer, subtotal_cents, discount_cents, total_cents,
            vatable_cents, vat_cents, payment_method, tendered_cents, change_cents, reference, with_vat,
-           inv_ref, inv_type, terms, po_number, address, encoded_by, customer_id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)",
+           inv_ref, inv_type, terms, po_number, address, encoded_by, customer_id, agent)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?19)", // Sales Agent = whoever is logged on (the user, 2026-12-17)
         params![
             receipt_no, inv.as_ref().map_or(now, |i| i.sold_at), customer, t.subtotal_cents, t.discount_cents, t.total_cents,
             t.vatable_cents, t.vat_cents, payment.method.as_str(), s.tendered_cents, s.change_cents, s.reference,
@@ -614,9 +614,11 @@ pub struct Who {
 
 /// The names to pick from: SALES AGENT and ENCODER. Their lists came from their staff table; ours are the staff
 /// (Setup → Employee) and every name already on a sale (their old agents and encoders aren't staff here).
+/// `staff` = only who works here now: the names an invoice's Sales Agent can be changed to.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct People {
+    pub staff: Vec<String>,
     pub agents: Vec<String>,
     pub encoders: Vec<String>,
 }
@@ -638,7 +640,12 @@ pub fn people(db: &Db) -> AppResult<People> {
         }
         Ok(out)
     };
+    let staff = conn
+        .prepare("SELECT username FROM users WHERE active = 1 ORDER BY username COLLATE NOCASE")?
+        .query_map([], |r| r.get(0))?
+        .collect::<Result<_, _>>()?;
     Ok(People {
+        staff,
         agents: names("agent")?,
         encoders: names("encoded_by")?,
     })
@@ -932,6 +939,15 @@ mod tests {
         i.po_number = "PO-7".into();
         i.encoded_by = "ana".into();
         let s = encode(&db, vec![line(p.id, 2.0, PriceLevel::Retail)], i, "").unwrap();
+        let agent: String = db
+            .conn()
+            .query_row("SELECT agent FROM sales WHERE id = ?1", [s.id], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(agent, "ana", "whoever is logged on is the Sales Agent");
+        let ledger = crate::db::stock::item_ledger(&db, p.id, 0, now_ms() + DAY_MS).unwrap();
+        assert_eq!(ledger.rows.last().unwrap().agent, "ana");
         assert_eq!(
             (
                 s.inv_ref.as_str(),
@@ -1305,6 +1321,7 @@ mod tests {
         assert_eq!(only("", "ANA"), ["B-2"]);
         assert!(only("NOBODY", "").is_empty());
         let names = people(&db).unwrap();
+        assert!(names.staff.is_empty(), "a name on an old sale is not staff");
         assert_eq!(
             (names.agents, names.encoders),
             (vec!["ROMY".to_string()], vec!["ana".to_string()])

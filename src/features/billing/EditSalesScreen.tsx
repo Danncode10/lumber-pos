@@ -51,12 +51,12 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
   const [done, setDone] = useState<string | null>(null);
   const qtyBox = useRef<HTMLInputElement>(null);
 
-  /** SALES AGENT (8.4): the names to pick from (staff and every name already on a sale). */
+  /** Sales Agent: who was logged on when the sale was saved. It can be changed, to current staff only. */
   const [agents, setAgents] = useState<string[]>([]);
   useEffect(() => {
     salesApi
       .people()
-      .then((x) => setAgents(x.agents))
+      .then((x) => setAgents(x.staff))
       .catch(() => setAgents([]));
   }, []);
 
@@ -321,7 +321,7 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
                   ) : (
                     <Field id="ed-agent" label="Sales Agent" hint={p.encodedBy && `Encode by ${p.encodedBy}`}>
                       <select id="ed-agent" className="input" disabled={busy} value={p.agent} onChange={(e) => pickAgent(e.target.value)}>
-                        <option value="">(none)</option>
+                        <option value="">{p.agent ? "(none)" : "Not recorded"}</option>
                         {[...new Set([...(p.agent ? [p.agent] : []), ...agents])].map((n) => (
                           <option key={n} value={n}>
                             {n}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sales Agent fills in by itself with who is logged on; its list shows only current staff
+- Stock Movement shows the Sales Agent of each sale
 - Wrong dates: select many saved invoices or deliveries (boxes, Shift+click, Shift+arrow) and change their date at once
 - Guide: Lesson 6, fixing the date of one invoice or many
 - A delivery's new date now shows in Stock Movement too

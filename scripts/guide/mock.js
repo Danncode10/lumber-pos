@@ -121,12 +121,12 @@
     transfer_next_ref: () => "0001",
     parties_save: ({ input }) => ({ ...input, id: 99, code: "161", balanceCents: 0, pdcCents: 0 }),
     sale_edit_find: () => ({
-      saleId: 7, invRef: "T0602", soldAt: now - DAY, customer: "SAMPLE BUILDERS", invType: "CHARGE", terms: "30 Days", totalCents: 79500, agent: "", encodedBy: "ana",
+      saleId: 7, invRef: "T0602", soldAt: now - DAY, customer: "SAMPLE BUILDERS", invType: "CHARGE", terms: "30 Days", totalCents: 79500, agent: "ana", encodedBy: "ana",
       lines: [{ id: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", qty: 3, priceCents: 26500, discountCents: 0, amountCents: 79500 }],
     }),
     customers_search: () => [{ name: "SAMPLE BUILDERS", address: "Sample Street" }],
     sale_vat_default: () => true,
-    sales_people: () => ({ agents: ["Sample Ana", "Sample Ben"], encoders: ["Sample Ben"] }),
+    sales_people: () => ({ staff: ["ana", "ben"], agents: ["ana", "ben"], encoders: ["ana", "ben"] }),
     setup_list: ({ kind, query, offset, limit }) => {
       const items = SETUP_LISTS[kind].filter((r) => r.name.toLowerCase().includes(query.toLowerCase()));
       return { items: items.slice(offset, offset + limit), total: items.length };

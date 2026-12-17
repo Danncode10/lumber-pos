@@ -31,6 +31,20 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Sales Agent fills in by itself
+
+**What staff see:** nothing to pick. ana logs on and saves invoice T0602: its Sales Agent is ana. A sale from a tablet takes the
+name logged on there. Edit/Delete Cust. Sales Entry can still correct it, from a list of current staff only.
+**Rules:** old sales are not touched: without an agent they say "Not recorded". View Customer Sales-Agent lists **Staff now**, then
+**Only on old sales**, so past sales can still be looked up.
+**Why this way:** the box always said (none) and its list held every name ever typed in the old program, mistakes included.
+**Fixed with it:** Stock Movement's Agent column was always empty; it shows the sale's agent now.
+**Where in the code:** `db/sales.rs` (`checkout`, `People.staff`), `db/stock.rs` (`moves`), `EditSalesScreen.tsx`,
+`ViewSalesEntryScreen.tsx`. No migration.
+**Tests:** set on checkout and from a tablet, shown in the ledger, old names not offered, the two groups.
+**Commits:** `feat: fill in the sales agent by itself` (feat/automatic-sales-agent).
+**Guide:** Lesson 6 when the section is written; View Customer Sales-Agent in the Monitoring lesson. **Open:** commission (PLAN question 16).
+
 ## 2026-12-17 · Change the date of many invoices or deliveries at once
 
 **What staff see:** Edit/Delete Cust. Sales Entry and Edit/Delete Purchase have a box on the left of each line. Ticking some (a run

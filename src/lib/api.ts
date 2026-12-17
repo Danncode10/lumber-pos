@@ -691,7 +691,8 @@ export const salesApi = {
 /** View Customer Sales-Agent's filter: "" = everyone. */
 export type Who = { agent: string; encoder: string };
 export const NOBODY: Who = { agent: "", encoder: "" };
-export type People = { agents: string[]; encoders: string[] };
+/** staff = who works here now; agents / encoders also hold every name on an old sale. */
+export type People = { staff: string[]; agents: string[]; encoders: string[] };
 
 // ── Reports ─────────────────────────────────────────────────────────────────
 export type Period = "day" | "month" | "year";

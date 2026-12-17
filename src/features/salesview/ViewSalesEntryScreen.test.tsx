@@ -32,11 +32,12 @@ describe("ViewSalesEntryScreen (View Customer Sales Entry)", () => {
   });
 
   it("View Customer Sales-Agent: SALES AGENT or ENCODER, each with its Display, keeps only their lines (8.4)", async () => {
-    sales.people.mockResolvedValue({ agents: ["ROMY"], encoders: ["ana"] });
+    sales.people.mockResolvedValue({ staff: ["ana"], agents: ["ana", "ROMY"], encoders: ["ana"] });
     render(<ViewSalesEntryScreen byAgent store={null} onExit={() => {}} />);
     await screen.findByText("TEST GROUT");
     expect(sales.entries.mock.calls[0]![5]).toEqual({ agent: "", encoder: "" });
     expect(screen.queryByRole("button", { name: "Display by Description" })).toBeNull();
+    expect(screen.getByRole("group", { name: "Only on old sales" }).textContent).toBe("ROMY");
     fireEvent.change(screen.getByLabelText("SALES AGENT"), { target: { value: "ROMY" } });
     fireEvent.click(screen.getByRole("button", { name: "Display SALES AGENT" }));
     await waitFor(() => expect(sales.entries.mock.lastCall![5]).toEqual({ agent: "ROMY", encoder: "" }));

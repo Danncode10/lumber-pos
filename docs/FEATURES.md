@@ -184,12 +184,14 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   50 lines a page; Print and Download CSV give what the filters show.
 
 ## Sales agents (8.4)
-- **Edit/Delete Cust. Sales Entry → SALES AGENT**: find the invoice, pick a name: it is saved for the whole invoice at
-  once ("SALES AGENT ROMY set for INV REF NO T0002dr."); "(none)" clears it. The names: the staff (Setup → Employee)
-  and every name already on a sale.
+- **Automatic (the user, 2026-12-17):** saving a sale, on the PC or a tablet, sets SALES AGENT to who is logged on.
+  Stock Movement's Agent column shows it.
+- **Edit/Delete Cust. Sales Entry → SALES AGENT** (to correct it): find the invoice, pick a name: it is saved for the whole invoice at
+  once ("SALES AGENT ROMY set for INV REF NO T0002dr."); "(none)" clears it. The names: only current staff (Setup → Employee).
+  An old invoice without one says "Not recorded".
 - **Monitoring → View Customer Sales-Agent**: View Customer Sales Entry's grid and totals, with **SALES AGENT** +
   **Display** and **ENCODER** + **Display**: only that agent's or that encoder's lines of the Trandate range, with
-  their Total Cash, Credit, Cost and Profit. "(everyone)" shows all.
+  their Total Cash, Credit, Cost and Profit. "(everyone)" shows all. Names: **Staff now** first, then **Only on old sales**.
 - Example: T0002dr (₱1,230.00 CHARGE) with SALES AGENT ROMY → View Customer Sales-Agent, SALES AGENT ROMY, Display:
   its two lines, Total Credit 1,230.00.
 

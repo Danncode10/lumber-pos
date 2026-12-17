@@ -50,7 +50,7 @@ fn moves(conn: &Connection, product_id: i64) -> AppResult<Vec<Move>> {
         "SELECT sm.id, sm.delta, sm.reason, sm.note, sm.created_at,
                 s.id, s.created_at, s.inv_ref, s.receipt_no, s.customer, s.encoded_by,
                 e.id, e.spent_at, e.note, sm.party, sm.price_cents,
-                COALESCE(NULLIF(sm.encoder, ''), p.encoded_by, ''), COALESCE(u.staff_name, '')
+                COALESCE(NULLIF(sm.encoder, ''), p.encoded_by, ''), COALESCE(u.staff_name, ''), COALESCE(s.agent, '')
            FROM stock_moves sm
            LEFT JOIN sales s ON sm.reason = 'sale' AND s.receipt_no = sm.note
            LEFT JOIN purchases p ON sm.reason = 'delivery' AND p.inv_ref = sm.note COLLATE NOCASE
@@ -69,6 +69,7 @@ fn moves(conn: &Connection, product_id: i64) -> AppResult<Vec<Move>> {
         price_cents: i64,
         encoder: String,
         staff: String,
+        agent: String,
         sale: Option<(i64, i64, String, String, String, String)>,
         expense: Option<(i64, i64, String)>,
     }
@@ -86,6 +87,7 @@ fn moves(conn: &Connection, product_id: i64) -> AppResult<Vec<Move>> {
                 price_cents: r.get(15)?,
                 encoder: r.get(16)?,
                 staff: r.get(17)?,
+                agent: r.get(18)?,
                 sale: match sale_id {
                     Some(id) => Some((id, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?)),
                     None => None,
@@ -128,7 +130,7 @@ fn moves(conn: &Connection, product_id: i64) -> AppResult<Vec<Move>> {
                 price_cents: sale_price
                     .query_row(params![sale_id, product_id, raw.delta], |r| r.get(0))
                     .unwrap_or(0),
-                agent: String::new(),
+                agent: raw.agent.clone(),
                 sec_no: receipt_no.clone(),
                 encoder: encoder.clone(),
             },

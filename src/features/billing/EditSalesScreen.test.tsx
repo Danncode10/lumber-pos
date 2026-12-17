@@ -43,7 +43,7 @@ async function open() {
 describe("EditSalesScreen (Transaction → Edit/Delete Cust. Sales Entry)", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(salesApi).people.mockResolvedValue({ agents: ["ROMY", "ana"], encoders: ["ana"] });
+    vi.mocked(salesApi).people.mockResolvedValue({ staff: ["ana", "ROMY"], agents: ["ana", "OLD NAME", "ROMY"], encoders: ["ana"] });
     vi.mocked(customersApi).search.mockResolvedValue([]);
     vi.mocked(papersApi).balance.mockResolvedValue(0);
     vi.mocked(papersApi).page.mockResolvedValue({
@@ -75,6 +75,7 @@ describe("EditSalesScreen (Transaction → Edit/Delete Cust. Sales Entry)", () =
     api.setAgent.mockResolvedValue(invoice({ agent: "ROMY" }));
     const box = screen.getByLabelText("Sales Agent") as HTMLSelectElement;
     await within(box).findByRole("option", { name: "ROMY" });
+    expect(within(box).queryByRole("option", { name: "OLD NAME" })).toBeNull(); // only who works here now
     fireEvent.change(box, { target: { value: "ROMY" } });
     expect(await screen.findByText("SALES AGENT ROMY set for INV REF NO T0002dr.")).toBeTruthy();
     expect(api.setAgent).toHaveBeenCalledWith(7, "ROMY");
