@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { expensesApi, salesApi, viewsApi, type Sale, type StoreSettings, type ViewColKind, type ViewKind, type ViewPage, type ViewQuery, type ViewSort } from "../../lib/api";
+import { expensesApi, salesApi, viewsApi, type ItemInsights, type Sale, type StoreSettings, type ViewColKind, type ViewKind, type ViewPage, type ViewQuery, type ViewSort } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { dayRange, qty as showQty, today } from "../../lib/format";
+import { daysIn, isoDay, todayPick, type PeriodPick } from "../../lib/period";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
+import { PeriodPicker } from "../../components/PeriodPicker";
 import { PrintList, type PrintJob } from "../../components/PrintList";
 import { CashReturnDialog } from "./CashReturnDialog";
+import { SalesInsightsPanel } from "./SalesInsightsPanel";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
 import { amount } from "../billing/format";
 import { trandate } from "../salesview/ViewSalesEntryScreen";
@@ -36,6 +39,8 @@ export type ViewConfig = {
   onRow?: "slip" | "pick";
   /** Print Daily Expense: Edit (the Cash Return) and Delete of the picked expense. */
   expenseEdit?: boolean;
+  /** View Sales Per Item: show a Table | Insights switch with visual shop analytics. */
+  insights?: boolean;
   /** Their printed list (`.frx`) in place of PRINT-Summary: its button, title, and which columns it prints. */
   print?: { button: string; title: string; cols: number[]; footer?: string };
 };
@@ -57,6 +62,12 @@ function daysFromToday(n: number): string {
 function monthStart(): string {
   const d = today();
   return `${d.slice(0, 8)}01`;
+}
+
+function periodRange(p: PeriodPick): [string, string] {
+  if (p.period === "year") return [`${p.year}-01-01`, `${p.year}-12-31`];
+  if (p.period === "month") return [isoDay({ ...p, day: 1 }), isoDay({ ...p, day: daysIn(p.year, p.month) })];
+  return [isoDay(p), isoDay(p)];
 }
 
 /** Select Description / Customer / Supplier: type to find, click one, Select (or All for everything). */
@@ -106,19 +117,26 @@ function Picker({ title, search, onPick, onClose }: { title: string; search: (q:
 }
 
 /**
- * The Monitoring View screens (their vhsale1, vhsale7, vstktrns, vsreturn, vpreturn, expdsc, vsdue1, vspdunpd,
- * vppdunpd, hcpntry, hspntry): From / To on top, their Display buttons, Select…, the grid (newest first, more while
- * scrolling), the blue totals of the whole range, PRINT-Summary and Exit. Ours adds Download CSV and a click on a
- * sale's line shows its slip.
+ * Modern Monitoring / Report / Utility View screen: clean card frame with summary total tiles at top, Daily / Monthly /
+ * Yearly PeriodPicker alongside custom Trandate dates, segmented tabs, dense clickable table (plus visual Shop Insights
+ * tab on View Sales Per Item), and CSV / Print / Edit / Delete / Exit pinned in the footer.
  */
 export function ViewScreen({ config, store, onExit }: { config: ViewConfig; store: StoreSettings | null; onExit: () => void }) {
   const [kind, setKind] = useState<ViewKind>(config.kinds[0]!.kind);
   const [sort, setSort] = useState<ViewSort>(config.sorts[0]!.sort);
   const [from, setFrom] = useState(config.start === "today" ? today() : monthStart());
   const [to, setTo] = useState(config.ahead ? daysFromToday(config.ahead) : today());
+  const [periodPick, setPeriodPick] = useState<PeriodPick>(() => ({
+    ...todayPick(),
+    period: config.start === "today" ? "day" : "month",
+  }));
+  const [periodOn, setPeriodOn] = useState(!config.ahead);
+  const [mode, setMode] = useState<"table" | "insights">("table");
   const [filter, setFilter] = useState<Choice | null>(null);
   const [picking, setPicking] = useState(false);
   const [page, setPage] = useState<ViewPage | null>(null);
+  const [insights, setInsights] = useState<ItemInsights | null>(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [moreBusy, setMoreBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
@@ -131,11 +149,21 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
   const [job, setJob] = useState<PrintJob | null>(null);
   const endPrint = useCallback(() => setJob(null), []);
   const request = useRef(0);
+  const insReq = useRef(0);
   const box = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
 
   const bad = !from || !to || to < from || (dayRange(to)[1] - dayRange(from)[0]) / DAY_MS > MAX_DAYS;
   const query = useCallback((): ViewQuery => ({ kind, sort, fromMs: dayRange(from)[0], toMs: dayRange(to)[1], filter: filter?.value ?? null }), [kind, sort, from, to, filter]);
+
+  const pickPeriod = (next: PeriodPick) => {
+    const [f, t] = periodRange(next);
+    setPeriodPick(next);
+    setPeriodOn(true);
+    setFrom(f);
+    setTo(t);
+    setSaved(null);
+  };
 
   const load = useCallback(async () => {
     if (bad) return;
@@ -153,6 +181,22 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
     }
   }, [bad, query]);
   useEffect(() => void load(), [load]);
+
+  const loadInsights = useCallback(async () => {
+    if (!config.insights || mode !== "insights" || bad || !viewsApi.itemInsights) return;
+    const id = ++insReq.current;
+    setInsightsLoading(true);
+    try {
+      const pid = filter ? Number(filter.value) : null;
+      const data = await viewsApi.itemInsights(dayRange(from)[0], dayRange(to)[1], pid !== null && Number.isFinite(pid) ? pid : null);
+      if (id === insReq.current) setInsights(data);
+    } catch (e) {
+      if (id === insReq.current) setError(e as AppError);
+    } finally {
+      if (id === insReq.current) setInsightsLoading(false);
+    }
+  }, [config.insights, mode, bad, from, to, filter]);
+  useEffect(() => void loadInsights(), [loadInsights]);
 
   const loadMore = useCallback(async () => {
     if (!page || moreBusy || loading || page.rows.length >= page.totalRows) return;
@@ -250,142 +294,229 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
   const tab = config.kinds.find((k) => k.kind === kind);
   const rangeText = from === to ? trandate(dayRange(from)[0]) : `${trandate(dayRange(from)[0])} to ${trandate(dayRange(to)[0])}`;
   const cols = page?.columns ?? [];
+  const totals = page?.totals ?? [];
+  const showDates = page?.dated !== false;
 
   return (
-    <section className="salesview" aria-labelledby="view-title">
-      <h1 id="view-title" className="entry__title">
+    <section className="page--desk" aria-labelledby="view-title">
+      <h1 id="view-title" className="sr-only">
         {config.title}
         {config.kinds.length > 1 && tab ? ` · ${tab.label}` : ""}
       </h1>
-      {config.kinds.length > 1 && (
-        <div className="row" role="tablist" aria-label="Show">
-          {config.kinds.map((k) => (
-            <button key={k.kind} type="button" role="tab" aria-selected={k.kind === kind} className={`btn${k.kind === kind ? " btn--primary" : ""}`} onClick={() => setKind(k.kind)}>
-              {k.label}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="salesview__top">
-        <fieldset className="salesview__dates" hidden={page?.dated === false}>
-          <legend>Trandate</legend>
-          <input type="date" className="input" aria-label="From" value={from} onChange={(e) => (setFrom(e.target.value), setSaved(null))} />
-          <span>to</span>
-          <input type="date" className="input" aria-label="To" value={to} onChange={(e) => (setTo(e.target.value), setSaved(null))} />
-        </fieldset>
-        {config.sorts.map((s) => (
-          <button key={s.sort} type="button" className={`btn${sort === s.sort ? " btn--primary" : ""}`} aria-pressed={sort === s.sort} onClick={() => setSort(s.sort)} disabled={loading}>
-            {s.label}
-          </button>
-        ))}
-        {config.filter && (
-          <button type="button" className="btn" onClick={() => setPicking(true)}>
-            {config.filter.button}
-          </button>
-        )}
-        {filter && (
-          <span className="view__chip">
-            {filter.label}{" "}
-            <button type="button" className="btn btn--link" aria-label={`Show all, not only ${filter.label}`} onClick={() => setFilter(null)}>
-              ×
-            </button>
-          </span>
-        )}
-        <span className="salesview__spacer" />
-        <button type="button" className="btn" onClick={() => void exportCsv()} disabled={busy || !page || page.totalRows === 0}>
-          {busy ? "Saving…" : "Download CSV"}
-        </button>
-      </div>
-      {bad && <p className="salesview__warn">Check the dates: "to" must be on or after "from".</p>}
-      {saved && (
-        <p className="muted" role="status">
-          Saved to {saved}
-        </p>
-      )}
-      {error && <ErrorBanner error={error} onRetry={() => void load()} />}
 
-      <div className="salesview__grid" ref={box}>
-        <table className="billgrid billgrid--view" aria-label={config.title}>
-          <thead>
-            <tr>
-              {cols.map((c) => (
-                <th key={c.label} className={c.kind === "cents" || c.kind === "qty" ? "num" : undefined}>
-                  {c.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {(page === null || loading) && !error && (
-              <tr>
-                <td colSpan={Math.max(cols.length, 1)} className="muted" role="status">
-                  Loading…
-                </td>
-              </tr>
-            )}
-            {!loading && page?.rows.length === 0 && (
-              <tr>
-                <td colSpan={Math.max(cols.length, 1)} className="muted">
-                  {config.empty}
-                  {page?.dated === false ? "." : ` (${rangeText}${filter ? `, ${filter.label}` : ""}).`}
-                </td>
-              </tr>
-            )}
-            {!loading &&
-              page?.rows.map((r, i) => (
-                <tr key={i} className={i === pick ? "is-pick" : ""} aria-selected={i === pick} onClick={() => void openSlip(i)} title={r.link != null && config.onRow !== "pick" ? "Show the slip" : undefined}>
-                  {r.cells.map((v, j) => (
-                    <td key={j} className={cols[j]?.kind === "cents" || cols[j]?.kind === "qty" ? "num" : undefined}>
-                      {cellText(v, cols[j]?.kind ?? "text")}
-                    </td>
+      <div className="work work--fill">
+        <div className="work__pane salesview__pane">
+          <div className="work__head">
+            <h2>
+              {config.title}
+              {config.kinds.length > 1 && tab ? ` · ${tab.label}` : ""}
+            </h2>
+            <div className="salesview__head-right">
+              {config.insights && (
+                <div className="segmented" role="tablist" aria-label="View mode">
+                  <button type="button" role="tab" aria-selected={mode === "table"} className={`segmented__item${mode === "table" ? " is-on" : ""}`} onClick={() => setMode("table")}>
+                    Table
+                  </button>
+                  <button type="button" role="tab" aria-selected={mode === "insights"} className={`segmented__item${mode === "insights" ? " is-on" : ""}`} onClick={() => setMode("insights")}>
+                    Insights
+                  </button>
+                </div>
+              )}
+              {config.kinds.length > 1 && (
+                <div className="segmented" role="tablist" aria-label="Show">
+                  {config.kinds.map((k) => (
+                    <button key={k.kind} type="button" role="tab" aria-selected={k.kind === kind} className={`segmented__item${k.kind === kind ? " is-on" : ""}`} onClick={() => setKind(k.kind)}>
+                      {k.label}
+                    </button>
                   ))}
-                </tr>
-              ))}
-          </tbody>
-        </table>
-        <div ref={sentinel} aria-hidden="true" />
-        {page && page.totalRows > page.rows.length && (
-          <p className="billing__more muted">
-            Showing {page.rows.length.toLocaleString("en-PH")} of {page.totalRows.toLocaleString("en-PH")} lines (the totals count them all); scroll for more.{" "}
-            <button type="button" className="btn btn--ghost" onClick={() => void loadMore()} disabled={moreBusy}>
-              {moreBusy ? "Loading…" : "Show more"}
-            </button>
-          </p>
-        )}
-      </div>
-
-      <div className="salesview__bottom">
-        <dl className="salesview__totals">
-          {page?.totals.map((t) => (
-            <div key={t.label} className="view__total">
-              <dt>{t.label}</dt>
-              <dd aria-label={t.label.replace(/=+>$/, "").trim()}>{t.kind === "qty" ? showQty(t.value) : amount(Math.round(t.value))}</dd>
+                </div>
+              )}
+              <span className="work__state">
+                {loading ? "Loading…" : page ? `${page.totalRows.toLocaleString("en-PH")} ${page.totalRows === 1 ? "line" : "lines"}${showDates ? ` · ${rangeText}` : ""}` : rangeText}
+              </span>
             </div>
-          ))}
-        </dl>
-        <div className="salesview__buttons">
-          {config.print ? (
-            <button type="button" className="btn" onClick={() => void printLines()} disabled={busy || !page || page.totalRows === 0}>
-              {config.print.button}
-            </button>
+          </div>
+
+          {mode === "table" && totals.length > 0 && (
+            <dl className="salesview__stats" style={{ gridTemplateColumns: `repeat(${Math.min(4, totals.length)}, minmax(0, 1fr))` }} aria-label="Summary totals">
+              {totals.map((t) => {
+                const clean = t.label.replace(/=+>$/, "").trim();
+                const accent = /profit|balance|expense/i.test(clean);
+                return (
+                  <div key={t.label} className={`salesview__stat${accent ? " salesview__stat--profit" : ""}`}>
+                    <dt>{clean}</dt>
+                    <dd aria-label={clean}>{t.kind === "qty" || t.kind === "int" ? showQty(t.value) : amount(Math.round(t.value))}</dd>
+                  </div>
+                );
+              })}
+            </dl>
+          )}
+
+          <div className="salesview__bar">
+            {showDates && <PeriodPicker pick={periodPick} onPick={pickPeriod} idPrefix="vw" active={periodOn} />}
+            <fieldset className="salesview__dates" hidden={!showDates}>
+              <legend className="sr-only">Trandate</legend>
+              <span className="label">Trandate</span>
+              <input
+                type="date"
+                className="input"
+                aria-label="From"
+                value={from}
+                onChange={(e) => {
+                  setFrom(e.target.value);
+                  setPeriodOn(false);
+                  setSaved(null);
+                }}
+              />
+              <span className="muted">to</span>
+              <input
+                type="date"
+                className="input"
+                aria-label="To"
+                value={to}
+                onChange={(e) => {
+                  setTo(e.target.value);
+                  setPeriodOn(false);
+                  setSaved(null);
+                }}
+              />
+            </fieldset>
+            {mode === "table" &&
+              config.sorts.length > 1 &&
+              config.sorts.map((s) => (
+                <button key={s.sort} type="button" className={`btn${sort === s.sort ? " btn--primary" : ""}`} aria-pressed={sort === s.sort} onClick={() => setSort(s.sort)} disabled={loading}>
+                  {s.label}
+                </button>
+              ))}
+            {config.filter && (
+              <button type="button" className="btn" onClick={() => setPicking(true)}>
+                {config.filter.button}
+              </button>
+            )}
+            {filter && (
+              <span className="view__chip">
+                {filter.label}{" "}
+                <button type="button" className="btn btn--link" aria-label={`Show all, not only ${filter.label}`} onClick={() => setFilter(null)}>
+                  ×
+                </button>
+              </span>
+            )}
+          </div>
+
+          {bad && <p className="field__error">Check the dates: "to" must be on or after "from".</p>}
+          {saved && (
+            <p className="muted pay__note" role="status">
+              Saved to {saved}
+            </p>
+          )}
+          {error && <ErrorBanner error={error} onRetry={() => void (mode === "insights" ? loadInsights() : load())} />}
+
+          {mode === "insights" && config.insights ? (
+            <div className="ins__scroll">
+              <SalesInsightsPanel
+                data={insights}
+                loading={insightsLoading}
+                rangeText={rangeText}
+                filterLabel={filter?.label ?? null}
+                onPickProduct={(id, label) => setFilter({ value: String(id), label })}
+              />
+            </div>
           ) : (
-            <button type="button" className="btn" onClick={() => window.print()} disabled={!page}>
-              PRINT-Summary
-            </button>
+            <div className="work__list work__list--dense salesview__list" ref={box}>
+              <table className="table table--click salesview__table" aria-label={config.title}>
+                <thead>
+                  <tr>
+                    {cols.map((c) => (
+                      <th key={c.label} className={c.kind === "cents" || c.kind === "qty" ? "num" : undefined}>
+                        {c.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {(page === null || loading) && !error && (
+                    <tr>
+                      <td colSpan={Math.max(cols.length, 1)} className="muted" role="status">
+                        Loading…
+                      </td>
+                    </tr>
+                  )}
+                  {!loading && page?.rows.length === 0 && (
+                    <tr>
+                      <td colSpan={Math.max(cols.length, 1)} className="muted">
+                        {config.empty}
+                        {page?.dated === false ? "." : ` (${rangeText}${filter ? `, ${filter.label}` : ""}).`}
+                      </td>
+                    </tr>
+                  )}
+                  {!loading &&
+                    page?.rows.map((r, i) => (
+                      <tr key={i} tabIndex={0} className={i === pick ? "is-pick" : undefined} aria-selected={i === pick} onClick={() => void openSlip(i)} onKeyDown={(e) => e.key === "Enter" && void openSlip(i)} title={r.link != null && config.onRow !== "pick" ? "Show the slip" : undefined}>
+                        {r.cells.map((v, j) => {
+                          const colKind = cols[j]?.kind ?? "text";
+                          const isNum = colKind === "cents" || colKind === "qty";
+                          const zero = colKind === "cents" && Number(v) === 0;
+                          return (
+                            <td key={j} className={`${isNum ? "num" : ""}${zero ? " muted" : ""}`}>
+                              {cellText(v, colKind)}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+              <div ref={sentinel} aria-hidden="true" />
+              {page && page.totalRows > page.rows.length && (
+                <p className="billing__more muted">
+                  Showing {page.rows.length.toLocaleString("en-PH")} of {page.totalRows.toLocaleString("en-PH")} lines (the totals count them all); scroll for more.{" "}
+                  <button type="button" className="btn btn--ghost" onClick={() => void loadMore()} disabled={moreBusy}>
+                    {moreBusy ? "Loading…" : "Show more"}
+                  </button>
+                </p>
+              )}
+            </div>
           )}
-          {config.expenseEdit && (
-            <>
-              <button type="button" className="btn" disabled={pick === null || busy} onClick={() => setEditing(true)}>
-                Edit
+
+          <div className="desk__end">
+            <div className="work__bar salesview__footbar">
+              <span className="muted pay__note">
+                {mode === "insights"
+                  ? "Click any item bar to filter both Insights and Table to that item."
+                  : config.expenseEdit
+                    ? "Click an expense row to record Cash Return (Edit) or Delete it."
+                    : config.onRow === "pick"
+                      ? "Click a row to highlight it."
+                      : "Click a sale row to view its slip."}
+              </span>
+              <span className="salesview__spacer" />
+              {config.expenseEdit && (
+                <>
+                  <button type="button" className="btn" disabled={pick === null || busy} onClick={() => setEditing(true)}>
+                    Edit
+                  </button>
+                  <button type="button" className="btn btn--danger-quiet" disabled={pick === null || busy} onClick={() => setConfirmDelete(true)}>
+                    Delete
+                  </button>
+                </>
+              )}
+              <button type="button" className="btn" onClick={() => void exportCsv()} disabled={busy || !page || page.totalRows === 0}>
+                {busy ? "Saving…" : "Download CSV"}
               </button>
-              <button type="button" className="btn btn--danger" disabled={pick === null || busy} onClick={() => setConfirmDelete(true)}>
-                Delete
+              {config.print ? (
+                <button type="button" className="btn btn--primary" onClick={() => void printLines()} disabled={busy || !page || page.totalRows === 0}>
+                  {config.print.button}
+                </button>
+              ) : (
+                <button type="button" className="btn btn--primary" onClick={() => window.print()} disabled={!page}>
+                  PRINT-Summary
+                </button>
+              )}
+              <button type="button" className="btn btn--ghost" onClick={onExit}>
+                Exit
               </button>
-            </>
-          )}
-          <button type="button" className="btn" onClick={onExit}>
-            Exit
-          </button>
+            </div>
+          </div>
         </div>
       </div>
 

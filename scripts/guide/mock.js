@@ -287,8 +287,61 @@
       id: 1, direction: "out", invType: "STK TRA", refNo: "STK1", invRef: "", reason: "Damaged / wet bag", supplier: "", at: now - DAY,
       lines: [{ id: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", qty: 1 }],
     }),
+    view_item_insights: () => ({
+      summary: { revenueCents: 4850000, costCents: 3890000, profitCents: 960000, marginPct: 19.8, qtySold: 248, invoicesCount: 64, uniqueItemsSold: 18, restockDeliveries: 11 },
+      mostProfitable: [
+        { productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", qty: 140, invoices: 38, revenueCents: 3710000, costCents: 3150000, profitCents: 560000, marginPct: 15.1, stock: 16, reorderLevel: 20 },
+        { productId: 3, sku: "HW-0002", name: 'SAMPLE COMMON NAILS 2"', unit: "kg", qty: 85, invoices: 29, revenueCents: 765000, costCents: 510000, profitCents: 255000, marginPct: 33.3, stock: 3, reorderLevel: 10 },
+        { productId: 2, sku: "HAR-0001", name: 'SAMPLE ADJUSTABLE WRENCH 10"', unit: "pc", qty: 23, invoices: 14, revenueCents: 375000, costCents: 230000, profitCents: 145000, marginPct: 38.7, stock: null, reorderLevel: 0 },
+      ],
+      fastestMoving: [
+        { productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", qty: 140, invoices: 38, revenueCents: 3710000, costCents: 3150000, profitCents: 560000, marginPct: 15.1, stock: 16, reorderLevel: 20 },
+        { productId: 3, sku: "HW-0002", name: 'SAMPLE COMMON NAILS 2"', unit: "kg", qty: 85, invoices: 29, revenueCents: 765000, costCents: 510000, profitCents: 255000, marginPct: 33.3, stock: 3, reorderLevel: 10 },
+        { productId: 2, sku: "HAR-0001", name: 'SAMPLE ADJUSTABLE WRENCH 10"', unit: "pc", qty: 23, invoices: 14, revenueCents: 375000, costCents: 230000, profitCents: 145000, marginPct: 38.7, stock: null, reorderLevel: 0 },
+      ],
+      mostRestocked: [
+        { productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", deliveries: 6, qtyReceived: 180, spendCents: 4050000, stock: 16, reorderLevel: 20 },
+        { productId: 3, sku: "HW-0002", name: 'SAMPLE COMMON NAILS 2"', unit: "kg", deliveries: 3, qtyReceived: 100, spendCents: 600000, stock: 3, reorderLevel: 10 },
+        { productId: 2, sku: "HAR-0001", name: 'SAMPLE ADJUSTABLE WRENCH 10"', unit: "pc", deliveries: 2, qtyReceived: 30, spendCents: 300000, stock: null, reorderLevel: 0 },
+      ],
+      topCustomers: [
+        { customer: "SAMPLE BUILDERS", invoices: 18, qty: 112, revenueCents: 2450000, profitCents: 465000 },
+        { customer: "Cash / Walk-in", invoices: 34, qty: 96, revenueCents: 1620000, profitCents: 355000 },
+        { customer: "SAMPLE FURNITURE", invoices: 12, qty: 40, revenueCents: 780000, profitCents: 140000 },
+      ],
+      lowMargin: [
+        { productId: 9, sku: "STL-0004", name: "SAMPLE DEFORMED BAR 10MM", unit: "pc", qty: 50, invoices: 6, revenueCents: 925000, costCents: 890000, profitCents: 35000, marginPct: 3.8, stock: 12, reorderLevel: 10 },
+      ],
+    }),
     view_page: ({ query }) =>
-      query?.kind === "dailyExpense"
+      query?.kind === "salesPerItem"
+        ? {
+            columns: [
+              { label: "Trandate", kind: "date" },
+              { label: "Inv. no", kind: "text" },
+              { label: "Customer", kind: "text" },
+              { label: "Description", kind: "text" },
+              { label: "Qty", kind: "qty" },
+              { label: "Unit Cost", kind: "cents" },
+              { label: "S-Price", kind: "cents" },
+              { label: "Cash", kind: "cents" },
+              { label: "Credit", kind: "cents" },
+              { label: "Profit", kind: "cents" },
+            ],
+            totalRows: 2,
+            dated: true,
+            totals: [
+              { label: "Total Cash ===>", kind: "cents", value: 96000 },
+              { label: "Total Credit ===>", kind: "cents", value: 85500 },
+              { label: "Total Profit===>", kind: "cents", value: 30750 },
+              { label: "Total Qty ===>", kind: "qty", value: 5 },
+            ],
+            rows: [
+              { link: 1, cells: [now, "T0604", "SAMPLE BUILDERS", "SAMPLE CEMENT 40KG", 3, 24000, 28500, 0, 85500, 13500] },
+              { link: 2, cells: [now - DAY, "T0603", "Cash / Walk-in", 'SAMPLE ADJUSTABLE WRENCH 10"', 2, 34125, 48000, 96000, 0, 27750] },
+            ],
+          }
+        : query?.kind === "dailyExpense"
         ? {
             columns: [
               { label: "Date", kind: "date" },

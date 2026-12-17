@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Modern look + Daily / Monthly / Yearly period picker across all Monitoring, Report, and Utility view screens (`ViewScreen`), plus a visual **Insights** tab in **Monitoring → View Sales Per Item** showing Most Profitable Items, Fastest-Moving Items (with low-stock alerts), Most Frequently Restocked items, Top Customers, and Low-Margin Pricing Watch
 - Modern look for Monitoring → View Customer Sales Entry and View Customer Sales-Agent: one clean card with 4 summary totals up top, aligned period/date filters, dense clickable sales table with hover explanations on Unit Cost / S-Price / Net / Cm / Tcm, and Print/CSV/Exit in the footer
 - Guide: Lesson 9, Expenses (cash and check vouchers, adding a new expense kind on the spot, Cash Return for change brought back, and printing daily expenses)
 - Guide: Lesson 8, Returns and stock transfers (Return vs Stock Transfer, Sales Return, Purchase Return, Delivery Item In, Item Out, and editing/deleting saved ones on the same page)

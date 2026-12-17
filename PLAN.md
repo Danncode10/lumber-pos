@@ -485,8 +485,8 @@ next step is obvious. Models: Employee (a form), Product Entry (a long list). On
 - [x] Transaction → Sales Return, Purchase Return (and their Edit/Delete; 2026-12-17)
 - [x] Transaction → Expense Entry
 - [x] Monitoring → View Customer Sales Entry, Sales-Agent (2026-12-17); Stock Movement pending
-- [x] Monitoring → AR Ledgers (2026-12-17); other views (`ViewScreen`) pending
-- [x] Report → Statement of Account, inventory lists (2026-12-17); other views (`ViewScreen`) pending
+- [x] Monitoring → AR Ledgers, View Sales Per Item + Insights, and all Monitoring/Report/Utility views (`ViewScreen`; 2026-12-17)
+- [x] Report → Statement of Account, inventory lists, Print Daily Expense, Collected Cheque (2026-12-17)
 - [x] Utility → Activity Log (2026-12-17; ours, not in the old program)
 - [x] Utility → Post Balance, Post Beg. Inventory, Update Pricelist (2026-12-17); deleted items, Connected Devices pending
 - [ ] Home → Check Issue panel

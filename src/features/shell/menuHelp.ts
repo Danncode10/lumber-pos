@@ -189,8 +189,9 @@ export const MENU_HELP: Record<string, MenuHelp> = {
     text: "List of every individual line sold with Cash, Credit, Cost, Profit, Mode of Payment, and Ref No. Click any row to view its sales slip.",
   },
   "sales-per-item": {
-    title: "Sales filtered by product",
-    text: "See how much of each item was sold in a date range, or pick one specific product to see all its sales.",
+    title: "Sales & Shop Insights per item (Daily / Monthly / Yearly)",
+    text: "Filter sales by Daily, Monthly, Yearly or custom dates, pick one item or all, and switch to Insights to see most profitable items, fastest movers, most restocked items, top customers, and low-margin pricing alerts.",
+    example: "Example: switch to Yearly + Insights to see which items make the most profit and which fast movers need bulk restocking.",
   },
   "view-purchases": {
     title: "List of supplier deliveries received",

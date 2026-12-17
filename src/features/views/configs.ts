@@ -26,6 +26,7 @@ export const VIEWS = {
     filter: { button: "Select Description", title: "Select Description", search: products },
     empty: "No sales",
     start: "month",
+    insights: true,
   },
   transfers: {
     title: "View Stock Delivery / Transfer Entry",

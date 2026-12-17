@@ -458,6 +458,7 @@ mod tests {
             "transfer_find",
             "view_page",
             "view_export",
+            "view_item_insights",
             "voucher_received_names",
             "ledger_page",
             "inventory_list_page",

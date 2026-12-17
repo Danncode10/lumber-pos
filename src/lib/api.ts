@@ -901,11 +901,64 @@ export type ViewPage = {
   /** Whether From / To apply (View Deleted Items' item list has no dates). */
   dated: boolean;
 };
+export type ItemRank = {
+  productId: number;
+  sku: string;
+  name: string;
+  unit: string;
+  qty: number;
+  invoices: number;
+  revenueCents: number;
+  costCents: number;
+  profitCents: number;
+  marginPct: number;
+  stock: number | null;
+  reorderLevel: number;
+};
+export type RestockRank = {
+  productId: number;
+  sku: string;
+  name: string;
+  unit: string;
+  deliveries: number;
+  qtyReceived: number;
+  spendCents: number;
+  stock: number | null;
+  reorderLevel: number;
+};
+export type CustomerRank = {
+  customer: string;
+  invoices: number;
+  qty: number;
+  revenueCents: number;
+  profitCents: number;
+};
+export type InsightsSummary = {
+  revenueCents: number;
+  costCents: number;
+  profitCents: number;
+  marginPct: number;
+  qtySold: number;
+  invoicesCount: number;
+  uniqueItemsSold: number;
+  restockDeliveries: number;
+};
+export type ItemInsights = {
+  summary: InsightsSummary;
+  mostProfitable: ItemRank[];
+  fastestMoving: ItemRank[];
+  mostRestocked: RestockRank[];
+  topCustomers: CustomerRank[];
+  lowMargin: ItemRank[];
+};
 export const viewsApi = {
   /** One page of a view (newest first), with the count and totals of the whole range. */
   page: (query: ViewQuery, offset: number, limit: number) => call<ViewPage>("view_page", { query, offset, limit }),
   /** The whole range as CSV in Downloads; returns where it went. */
   exportCsv: (query: ViewQuery, tzOffsetMin: number, label: string) => call<string>("view_export", { query, tzOffsetMin, label }),
+  /** SQL-aggregated shop insights (most profitable, fastest moving, most restocked, top customers, low margin). */
+  itemInsights: (fromMs: number, toMs: number, productId: number | null) =>
+    call<ItemInsights>("view_item_insights", { fromMs, toMs, productId }),
 };
 
 export const reportsApi = {

@@ -31,6 +31,14 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Modern look for all Monitoring/Report views + Shop Insights in View Sales Per Item
+
+**What staff see:** Every `ViewScreen` screen (15 screens across Monitoring, Report, and Utility — View Sales Per Item, Supplier Purchases, Stock Transfers, Paid/Unpaid, Customer/Supplier History, Returns, Expenses, Supplier DueDate, Print Daily Expense, Collected Cheque, Deleted Sales/Items) now uses the modern card frame with clean summary total tiles at top (no `===>` arrows), a **Daily / Monthly / Yearly** PeriodPicker right beside custom `Trandate` dates, segmented tabs, and a pinned footer bar. **Monitoring → View Sales Per Item** also gains a **Table | Insights** switch with visual horizontal-bar cards for **Most Profitable Items**, **Fastest-Moving Items** (with low-stock badges), **Most Frequently Restocked**, **Top Customers**, and a **Pricing Watch** alert for items below 8% margin or sold at a loss — all filtered by any Daily / Monthly / Yearly range or a single item.
+**Where in the code:** `src-tauri/src/db/views.rs` (`item_insights`), `src-tauri/src/commands/views.rs` (`view_item_insights`), `src-tauri/src/lib.rs`, `src-tauri/src/domain/{access,activity}.rs`, `src/lib/api.ts`, `src/features/views/{ViewScreen,SalesInsightsPanel,configs}.tsx`, `src/features/shell/menuHelp.ts`, `src/styles/app.css`.
+**Tests:** `tsc --noEmit`, `cargo check`, `ViewScreen.test.tsx`, light & dark screenshots inspected.
+**Commits:** `feat/modern-views-and-insights`.
+**Guide:** Monitoring lesson. **Open:** none.
+
 ## 2026-12-17 · Modern look: View Customer Sales Entry & Sales-Agent
 
 **What staff see:** **Monitoring → View Customer Sales Entry** and **View Customer Sales-Agent** now sit inside one full-height card: 4 clean summary tiles at the top (**Total Cash**, **Total Credit**, **Total Cost**, and softly accented **Total Profit** — no more `===>` arrows or giant solid blue boxes), one aligned filter row (`Daily / Monthly / Yearly`, `Trandate` dates, `Display by Description`), dense clickable `.table--click` grid keeping all 15 columns with plain-English hover tooltips on `Unit Cost`, `S-Price`, `Net`, `Cm`, and `Tcm`, and `Download sales CSV`, `PRINT-Summary`, and `Exit` in the bottom bar.

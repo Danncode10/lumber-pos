@@ -83,6 +83,7 @@ pub fn need(command: &str) -> Option<Need> {
         | "ledger_page"
         | "view_page"
         | "view_export"
+        | "view_item_insights"
         | "inventory_list_page"
         | "statement_compute"
         | "statement_history"

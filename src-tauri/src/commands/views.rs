@@ -2,7 +2,7 @@
 
 use super::reports::save_to_downloads;
 use crate::db::Db;
-use crate::db::views::{self, ViewPage, ViewQuery};
+use crate::db::views::{self, ItemInsights, ViewPage, ViewQuery};
 use crate::error::AppResult;
 use tauri::{AppHandle, State};
 
@@ -14,6 +14,16 @@ pub async fn view_page(
     limit: i64,
 ) -> AppResult<ViewPage> {
     views::page(&db, &query, offset, limit)
+}
+
+#[tauri::command]
+pub async fn view_item_insights(
+    db: State<'_, Db>,
+    from_ms: i64,
+    to_ms: i64,
+    product_id: Option<i64>,
+) -> AppResult<ItemInsights> {
+    views::item_insights(&db, from_ms, to_ms, product_id)
 }
 
 /// Save the whole range as CSV in Downloads; returns where it went. The name is built in Rust.

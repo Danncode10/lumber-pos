@@ -604,6 +604,279 @@ pub fn csv(db: &Db, q: &ViewQuery, tz_offset_min: i32) -> AppResult<String> {
     Ok(out)
 }
 
+/// One ranked item in the Shop Insights view (most profitable, fastest moving, or low margin).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ItemRank {
+    pub product_id: i64,
+    pub sku: String,
+    pub name: String,
+    pub unit: String,
+    pub qty: f64,
+    pub invoices: i64,
+    pub revenue_cents: Cents,
+    pub cost_cents: Cents,
+    pub profit_cents: Cents,
+    pub margin_pct: f64,
+    pub stock: Option<f64>,
+    pub reorder_level: f64,
+}
+
+/// One frequently restocked item from supplier deliveries in the period.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestockRank {
+    pub product_id: i64,
+    pub sku: String,
+    pub name: String,
+    pub unit: String,
+    pub deliveries: i64,
+    pub qty_received: f64,
+    pub spend_cents: Cents,
+    pub stock: Option<f64>,
+    pub reorder_level: f64,
+}
+
+/// One top customer in the period (overall, or for the picked item).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomerRank {
+    pub customer: String,
+    pub invoices: i64,
+    pub qty: f64,
+    pub revenue_cents: Cents,
+    pub profit_cents: Cents,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InsightsSummary {
+    pub revenue_cents: Cents,
+    pub cost_cents: Cents,
+    pub profit_cents: Cents,
+    pub margin_pct: f64,
+    pub qty_sold: f64,
+    pub invoices_count: i64,
+    pub unique_items_sold: i64,
+    pub restock_deliveries: i64,
+}
+
+/// Analytics snapshot for Monitoring → View Sales Per Item (Insights tab), all aggregated in SQL.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ItemInsights {
+    pub summary: InsightsSummary,
+    pub most_profitable: Vec<ItemRank>,
+    pub fastest_moving: Vec<ItemRank>,
+    pub most_restocked: Vec<RestockRank>,
+    pub top_customers: Vec<CustomerRank>,
+    pub low_margin: Vec<ItemRank>,
+}
+
+#[allow(clippy::cast_precision_loss)]
+fn pct(part: Cents, whole: Cents) -> f64 {
+    if whole <= 0 {
+        0.0
+    } else {
+        ((part as f64 / whole as f64) * 1000.0).round() / 10.0
+    }
+}
+
+fn read_item_rank(r: &rusqlite::Row<'_>) -> rusqlite::Result<ItemRank> {
+    let rev: Cents = r.get(6)?;
+    let cost: Cents = r.get(7)?;
+    let profit: Cents = r.get(8)?;
+    let counted: i64 = r.get(10)?;
+    let stock: f64 = r.get(9)?;
+    Ok(ItemRank {
+        product_id: r.get(0)?,
+        sku: r.get(1)?,
+        name: r.get(2)?,
+        unit: r.get(3)?,
+        qty: r.get(4)?,
+        invoices: r.get(5)?,
+        revenue_cents: rev,
+        cost_cents: cost,
+        profit_cents: profit,
+        margin_pct: pct(profit, rev),
+        stock: if counted != 0 { Some(stock) } else { None },
+        reorder_level: r.get(11)?,
+    })
+}
+
+/// Shop insights for a date range (and optional single product), computed directly in SQL.
+pub fn item_insights(
+    db: &Db,
+    from_ms: i64,
+    to_ms: i64,
+    product_id: Option<i64>,
+) -> AppResult<ItemInsights> {
+    if to_ms < from_ms || (to_ms - from_ms) / DAY_MS > MAX_DAYS {
+        return Err(AppError::invalid("Pick a valid date range."));
+    }
+    let conn = db.conn();
+    let pid = product_id.unwrap_or(-1);
+
+    let (rev, cost, profit, qty_sold, invoices_count, unique_items_sold): (
+        Cents,
+        Cents,
+        Cents,
+        f64,
+        i64,
+        i64,
+    ) = conn.query_row(
+        "SELECT COALESCE(SUM(i.line_total_cents - i.sale_discount_cents), 0),
+                COALESCE(SUM(CAST(ROUND(i.cost_cents * i.qty) AS INTEGER)), 0),
+                COALESCE(SUM(i.line_total_cents - i.sale_discount_cents - CAST(ROUND(i.cost_cents * i.qty) AS INTEGER)), 0),
+                COALESCE(SUM(i.qty), 0),
+                COUNT(DISTINCT s.id),
+                COUNT(DISTINCT i.product_id)
+           FROM sale_items i
+           JOIN sales s ON s.id = i.sale_id
+          WHERE s.created_at >= ?1 AND s.created_at < ?2
+            AND (?3 = -1 OR i.product_id = ?3)",
+        rusqlite::params![from_ms, to_ms, pid],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
+    )?;
+
+    let restock_deliveries: i64 = conn.query_row(
+        "SELECT COUNT(DISTINCT p.id)
+           FROM purchase_items i
+           JOIN purchases p ON p.id = i.purchase_id
+          WHERE p.purchased_at >= ?1 AND p.purchased_at < ?2
+            AND (?3 = -1 OR i.product_id = ?3)",
+        rusqlite::params![from_ms, to_ms, pid],
+        |r| r.get(0),
+    )?;
+
+    let item_sql = |order: &str, having: &str, limit: i64| {
+        format!(
+            "SELECT i.product_id,
+                    COALESCE(pr.sku, i.sku),
+                    COALESCE(pr.name, i.name),
+                    COALESCE(pr.unit, i.unit),
+                    COALESCE(SUM(i.qty), 0) AS qty,
+                    COUNT(DISTINCT s.id) AS invoices,
+                    COALESCE(SUM(i.line_total_cents - i.sale_discount_cents), 0) AS rev,
+                    COALESCE(SUM(CAST(ROUND(i.cost_cents * i.qty) AS INTEGER)), 0) AS cost,
+                    COALESCE(SUM(i.line_total_cents - i.sale_discount_cents - CAST(ROUND(i.cost_cents * i.qty) AS INTEGER)), 0) AS prof,
+                    COALESCE(pr.stock, 0),
+                    COALESCE(pr.stock_counted, 0),
+                    COALESCE(pr.reorder_level, 0)
+               FROM sale_items i
+               JOIN sales s ON s.id = i.sale_id
+          LEFT JOIN products pr ON pr.id = i.product_id
+              WHERE s.created_at >= ?1 AND s.created_at < ?2
+                AND (?3 = -1 OR i.product_id = ?3)
+           GROUP BY i.product_id
+             {having}
+           ORDER BY {order}
+              LIMIT {limit}"
+        )
+    };
+
+    let most_profitable = conn
+        .prepare(&item_sql("prof DESC, rev DESC", "", 10))?
+        .query_map(rusqlite::params![from_ms, to_ms, pid], read_item_rank)?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let fastest_moving = conn
+        .prepare(&item_sql("invoices DESC, qty DESC", "", 10))?
+        .query_map(rusqlite::params![from_ms, to_ms, pid], read_item_rank)?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let low_margin = conn
+        .prepare(&item_sql(
+            "(CAST(prof AS REAL) / NULLIF(rev, 0)) ASC, rev DESC",
+            "HAVING rev > 0 AND (prof <= 0 OR CAST(prof AS REAL) / rev < 0.08)",
+            8,
+        ))?
+        .query_map(rusqlite::params![from_ms, to_ms, pid], read_item_rank)?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let most_restocked = conn
+        .prepare(
+            "SELECT i.product_id,
+                    COALESCE(pr.sku, i.sku),
+                    COALESCE(pr.name, i.name),
+                    COALESCE(pr.unit, i.unit),
+                    COUNT(DISTINCT p.id) AS deliveries,
+                    COALESCE(SUM(i.qty), 0) AS qty,
+                    COALESCE(SUM(i.amount_cents), 0) AS spend,
+                    COALESCE(pr.stock, 0),
+                    COALESCE(pr.stock_counted, 0),
+                    COALESCE(pr.reorder_level, 0)
+               FROM purchase_items i
+               JOIN purchases p ON p.id = i.purchase_id
+          LEFT JOIN products pr ON pr.id = i.product_id
+              WHERE p.purchased_at >= ?1 AND p.purchased_at < ?2
+                AND (?3 = -1 OR i.product_id = ?3)
+           GROUP BY i.product_id
+           ORDER BY deliveries DESC, qty DESC
+              LIMIT 10",
+        )?
+        .query_map(rusqlite::params![from_ms, to_ms, pid], |r| {
+            let counted: i64 = r.get(8)?;
+            let stock: f64 = r.get(7)?;
+            Ok(RestockRank {
+                product_id: r.get(0)?,
+                sku: r.get(1)?,
+                name: r.get(2)?,
+                unit: r.get(3)?,
+                deliveries: r.get(4)?,
+                qty_received: r.get(5)?,
+                spend_cents: r.get(6)?,
+                stock: if counted != 0 { Some(stock) } else { None },
+                reorder_level: r.get(9)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let top_customers = conn
+        .prepare(
+            "SELECT CASE WHEN TRIM(s.customer) = '' THEN 'Cash / Walk-in' ELSE s.customer END AS cust,
+                    COUNT(DISTINCT s.id) AS invoices,
+                    COALESCE(SUM(i.qty), 0) AS qty,
+                    COALESCE(SUM(i.line_total_cents - i.sale_discount_cents), 0) AS rev,
+                    COALESCE(SUM(i.line_total_cents - i.sale_discount_cents - CAST(ROUND(i.cost_cents * i.qty) AS INTEGER)), 0) AS prof
+               FROM sale_items i
+               JOIN sales s ON s.id = i.sale_id
+              WHERE s.created_at >= ?1 AND s.created_at < ?2
+                AND (?3 = -1 OR i.product_id = ?3)
+           GROUP BY cust COLLATE NOCASE
+           ORDER BY rev DESC
+              LIMIT 8",
+        )?
+        .query_map(rusqlite::params![from_ms, to_ms, pid], |r| {
+            Ok(CustomerRank {
+                customer: r.get(0)?,
+                invoices: r.get(1)?,
+                qty: r.get(2)?,
+                revenue_cents: r.get(3)?,
+                profit_cents: r.get(4)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    Ok(ItemInsights {
+        summary: InsightsSummary {
+            revenue_cents: rev,
+            cost_cents: cost,
+            profit_cents: profit,
+            margin_pct: pct(profit, rev),
+            qty_sold,
+            invoices_count,
+            unique_items_sold,
+            restock_deliveries,
+        },
+        most_profitable,
+        fastest_moving,
+        most_restocked,
+        top_customers,
+        low_margin,
+    })
+}
+
 /// The CSV's file name: the view's name and a checked date label.
 pub fn file_name(kind: ViewKind, label: &str) -> AppResult<String> {
     if label.is_empty()
