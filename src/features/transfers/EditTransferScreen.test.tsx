@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { EditTransferScreen } from "./EditTransferScreen";
 import { transfersApi, type Transfer } from "../../lib/api";
 
-vi.mock("../../lib/api", () => ({ transfersApi: { find: vi.fn(), line: vi.fn(), deleteLine: vi.fn(), deleteAll: vi.fn(), header: vi.fn() } }));
+vi.mock("../../lib/api", () => ({ transfersApi: { list: vi.fn(), find: vi.fn(), line: vi.fn(), deleteLine: vi.fn(), deleteAll: vi.fn(), header: vi.fn() } }));
 const api = vi.mocked(transfersApi);
 
 // Made-up transfer (never real store data).
@@ -15,20 +15,20 @@ const t: Transfer = {
 describe("EditTransferScreen (Edit /Delete Stock Transfer)", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    api.list.mockResolvedValue({ items: [{ id: 7, direction: "out", invType: "STK TRA", refNo: "STK7", invRef: "", reason: "REPACKED", supplier: "", at: t.at, itemCount: 1 }], total: 1 });
     api.find.mockResolvedValue(t);
   });
 
   async function findIt() {
     render(<EditTransferScreen onExit={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Ref no / Inv No"), { target: { value: "stk7" } });
-    fireEvent.click(screen.getByRole("button", { name: "Find" }));
+    fireEvent.click(await screen.findByText("STK7"));
     return screen.findByRole("table", { name: "Transfer items" });
   }
 
   it("finds by Ref no, edits Qty Out and updates", async () => {
     api.line.mockResolvedValue({ ...t, lines: [{ ...t.lines[0]!, qty: 1 }] });
     const grid = await findIt();
-    expect(api.find).toHaveBeenCalledWith("stk7");
+    expect(api.find).toHaveBeenCalledWith("STK7");
     fireEvent.click(within(grid).getByText("TEST CEMENT"));
     const modal = screen.getByRole("dialog", { name: "TEST CEMENT" });
     expect((within(modal).getByLabelText("Qty Out") as HTMLInputElement).value).toBe("2");

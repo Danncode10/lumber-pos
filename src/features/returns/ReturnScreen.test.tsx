@@ -7,8 +7,8 @@ import { purchaseReturnsApi, salesReturnsApi, type ReturnableInvoice, type Sales
 
 vi.mock("../../lib/api", () => ({
   papersApi: { page: vi.fn().mockResolvedValue({ items: [], total: 0 }) },
-  salesReturnsApi: { invoice: vi.fn(), nextRef: vi.fn(), save: vi.fn(), find: vi.fn(), line: vi.fn(), deleteLine: vi.fn(), deleteAll: vi.fn(), header: vi.fn() },
-  purchaseReturnsApi: { invoice: vi.fn(), nextRef: vi.fn(), save: vi.fn(), find: vi.fn(), line: vi.fn(), deleteLine: vi.fn(), deleteAll: vi.fn(), header: vi.fn() },
+  salesReturnsApi: { invoice: vi.fn(), nextRef: vi.fn(), save: vi.fn(), list: vi.fn(), find: vi.fn(), line: vi.fn(), deleteLine: vi.fn(), deleteAll: vi.fn(), header: vi.fn() },
+  purchaseReturnsApi: { invoice: vi.fn(), nextRef: vi.fn(), save: vi.fn(), list: vi.fn(), find: vi.fn(), line: vi.fn(), deleteLine: vi.fn(), deleteAll: vi.fn(), header: vi.fn() },
 }));
 const api = vi.mocked(salesReturnsApi);
 const papi = vi.mocked(purchaseReturnsApi);
@@ -54,13 +54,13 @@ describe("Sales Return", () => {
     expect(api.save).toHaveBeenCalledWith({ invoiceId: 9, at: null, reason: "Wrong item", lines: [{ itemId: 41, qty: 2, priceCents: 26_500 }] });
   });
 
-  it("Edit Delete Sales Return: Find → Edit → Update, then Delete All", async () => {
+  it("Edit Delete Sales Return: click saved return → Edit → Update, then Delete All", async () => {
+    api.list.mockResolvedValue({ items: [{ id: 3, refNo: "SRT3", invRef: "T0001", customer: "SAMPLE BUILDERS", reason: "Wrong item", at: inv.soldAt, totalCents: 53_000, itemCount: 1 }], total: 1 });
     api.find.mockResolvedValue(sr);
     api.line.mockResolvedValue({ ...sr, totalCents: 26_500, lines: [{ ...sr.lines[0]!, qty: 1, amountCents: 26_500 }] });
     api.deleteAll.mockResolvedValue(undefined);
     render(<EditReturnScreen adapter={salesAdapter} onExit={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Ref. Invoice Number"), { target: { value: "SRT3" } });
-    fireEvent.click(screen.getByRole("button", { name: "Find" }));
+    fireEvent.click(await screen.findByText("SRT3"));
     const grid = await screen.findByRole("table", { name: "Returned items" });
     expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Code", "Description", "Qty", "S-Price", "Amount"]);
     fireEvent.click(within(grid).getByText("TEST CEMENT"));
