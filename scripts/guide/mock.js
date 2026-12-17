@@ -278,10 +278,31 @@
       id: 1, direction: "out", invType: "STK TRA", refNo: "STK1", invRef: "", reason: "Damaged / wet bag", supplier: "", at: now - DAY,
       lines: [{ id: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", qty: 1 }],
     }),
-    view_page: () => ({
-      columns: [], totalRows: 1, dated: true, totals: [{ label: "Check Amt", kind: "cents", value: 1250050 }],
-      rows: [{ link: null, cells: [now + 2 * DAY, now - DAY, "SAMPLE SUPPLY", "D-0001", 1250050, "000120", "SAMPLE BANK", ""] }],
-    }),
+    view_page: ({ query }) =>
+      query?.kind === "dailyExpense"
+        ? {
+            columns: [
+              { label: "Date", kind: "date" },
+              { label: "Ref. no.", kind: "text" },
+              { label: "Description Expense", kind: "text" },
+              { label: "Cash Out", kind: "cents" },
+              { label: "Cash Return", kind: "cents" },
+              { label: "Actual Exp", kind: "cents" },
+              { label: "Name of Employee", kind: "text" },
+              { label: "Particulars", kind: "text" },
+            ],
+            totalRows: 2,
+            dated: true,
+            totals: [{ label: "Total Expense", kind: "cents", value: 470000 }],
+            rows: [
+              { link: 1, cells: [now, "V-0101", "GASOLINE", 150000, 0, 150000, "SAMPLE DRIVER", "Delivery truck fuel"] },
+              { link: 2, cells: [now, "V-0102", "ELECTRICITY", 320000, 0, 320000, "Sample Ana", "Monthly shop bill"] },
+            ],
+          }
+        : {
+            columns: [], totalRows: 1, dated: true, totals: [{ label: "Check Amt", kind: "cents", value: 1250050 }],
+            rows: [{ link: null, cells: [now + 2 * DAY, now - DAY, "SAMPLE SUPPLY", "D-0001", 1250050, "000120", "SAMPLE BANK", ""] }],
+          },
   };
   const unknown = new Set();
   window.__TAURI_INTERNALS__ = {
@@ -320,7 +341,8 @@
     throw new Error(`nothing on the screen matches ${target}`);
   };
   const type = (el, value) => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, value);
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, "value").set.call(el, value);
     el.dispatchEvent(new Event("input", { bubbles: true }));
   };
   // Outside the box, so the number never covers the words it points at.

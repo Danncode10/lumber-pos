@@ -1,0 +1,78 @@
+{
+  "shots": [
+    {
+      "name": "l09-voucher",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"],
+        ["click", "text=Expense EntryCash or check paid out (voucher)"],
+        ["type", "#v-ref", "V-0101"],
+        ["pick", "#v-for", "GASOLINE"],
+        ["type", "#v-by", "SAMPLE DRIVER"],
+        ["type", "#v-amount", "1500"],
+        ["type", "#v-part", "Delivery truck fuel"]
+      ],
+      "marks": [
+        { "n": 2, "at": "#v-ref", "side": "left" },
+        { "n": 3, "at": "#v-for", "side": "left" },
+        { "n": 4, "at": "#v-by", "side": "left" },
+        { "n": 5, "at": "#v-amount", "side": "left" },
+        { "n": 6, "at": "text=Save", "side": "left" }
+      ]
+    },
+    {
+      "name": "l09-check",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(2) > button"],
+        ["click", "text=Expense EntryCash or check paid out (voucher)"],
+        ["type", "#v-ref", "V-0102"],
+        ["pick", "#v-for", "ELECTRICITY"],
+        ["type", "#v-by", "Sample Ana"],
+        ["type", "#v-amount", "3200"],
+        ["click", "text=Check"],
+        ["type", "#v-checkno", "000125"],
+        ["type", "#v-bank", "SAMPLE BANK"],
+        ["type", "#v-part", "Monthly shop bill"]
+      ],
+      "marks": [
+        { "n": 2, "at": "text=Check", "side": "top" },
+        { "n": 3, "at": "#v-checkno", "side": "top" },
+        { "n": 4, "at": "#v-bank", "side": "left" }
+      ]
+    },
+    {
+      "name": "l09-daily",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(4) > button"],
+        ["click", "text=Print Daily ExpenseDaily expenses, plus cash returned"],
+        ["click", "tbody tr:nth-child(1)"]
+      ],
+      "marks": [
+        { "n": 2, "at": "tbody tr:nth-child(1)", "side": "top" },
+        { "n": 3, "at": "text=Edit", "side": "top" },
+        { "n": 6, "at": "text=Print", "side": "top" }
+      ]
+    },
+    {
+      "name": "l09-return",
+      "user": "encoder",
+      "size": [1280, 800],
+      "do": [
+        ["click", ".menubar__menu:nth-child(4) > button"],
+        ["click", "text=Print Daily ExpenseDaily expenses, plus cash returned"],
+        ["click", "tbody tr:nth-child(1)"],
+        ["click", "text=Edit"],
+        ["type", "[role='dialog'] input", "200"]
+      ],
+      "marks": [
+        { "n": 4, "at": "[role='dialog'] input", "side": "left" },
+        { "n": 5, "at": "[role='dialog'] button[type='submit']", "side": "left" }
+      ]
+    }
+  ]
+}

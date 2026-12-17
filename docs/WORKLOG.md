@@ -31,6 +31,14 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Staff guide: Lesson 9 (Expenses)
+
+**What staff see:** **Guide → Lesson 9: Expenses** with 3 step-by-step cards and 4 annotated pictures (`l09-voucher.png`, `l09-check.png`, `l09-daily.png`, `l09-return.png`): recording a cash voucher (driver gets ₱1,500 for GASOLINE, `+ Add new expense…` on the spot), paying an expense by check, and recording Cash Return (₱200 change brought back → Actual Expense ₱1,300) + deleting/printing in **Report → Print Daily Expense**.
+**Where in the code:** `docs/guide/lesson-09-expenses.md`, `docs/guide/README.md`, `docs/guide/TODO.md`, `docs/guide/shots/lesson-09.json`, `docs/guide/img/l09-*.png`, `scripts/guide/mock.js`.
+**Tests:** `GuideScreen.test.tsx` + full `pnpm verify`.
+**Commits:** `docs/guide-lesson-9`.
+**Guide:** done; cleared the Phase 4 Expense Entry & Print Daily Expense lines in `docs/guide/TODO.md` and added Lesson 9's Activity Log row. **Open:** none.
+
 ## 2026-12-17 · Staff guide: Lesson 8 (Returns and stock transfers)
 
 **What staff see:** **Guide → Lesson 8: Returns and stock transfers** with 6 cards and 6 annotated pictures (`l08-menu.png` through `l08-transfer-out.png`): telling a return (changes stock + balance, tied to an invoice/delivery) apart from a stock transfer (changes stock only, ₱0 bill — repacking bulk boxes, moving from bodega, damaged bags), Sales Return, fixing/deleting on the **Saved returns** tab, Purchase Return, Delivery Item In, and Item Out + **Saved transfers** tab.

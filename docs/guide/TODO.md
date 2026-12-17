@@ -68,20 +68,7 @@ Written: `lesson-03-setup.md` (2026-12-15). Left for other lessons:
 
 ### Phase 4: the Transaction menu
 
-**How to get around.**
-- **Transaction → Edit/Delete Cust. Sales Entry**: type the INV REF NO in **Ref. Invoice Number**, press Enter. To fix an
-  item: click it → **Edit** (top) → change Qty or S-Price → **Update** → Yes. To take an item off: click it → **Delete
-  Item**. To fix the date, customer or CASH / CHARGE: **Edit** (bottom) → change → **Update**. To cancel the whole
-  invoice: **Delete All**. Stock always follows; Stock Movement shows "SALES edited" / "SALES deleted".
-- **Transaction → Purchase Entry** (Product Delivery Entry): type in **Find** (left), click the item → type
-  Qty, Price (cost), Selling Price, Freight → **Accept**. Repeat for each item. On the right fill Date, Inv Type, Inv Ref No,
-  Terms, Supplier → **Save** → Yes. Click a line to change it or Remove Detail. Stock goes up and the prices change.
-- **Transaction → Edit/Delete Purchase**: works like Edit/Delete Cust. Sales Entry, for deliveries: type the supplier's
-  INV REF NO, fix an item (Edit → Update), take one off (Delete Item), or delete the delivery (Delete All).
-- **Transaction → Expense Entry** (the Voucher): **New** → Ref. no., Expense for, Received by, Amount, Cash or Check,
-  Particulars → **Save** → Yes.
-
-- [ ] 2026-12-08 · Transaction → Expense Entry (Voucher) · replaces the expense form · guide: rewrite "Recording an expense" · log: Expense Entry: their Voucher · feat/phase-4
+Written: `lesson-04-stock-coming-in.md`, `lesson-05-selling.md`, `lesson-06-fixing-a-saved-invoice.md`, `lesson-07-payments.md`, `lesson-08-returns-and-transfers.md`, `lesson-09-expenses.md`. All Transaction screens are in the guide.
 
 ### Phase 5: the Monitoring menu
 
@@ -110,7 +97,7 @@ Written: `lesson-03-setup.md` (2026-12-15). Left for other lessons:
 - **Report → Statement of Account**: click the customer, set **From** / **to**, **Select all** (or click an invoice and
   **Add**), check **PLEASE PAY THE AMOUNT OF**, then **Print** for the customer to sign.
 
-- [ ] 2026-12-08 · Report → Print Daily Expense (Expense Header: Cash Return, Edit, Delete, Print) and Collected Cheque · new screens · guide: new section "Daily expenses and collected checks" · log: Print Daily Expense and Collected Cheque · feat/phase-6
+- [ ] 2026-12-08 · Report → Collected Cheque · new screen (Print Daily Expense is in Lesson 9) · guide: new section "Collected checks" · log: Print Daily Expense and Collected Cheque · feat/phase-6
 - [ ] 2026-12-08 · Report → Print Inventory by Location and Print Inv. Master List · new screens · guide: new section "Printing the inventory" · log: Print Inventory by Location and Print Inv. Master List · feat/phase-6
 - [ ] 2026-12-08 · Report → Statement of Account - Customer · new screen · guide: new section "Sending a customer their statement" · log: Statement of Account - Customer · feat/phase-6
 
@@ -164,11 +151,12 @@ What staff do in each lesson and the line the admin then sees. Add a row when a 
 | 6 Fixing a saved invoice | Fix an item's Qty or price; delete one item; change Date, Customer, CASH/CHARGE or Terms (+ new customer); change Sales Agent; change the date of many invoices or deliveries; delete one or many | Invoice item changed (old → new Qty, Price, Amount, Invoice Total) · Invoice item deleted (what was deleted) · Invoice changed (old → new Date, Customer, INV TYPE, Terms, Mode) · Customer added (if new) · Sales agent set (old → new) · Invoice dates changed / Purchase dates changed (each INV REF NO with old → new date) · Invoice deleted / Purchase deleted (one line per paper, with its items) |
 | 7 Payments | Save a customer or supplier payment (cash, check, PDC); add a bank while paying; edit or delete a saved payment; add, edit or delete a payment adjustment (+ or −) | Payment saved (Payment ID, customer or supplier, amount, mode, PDC, invoices paid) · Bank added (if new) · Payment changed (old → new amount, date, mode, bank, check, OR) · Payment deleted (what was deleted, balance restored) · Adjustment added / Adjustment changed (old → new) / Adjustment deleted (customer or supplier, Inv No., + or − amount, Reason) |
 | 8 Returns and stock transfers | Save, edit or delete a Sales Return, Purchase Return, or Stock Transfer (Delivery Item In / Item Out) | Sales Return saved / item changed / item deleted / changed / deleted (REF. NO `SRT…`, invoice, customer, items, old → new) · Purchase Return saved / item changed / item deleted / changed / deleted (`PRT…`, delivery, supplier, items) · Stock Transfer saved / item changed / item deleted / changed / deleted (`DLR…` / `STK…`, items, reason, old → new) |
+| 9 Expenses | Save a cash or check voucher; add a new expense description on the spot; record Cash Return (change brought back) or delete an expense | Expense added (Ref. no., Expense for, Received by, Amount, M O P) · Expense Description added (if new) · Cash Return changed (old → new Cash Return and Actual Expense) · Expense deleted (what was deleted) |
 
 - [ ] 2026-12-08 · Monitoring → View Customer Sales-Agent (SALES AGENT / ENCODER + Display) · new screen (Edit/Delete Cust. Sales Entry's Sales Agent is in Lesson 6) · guide: the Monitoring lesson · log: Sales agents · feat/phase-8
 - [ ] 2026-12-08 · Utility → Connected Devices (admin): Let tablets connect, the address to open, the device list with Disconnect; the top bar shows Tablets: N; the tablet page (Log on, search, tap to add, CASH / CHARGE, INV REF NO, SAVE) · new screen and a new way to sell · guide: new section "Selling from a tablet" (with the Windows "Allow on private networks" question) · log: Tablets on the shop Wi-Fi · feat/phase-8
 - [ ] 2026-12-15 · Utility → Connected Devices · the steps to connect are always on the screen; new list "Devices that have logged on" (who used which tablet or phone, and when) · guide: section "Selling from a tablet" · log: Connected Devices: how to connect and device history · feat/device-history
-- [ ] 2026-12-15 · Transaction → Expense Entry, Purchase Entry, Customer Sales Entry, Stock Transfer; Utility → Post Balance · "+ Add new …" for an expense, supplier, customer or item, right in the screen; Expense Entry has a new look and no New button · guide: the Expense Entry lesson (start with an example: gas money for the driver), Purchase Entry, Setup lists · log: Add it where you are, no trip to Setup · feat/no-trips-to-setup
+- [ ] 2026-12-15 · Transaction → Purchase Entry, Customer Sales Entry, Stock Transfer; Utility → Post Balance · "+ Add new …" for a supplier, customer or item, right in the screen (Expense Entry is in Lesson 9) · guide: Purchase Entry, Setup lists · log: Add it where you are, no trip to Setup · feat/no-trips-to-setup
 - [ ] 2026-12-15 · every Edit/Delete screen, Setup → Invoice Control · no Edit or Start button: click a row and type, then Update · guide: every lesson that says "press Edit" or "press Start" · log: Boxes open right away, everywhere · feat/no-trips-to-setup
 - [ ] 2026-12-16 · every long list (Product Entry, Customer, Supplier, Purchase Entry, Stock Transfer, AR Ledger, Statement, Post Balance) · page numbers instead of Previous / Next · guide: pictures that show a long list · log: Page numbers under long lists · feat/modern-purchase-entry
 - [ ] 2026-12-16 · Monitoring → Stock Movement · "Stock counted by …" with the staff name; names under the graph; point at a step for its details; Price history button · guide: lesson 4 section 5 has the short version; left: the Monitoring lesson · log: Who changed the stock, in Stock Movement · feat/who-counted
