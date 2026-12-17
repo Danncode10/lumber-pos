@@ -1,0 +1,146 @@
+{
+ "shots": [
+  {
+   "name": "l06-date",
+   "user": "encoder",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Edit/Delete Cust. Sales Entry"
+    ],
+    [
+     "click",
+     "table[aria-label='Saved invoices'] tbody tr:nth-child(1)"
+    ],
+    [
+     "type",
+     "#ed-date",
+     "2026-12-10"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 2,
+     "at": "table[aria-label='Saved invoices'] tbody tr:nth-child(1)",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "at": "#ed-date",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "at": "text=Update",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "l06-select",
+   "user": "encoder",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Edit/Delete Cust. Sales Entry"
+    ],
+    [
+     "click",
+     "table[aria-label='Saved invoices'] tbody tr:nth-child(4) .paper__tick input"
+    ],
+    [
+     "click",
+     "table[aria-label='Saved invoices'] tbody tr:nth-child(5) .paper__tick input"
+    ],
+    [
+     "click",
+     "table[aria-label='Saved invoices'] tbody tr:nth-child(6) .paper__tick input"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 2,
+     "at": "table[aria-label='Saved invoices'] tbody tr:nth-child(4) .paper__tick input",
+     "side": "left"
+    },
+    {
+     "n": 3,
+     "at": "table[aria-label='Saved invoices'] tbody tr:nth-child(6) .paper__tick input",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "at": "text=Change date",
+     "side": "bottom"
+    }
+   ]
+  },
+  {
+   "name": "l06-dates",
+   "user": "encoder",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Edit/Delete Cust. Sales Entry"
+    ],
+    [
+     "click",
+     "table[aria-label='Saved invoices'] tbody tr:nth-child(4) .paper__tick input"
+    ],
+    [
+     "click",
+     "table[aria-label='Saved invoices'] tbody tr:nth-child(5) .paper__tick input"
+    ],
+    [
+     "click",
+     "table[aria-label='Saved invoices'] tbody tr:nth-child(6) .paper__tick input"
+    ],
+    [
+     "click",
+     "text=Change date"
+    ],
+    [
+     "type",
+     "#paper-date",
+     "2026-12-10"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 5,
+     "at": "#paper-date",
+     "side": "left"
+    },
+    {
+     "n": 6,
+     "at": ".dialog .btn--primary",
+     "side": "right"
+    }
+   ]
+  }
+ ]
+}

@@ -37,6 +37,7 @@ impl Work {
                 "Sale saved",
                 "Override / discount approved",
                 "Invoice changed",
+                "Invoice dates changed",
                 "Invoice item changed",
                 "Invoice item deleted",
                 "Invoice deleted",
@@ -50,6 +51,7 @@ impl Work {
             Self::Deliveries => &[
                 "Delivery saved",
                 "Purchase changed",
+                "Purchase dates changed",
                 "Purchase item changed",
                 "Purchase item deleted",
                 "Purchase deleted",
@@ -196,12 +198,7 @@ impl Look {
                 .find(|(l, _)| l == label)
                 .map_or("", |(_, v)| v.as_str());
             if old != new {
-                // A date is stored as a moment: say that it changed, the paper shows the new one.
-                out.push(if label == "Date" {
-                    "Date changed".into()
-                } else {
-                    format!("{label} {} → {}", shown(old), shown(new))
-                });
+                out.push(format!("{label} {} → {}", shown(old), shown(new)));
             }
         }
         (!out.is_empty()).then(|| format!("{} · {}", self.title, out.join(" · ")))

@@ -447,6 +447,9 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   BAG of … is left: the rest of this delivery was already sold." The item's saved prices stay as they are.
 - Changing the boxes at the top right, then the **Update** that appears there, changes the Date, Supplier (from the list), CASH / CHARGE and Terms; the Due
   date follows.
+- **Wrong dates, many at once** (here and in Edit/Delete Cust. Sales Entry): tick the boxes on the left (Shift+click or Shift+↓ for a
+  run, the top box for the page, up to 500 over several pages) → **Change date**. Of several days: **Keep the days apart** moves them
+  together, **All on the same day** gives one date. All or none; due dates and Stock Movement follow.
 
 ## Edit/Delete Cust. Sales Entry (Transaction menu)
 - Like the old **Edit Delete Sales Entry**. Left: every saved invoice, found by Ref. Invoice Number (INV REF NO), customer or item,

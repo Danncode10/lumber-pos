@@ -31,6 +31,24 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Change the date of many invoices or deliveries at once
+
+**What staff see:** Edit/Delete Cust. Sales Entry and Edit/Delete Purchase have a box on the left of each line. Ticking some (a run
+with Shift+click, Shift+↓ or ↑, Space, the box on top for the page) shows "3 invoices selected", **Change date** and **Clear**.
+**How it works:** the old PC's clock was often wrong. With a clock 3 days behind, Dec 7, 9 and 11 are really Dec 10, 12 and 14: select
+them, type Dec 10 for the first day, and **Keep the days apart** moves all by 3 days. **All on the same day** gives one date to all.
+The time of day stays. Selected ones stay selected on other pages and after another Find. Only the date changes; due dates follow.
+**Rules and checks:** encoder and admin. All or none. "The date can't be in the future."; "The last one would be …, a day still to
+come."; "At most 500 at a time: select fewer."; "INV REF NO … was deleted. Nothing was changed: select again."
+**Why this way:** one by one takes days for a wrong week. The real cleanup still moves every date by the clock's offset in the import
+script (PLAN → Phase 2); this is for what is left over, and for the store to do itself.
+**Fixed with it:** a delivery's new date left its old date in Stock Movement. The Activity Log now shows old → new dates.
+**Where in the code:** `db/papers.rs` (`set_dates`, `date_stock_lines`), `commands/papers.rs`, `src/components/PaperFinder.tsx`,
+`PaperDateDialog.tsx`. No migration.
+**Tests:** all or none, due dates and stock lines, every way to select, both ways to move, refused.
+**Commits:** `feat: change the date of many invoices at once` (feat/change-many-dates).
+**Guide:** Lesson 6 (cards 1 and 2), Lesson 4 card 8. **Open:** the rest of Lesson 6 after the section is explored.
+
 ## 2026-12-17 · Activity Log: every staff action, and a screen to find it
 
 **What staff see:** Utility → Activity Log (admin) is a new screen: Find, All staff, All kinds of work, the days (Last 7 days

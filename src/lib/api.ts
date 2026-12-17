@@ -292,6 +292,8 @@ export type PaperKind = "sale" | "purchase";
 export const papersApi = {
   /** Newest first: those whose INV REF NO, customer / supplier or an item contains the query. */
   page: (kind: PaperKind, query: string, offset: number, limit: number) => call<{ items: Paper[]; total: number }>("papers_page", { kind, query, offset, limit }),
+  /** Gives each its new date (500 at most), all or nothing; due dates and Stock Movement follow. */
+  setDates: (kind: PaperKind, dates: { invRef: string; at: number }[]) => call<null>("papers_set_dates", { kind, dates }),
   /** What is still owed (0 when paid, or CASH). */
   balance: (kind: PaperKind, id: number) => call<number>("paper_balance", { kind, id }),
   /** The INV REF NO saved last; "" = none yet. */

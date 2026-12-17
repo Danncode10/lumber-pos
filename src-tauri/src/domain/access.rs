@@ -148,6 +148,7 @@ pub fn need(command: &str) -> Option<Need> {
         | "purchase_edit_delete_line"
         | "purchase_edit_delete_all"
         | "purchase_edit_header"
+        | "papers_set_dates"
         | "expense_delete"
         | "expense_cash_return"
         | "parties_hide"

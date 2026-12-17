@@ -310,6 +310,7 @@ pub fn update_header(db: &Db, h: &PurchaseHeader) -> AppResult<Purchase> {
           WHERE id = ?1",
         params![h.purchase_id, h.purchased_at, supplier_id, supplier, address, h.inv_type.as_str(), days, DAY_MS],
     )?;
+    super::papers::date_stock_lines(&tx, h.purchase_id)?;
     let p = get_with(&tx, h.purchase_id)?;
     tx.commit()?;
     log::info!("delivery {} details edited", p.inv_ref);

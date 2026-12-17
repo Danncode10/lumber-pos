@@ -3131,6 +3131,11 @@ tr:hover .rowedit__btn,
   display: block;
   color: var(--text-muted);
 }
+/* Selecting several papers to change their date together. */
+.work__list--dense .table .paper__tick { width: 2.25rem; padding-right: 0; text-align: center; }
+.paper__tick input { width: 17px; height: 17px; margin: 0; vertical-align: middle; accent-color: var(--accent); cursor: pointer; }
+.work__list .table tr.is-chosen:not(.is-pick) td { background: var(--accent-soft); }
+.paper__chosen { display: flex; align-items: center; gap: var(--s-3); }
 /* A saved line opened in a small window: its boxes side by side, the rest over the full width. */
 .lineedit {
   display: grid;

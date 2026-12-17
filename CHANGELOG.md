@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Wrong dates: select many saved invoices or deliveries (boxes, Shift+click, Shift+arrow) and change their date at once
+- Guide: Lesson 6, fixing the date of one invoice or many
+- A delivery's new date now shows in Stock Movement too
 - Activity Log is a new screen: find by staff, kind of work, words or days, with page numbers
 - Activity Log now has everything staff add, change or delete (staff, passwords, levels, items, customers,
   suppliers, deliveries, expenses, transfers, returns, lists), with what it was and what it became

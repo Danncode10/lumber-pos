@@ -1,10 +1,10 @@
 //! Finding a saved paper without knowing its number (Edit/Delete Cust. Sales Entry, Edit/Delete Purchase): the saved
 //! invoices or deliveries, newest first, whose INV REF NO, customer / supplier or an item contains what is typed.
 
-use super::Db;
+use super::{Db, now_ms};
 use crate::domain::money::Cents;
-use crate::error::AppResult;
-use rusqlite::params;
+use crate::error::{AppError, AppResult};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -168,8 +168,177 @@ pub fn last_ref(db: &Db, kind: PaperKind) -> AppResult<String> {
     )?)
 }
 
+/// The most papers given a new date at once.
+pub const MAX_DATED: usize = 500;
+/// 1 Jan 2000, and an hour ahead for a clock that is a little off: the same limits as entering one.
+const EARLIEST_MS: i64 = 946_684_800_000;
+const AHEAD_MS: i64 = 60 * 60 * 1000;
+const DAY_MS: i64 = 86_400_000;
+
+/// A paper's new date.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewDate {
+    pub inv_ref: String,
+    pub at: i64,
+}
+
+/// A delivery's stock lines carry its date (a sale's follow the sale by themselves).
+pub(crate) fn date_stock_lines(conn: &Connection, purchase_id: i64) -> AppResult<()> {
+    conn.execute(
+        "UPDATE stock_moves SET created_at = (SELECT purchased_at FROM purchases WHERE id = ?1)
+          WHERE reason = 'delivery'
+            AND product_id IN (SELECT product_id FROM purchase_items WHERE purchase_id = ?1)
+            AND note = (SELECT inv_ref FROM purchases WHERE id = ?1) COLLATE NOCASE",
+        [purchase_id],
+    )?;
+    Ok(())
+}
+
+/// Give many papers their right date at once (the old PC's clock was often wrong). All of them or none. A CHARGE one's
+/// due date follows. Answers what to write in the activity log: one text for each old date → new date.
+pub fn set_dates(db: &Db, kind: PaperKind, dates: &[NewDate]) -> AppResult<Vec<String>> {
+    let Names { table, at, .. } = names(kind);
+    if dates.is_empty() {
+        return Err(AppError::invalid("Select at least one first."));
+    }
+    if dates.len() > MAX_DATED {
+        return Err(AppError::invalid(format!(
+            "At most {MAX_DATED} at a time: select fewer."
+        )));
+    }
+    let latest = now_ms() + AHEAD_MS;
+    if dates.iter().any(|d| d.at > latest) {
+        return Err(AppError::invalid("The date can't be in the future."));
+    }
+    if dates.iter().any(|d| d.at < EARLIEST_MS) {
+        return Err(AppError::invalid(
+            "That date is too long ago: check the year.",
+        ));
+    }
+    let mut conn = db.conn();
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let mut moved: Vec<(String, Vec<String>)> = Vec::new();
+    for d in dates {
+        let found: Option<(i64, String, String)> = tx
+            .query_row(
+                &format!(
+                    "SELECT id, inv_ref, date({at} / 1000, 'unixepoch', 'localtime') || ' → '
+                              || date(?2 / 1000, 'unixepoch', 'localtime')
+                       FROM {table} WHERE inv_ref = ?1 COLLATE NOCASE AND inv_ref <> ''"
+                ),
+                params![d.inv_ref, d.at],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()?;
+        let Some((id, inv_ref, days)) = found else {
+            return Err(AppError::not_found(format!(
+                "INV REF NO {} was deleted. Nothing was changed: select again.",
+                d.inv_ref
+            )));
+        };
+        match kind {
+            PaperKind::Sale => {
+                tx.execute(
+                    "UPDATE sales SET created_at = ?2 WHERE id = ?1",
+                    params![id, d.at],
+                )?;
+            }
+            PaperKind::Purchase => {
+                tx.execute(
+                    "UPDATE purchases SET purchased_at = ?2, due_at = ?2 + terms_days * ?3 WHERE id = ?1",
+                    params![id, d.at, DAY_MS],
+                )?;
+                date_stock_lines(&tx, id)?;
+            }
+        }
+        match moved.iter_mut().find(|(d, _)| *d == days) {
+            Some((_, refs)) => refs.push(inv_ref),
+            None => moved.push((days, vec![inv_ref])),
+        }
+    }
+    tx.commit()?;
+    log::info!("{} papers dated again", dates.len());
+    Ok(moved
+        .into_iter()
+        .map(|(days, refs)| {
+            format!(
+                "{days} · {} papers · INV REF NO {}",
+                refs.len(),
+                refs.join(", ")
+            )
+        })
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn many_deliveries_get_their_right_date_or_none_does() {
+        let db = Db::in_memory().unwrap();
+        supplier(&db, "Test Steel");
+        let c = products::save(&db, &cement()).unwrap();
+        for no in ["D-1", "D-2"] {
+            let mut d = delivery(c.id, 2.0, 25_000, 26_500);
+            d.inv_ref = no.into();
+            d.purchased_at = Some(1_700_000_000_000);
+            purchases::save(&db, &d).unwrap();
+        }
+        let right = 1_700_000_000_000 + 10 * DAY_MS;
+        let to = |no: &str, at| NewDate {
+            inv_ref: no.into(),
+            at,
+        };
+        // One that is gone, or a day still to come: nothing changes.
+        assert!(
+            set_dates(
+                &db,
+                PaperKind::Purchase,
+                &[to("D-1", right), to("GONE", right)]
+            )
+            .is_err()
+        );
+        assert!(
+            set_dates(
+                &db,
+                PaperKind::Purchase,
+                &[to("D-1", now_ms() + 2 * DAY_MS)]
+            )
+            .is_err()
+        );
+        assert!(set_dates(&db, PaperKind::Purchase, &[]).is_err());
+        let at = || -> Vec<i64> {
+            let p = page(&db, PaperKind::Purchase, "", 0, 50).unwrap();
+            p.items.into_iter().map(|x| x.at).collect()
+        };
+        assert_eq!(at(), [1_700_000_000_000; 2]);
+
+        let said = set_dates(
+            &db,
+            PaperKind::Purchase,
+            &[to("D-1", right), to("d-2", right)],
+        )
+        .unwrap();
+        assert_eq!(said.len(), 1);
+        assert!(
+            said[0].ends_with("2 papers · INV REF NO D-1, D-2"),
+            "{}",
+            said[0]
+        );
+        assert_eq!(at(), [right; 2]);
+        // The due date and Stock Movement follow.
+        let (late, lines): (i64, i64) = db
+            .conn()
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM purchases WHERE due_at <> purchased_at + terms_days * ?1),
+                        (SELECT COUNT(*) FROM stock_moves WHERE reason = 'delivery' AND created_at = ?2)",
+                [DAY_MS, right],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!((late, lines), (0, 2));
+    }
+
     use super::*;
     use crate::db::products::{self, tests::cement};
     use crate::db::purchases::{

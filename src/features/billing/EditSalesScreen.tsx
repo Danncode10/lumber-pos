@@ -122,6 +122,14 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
       setBusy(false);
     }
   };
+  /** The selected ones got a new date: read the list again, and the open one too if it is one of them. */
+  const dated = async (refs: string[], said: string) => {
+    if (p && refs.includes(p.invRef)) await open(p.invRef);
+    setTip(null);
+    setError(null);
+    setDone(said);
+    setVersion((v) => v + 1);
+  };
 
   /** Typing in the picked item's boxes, or in the invoice row, starts the change: no Edit first. One at a time. */
   const editLine = (set: (v: string) => void, v: string) => {
@@ -236,7 +244,7 @@ export function EditSalesScreen({ onExit, onDirty }: { onExit: () => void; onDir
       <div className="work work--fill">
         <div className="work__body work__body--desk">
           <div className="work__pane">
-            <PaperFinder kind="sale" openRef={p?.invRef ?? null} version={version} onOpen={open} />
+            <PaperFinder kind="sale" openRef={p?.invRef ?? null} version={version} onOpen={open} mayChange={() => !busy && !halfDone()} onDated={dated} />
           </div>
 
           <div className="work__pane">

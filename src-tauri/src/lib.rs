@@ -228,6 +228,7 @@ pub fn run() {
             commands::item_terms::item_terms_save,
             commands::item_terms::item_terms_remove,
             commands::papers::papers_page,
+            commands::papers::papers_set_dates,
             commands::papers::paper_balance,
             commands::papers::paper_last_ref,
             commands::purchase_edit::purchase_edit_find,

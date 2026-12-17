@@ -249,7 +249,7 @@ impl Thing {
             ),
             Self::Sale(id) => (
                 "SELECT 'INV REF NO ' || inv_ref, inv_ref AS 'INV REF NO', customer AS 'Customer',
-                        created_at AS 'Date', inv_type AS 'INV TYPE', terms AS 'Terms', po_number AS 'P.O.',
+                        date(created_at / 1000, 'unixepoch', 'localtime') AS 'Date', inv_type AS 'INV TYPE', terms AS 'Terms', po_number AS 'P.O.',
                         address AS 'Address', agent AS 'Sales Agent', total_cents AS '₱Total'
                    FROM sales WHERE id = ?1"
                     .into(),
@@ -263,7 +263,7 @@ impl Thing {
                 vec![id],
             ),
             Self::Purchase(id) => (
-                "SELECT 'INV REF NO ' || inv_ref, supplier AS 'Supplier', purchased_at AS 'Date',
+                "SELECT 'INV REF NO ' || inv_ref, supplier AS 'Supplier', date(purchased_at / 1000, 'unixepoch', 'localtime') AS 'Date',
                         inv_type AS 'INV TYPE', terms_days AS 'Terms (days)', total_cents AS '₱Total'
                    FROM purchases WHERE id = ?1"
                     .into(),
@@ -277,14 +277,14 @@ impl Thing {
                 vec![id],
             ),
             Self::SalesReturn(id) => (
-                "SELECT 'SRT' || r.id || ' · INV REF NO ' || s.inv_ref || ' · ' || s.customer, r.at AS 'Date',
+                "SELECT 'SRT' || r.id || ' · INV REF NO ' || s.inv_ref || ' · ' || s.customer, date(r.at / 1000, 'unixepoch', 'localtime') AS 'Date',
                         r.reason AS 'Reason', r.total_cents AS '₱Total'
                    FROM sales_returns r JOIN sales s ON s.id = r.sale_id WHERE r.id = ?1"
                     .into(),
                 vec![id],
             ),
             Self::PurchaseReturn(id) => (
-                "SELECT 'PRT' || r.id || ' · INV REF NO ' || p.inv_ref || ' · ' || p.supplier, r.at AS 'Date',
+                "SELECT 'PRT' || r.id || ' · INV REF NO ' || p.inv_ref || ' · ' || p.supplier, date(r.at / 1000, 'unixepoch', 'localtime') AS 'Date',
                         r.reason AS 'Reason', r.total_cents AS '₱Total'
                    FROM purchase_returns r JOIN purchases p ON p.id = r.purchase_id WHERE r.id = ?1"
                     .into(),
@@ -294,7 +294,7 @@ impl Thing {
             Self::PurchaseReturnLine(id) => (return_line("purchase_return_items", "PRT"), vec![id]),
             Self::Transfer(id) => (
                 format!(
-                    "SELECT {TRANSFER_NO}, t.at AS 'Date', t.inv_ref AS 'INV REF NO', t.reason AS 'Reason',
+                    "SELECT {TRANSFER_NO}, date(t.at / 1000, 'unixepoch', 'localtime') AS 'Date', t.inv_ref AS 'INV REF NO', t.reason AS 'Reason',
                             t.supplier AS 'Supplier' FROM stock_transfers t WHERE t.id = ?1"
                 ),
                 vec![id],
@@ -307,14 +307,14 @@ impl Thing {
                 vec![id],
             ),
             Self::Adjustment(id) => (
-                "SELECT party_name || ' · ' || ref_no, ref_no AS 'INV NO', at AS 'Date',
+                "SELECT party_name || ' · ' || ref_no, ref_no AS 'INV NO', date(at / 1000, 'unixepoch', 'localtime') AS 'Date',
                         CASE kind WHEN 'plus' THEN 'Add' ELSE 'Less' END AS 'Kind', amount_cents AS '₱Amount',
                         description AS 'Description' FROM adjustments WHERE id = ?1"
                     .into(),
                 vec![id],
             ),
             Self::PaidLine(id) => (
-                "SELECT p.party_name || ' · INV REF NO ' || COALESCE(s.inv_ref, d.inv_ref, ''), p.paid_at AS 'Date',
+                "SELECT p.party_name || ' · INV REF NO ' || COALESCE(s.inv_ref, d.inv_ref, ''), date(p.paid_at / 1000, 'unixepoch', 'localtime') AS 'Date',
                         l.amount_cents AS '₱Amount', p.mode AS 'Mode', p.bank AS 'Bank', p.check_no AS 'Check No',
                         p.or_no AS 'O.R. No'
                    FROM payment_lines l JOIN payments p ON p.id = l.payment_id
@@ -324,7 +324,7 @@ impl Thing {
                 vec![id],
             ),
             Self::Expense(id) => (
-                "SELECT category, spent_at AS 'Date', amount_cents AS '₱Amount', cash_return_cents AS '₱Cash Return',
+                "SELECT category, date(spent_at / 1000, 'unixepoch', 'localtime') AS 'Date', amount_cents AS '₱Amount', cash_return_cents AS '₱Cash Return',
                         ref_no AS 'REF NO', received_by AS 'Received by', note AS 'Particulars'
                    FROM expenses WHERE id = ?1"
                     .into(),

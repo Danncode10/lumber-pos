@@ -194,6 +194,7 @@
       const items = all.filter((x) => (x.invRef + x.party + x.item).toLowerCase().includes(q));
       return { items: items.slice(offset, offset + limit), total: items.length };
     },
+    papers_set_dates: () => null,
     paper_balance: ({ kind }) => (kind === "sale" ? 79500 : 500000),
     paper_last_ref: () => "DR-1000",
     view_page: () => ({
