@@ -319,10 +319,10 @@ export function itemsOf(menu: Menu): { item: MenuItem; path: string }[] {
   return out;
 }
 
-export function menuOf(itemId: string): { menu: Menu; item: MenuItem } | null {
+export function menuOf(itemId: string): { menu: Menu; item: MenuItem; path: string } | null {
   for (const menu of MENUS) {
     const found = itemsOf(menu).find((x) => x.item.id === itemId);
-    if (found) return { menu, item: found.item };
+    if (found) return { menu, item: found.item, path: found.path };
   }
   return null;
 }

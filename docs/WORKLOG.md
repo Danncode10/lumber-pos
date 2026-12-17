@@ -31,6 +31,14 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Plain-English info tooltips on every menu item and screen breadcrumb
+
+**What staff see:** every old menu name stays as-is, and every menu item now has a circular **i** icon on the right — hover it to see a plain-English explanation (with a small peso example where helpful). Each open dropdown also starts with a 1-line summary of that menu, and the breadcrumb bar now shows the full path (e.g. `Home › Transaction › Payment ▸ Supplier`) with a **"What is this?"** hover chip beside it.
+**Where in the code:** `src/features/shell/menuHelp.ts`, `src/features/shell/MenuBar.tsx`, `src/features/shell/menus.ts`, `src/App.tsx`, `src/styles/app.css`.
+**Tests:** `tsc --noEmit` passed; full suite deferred in `PENDING-TESTS.md` while exploring.
+**Commits:** `feat/plain-english-info-tooltips`.
+**Guide:** helpful across all lessons. **Open:** none.
+
 ## 2026-12-17 · Auto-compute payments and statements (no Compute button)
 
 **What staff see:** in **Transaction → Payment ▸ Customer / Supplier** and **Report → Statement of Account**, the **Compute** button is gone. In Payment, the oldest-first split in **Invoices to pay** updates live as soon as you press **Add** or type **TOTAL PAYMENT**, with a live *"Still owed"* hint for partial payments (or a red max warning if over). Statement already computed on every Add / Select all / Remove.

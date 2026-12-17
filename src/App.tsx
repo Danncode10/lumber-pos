@@ -45,7 +45,8 @@ import { GuideScreen } from "./features/guide/GuideScreen";
 import { LogoMark } from "./components/Logo";
 import { Modal } from "./components/Modal";
 import { HomeScreen } from "./features/home/HomeScreen";
-import { MenuBar } from "./features/shell/MenuBar";
+import { InfoIcon, MenuBar } from "./features/shell/MenuBar";
+import { MENU_HELP } from "./features/shell/menuHelp";
 import { allowed, menuOf, type Go, type MenuItem } from "./features/shell/menus";
 
 /** What is showing: the menu item that opened it (null = Home) and how. `nonce` reopens a screen fresh. */
@@ -118,6 +119,7 @@ export default function App({ session }: { session: Session }) {
     if (found) pick(found.item);
   };
   const crumb = view.itemId ? menuOf(view.itemId) : null;
+  const crumbHelp = crumb ? MENU_HELP[crumb.item.id] : null;
   const go = view.go;
 
   return (
@@ -182,7 +184,18 @@ export default function App({ session }: { session: Session }) {
             <span aria-hidden="true">›</span>
             <span>{crumb.menu.label}</span>
             <span aria-hidden="true">›</span>
-            <strong aria-current="page">{crumb.item.label}</strong>
+            <strong aria-current="page">{crumb.path}</strong>
+            {crumbHelp && (
+              <span className="crumb__info" tabIndex={0} aria-label={`What ${crumb.path} means`}>
+                <InfoIcon />
+                <span className="crumb__info-label">What is this?</span>
+                <span className="crumb__pop" role="tooltip">
+                  <strong className="info-tip__title">{crumbHelp.title}</strong>
+                  <span className="info-tip__text">{crumbHelp.text}</span>
+                  {crumbHelp.example && <span className="info-tip__example">{crumbHelp.example}</span>}
+                </span>
+              </span>
+            )}
           </>
         ) : go.screen === "settings" || go.screen === "guide" ? (
           <>

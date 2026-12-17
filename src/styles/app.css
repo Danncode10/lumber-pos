@@ -232,6 +232,127 @@ p {
   border-top: 1px solid var(--border);
 }
 
+.menu__about {
+  margin: 0 0 var(--s-1);
+  padding: var(--s-2) var(--s-3);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+.menu__about strong {
+  color: var(--text);
+}
+
+.menu__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.menu__row > .menu__item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.info-dot {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 4px;
+  border-radius: 50%;
+  color: var(--text-muted);
+  cursor: help;
+}
+.info-dot:hover,
+.info-dot:focus-visible {
+  background: var(--accent-soft);
+  color: var(--accent);
+  outline: none;
+}
+
+.info-tip {
+  position: fixed;
+  z-index: 60;
+  width: 300px;
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+.info-tip__title {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+.info-tip__text {
+  display: block;
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.info-tip__example {
+  display: block;
+  margin: var(--s-1) 0 0;
+  padding: var(--s-2);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.crumb__info {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: var(--s-2);
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  cursor: help;
+}
+.crumb__info:hover,
+.crumb__info:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  outline: none;
+}
+.crumb__pop {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 60;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  flex-direction: column;
+  gap: var(--s-1);
+  pointer-events: none;
+}
+.crumb__info:hover .crumb__pop,
+.crumb__info:focus-visible .crumb__pop {
+  display: flex;
+}
+
 .menu__item {
   display: flex;
   align-items: center;

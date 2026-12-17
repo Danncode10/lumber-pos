@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Plain-English "i" info tooltips on every menu item and "What is this?" beside every screen breadcrumb — keeps the old system's names while explaining every tab in normal human words with peso examples
+
 - Payment ▸ Customer / Supplier and Statement of Account compute automatically as you add invoices or type TOTAL PAYMENT — no Compute button needed
 
 - Modern look and clearer labels across all remaining unexplored screens: Edit/Delete Payment & Adjustment, Sales/Purchase Return (now lists saved invoices/deliveries on the left — no memorizing Inv. Ref. No.), Edit/Delete Return & Stock Transfer, Stock Transfer In/Out, AR Ledger (loads on click + shows Balance), Statement of Account, Print Inventory / Master List, Post Balance, Post Beg. Inventory, and Update Pricelist (auto-display items on open); plain-English hints added in Transaction, Monitoring, Report, and Utility menus
