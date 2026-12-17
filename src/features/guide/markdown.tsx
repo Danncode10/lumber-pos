@@ -10,7 +10,7 @@ export type Block =
   | { kind: "heading"; level: 1 | 2 | 3; text: string; id: string }
   | { kind: "para"; text: string }
   | { kind: "image"; alt: string; src: string }
-  | { kind: "list"; ordered: boolean; items: Block[][] }
+  | { kind: "list"; ordered: boolean; /** The first number: steps go on counting after a picture. */ start: number; items: Block[][] }
   | { kind: "rule" };
 
 /** Same anchors as GitHub, so the guide's own "#1-see-where..." links work in both places. */
@@ -77,7 +77,7 @@ export function parse(md: string): Block[] {
         }
         items.push(parse(body.join("\n")));
       }
-      blocks.push({ kind: "list", ordered, items });
+      blocks.push({ kind: "list", ordered, start: ordered ? parseInt(first[1] ?? "1", 10) : 1, items });
       continue;
     }
     const para: string[] = [];
@@ -95,6 +95,7 @@ export function parse(md: string): Block[] {
 type Opts = {
   /** Picture path in the file ("img/p1-x.png") → address the app can show; missing = not shown. */
   image: (src: string) => string | undefined;
+  /** Click to see it bigger; left out = a plain picture (the guide in the web browser). */
   onImage?: (src: string, alt: string) => void;
   onAnchor?: (id: string) => void;
 };
@@ -154,6 +155,13 @@ export function Render({ blocks, opts }: { blocks: Block[]; opts: Opts }) {
           case "image": {
             const url = opts.image(b.src);
             if (!url) return null;
+            if (!opts.onImage) {
+              return (
+                <div key={k} className="guide__shot guide__shot--still">
+                  <img src={url} alt={b.alt} />
+                </div>
+              );
+            }
             return (
               <button key={k} type="button" className="guide__shot" onClick={() => opts.onImage?.(url, b.alt)} title="Click to see it bigger">
                 <img src={url} alt={b.alt} loading="lazy" />
@@ -163,7 +171,7 @@ export function Render({ blocks, opts }: { blocks: Block[]; opts: Opts }) {
           case "list": {
             const Tag = b.ordered ? "ol" : "ul";
             return (
-              <Tag key={k}>
+              <Tag key={k} {...(b.ordered && b.start !== 1 ? { start: b.start, style: { counterReset: `step ${b.start - 1}` } } : {})}>
                 {b.items.map((item, j) => {
                   const [lead, ...rest] = item;
                   return (

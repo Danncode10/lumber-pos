@@ -1,7 +1,7 @@
 # Lumber POS: guide for the store
 
 Step-by-step help for the people using Lumber POS at the store, with pictures. The lessons go step by step,
-in the order a new staff member learns the program; Part 1 is older and moves into the lessons one by one. The red numbers on each picture match the numbered steps.
+in the order a new staff member learns the program. The red numbers on each picture match the numbered steps.
 
 New to the app? Start with [Finding your way around](../NAVIGATION.md) (menus and where everything is).
 
@@ -12,6 +12,5 @@ New to the app? Start with [Finding your way around](../NAVIGATION.md) (menus an
 | [Lesson 3: Setup, before the first sale](lesson-03-setup.md) | Adding an item, its prices and stock, lumber by board foot, customers and suppliers, shelves, banks, invoice pads | Encoder, admin |
 | [Lesson 4: Stock coming in](lesson-04-stock-coming-in.md) | Entering a delivery, a new selling price, CASH or CHARGE, checking the stock, fixing a delivery | Everyone; fixing a saved one: encoder, admin |
 | [Lesson 5: Selling](lesson-05-selling.md) | Paid now or pay later (utang), the slip, who owes and marking it paid, discounts, another price, invoices from another day | Everyone |
-| [Part 1](phase-1.md) | Stock Movement, "Same item?", Export all data | Cashier, owner |
 
 Pictures use made-up sample items and customers, never the store's real data.

@@ -3,6 +3,10 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { GuideScreen } from "./GuideScreen";
 import { chapters, chaptersFrom, pictureUrl } from "./guides";
 import { parse, slug } from "./markdown";
+import { webGuideHtml } from "./webGuide";
+import { guideApi } from "../../lib/api";
+
+vi.mock("../../lib/api", () => ({ guideApi: { openInWeb: vi.fn() } }));
 
 const SAMPLE = `# Part 9: test chapter
 
@@ -51,7 +55,7 @@ describe("GuideScreen", () => {
     render(<GuideScreen chapters={fake} image={(src) => (src === "img/x.png" ? "/x.png" : undefined)} />);
     expect(screen.getByRole("heading", { level: 1, name: "Part 9: test chapter" })).toBeTruthy();
     const side = screen.getByRole("navigation", { name: "Guide contents" });
-    expect(within(side).getAllByRole("button").map((b) => b.textContent)).toEqual(["Part 9: test chapter", "1. Do a thing", "2. Other thing"]);
+    expect(within(side).getAllByRole("button").map((b) => b.textContent)).toEqual(["Open in web", "Part 9: test chapter", "1. Do a thing", "2. Other thing"]);
     expect(screen.queryByText("Contents")).toBeNull();
     expect(screen.getByRole("img", { name: "The thing" }).getAttribute("src")).toBe("/x.png");
   });
@@ -80,6 +84,30 @@ describe("GuideScreen", () => {
     expect(screen.getByText("1 of 2 done")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "2. Another: mark as done" }));
     expect(screen.getByText("Lesson finished")).toBeTruthy();
+  });
+
+  it("steps go on counting after a picture, like its red numbers", () => {
+    const lesson = chaptersFrom({ "/docs/guide/lesson-09-test.md": "# Lesson 9: test\n\n## 1. Do a thing\n\n1. One.\n2. Two.\n\n![Pic](img/x.png)\n\n3. Three." });
+    render(<GuideScreen chapters={lesson} image={() => "/x.png"} />);
+    const list = screen.getByText("Three.").closest("ol")!;
+    expect(list.start).toBe(3);
+    expect(list.style.counterReset).toBe("step 2");
+  });
+
+  it("Open in web sends every lesson as one page; a problem is shown with Try again", async () => {
+    vi.mocked(guideApi.openInWeb).mockRejectedValueOnce({ kind: "invalid", message: "Couldn't open the web browser. Read the guide here instead." });
+    vi.mocked(guideApi.openInWeb).mockResolvedValue(undefined);
+    const two = chaptersFrom({ "/docs/guide/lesson-08-a.md": "# Lesson 8: a\n\n## 1. First\n\nText.", "/docs/guide/lesson-09-b.md": "# Lesson 9: b\n\n## 1. First\n\nText." });
+    render(<GuideScreen chapters={two} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open in web" }));
+    expect(await screen.findByText(/Couldn't open the web browser/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
+    await screen.findByRole("button", { name: "Open in web" });
+    expect(guideApi.openInWeb).toHaveBeenCalledTimes(2);
+    const html = await webGuideHtml(two);
+    expect(html).toContain('href="#lesson-09-b.md-1-first"');
+    expect(html).toContain('id="lesson-09-b.md-1-first"');
+    expect(html).not.toContain("<button");
   });
 
   it("a chapter that isn't a lesson has nothing to mark", () => {

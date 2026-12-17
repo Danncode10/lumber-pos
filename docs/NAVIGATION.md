@@ -13,7 +13,7 @@ The menus use the old back-office program's words and order, so staff find thing
 |---|---|
 | **Big A logo** (top left) | Back to **Home** |
 | **Setup · Transaction · Monitoring · Report · Utility** | The same five menus as the old program |
-| **Guide** (top right) | Step-by-step help with pictures: what to click for each task. Works without internet |
+| **Guide** (top right) | Step-by-step help with pictures: what to click for each task. **Open in web** shows it in your web browser, beside the app. Works without internet |
 | **Settings** (top right) | Store details on the slip (name, address, TIN), light or dark look, import from the old system. Same screen as **Utility → Maintenance** |
 | **About** (top right) | App version, the software developer, and **Check for updates** |
 

@@ -31,6 +31,19 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Guide: Open in web, old Part 1 removed
+
+**What staff see:** Guide → **Open in web** (top of the list on the left) opens all lessons as one page in the web browser. Part 1 is gone.
+**How it works:** the app puts the lessons, the pictures and its own styles in one page, Rust saves it in the app's cache folder
+(always the same file) and opens it. No internet needed; light or dark follows the app. **Mark as done** stays in the app only.
+**Rules and checks:** "Couldn't open the web browser. Read the guide here instead." if there is none.
+**Why this way:** a page on the internet would need a connection and could show another version than the one installed.
+**Fixed with it:** steps that go on after a picture restarted at 1, so they didn't match the red numbers. They now go on counting.
+**Where in the code:** `src/features/guide/webGuide.tsx`, `markdown.tsx` (`start`), `commands/guide.rs`; CSP `connect-src 'self'` (RULES §5).
+**Tests:** `GuideScreen.test.tsx`. **Commits:** `feat: open the guide in the web browser` (feat/guide-in-browser).
+**Guide:** Lesson 1, card 7. **Open:** "Export all data" and the full Stock Movement steps were only in Part 1: they come back in the
+Settings and Monitoring lessons (`docs/guide/TODO.md`).
+
 ## 2026-12-16 · Guide Lesson 5: Selling
 
 **What staff see:** Guide → Lesson 5: Selling, 12 cards: paid now (GCash), the slip, pay later (utang), other terms, Utang (Charge), Home's

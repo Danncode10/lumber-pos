@@ -59,13 +59,12 @@ Changes that staff never see (refactors, tests, build) don't go here.
   history, press **Keep theirs** or **Use history** (count it in the shop first if you can).
 
 - [ ] 2026-12-07 · Settings → Import from old system · also takes dbo.s1.txt (suppliers); customers keep Cust. no, Contact no, Credit Limit · guide: update "Import from old system" · log: Suppliers and customer details from the old program · feat/phase-2
-- [ ] 2026-12-07 · Settings · Send data to developer button; Developer's email in Store details · guide: update "Settings" (Export all data) · log: Send data to developer · feat/phase-2
+- [ ] 2026-12-07 · Settings · Send data to developer button; Developer's email in Store details · guide: the Settings lesson (Export all data: Settings → Export all data → a .zip in Downloads for the developer) · log: Send data to developer · feat/phase-2
 - [ ] 2026-12-07 · Settings → Stock on Hand check · new panel: Keep theirs / Use history per item · guide: new section "Stock on Hand check" · log: Stock on Hand check · feat/phase-2
 
 ### Phase 3: the Setup menu
 
 Written: `lesson-03-setup.md` (2026-12-15). Left for other lessons:
-- [ ] 2026-12-15 · Part 1 → 2 ("Same item?") · its picture shows the old New Item · guide: new picture, or move it into lesson 3 · log: Product Entry made simple
 
 ### Phase 4: the Transaction menu
 

@@ -916,6 +916,12 @@ export const exportApi = {
     call<ExportSummary & { email: string }>("send_to_developer", { tzOffsetMin: -new Date().getTimezoneOffset() }),
 };
 
+// ── Guide (top bar) ─────────────────────────────────────────────────────────
+export const guideApi = {
+  /** Open in web: keep the page in the cache folder and show it in the web browser. */
+  openInWeb: (html: string) => call<void>("guide_open_in_web", { html }),
+};
+
 // ── Stock Movement (Monitoring → Stock Movement) ────────────────────────────
 /** One line of an item's ledger, in the old screen's columns. */
 export type LedgerRow = {

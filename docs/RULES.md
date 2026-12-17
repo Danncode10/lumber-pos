@@ -83,9 +83,10 @@ docs/             RULES.md (this), UPDATES.md, FEATURES.md
     colors the window's title bar to match. It only changes the window's light/dark look.
   - This app registers the `opener` plugin **with no permission in this file**: only Rust calls it, for
     Settings → **Send data to developer** (show the exported .zip in its folder, open a `mailto:` email to the
-    developer). JS links are not opened by it (`open_js_links_on_click(false)`), and the page can't call it.
+    developer) and Guide → **Open in web** (one file it wrote itself in the app's cache folder). JS links are not opened by it (`open_js_links_on_click(false)`), and the page can't call it.
 - Keep the strict CSP in `tauri.conf.json`. Never set `"csp": null`
-  (Dann Printing Cost had this). No remote scripts, no inline scripts.
+  (Dann Printing Cost had this). No remote scripts, no inline scripts. `connect-src 'self'` only lets the page read the
+  app's own bundled files (the guide's pictures, for Open in web); nothing outside the app.
 - Never load a remote website into a window that has Tauri permissions.
 - Validate every command argument in Rust (`domain`), even if the UI validates too.
   The UI is not a security boundary.

@@ -2624,6 +2624,13 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
   cursor: zoom-in;
   box-shadow: var(--shadow-sm);
 }
+.guide__shot--still {
+  cursor: default;
+}
+.guide__web {
+  width: 100%;
+  margin-bottom: var(--s-2);
+}
 .guide__shot img {
   display: block;
   width: 100%;

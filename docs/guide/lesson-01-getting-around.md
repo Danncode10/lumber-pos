@@ -101,4 +101,6 @@ If you have a sale that isn't saved yet, the program asks first. Press **Keep wo
 
 **You should see:** after Log off, the Log on window again.
 
+Want the lessons beside the program? In **Guide**, press **Open in web**. They open in your web browser, also without internet.
+
 To close the whole program, press **F12** (or **Utility → Exit**), then **Exit**. Everything you saved stays saved.

@@ -147,6 +147,7 @@ pub fn run() {
             commands::reports::report_get,
             commands::reports::report_export,
             commands::stock::stock_ledger,
+            commands::guide::guide_open_in_web,
             commands::export::export_all_data,
             commands::export::send_to_developer,
             commands::prices::price_history,

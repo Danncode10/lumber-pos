@@ -29,6 +29,7 @@ pub fn need(command: &str) -> Option<Need> {
 
         // Look things up, ring up sales, take payments, enter papers (their shortest menu).
         "products_list"
+        | "guide_open_in_web"
         | "products_low_stock"
         | "product_locations"
         | "lumber_quote"

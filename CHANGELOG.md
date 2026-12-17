@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Guide → Open in web: read the lessons in your web browser while you use the app
+- Guide: step numbers match the red numbers on the pictures again
 - Guide: Lesson 5, Selling: paid now, utang, discounts, and who still owes
 - Customer Sales Entry shows the whole price on each line of the invoice
 - Selling on terms: set the 30 or 60 day price right in the Qty box, or pick Other terms and type the days or

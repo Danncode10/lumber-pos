@@ -1,27 +1,15 @@
 import { useState } from "react";
 import { Modal } from "../../components/Modal";
 import { Icon } from "../../components/Icon";
-import { Render, type Block } from "./markdown";
+import { Render } from "./markdown";
+import { cards } from "./cards";
+import { openGuideInWeb } from "./webGuide";
+import { ErrorBanner } from "../../components/ErrorBanner";
+import type { AppError } from "../../lib/errors";
 import { useUser } from "../auth/AuthGate";
 import { chapters as allChapters, pictureUrl, type Chapter } from "./guides";
 
 type Props = { chapters?: Chapter[]; image?: (src: string) => string | undefined };
-
-/** The chapter split into cards: the intro, then one card per "## section". The file's Contents list is dropped (the side list replaces it). */
-function cards(blocks: Block[]): Block[][] {
-  const out: Block[][] = [[]];
-  for (let i = 0; i < blocks.length; i++) {
-    const b = blocks[i];
-    if (!b) continue;
-    if (b.kind === "para" && b.text === "**Contents**" && blocks[i + 1]?.kind === "list") {
-      i++;
-      continue;
-    }
-    if (b.kind === "heading" && b.level === 2) out.push([]);
-    out[out.length - 1]?.push(b);
-  }
-  return out.filter((c) => c.length > 0);
-}
 
 /** The steps of a lesson: its sections. */
 const stepsOf = (c: Chapter) => (c.lesson ? c.sections : []);
@@ -58,7 +46,22 @@ export function GuideScreen({ chapters = allChapters, image = pictureUrl }: Prop
   const [file, setFile] = useState(chapters[0]?.file ?? "");
   const { done, toggle } = useDone(useUser()?.username ?? "");
   const [zoom, setZoom] = useState<{ url: string; alt: string } | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState<AppError | null>(null);
   const chapter = chapters.find((c) => c.file === file) ?? chapters[0];
+
+  const openInWeb = async () => {
+    setOpening(true);
+    setError(null);
+    try {
+      await openGuideInWeb(chapters);
+    } catch (e) {
+      const known = typeof e === "object" && e !== null && "kind" in e;
+      setError(known ? (e as AppError) : { kind: "internal", message: "Couldn't open the guide in the web browser." });
+    } finally {
+      setOpening(false);
+    }
+  };
 
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   const opts = { image, onImage: (url: string, alt: string) => setZoom({ url, alt }), onAnchor: jump };
@@ -84,6 +87,9 @@ export function GuideScreen({ chapters = allChapters, image = pictureUrl }: Prop
   return (
     <section className="guide" aria-label="Guide">
       <nav className="guide__side" aria-label="Guide contents">
+        <button type="button" className="btn guide__web" disabled={opening} title="Read it in your web browser, beside the app" onClick={() => void openInWeb()}>
+          {opening ? "Opening…" : "Open in web"}
+        </button>
         {chapters.map((c) => (
           <div key={c.file} className="guide__chapter">
             <button type="button" className={`guide__chapterbtn${c.file === chapter.file ? " is-on" : ""}`} aria-current={c.file === chapter.file ? "page" : undefined} onClick={() => setFile(c.file)}>
@@ -104,6 +110,7 @@ export function GuideScreen({ chapters = allChapters, image = pictureUrl }: Prop
         ))}
       </nav>
       <article className="guide__body">
+        {error && <ErrorBanner error={error} onRetry={() => void openInWeb()} />}
         {cards(chapter.blocks).map((card, k) => {
           const head = card[0];
           const step = head?.kind === "heading" ? steps.find((s) => s.id === head.id) : undefined;
