@@ -39,9 +39,13 @@ export function InfoCard({ tip }: { tip: TipPos }) {
   );
 }
 
-function positionTip(el: HTMLElement, help: MenuHelp): TipPos {
+function positionTip(el: HTMLElement, help: MenuHelp, below = false): TipPos {
   const r = el.getBoundingClientRect();
   const cardW = 300;
+  if (below) {
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - cardW - 8));
+    return { help, top: r.bottom + 8, left, side: "right" };
+  }
   const gap = 10;
   const fitsRight = r.right + gap + cardW < window.innerWidth - 8;
   const left = fitsRight ? r.right + gap : Math.max(8, r.left - gap - cardW);
@@ -81,7 +85,11 @@ function Items({ items, depth, current, expanded, onToggle, onPick, onHoverInfo,
         const hasHelp = Boolean(MENU_HELP[item.id]);
         return (
           <div key={item.id} className={depth > 0 ? "menu__sub" : undefined}>
-            <div className="menu__row">
+            <div
+              className="menu__row"
+              onMouseEnter={(e) => hasHelp && onHoverInfo(item.id, e.currentTarget)}
+              onMouseLeave={onLeaveInfo}
+            >
               <button
                 type="button"
                 role="menuitem"
@@ -117,16 +125,7 @@ function Items({ items, depth, current, expanded, onToggle, onPick, onHoverInfo,
                 )}
               </button>
               {hasHelp && (
-                <span
-                  className="info-dot"
-                  aria-label={`What ${item.label} means`}
-                  onMouseEnter={(e) => onHoverInfo(item.id, e.currentTarget)}
-                  onMouseLeave={onLeaveInfo}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onHoverInfo(item.id, e.currentTarget);
-                  }}
-                >
+                <span className="info-dot" aria-hidden="true">
                   <InfoIcon />
                 </span>
               )}
@@ -174,9 +173,9 @@ export function MenuBar({ current, onPick, level = "admin" }: Props) {
       return n;
     });
 
-  const showTip = (id: string, el: HTMLElement) => {
+  const showTip = (id: string, el: HTMLElement, below = false) => {
     const help = MENU_HELP[id];
-    if (help) setTip(positionTip(el, help));
+    if (help) setTip(positionTip(el, help, below));
   };
   const clearTip = () => setTip(null);
 
@@ -279,7 +278,11 @@ export function MenuBar({ current, onPick, level = "admin" }: Props) {
               title={menuHelp ? `${menuHelp.title} — ${menuHelp.text}` : undefined}
               className={`menubar__item${isOpen ? " is-open" : ""}${currentMenu === menu.id ? " is-on" : ""}`}
               onClick={() => (isOpen ? close(false) : openMenu(menu.id, null))}
-              onMouseEnter={() => open && open !== menu.id && openMenu(menu.id, null)}
+              onMouseEnter={(e) => {
+                if (open && open !== menu.id) openMenu(menu.id, null);
+                else if (!open) showTip(menu.id, e.currentTarget, true);
+              }}
+              onMouseLeave={() => !open && clearTip()}
             >
               <AccessLabel label={menu.label} accessKey={menu.key} />
             </button>
