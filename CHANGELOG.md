@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Payment Adjustment is now one page for Customer and one for Supplier (Add +, Subtract −, search, edit and delete all on the same screen instead of 6 nested menu items)
+
 - Plain-English "i" info tooltips on every menu item and "What is this?" beside every screen breadcrumb — keeps the old system's names while explaining every tab in normal human words with peso examples
 
 - Payment ▸ Customer / Supplier and Statement of Account compute automatically as you add invoices or type TOTAL PAYMENT — no Compute button needed

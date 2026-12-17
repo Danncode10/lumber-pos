@@ -22,7 +22,7 @@ export type Go =
   | { screen: "invoiceControl" | "editSales" | "purchase" | "editPurchase" | "editTransfer" | "salesReturn" | "editSalesReturn" | "purchaseReturn" | "editPurchaseReturn" | "voucher" }
   | { screen: "transfer"; direction: "in" | "out" }
   | { screen: "payment" | "editPayment" | "editAdjust" | "arLedger"; party: "customer" | "supplier" }
-  | { screen: "adjust"; party: "customer" | "supplier"; kind: "plus" | "minus" }
+  | { screen: "adjust"; party: "customer" | "supplier"; kind?: "plus" | "minus" }
   | { screen: "setupList"; which: "bank_supplier" | "bank_customer" | "location" | "expense" }
   | { screen: "transactions"; start?: TxStart }
   | { screen: "view"; view: ViewId }
@@ -96,8 +96,6 @@ export const LEVEL_OF: Record<string, Level> = {
   "edit-purchase": "encoder",
   "edit-payment-customer": "encoder",
   "edit-payment-supplier": "encoder",
-  "adjust-customer-edit": "encoder",
-  "adjust-supplier-edit": "encoder",
   "edit-transfer": "encoder",
   "sales-return": "encoder",
   "edit-sales-return": "encoder",
@@ -191,24 +189,8 @@ export const MENUS: Menu[] = [
           id: "payment-adjustment",
           label: "Payment Adjustment",
           items: [
-            {
-              id: "adjust-customer",
-              label: "Customer",
-              items: [
-                { id: "adjust-customer-plus", label: "Adjustment +", hint: "Adds to what they owe (interest, extra charge)", go: { screen: "adjust", party: "customer", kind: "plus" } },
-                { id: "adjust-customer-minus", label: "Adjustment -", hint: "Takes off what they owe (discount, write-off)", go: { screen: "adjust", party: "customer", kind: "minus" } },
-                { id: "adjust-customer-edit", label: "Edit/Delete", go: { screen: "editAdjust", party: "customer" } },
-              ],
-            },
-            {
-              id: "adjust-supplier",
-              label: "Supplier",
-              items: [
-                { id: "adjust-supplier-plus", label: "Adjustment +", hint: "Adds to what the store owes", go: { screen: "adjust", party: "supplier", kind: "plus" } },
-                { id: "adjust-supplier-minus", label: "Adjustment -", hint: "Takes off what the store owes", go: { screen: "adjust", party: "supplier", kind: "minus" } },
-                { id: "adjust-supplier-edit", label: "Edit/Delete", go: { screen: "editAdjust", party: "supplier" } },
-              ],
-            },
+            { id: "adjust-customer", label: "Customer", hint: "Add (+), subtract (−), edit or delete", go: { screen: "adjust", party: "customer" } },
+            { id: "adjust-supplier", label: "Supplier", hint: "Add (+), subtract (−), edit or delete", go: { screen: "adjust", party: "supplier" } },
           ],
         },
       ],

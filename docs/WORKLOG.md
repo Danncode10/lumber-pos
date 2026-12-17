@@ -31,6 +31,14 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Unified Payment Adjustment screen (Customer and Supplier)
+
+**What staff see:** **Transaction → Payment Adjustment** now has just two clean choices (**Customer** and **Supplier**) instead of 6 nested sub-sub-items. Each opens one two-pane screen: on the left, switch **Add (+) · owes more** or **Subtract (−) · owes less**, pick the name (with live **Balance now → after this** preview), enter Date, Inv No., Reason, and Amount → **Save**; on the right, search all saved adjustments and (for encoders & admins) click any row to **Update** or **Delete** it right there.
+**Where in the code:** `src/features/payments/AdjustmentScreen.tsx`, `src/features/shell/menus.ts`, `src/features/shell/menuHelp.ts`, `src/App.tsx`, `docs/NAVIGATION.md`.
+**Tests:** `tsc --noEmit` passed; test updates deferred in `PENDING-TESTS.md` while exploring.
+**Commits:** `feat/unified-payment-adjustment`.
+**Guide:** Payments lesson. **Open:** none.
+
 ## 2026-12-17 · Plain-English info tooltips on every menu item and screen breadcrumb
 
 **What staff see:** every old menu name stays as-is, and every menu item now has a circular **i** icon on the right — hover it to see a plain-English explanation (with a small peso example where helpful). Each open dropdown also starts with a 1-line summary of that menu, and the breadcrumb bar now shows the full path (e.g. `Home › Transaction › Payment ▸ Supplier`) with a **"What is this?"** hover chip beside it.

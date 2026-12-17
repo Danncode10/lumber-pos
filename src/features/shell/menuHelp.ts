@@ -137,38 +137,13 @@ export const MENU_HELP: Record<string, MenuHelp> = {
     text: "Adjust what a customer owes you (or what you owe a supplier) WITHOUT making a new invoice — like late interest (+) or a goodwill discount (−).",
   },
   "adjust-customer": {
-    title: "Adjust a customer's utang balance",
-    text: "Add extra charges (+) or take money off (−) a customer's running balance without touching individual invoices.",
-  },
-  "adjust-customer-plus": {
-    title: "Customer owes MORE (+)",
-    text: "Adds an amount to what a customer owes (like late interest, delivery fee, or bounced-check penalty).",
-    example: "Example: add ₱150 late interest → customer's balance goes UP by ₱150.",
-  },
-  "adjust-customer-minus": {
-    title: "Customer owes LESS (−)",
-    text: "Subtracts an amount from what a customer owes (like a special discount, rounding off, or write-off).",
-    example: "Example: forgive ₱50 on a balance → customer's balance goes DOWN by ₱50.",
-  },
-  "adjust-customer-edit": {
-    title: "Fix or delete a customer adjustment",
-    text: "Edit the date, amount, description, or Less/Plus type of a saved customer balance adjustment, or delete it.",
+    title: "Add, subtract, edit or delete customer adjustments",
+    text: "One page for everything: add (+) extra utang like late interest, subtract (−) rebates/discounts, or click a saved adjustment on the right to edit or delete it.",
+    example: "Example: add ₱150 late interest (+), or take ₱50 off (−) as a goodwill discount — no invoice needed.",
   },
   "adjust-supplier": {
-    title: "Adjust what the shop owes a supplier",
-    text: "Add (+) or subtract (−) from the balance the shop owes a supplier without creating a delivery.",
-  },
-  "adjust-supplier-plus": {
-    title: "Shop owes supplier MORE (+)",
-    text: "Adds an amount to what the shop owes a supplier (e.g. extra delivery fee or late charge).",
-  },
-  "adjust-supplier-minus": {
-    title: "Shop owes supplier LESS (−)",
-    text: "Subtracts an amount from what the shop owes a supplier (e.g. supplier rebate or price credit).",
-  },
-  "adjust-supplier-edit": {
-    title: "Fix or delete a supplier adjustment",
-    text: "Edit or delete a saved supplier balance adjustment.",
+    title: "Add, subtract, edit or delete supplier adjustments",
+    text: "One page for everything: add (+) or subtract (−) from what the shop owes a supplier, or click a saved adjustment on the right to edit or delete it.",
   },
   "delivery-in": {
     title: "Move items INTO stock (no bill / no payment)",
