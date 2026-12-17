@@ -16,8 +16,10 @@ export const VIEWS = {
     title: "View Supplier Delivery Entry",
     kinds: [{ kind: "supplierPurchases", label: "Deliveries" }],
     sorts: [byDate, byDesc],
+    filter: { button: "SELECT SUPPLIER", title: "Select Supplier", search: parties("supplier") },
     empty: "No supplier deliveries",
     start: "month",
+    insights: "purchase",
   },
   salesPerItem: {
     title: "View Sales Per Item",
@@ -26,7 +28,7 @@ export const VIEWS = {
     filter: { button: "Select Description", title: "Select Description", search: products },
     empty: "No sales",
     start: "month",
-    insights: true,
+    insights: "sales",
   },
   transfers: {
     title: "View Stock Delivery / Transfer Entry",

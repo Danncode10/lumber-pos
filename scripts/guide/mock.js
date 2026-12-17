@@ -287,6 +287,29 @@
       id: 1, direction: "out", invType: "STK TRA", refNo: "STK1", invRef: "", reason: "Damaged / wet bag", supplier: "", at: now - DAY,
       lines: [{ id: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", qty: 1 }],
     }),
+    view_purchase_insights: () => ({
+      summary: { spendCents: 6150000, cashCents: 1650000, creditCents: 4500000, freightCents: 185000, freightPct: 3.0, deliveriesCount: 14, qtyReceived: 420, uniqueItems: 12, suppliersCount: 3 },
+      topSuppliers: [
+        { supplierId: 2, supplier: "SAMPLE STEEL AND CEMENT SUPPLY", deliveries: 7, cashCents: 500000, creditCents: 3600000, spendCents: 4100000, freightCents: 125000, sharePct: 66.7 },
+        { supplierId: 1, supplier: "SAMPLE HARDWARE TRADING", deliveries: 5, cashCents: 850000, creditCents: 900000, spendCents: 1750000, freightCents: 60000, sharePct: 28.5 },
+        { supplierId: 3, supplier: "SAMPLE SUPPLY", deliveries: 2, cashCents: 300000, creditCents: 0, spendCents: 300000, freightCents: 0, sharePct: 4.9 },
+      ],
+      topSpendItems: [
+        { productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", deliveries: 6, qtyReceived: 180, spendCents: 4050000, stock: 16, reorderLevel: 20 },
+        { productId: 3, sku: "HW-0002", name: 'SAMPLE COMMON NAILS 2"', unit: "kg", deliveries: 4, qtyReceived: 140, spendCents: 980000, stock: 3, reorderLevel: 10 },
+      ],
+      mostRestocked: [
+        { productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", deliveries: 6, qtyReceived: 180, spendCents: 4050000, stock: 16, reorderLevel: 20 },
+        { productId: 3, sku: "HW-0002", name: 'SAMPLE COMMON NAILS 2"', unit: "kg", deliveries: 4, qtyReceived: 140, spendCents: 980000, stock: 3, reorderLevel: 10 },
+      ],
+      topFreight: [
+        { supplierId: 2, supplier: "SAMPLE STEEL AND CEMENT SUPPLY", deliveries: 7, cashCents: 500000, creditCents: 3600000, spendCents: 4100000, freightCents: 125000, sharePct: 66.7 },
+        { supplierId: 1, supplier: "SAMPLE HARDWARE TRADING", deliveries: 5, cashCents: 850000, creditCents: 900000, spendCents: 1750000, freightCents: 60000, sharePct: 28.5 },
+      ],
+      costHikes: [
+        { productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", firstCostCents: 23000, lastCostCents: 25000, changePct: 8.7, deliveries: 6 },
+      ],
+    }),
     view_item_insights: () => ({
       summary: { revenueCents: 4850000, costCents: 3890000, profitCents: 960000, marginPct: 19.8, qtySold: 248, invoicesCount: 64, uniqueItemsSold: 18, restockDeliveries: 11 },
       mostProfitable: [

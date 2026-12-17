@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { expensesApi, salesApi, viewsApi, type ItemInsights, type Sale, type StoreSettings, type ViewColKind, type ViewKind, type ViewPage, type ViewQuery, type ViewSort } from "../../lib/api";
+import { expensesApi, salesApi, viewsApi, type ItemInsights, type PurchaseInsights, type Sale, type StoreSettings, type ViewColKind, type ViewKind, type ViewPage, type ViewQuery, type ViewSort } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { dayRange, qty as showQty, today } from "../../lib/format";
 import { daysIn, isoDay, todayPick, type PeriodPick } from "../../lib/period";
@@ -8,6 +8,7 @@ import { Modal } from "../../components/Modal";
 import { PeriodPicker } from "../../components/PeriodPicker";
 import { PrintList, type PrintJob } from "../../components/PrintList";
 import { CashReturnDialog } from "./CashReturnDialog";
+import { PurchaseInsightsPanel } from "./PurchaseInsightsPanel";
 import { SalesInsightsPanel } from "./SalesInsightsPanel";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
 import { amount } from "../billing/format";
@@ -39,8 +40,8 @@ export type ViewConfig = {
   onRow?: "slip" | "pick";
   /** Print Daily Expense: Edit (the Cash Return) and Delete of the picked expense. */
   expenseEdit?: boolean;
-  /** View Sales Per Item: show a Table | Insights switch with visual shop analytics. */
-  insights?: boolean;
+  /** Show a Table | Insights switch with visual shop analytics ("sales" or "purchase"). */
+  insights?: "sales" | "purchase";
   /** Their printed list (`.frx`) in place of PRINT-Summary: its button, title, and which columns it prints. */
   print?: { button: string; title: string; cols: number[]; footer?: string };
 };
@@ -136,6 +137,7 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
   const [picking, setPicking] = useState(false);
   const [page, setPage] = useState<ViewPage | null>(null);
   const [insights, setInsights] = useState<ItemInsights | null>(null);
+  const [purchaseInsights, setPurchaseInsights] = useState<PurchaseInsights | null>(null);
   const [insightsLoading, setInsightsLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [moreBusy, setMoreBusy] = useState(false);
@@ -184,13 +186,19 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
   useEffect(() => void load(), [load]);
 
   const loadInsights = useCallback(async () => {
-    if (!config.insights || mode !== "insights" || bad || !viewsApi.itemInsights) return;
+    if (!config.insights || mode !== "insights" || bad) return;
     const id = ++insReq.current;
     setInsightsLoading(true);
     try {
-      const pid = filter ? Number(filter.value) : null;
-      const data = await viewsApi.itemInsights(dayRange(from)[0], dayRange(to)[1], pid !== null && Number.isFinite(pid) ? pid : null);
-      if (id === insReq.current) setInsights(data);
+      const fid = filter ? Number(filter.value) : null;
+      const cleanId = fid !== null && Number.isFinite(fid) ? fid : null;
+      if (config.insights === "sales" && viewsApi.itemInsights) {
+        const data = await viewsApi.itemInsights(dayRange(from)[0], dayRange(to)[1], cleanId);
+        if (id === insReq.current) setInsights(data);
+      } else if (config.insights === "purchase" && viewsApi.purchaseInsights) {
+        const data = await viewsApi.purchaseInsights(dayRange(from)[0], dayRange(to)[1], cleanId);
+        if (id === insReq.current) setPurchaseInsights(data);
+      }
     } catch (e) {
       if (id === insReq.current) setError(e as AppError);
     } finally {
@@ -414,21 +422,39 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
 
           {mode === "insights" && config.insights ? (
             <div className="ins__scroll" ref={insBox}>
-              <SalesInsightsPanel
-                data={insights}
-                loading={insightsLoading}
-                rangeText={rangeText}
-                filterLabel={filter?.label ?? null}
-                onPickProduct={(id, label) => {
-                  setFilter({ value: String(id), label });
-                  insBox.current?.scrollTo?.({ top: 0 });
-                }}
-                onClearFilter={() => {
-                  setFilter(null);
-                  insBox.current?.scrollTo?.({ top: 0 });
-                }}
-                onShowTable={() => setMode("table")}
-              />
+              {config.insights === "sales" ? (
+                <SalesInsightsPanel
+                  data={insights}
+                  loading={insightsLoading}
+                  rangeText={rangeText}
+                  filterLabel={filter?.label ?? null}
+                  onPickProduct={(id, label) => {
+                    setFilter({ value: String(id), label });
+                    insBox.current?.scrollTo?.({ top: 0 });
+                  }}
+                  onClearFilter={() => {
+                    setFilter(null);
+                    insBox.current?.scrollTo?.({ top: 0 });
+                  }}
+                  onShowTable={() => setMode("table")}
+                />
+              ) : (
+                <PurchaseInsightsPanel
+                  data={purchaseInsights}
+                  loading={insightsLoading}
+                  rangeText={rangeText}
+                  filterLabel={filter?.label ?? null}
+                  onPickSupplier={(id, label) => {
+                    setFilter({ value: String(id), label });
+                    insBox.current?.scrollTo?.({ top: 0 });
+                  }}
+                  onClearFilter={() => {
+                    setFilter(null);
+                    insBox.current?.scrollTo?.({ top: 0 });
+                  }}
+                  onShowTable={() => setMode("table")}
+                />
+              )}
             </div>
           ) : (
             <div className="work__list work__list--dense salesview__list" ref={box}>
@@ -491,7 +517,9 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
             <div className="work__bar salesview__footbar">
               <span className="muted pay__note">
                 {mode === "insights"
-                  ? "Click any item bar to filter both Insights and Table to that item."
+                  ? config.insights === "purchase"
+                    ? "Click any supplier bar to inspect that supplier's deliveries and spending."
+                    : "Click any item bar to inspect that item's buyers and restocks."
                   : config.expenseEdit
                     ? "Click an expense row to record Cash Return (Edit) or Delete it."
                     : config.onRow === "pick"

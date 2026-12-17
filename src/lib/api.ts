@@ -951,6 +951,45 @@ export type ItemInsights = {
   topCustomers: CustomerRank[];
   lowMargin: ItemRank[];
 };
+export type SupplierSpendRank = {
+  supplierId: number;
+  supplier: string;
+  deliveries: number;
+  cashCents: number;
+  creditCents: number;
+  spendCents: number;
+  freightCents: number;
+  sharePct: number;
+};
+export type CostHike = {
+  productId: number;
+  sku: string;
+  name: string;
+  unit: string;
+  firstCostCents: number;
+  lastCostCents: number;
+  changePct: number;
+  deliveries: number;
+};
+export type PurchaseInsightsSummary = {
+  spendCents: number;
+  cashCents: number;
+  creditCents: number;
+  freightCents: number;
+  freightPct: number;
+  deliveriesCount: number;
+  qtyReceived: number;
+  uniqueItems: number;
+  suppliersCount: number;
+};
+export type PurchaseInsights = {
+  summary: PurchaseInsightsSummary;
+  topSuppliers: SupplierSpendRank[];
+  topSpendItems: RestockRank[];
+  mostRestocked: RestockRank[];
+  topFreight: SupplierSpendRank[];
+  costHikes: CostHike[];
+};
 export const viewsApi = {
   /** One page of a view (newest first), with the count and totals of the whole range. */
   page: (query: ViewQuery, offset: number, limit: number) => call<ViewPage>("view_page", { query, offset, limit }),
@@ -959,6 +998,9 @@ export const viewsApi = {
   /** SQL-aggregated shop insights (most profitable, fastest moving, most restocked, top customers, low margin). */
   itemInsights: (fromMs: number, toMs: number, productId: number | null) =>
     call<ItemInsights>("view_item_insights", { fromMs, toMs, productId }),
+  /** SQL-aggregated supplier purchase insights (top suppliers, biggest spend items, restocks, freight, cost hikes). */
+  purchaseInsights: (fromMs: number, toMs: number, supplierId: number | null) =>
+    call<PurchaseInsights>("view_purchase_insights", { fromMs, toMs, supplierId }),
 };
 
 export const reportsApi = {

@@ -877,6 +877,263 @@ pub fn item_insights(
     })
 }
 
+/// One ranked supplier by total purchase spend in the period.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SupplierSpendRank {
+    pub supplier_id: i64,
+    pub supplier: String,
+    pub deliveries: i64,
+    pub cash_cents: Cents,
+    pub credit_cents: Cents,
+    pub spend_cents: Cents,
+    pub freight_cents: Cents,
+    pub share_pct: f64,
+}
+
+/// One item whose supplier unit cost rose ≥ 5% within the period.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CostHike {
+    pub product_id: i64,
+    pub sku: String,
+    pub name: String,
+    pub unit: String,
+    pub first_cost_cents: Cents,
+    pub last_cost_cents: Cents,
+    pub change_pct: f64,
+    pub deliveries: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PurchaseInsightsSummary {
+    pub spend_cents: Cents,
+    pub cash_cents: Cents,
+    pub credit_cents: Cents,
+    pub freight_cents: Cents,
+    pub freight_pct: f64,
+    pub deliveries_count: i64,
+    pub qty_received: f64,
+    pub unique_items: i64,
+    pub suppliers_count: i64,
+}
+
+/// Analytics snapshot for Monitoring → View Supplier Purchase Entry (Insights tab), aggregated in SQL.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PurchaseInsights {
+    pub summary: PurchaseInsightsSummary,
+    pub top_suppliers: Vec<SupplierSpendRank>,
+    pub top_spend_items: Vec<RestockRank>,
+    pub most_restocked: Vec<RestockRank>,
+    pub top_freight: Vec<SupplierSpendRank>,
+    pub cost_hikes: Vec<CostHike>,
+}
+
+/// Supplier purchase insights for a date range (and optional single supplier), computed in SQL.
+pub fn purchase_insights(
+    db: &Db,
+    from_ms: i64,
+    to_ms: i64,
+    supplier_id: Option<i64>,
+) -> AppResult<PurchaseInsights> {
+    if to_ms < from_ms || (to_ms - from_ms) / DAY_MS > MAX_DAYS {
+        return Err(AppError::invalid("Pick a valid date range."));
+    }
+    let conn = db.conn();
+    let sid = supplier_id.unwrap_or(-1);
+
+    let (spend_cents, cash_cents, credit_cents, freight_cents, deliveries_count, suppliers_count): (
+        Cents,
+        Cents,
+        Cents,
+        Cents,
+        i64,
+        i64,
+    ) = conn.query_row(
+        "SELECT COALESCE(SUM(p.total_cents), 0),
+                COALESCE(SUM(CASE WHEN p.inv_type = 'CASH' THEN p.total_cents ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN p.inv_type = 'CHARGE' THEN p.total_cents ELSE 0 END), 0),
+                COALESCE(SUM(p.freight_cents), 0),
+                COUNT(DISTINCT p.id),
+                COUNT(DISTINCT p.supplier_id)
+           FROM purchases p
+          WHERE p.purchased_at >= ?1 AND p.purchased_at < ?2
+            AND (?3 = -1 OR p.supplier_id = ?3)",
+        rusqlite::params![from_ms, to_ms, sid],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
+    )?;
+
+    let (qty_received, unique_items): (f64, i64) = conn.query_row(
+        "SELECT COALESCE(SUM(i.qty), 0), COUNT(DISTINCT i.product_id)
+           FROM purchase_items i
+           JOIN purchases p ON p.id = i.purchase_id
+          WHERE p.purchased_at >= ?1 AND p.purchased_at < ?2
+            AND (?3 = -1 OR p.supplier_id = ?3)",
+        rusqlite::params![from_ms, to_ms, sid],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+
+    let supplier_sql = |order: &str, extra_where: &str, limit: i64| {
+        format!(
+            "SELECT p.supplier_id,
+                    p.supplier,
+                    COUNT(DISTINCT p.id) AS deliveries,
+                    COALESCE(SUM(CASE WHEN p.inv_type = 'CASH' THEN p.total_cents ELSE 0 END), 0) AS cash,
+                    COALESCE(SUM(CASE WHEN p.inv_type = 'CHARGE' THEN p.total_cents ELSE 0 END), 0) AS credit,
+                    COALESCE(SUM(p.total_cents), 0) AS spend,
+                    COALESCE(SUM(p.freight_cents), 0) AS freight
+               FROM purchases p
+              WHERE p.purchased_at >= ?1 AND p.purchased_at < ?2
+                AND (?3 = -1 OR p.supplier_id = ?3)
+                {extra_where}
+           GROUP BY p.supplier_id
+           ORDER BY {order}
+              LIMIT {limit}"
+        )
+    };
+
+    let read_supplier = |r: &rusqlite::Row<'_>| -> rusqlite::Result<SupplierSpendRank> {
+        let spend: Cents = r.get(5)?;
+        Ok(SupplierSpendRank {
+            supplier_id: r.get(0)?,
+            supplier: r.get(1)?,
+            deliveries: r.get(2)?,
+            cash_cents: r.get(3)?,
+            credit_cents: r.get(4)?,
+            spend_cents: spend,
+            freight_cents: r.get(6)?,
+            share_pct: pct(spend, spend_cents),
+        })
+    };
+
+    let top_suppliers = conn
+        .prepare(&supplier_sql("spend DESC, deliveries DESC", "", 10))?
+        .query_map(rusqlite::params![from_ms, to_ms, sid], read_supplier)?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let top_freight = conn
+        .prepare(&supplier_sql(
+            "freight DESC, spend DESC",
+            "AND p.freight_cents > 0",
+            8,
+        ))?
+        .query_map(rusqlite::params![from_ms, to_ms, sid], read_supplier)?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let item_sql = |order: &str, limit: i64| {
+        format!(
+            "SELECT i.product_id,
+                    COALESCE(pr.sku, i.sku),
+                    COALESCE(pr.name, i.name),
+                    COALESCE(pr.unit, i.unit),
+                    COUNT(DISTINCT p.id) AS deliveries,
+                    COALESCE(SUM(i.qty), 0) AS qty,
+                    COALESCE(SUM(i.amount_cents), 0) AS spend,
+                    COALESCE(pr.stock, 0),
+                    COALESCE(pr.stock_counted, 0),
+                    COALESCE(pr.reorder_level, 0)
+               FROM purchase_items i
+               JOIN purchases p ON p.id = i.purchase_id
+          LEFT JOIN products pr ON pr.id = i.product_id
+              WHERE p.purchased_at >= ?1 AND p.purchased_at < ?2
+                AND (?3 = -1 OR p.supplier_id = ?3)
+           GROUP BY i.product_id
+           ORDER BY {order}
+              LIMIT {limit}"
+        )
+    };
+
+    let read_restock = |r: &rusqlite::Row<'_>| -> rusqlite::Result<RestockRank> {
+        let counted: i64 = r.get(8)?;
+        let stock: f64 = r.get(7)?;
+        Ok(RestockRank {
+            product_id: r.get(0)?,
+            sku: r.get(1)?,
+            name: r.get(2)?,
+            unit: r.get(3)?,
+            deliveries: r.get(4)?,
+            qty_received: r.get(5)?,
+            spend_cents: r.get(6)?,
+            stock: if counted != 0 { Some(stock) } else { None },
+            reorder_level: r.get(9)?,
+        })
+    };
+
+    let top_spend_items = conn
+        .prepare(&item_sql("spend DESC, qty DESC", 10))?
+        .query_map(rusqlite::params![from_ms, to_ms, sid], read_restock)?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let most_restocked = conn
+        .prepare(&item_sql("deliveries DESC, qty DESC", 10))?
+        .query_map(rusqlite::params![from_ms, to_ms, sid], read_restock)?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let cost_hikes = conn
+        .prepare(
+            "WITH ordered AS (
+                SELECT i.product_id,
+                       COALESCE(pr.sku, i.sku) AS sku,
+                       COALESCE(pr.name, i.name) AS name,
+                       COALESCE(pr.unit, i.unit) AS unit,
+                       i.unit_cost_cents,
+                       ROW_NUMBER() OVER (PARTITION BY i.product_id ORDER BY p.purchased_at ASC, i.id ASC) AS rn_first,
+                       ROW_NUMBER() OVER (PARTITION BY i.product_id ORDER BY p.purchased_at DESC, i.id DESC) AS rn_last,
+                       COUNT(*) OVER (PARTITION BY i.product_id) AS cnt
+                  FROM purchase_items i
+                  JOIN purchases p ON p.id = i.purchase_id
+             LEFT JOIN products pr ON pr.id = i.product_id
+                 WHERE p.purchased_at >= ?1 AND p.purchased_at < ?2
+                   AND (?3 = -1 OR p.supplier_id = ?3)
+                   AND i.unit_cost_cents > 0
+             )
+             SELECT f.product_id, f.sku, f.name, f.unit, f.unit_cost_cents, l.unit_cost_cents, f.cnt
+               FROM ordered f
+               JOIN ordered l ON l.product_id = f.product_id
+              WHERE f.rn_first = 1 AND l.rn_last = 1 AND f.cnt >= 2
+                AND l.unit_cost_cents > f.unit_cost_cents
+                AND CAST(l.unit_cost_cents - f.unit_cost_cents AS REAL) / f.unit_cost_cents >= 0.05
+              ORDER BY CAST(l.unit_cost_cents - f.unit_cost_cents AS REAL) / f.unit_cost_cents DESC
+              LIMIT 8",
+        )?
+        .query_map(rusqlite::params![from_ms, to_ms, sid], |r| {
+            let first: Cents = r.get(4)?;
+            let last: Cents = r.get(5)?;
+            Ok(CostHike {
+                product_id: r.get(0)?,
+                sku: r.get(1)?,
+                name: r.get(2)?,
+                unit: r.get(3)?,
+                first_cost_cents: first,
+                last_cost_cents: last,
+                change_pct: pct(last - first, first),
+                deliveries: r.get(6)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+
+    Ok(PurchaseInsights {
+        summary: PurchaseInsightsSummary {
+            spend_cents,
+            cash_cents,
+            credit_cents,
+            freight_cents,
+            freight_pct: pct(freight_cents, spend_cents),
+            deliveries_count,
+            qty_received,
+            unique_items,
+            suppliers_count,
+        },
+        top_suppliers,
+        top_spend_items,
+        most_restocked,
+        top_freight,
+        cost_hikes,
+    })
+}
+
 /// The CSV's file name: the view's name and a checked date label.
 pub fn file_name(kind: ViewKind, label: &str) -> AppResult<String> {
     if label.is_empty()

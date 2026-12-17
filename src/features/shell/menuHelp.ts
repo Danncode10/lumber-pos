@@ -194,8 +194,9 @@ export const MENU_HELP: Record<string, MenuHelp> = {
     example: "Example: switch to Yearly + Insights to see which items make the most profit and which fast movers need bulk restocking.",
   },
   "view-purchases": {
-    title: "List of supplier deliveries received",
-    text: "Look up all items received from suppliers in a date range, filter by one supplier, and export to CSV.",
+    title: "Supplier deliveries & Purchase Insights (Daily / Monthly / Yearly)",
+    text: "Look up all items received from suppliers in any Daily, Monthly, Yearly or custom range, filter by supplier, and switch to Insights to see top suppliers by spend, biggest-spend items, most restocked items, freight costs, and supplier price hikes.",
+    example: "Example: switch to Yearly + Insights to see which supplier gets most of your budget and which items had supplier cost hikes.",
   },
   "view-transfers": {
     title: "List of stock transfers (In & Out)",

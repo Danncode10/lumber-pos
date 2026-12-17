@@ -31,6 +31,14 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Purchase Insights tab in Monitoring → View Supplier Purchase Entry
+
+**What staff see:** **Monitoring → View Supplier Purchase Entry** now has a **Table | Insights** toggle and **SELECT SUPPLIER** filter. **Insights** shows 4 KPI cards (Total Purchased with Cash/Charge split, Total Freight & % of spend, Deliveries Received, Active Suppliers), **Top Suppliers by Spend** (clickable to inspect one supplier with a **← Back to all suppliers** bar), **Biggest Spend by Item**, **Most Frequently Restocked Items**, **Highest Freight Costs**, and **Supplier Price Hike Watch** (+5% or more unit cost increase across deliveries in the period).
+**Where in the code:** `src-tauri/src/db/views.rs` (`purchase_insights`), `src-tauri/src/commands/views.rs` (`view_purchase_insights`), `src-tauri/src/lib.rs`, `src-tauri/src/domain/{access,activity}.rs`, `src/lib/api.ts`, `src/features/views/{PurchaseInsightsPanel,ViewScreen,configs}.tsx`, `src/features/shell/menuHelp.ts`.
+**Tests:** `tsc --noEmit`, `cargo check`, `ViewScreen.test.tsx`, light & dark screenshot check.
+**Commits:** `feat/supplier-purchase-insights`.
+**Guide:** Monitoring lesson. **Open:** none.
+
 ## 2026-12-17 · Modern look for all Monitoring/Report views + Shop Insights in View Sales Per Item
 
 **What staff see:** Every `ViewScreen` screen (15 screens across Monitoring, Report, and Utility — View Sales Per Item, Supplier Purchases, Stock Transfers, Paid/Unpaid, Customer/Supplier History, Returns, Expenses, Supplier DueDate, Print Daily Expense, Collected Cheque, Deleted Sales/Items) now uses the modern card frame with clean summary total tiles at top (no `===>` arrows), a **Daily / Monthly / Yearly** PeriodPicker right beside custom `Trandate` dates, segmented tabs, and a pinned footer bar. **Monitoring → View Sales Per Item** also gains a **Table | Insights** switch with visual horizontal-bar cards for **Most Profitable Items**, **Fastest-Moving Items** (with low-stock badges), **Most Frequently Restocked**, **Top Customers**, and a **Pricing Watch** alert for items below 8% margin or sold at a loss — all filtered by any Daily / Monthly / Yearly range or a single item.

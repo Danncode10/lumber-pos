@@ -216,6 +216,7 @@ pub fn run() {
             commands::views::view_page,
             commands::views::view_export,
             commands::views::view_item_insights,
+            commands::views::view_purchase_insights,
             commands::expenses::expense_cash_return,
             commands::inventory_list::inventory_list_page,
             commands::statement::statement_compute,
