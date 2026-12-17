@@ -23,8 +23,6 @@ function periodRange(p: PeriodPick): [string, string] {
   return [isoDay(p), isoDay(p)];
 }
 
-/** byAgent: Monitoring → View Customer Sales-Agent (their vhsale002, 8.4): the same screen with SALES AGENT and
- * ENCODER, each with its own Display. */
 /** Who works here now first; names found only on old sales after them, so old sales can still be looked up. */
 function Names({ staff, all }: { staff: string[]; all: string[] }) {
   const now = new Set(staff.map((n) => n.toLowerCase()));
@@ -46,11 +44,9 @@ function Names({ staff, all }: { staff: string[]; all: string[] }) {
 type Props = { store: StoreSettings | null; onExit: () => void; byAgent?: boolean };
 
 /**
- * Monitoring → View Customer Sales Entry: a copy of the old screen (vhsale). Trandate from / to,
- * Display by Description, Daily / Monthly / Yearly period buttons, one row per item sold, Total Cash /
- * Cost / Credit / Profit, PRINT-Summary and Exit. Ours adds Download sales CSV and a click on a row
- * shows its slip. Owner, 2026-12-06: typed Trandates show at once (no Display button) and grey out
- * Daily / Monthly / Yearly; Display by Description is an on / off sort.
+ * Monitoring → View Customer Sales Entry (and View Customer Sales-Agent when `byAgent` is true): modern card layout
+ * with 4 summary totals up top, aligned Period + Trandate filter bar, dense clickable sales table (click any row for
+ * its slip), and CSV / Print / Exit in the footer. Keeps every old column, label and rule.
  */
 export function ViewSalesEntryScreen({ store, onExit, byAgent = false }: Props) {
   const [periodPick, setPeriodPick] = useState<PeriodPick>(() => todayPick());
@@ -196,178 +192,231 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false }: Props) 
   const rangeText = shown.from === shown.to ? trandate(dayRange(shown.from)[0]) : `${trandate(dayRange(shown.from)[0])} to ${trandate(dayRange(shown.to)[0])}`;
 
   return (
-    <section className="salesview" aria-labelledby="salesview-title">
+    <section className="page--desk" aria-labelledby="salesview-title">
       <h1 id="salesview-title" className="sr-only">
         {byAgent ? "View Customer Sales Entry - Agent" : "View Customer Sales Entry"}
       </h1>
 
-      <div className="salesview__top">
-        <fieldset className="salesview__dates">
-          <legend>Trandate</legend>
-          <input type="date" className="input" aria-label="Trandate from" value={from} max={today()} onChange={(e) => typeDates(e.target.value, to)} />
-          <span>to</span>
-          <input type="date" className="input" aria-label="Trandate to" value={to} max={today()} onChange={(e) => typeDates(from, e.target.value)} />
-        </fieldset>
-        {!byAgent && (
-        <button
-          type="button"
-          className={`btn${byDescription ? " btn--primary" : ""}`}
-          aria-pressed={byDescription}
-          title="Sort the lines by Description instead of by day and Inv. no"
-          onClick={toggleByDescription}
-          disabled={loading}
-        >
-          Display by Description
-        </button>
-        )}
-        <PeriodPicker pick={periodPick} onPick={pickPeriod} idPrefix="sv" active={periodOn} />
-        <span className="salesview__spacer" />
-        {!byAgent && (
-        <button type="button" className="btn" onClick={() => void exportCsv()} disabled={busy || !page || page.totalRows === 0}>
-          {busy ? "Saving…" : "Download sales CSV"}
-        </button>
-        )}
-      </div>
-      {byAgent && (
-        <div className="salesview__top" aria-label="Sales agent and encoder">
-          <label htmlFor="sv-agent">SALES AGENT</label>
-          <select id="sv-agent" className="input" value={agent} onChange={(e) => setAgent(e.target.value)} disabled={!people}>
-            <option value="">(everyone)</option>
-            {people && <Names staff={people.staff} all={people.agents} />}
-          </select>
-          <button type="button" className="btn" aria-label="Display SALES AGENT" disabled={loading} onClick={() => setShown((s) => ({ ...s, who: { agent, encoder: "" } }))}>
-            Display
-          </button>
-          <label htmlFor="sv-encoder">ENCODER</label>
-          <select id="sv-encoder" className="input" value={encoder} onChange={(e) => setEncoder(e.target.value)} disabled={!people}>
-            <option value="">(everyone)</option>
-            {people && <Names staff={people.staff} all={people.encoders} />}
-          </select>
-          <button type="button" className="btn" aria-label="Display ENCODER" disabled={loading} onClick={() => setShown((s) => ({ ...s, who: { agent: "", encoder } }))}>
-            Display
-          </button>
-          {whoText && (
-            <span className="muted" role="status">
-              Showing {whoText}
+      <div className="work work--fill">
+        <div className="work__pane salesview__pane">
+          <div className="work__head">
+            <h2>{byAgent ? "View Customer Sales-Agent" : "View Customer Sales Entry"}</h2>
+            <span className="work__state">
+              {loading ? "Loading…" : page ? `${page.totalRows.toLocaleString("en-PH")} ${page.totalRows === 1 ? "line" : "lines"} · ${rangeText}` : rangeText}
             </span>
+          </div>
+
+          <dl className="salesview__stats" aria-label="Sales totals">
+            <div className="salesview__stat">
+              <dt>Total Cash</dt>
+              <dd aria-label="Total Cash">{amount(t?.cashCents ?? 0)}</dd>
+            </div>
+            <div className="salesview__stat">
+              <dt>Total Credit</dt>
+              <dd aria-label="Total Credit">{amount(t?.creditCents ?? 0)}</dd>
+            </div>
+            <div className="salesview__stat">
+              <dt>Total Cost</dt>
+              <dd aria-label="Total Cost">{amount(t?.costCents ?? 0)}</dd>
+            </div>
+            <div className="salesview__stat salesview__stat--profit">
+              <dt>Total Profit</dt>
+              <dd aria-label="Total Profit">{amount(t?.profitCents ?? 0)}</dd>
+            </div>
+          </dl>
+
+          <div className="salesview__bar">
+            <PeriodPicker pick={periodPick} onPick={pickPeriod} idPrefix="sv" active={periodOn} />
+            <div className="salesview__dates">
+              <span className="label">Trandate</span>
+              <input type="date" className="input" aria-label="Trandate from" value={from} max={today()} onChange={(e) => typeDates(e.target.value, to)} />
+              <span className="muted">to</span>
+              <input type="date" className="input" aria-label="Trandate to" value={to} max={today()} onChange={(e) => typeDates(from, e.target.value)} />
+            </div>
+            {!byAgent && (
+              <button
+                type="button"
+                className={`btn${byDescription ? " btn--primary" : ""}`}
+                aria-pressed={byDescription}
+                title="Sort the lines by Description instead of by day and Inv. no"
+                onClick={toggleByDescription}
+                disabled={loading}
+              >
+                Display by Description
+              </button>
+            )}
+          </div>
+
+          {byAgent && (
+            <div className="salesview__bar salesview__agents" aria-label="Sales agent and encoder">
+              <div className="salesview__who">
+                <label htmlFor="sv-agent" className="label">
+                  SALES AGENT
+                </label>
+                <select id="sv-agent" className="input" value={agent} onChange={(e) => setAgent(e.target.value)} disabled={!people}>
+                  <option value="">(everyone)</option>
+                  {people && <Names staff={people.staff} all={people.agents} />}
+                </select>
+                <button type="button" className="btn" aria-label="Display SALES AGENT" disabled={loading} onClick={() => setShown((s) => ({ ...s, who: { agent, encoder: "" } }))}>
+                  Display
+                </button>
+              </div>
+              <div className="salesview__who">
+                <label htmlFor="sv-encoder" className="label">
+                  ENCODER
+                </label>
+                <select id="sv-encoder" className="input" value={encoder} onChange={(e) => setEncoder(e.target.value)} disabled={!people}>
+                  <option value="">(everyone)</option>
+                  {people && <Names staff={people.staff} all={people.encoders} />}
+                </select>
+                <button type="button" className="btn" aria-label="Display ENCODER" disabled={loading} onClick={() => setShown((s) => ({ ...s, who: { agent: "", encoder } }))}>
+                  Display
+                </button>
+              </div>
+              {whoText && (
+                <span className="work__state is-changing" role="status">
+                  Showing {whoText}
+                </span>
+              )}
+            </div>
           )}
-        </div>
-      )}
-      {badRange && <p className="salesview__warn">Check the Trandate: "to" must be on or after "from", at most one year.</p>}
-      {saved && (
-        <p className="muted" role="status">
-          Saved to {saved}
-        </p>
-      )}
-      {error && <ErrorBanner error={error} onRetry={load} />}
 
-      <div className="salesview__grid" ref={gridBox}>
-        <table className="billgrid billgrid--view" aria-label="Customer sales entries">
-          <thead>
-            <tr>
-              <th>Trandate</th>
-              <th>Inv. no</th>
-              <th>Customer</th>
-              <th>Description</th>
-              <th className="num">Qty</th>
-              <th className="num">Unit Cost</th>
-              <th className="num">S-Price</th>
-              <th className="num">Cash</th>
-              <th className="num">Credit</th>
-              <th className="num">Net</th>
-              <th className="num">Freight</th>
-              <th className="num">Cm</th>
-              <th className="num">Tcm</th>
-              <th>Mode of Payment</th>
-              <th>Ref No.</th>
-            </tr>
-          </thead>
-          <tbody>
-            {page === null && !error && (
-              <tr>
-                <td colSpan={15} className="muted" role="status">
-                  Loading…
-                </td>
-              </tr>
-            )}
-            {page?.rows.length === 0 && (
-              <tr>
-                <td colSpan={15} className="muted">
-                  {whoText ? `No sales of ${whoText} on ${rangeText}.` : `No sales on ${rangeText}. Encode them in Transaction → Customer Sales Entry.`}
-                </td>
-              </tr>
-            )}
-            {page?.rows.map((r, i) => (
-              <tr key={`${r.saleId}-${i}`} className={i === pick ? "is-pick" : ""} aria-selected={i === pick} onClick={() => void openSlip(i)} title="Show the slip">
-                <td>{trandate(r.soldAt)}</td>
-                <td>{r.invNo}</td>
-                <td className="salesview__cust">{r.customer}</td>
-                <td className="salesview__desc">{r.description}</td>
-                <td className="num">{showQty(r.qty)}</td>
-                <td className="num">{amount(r.unitCostCents)}</td>
-                <td className="num">{amount(r.priceCents)}</td>
-                <td className="num">{amount(r.cashCents)}</td>
-                <td className="num">{amount(r.creditCents)}</td>
-                <td className="num">{amount(r.netCents)}</td>
-                <td className="num">{amount(r.freightCents)}</td>
-                <td className="num">{amount(r.cmCents)}</td>
-                <td className="num">{amount(r.tcmCents)}</td>
-                <td>{PAYMENT_LABELS[r.paymentMethod as keyof typeof PAYMENT_LABELS] ?? r.paymentMethod}</td>
-                <td>{r.reference}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div ref={sentinel} aria-hidden="true" />
-        {page && page.totalRows > page.rows.length && (
-          <p className="billing__more muted">
-            Showing the newest {page.rows.length.toLocaleString("en-PH")} of {page.totalRows.toLocaleString("en-PH")} lines (the totals count them all); scroll for more.{" "}
-            <button type="button" className="btn btn--ghost" onClick={() => void loadMore()} disabled={moreBusy}>
-              {moreBusy ? "Loading…" : "Show more"}
-            </button>
-          </p>
-        )}
-      </div>
+          {badRange && <p className="field__error">Check the Trandate: "to" must be on or after "from", at most one year.</p>}
+          {saved && (
+            <p className="muted pay__note" role="status">
+              Saved to {saved}
+            </p>
+          )}
+          {error && <ErrorBanner error={error} onRetry={load} />}
 
-      <div className="salesview__bottom">
-        <dl className="salesview__totals">
-          <dt>Total Cash ===&gt;</dt>
-          <dd aria-label="Total Cash">{amount(t?.cashCents ?? 0)}</dd>
-          <dt>Total Credit ===&gt;</dt>
-          <dd aria-label="Total Credit">{amount(t?.creditCents ?? 0)}</dd>
-          <dt>Total Cost ===&gt;</dt>
-          <dd aria-label="Total Cost">{amount(t?.costCents ?? 0)}</dd>
-          <dt>Total Profit===&gt;</dt>
-          <dd aria-label="Total Profit">{amount(t?.profitCents ?? 0)}</dd>
-        </dl>
-        <div className="salesview__buttons">
-          <button type="button" className="btn" onClick={() => window.print()} disabled={!page}>
-            PRINT-Summary
-          </button>
-          <button type="button" className="btn" onClick={onExit}>
-            Exit
-          </button>
+          <div className="work__list work__list--dense salesview__list" ref={gridBox}>
+            <table className="table table--click salesview__table" aria-label="Customer sales entries">
+              <thead>
+                <tr>
+                  <th>Trandate</th>
+                  <th>Inv. no</th>
+                  <th>Customer</th>
+                  <th>Description</th>
+                  <th className="num">Qty</th>
+                  <th className="num" title="Cost per unit at the time of sale">
+                    Unit Cost
+                  </th>
+                  <th className="num" title="Selling price charged per unit">
+                    S-Price
+                  </th>
+                  <th className="num">Cash</th>
+                  <th className="num">Credit</th>
+                  <th className="num" title="Profit after freight (Tcm − Freight)">
+                    Net
+                  </th>
+                  <th className="num">Freight</th>
+                  <th className="num" title="Profit per unit (S-Price − Unit Cost)">
+                    Cm
+                  </th>
+                  <th className="num" title="Line profit (Cm × Qty)">
+                    Tcm
+                  </th>
+                  <th>Mode of Payment</th>
+                  <th>Ref No.</th>
+                </tr>
+              </thead>
+              <tbody>
+                {page === null && !error && (
+                  <tr>
+                    <td colSpan={15} className="muted" role="status">
+                      Loading…
+                    </td>
+                  </tr>
+                )}
+                {page?.rows.length === 0 && (
+                  <tr>
+                    <td colSpan={15} className="muted">
+                      {whoText ? `No sales of ${whoText} on ${rangeText}.` : `No sales on ${rangeText}. Encode them in Transaction → Customer Sales Entry.`}
+                    </td>
+                  </tr>
+                )}
+                {page?.rows.map((r, i) => (
+                  <tr key={`${r.saleId}-${i}`} tabIndex={0} className={i === pick ? "is-pick" : undefined} aria-selected={i === pick} onClick={() => void openSlip(i)} onKeyDown={(e) => e.key === "Enter" && void openSlip(i)} title="Click to show the slip">
+                    <td>{trandate(r.soldAt)}</td>
+                    <td className="strong">{r.invNo}</td>
+                    <td className="salesview__cust">{r.customer}</td>
+                    <td className="salesview__desc">{r.description}</td>
+                    <td className="num">{showQty(r.qty)}</td>
+                    <td className="num">{amount(r.unitCostCents)}</td>
+                    <td className="num">{amount(r.priceCents)}</td>
+                    <td className={`num${r.cashCents === 0 ? " muted" : " strong"}`}>{amount(r.cashCents)}</td>
+                    <td className={`num${r.creditCents === 0 ? " muted" : " strong"}`}>{amount(r.creditCents)}</td>
+                    <td className="num strong">{amount(r.netCents)}</td>
+                    <td className={`num${r.freightCents === 0 ? " muted" : ""}`}>{amount(r.freightCents)}</td>
+                    <td className="num">{amount(r.cmCents)}</td>
+                    <td className="num">{amount(r.tcmCents)}</td>
+                    <td>{PAYMENT_LABELS[r.paymentMethod as keyof typeof PAYMENT_LABELS] ?? r.paymentMethod}</td>
+                    <td className="muted">{r.reference}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div ref={sentinel} aria-hidden="true" />
+            {page && page.totalRows > page.rows.length && (
+              <p className="billing__more muted">
+                Showing the newest {page.rows.length.toLocaleString("en-PH")} of {page.totalRows.toLocaleString("en-PH")} lines (the totals count them all); scroll for more.{" "}
+                <button type="button" className="btn btn--ghost" onClick={() => void loadMore()} disabled={moreBusy}>
+                  {moreBusy ? "Loading…" : "Show more"}
+                </button>
+              </p>
+            )}
+          </div>
+
+          <div className="desk__end">
+            <div className="work__bar salesview__footbar">
+              <span className="muted pay__note">Click any row to view its slip. Hover Unit Cost, S-Price, Net, Cm or Tcm for what each means.</span>
+              <span className="salesview__spacer" />
+              {!byAgent && (
+                <button type="button" className="btn" onClick={() => void exportCsv()} disabled={busy || !page || page.totalRows === 0}>
+                  {busy ? "Saving…" : "Download sales CSV"}
+                </button>
+              )}
+              <button type="button" className="btn btn--primary" onClick={() => window.print()} disabled={!page}>
+                PRINT-Summary
+              </button>
+              <button type="button" className="btn btn--ghost" onClick={onExit}>
+                Exit
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* What PRINT-Summary prints (hidden on screen). */}
       {!slip && (
-      <div className="print-area print-only salesview__print">
-        <h2>{store?.storeName ?? "Store"}</h2>
-        <p>
-          Customer Sales Entry summary · {rangeText}
-          {whoText ? ` · ${whoText}` : ""}
-        </p>
-        <p>{(page?.totalRows ?? 0).toLocaleString("en-PH")} lines</p>
-        <table>
-          <tbody>
-            <tr><td>Total Cash</td><td className="num">{amount(t?.cashCents ?? 0)}</td></tr>
-            <tr><td>Total Credit</td><td className="num">{amount(t?.creditCents ?? 0)}</td></tr>
-            <tr><td>Total Cost</td><td className="num">{amount(t?.costCents ?? 0)}</td></tr>
-            <tr><td>Total Profit</td><td className="num">{amount(t?.profitCents ?? 0)}</td></tr>
-          </tbody>
-        </table>
-      </div>
+        <div className="print-area print-only salesview__print">
+          <h2>{store?.storeName ?? "Store"}</h2>
+          <p>
+            Customer Sales Entry summary · {rangeText}
+            {whoText ? ` · ${whoText}` : ""}
+          </p>
+          <p>{(page?.totalRows ?? 0).toLocaleString("en-PH")} lines</p>
+          <table>
+            <tbody>
+              <tr>
+                <td>Total Cash</td>
+                <td className="num">{amount(t?.cashCents ?? 0)}</td>
+              </tr>
+              <tr>
+                <td>Total Credit</td>
+                <td className="num">{amount(t?.creditCents ?? 0)}</td>
+              </tr>
+              <tr>
+                <td>Total Cost</td>
+                <td className="num">{amount(t?.costCents ?? 0)}</td>
+              </tr>
+              <tr>
+                <td>Total Profit</td>
+                <td className="num">{amount(t?.profitCents ?? 0)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       )}
 
       {slip && <ReceiptDialog sale={slip} store={store} title={`Inv. no ${slip.invRef || slip.receiptNo}`} onClose={() => setSlip(null)} />}

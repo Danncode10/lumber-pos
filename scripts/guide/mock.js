@@ -216,6 +216,15 @@
       return { items: items.slice(offset, offset + limit), total: items.length };
     },
     cash_flow: () => ({ salesCount: 12, salesCents: 1845000, expenseCount: 2, expenseCents: 170000, netCents: 1675000 }),
+    sales_entries: () => ({
+      totalRows: 3,
+      totals: { cashCents: 89500, creditCents: 79500, costCents: 147500, profitCents: 21500 },
+      rows: [
+        { saleId: 1, soldAt: now, invNo: "T0604", customer: "Cash / Walk-in", description: "SAMPLE CEMENT 40KG", qty: 3, unitCostCents: 24000, priceCents: 26500, cashCents: 79500, creditCents: 0, netCents: 7500, freightCents: 0, cmCents: 2500, tcmCents: 7500, costCents: 72000, paymentMethod: "Cash", reference: "" },
+        { saleId: 2, soldAt: now - 3600000, invNo: "T0603", customer: "SAMPLE BUILDERS", description: "SAMPLE CEMENT 40KG", qty: 3, unitCostCents: 24000, priceCents: 26500, cashCents: 0, creditCents: 79500, netCents: 7500, freightCents: 0, cmCents: 2500, tcmCents: 7500, costCents: 72000, paymentMethod: "Cash", reference: "" },
+        { saleId: 3, soldAt: now - 7200000, invNo: "T0602", customer: "SAMPLE HOMEOWNER", description: 'SAMPLE COMMON NAILS 2"', qty: 1, unitCostCents: 7500, priceCents: 10000, cashCents: 10000, creditCents: 0, netCents: 2500, freightCents: 0, cmCents: 2500, tcmCents: 2500, costCents: 7500, paymentMethod: "GCash", reference: "GC-88412" },
+      ],
+    }),
     products_low_stock: () => ({ items: [item(1, "HW-0001", "SAMPLE NAIL 3", "kg", 4, 10), item(2, "CEM-0001", "SAMPLE CEMENT 40KG", "bag", 8, 20)], total: 2, notCounted: 0 }),
     papers_page: ({ kind, query, offset, limit }) => {
       const sale = kind === "sale";

@@ -31,6 +31,14 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Modern look: View Customer Sales Entry & Sales-Agent
+
+**What staff see:** **Monitoring → View Customer Sales Entry** and **View Customer Sales-Agent** now sit inside one full-height card: 4 clean summary tiles at the top (**Total Cash**, **Total Credit**, **Total Cost**, and softly accented **Total Profit** — no more `===>` arrows or giant solid blue boxes), one aligned filter row (`Daily / Monthly / Yearly`, `Trandate` dates, `Display by Description`), dense clickable `.table--click` grid keeping all 15 columns with plain-English hover tooltips on `Unit Cost`, `S-Price`, `Net`, `Cm`, and `Tcm`, and `Download sales CSV`, `PRINT-Summary`, and `Exit` in the bottom bar.
+**Where in the code:** `src/features/salesview/ViewSalesEntryScreen.tsx`, `src/styles/app.css`.
+**Tests:** `tsc --noEmit` + `ViewSalesEntryScreen.test.tsx` (8/8 passed); checked light and dark screenshots at 1280×800.
+**Commits:** `feat/modern-view-sales-entry`.
+**Guide:** Monitoring lesson. **Open:** none.
+
 ## 2026-12-17 · Staff guide: Lesson 9 (Expenses)
 
 **What staff see:** **Guide → Lesson 9: Expenses** with 3 step-by-step cards and 4 annotated pictures (`l09-voucher.png`, `l09-check.png`, `l09-daily.png`, `l09-return.png`): recording a cash voucher (driver gets ₱1,500 for GASOLINE, `+ Add new expense…` on the spot), paying an expense by check, and recording Cash Return (₱200 change brought back → Actual Expense ₱1,300) + deleting/printing in **Report → Print Daily Expense**.

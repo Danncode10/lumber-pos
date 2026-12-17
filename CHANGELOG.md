@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Modern look for Monitoring → View Customer Sales Entry and View Customer Sales-Agent: one clean card with 4 summary totals up top, aligned period/date filters, dense clickable sales table with hover explanations on Unit Cost / S-Price / Net / Cm / Tcm, and Print/CSV/Exit in the footer
 - Guide: Lesson 9, Expenses (cash and check vouchers, adding a new expense kind on the spot, Cash Return for change brought back, and printing daily expenses)
 - Guide: Lesson 8, Returns and stock transfers (Return vs Stock Transfer, Sales Return, Purchase Return, Delivery Item In, Item Out, and editing/deleting saved ones on the same page)
 - Sales Return, Purchase Return, and Stock Transfer (In & Out) now each include a Saved returns / Saved transfers tab with a clickable list to edit or delete past entries right on the same page (dropped the 3 separate Edit/Delete menu items and blank Find boxes)

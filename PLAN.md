@@ -484,7 +484,7 @@ next step is obvious. Models: Employee (a form), Product Entry (a long list). On
 - [x] Transaction → Stock Transfer (In, Out, Edit/Delete; 2026-12-17)
 - [x] Transaction → Sales Return, Purchase Return (and their Edit/Delete; 2026-12-17)
 - [x] Transaction → Expense Entry
-- [ ] Monitoring → View Customer Sales Entry, Sales-Agent, Stock Movement
+- [x] Monitoring → View Customer Sales Entry, Sales-Agent (2026-12-17); Stock Movement pending
 - [x] Monitoring → AR Ledgers (2026-12-17); other views (`ViewScreen`) pending
 - [x] Report → Statement of Account, inventory lists (2026-12-17); other views (`ViewScreen`) pending
 - [x] Utility → Activity Log (2026-12-17; ours, not in the old program)
