@@ -42,7 +42,6 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
   const [ticked, setTicked] = useState<Set<number>>(new Set());
   const [added, setAdded] = useState<OpenInvoice[]>([]);
   const [pickedAdded, setPickedAdded] = useState<number | null>(null);
-  const [computed, setComputed] = useState<number[] | null>(null);
   const [date, setDate] = useState(today());
   const [mode, setMode] = useState<PayMode>("Cash");
   const [bank, setBank] = useState("");
@@ -120,11 +119,16 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
   const cancel = () => {
     setAdded([]);
     setTicked(new Set());
-    setComputed(null);
     setPayment("");
     setPickedAdded(null);
     setError(null);
   };
+
+  const totalAmount = added.reduce((s, o) => s + o.balanceCents, 0);
+  const paying = toCents(payment);
+  const over = added.length > 0 && paying !== null && paying > totalAmount;
+  const split = added.length > 0 && paying !== null && paying > 0 && !over ? spread(paying, added) : null;
+  const leftAfter = split && paying !== null ? totalAmount - paying : null;
 
   const add = () => {
     const more = (open ?? []).filter((o) => ticked.has(o.id) && !added.some((a) => a.id === o.id));
@@ -133,30 +137,29 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
       return;
     }
     const next = [...added, ...more].sort((a, b) => a.at - b.at || a.id - b.id);
+    const nextTotal = next.reduce((s, o) => s + o.balanceCents, 0);
     setAdded(next);
     setTicked(new Set());
-    setComputed(null);
     setError(null);
-    if (!payment) setPayment((next.reduce((s, o) => s + o.balanceCents, 0) / 100).toFixed(2));
+    if (!payment || paying === totalAmount) setPayment((nextTotal / 100).toFixed(2));
   };
 
-  const totalAmount = added.reduce((s, o) => s + o.balanceCents, 0);
-  const paying = toCents(payment);
-
-  const compute = () => {
-    if (added.length === 0) return setError({ kind: "invalid", message: "Add the invoices to pay first." });
-    if (paying === null || paying <= 0) return setError({ kind: "invalid", message: "Type the TOTAL PAYMENT." });
-    if (paying > totalAmount) {
-      return setError({ kind: "invalid", message: `The TOTAL PAYMENT ${amount(paying)} is more than the TOTAL AMOUNT of the invoices picked (${amount(totalAmount)}).` });
-    }
-    setError(null);
-    setComputed(spread(paying, added));
+  const removeAdded = (id: number) => {
+    const next = added.filter((o) => o.id !== id);
+    const nextTotal = next.reduce((s, o) => s + o.balanceCents, 0);
+    setAdded(next);
+    setPickedAdded(null);
+    if (next.length === 0) setPayment("");
+    else if (paying === totalAmount || (paying !== null && paying > nextTotal)) setPayment((nextTotal / 100).toFixed(2));
   };
 
   const trySave = () => {
     const invalid = (message: string) => setError({ kind: "invalid", message });
     if (added.length === 0) return invalid("Add the invoices to pay first.");
-    if (!computed) return invalid("Press Compute first.");
+    if (paying === null || paying <= 0) return invalid("Type the TOTAL PAYMENT.");
+    if (paying > totalAmount) {
+      return invalid(`The TOTAL PAYMENT ${amount(paying)} is more than the TOTAL AMOUNT of the invoices picked (${amount(totalAmount)}).`);
+    }
     if (mode === "Check" && !bank) return invalid("Choose the Bank of the check.");
     if (mode === "Check" && !checkNo.trim()) return invalid("Type the Check Number.");
     if (isCustomer && !orNo.trim()) return invalid("Type the OR Number (the receipt given to the customer).");
@@ -376,11 +379,7 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
                       type="button"
                       className="btn btn--danger-quiet"
                       disabled={busy}
-                      onClick={() => {
-                        setAdded((a) => a.filter((o) => o.id !== pickedAdded));
-                        setPickedAdded(null);
-                        setComputed(null);
-                      }}
+                      onClick={() => removeAdded(pickedAdded)}
                     >
                       Remove
                     </button>
@@ -414,7 +413,7 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
                       <td className="strong">{o.invRef}</td>
                       <td>{day(o.at)}</td>
                       <td className="num">{plain(o.balanceCents)}</td>
-                      <td className="num strong">{computed ? plain(computed[i] ?? 0) : ""}</td>
+                      <td className="num strong">{split ? plain(split[i] ?? 0) : ""}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -426,7 +425,12 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
                 {who} - Payment Entry
               </h3>
               <div className="pay__row">
-                <Field id="pay-amount" label="TOTAL PAYMENT">
+                <Field
+                  id="pay-amount"
+                  label="TOTAL PAYMENT"
+                  error={over ? `Max ${amount(totalAmount)}` : null}
+                  hint={leftAfter ? `Still owed: ${amount(leftAfter)}` : undefined}
+                >
                   <input
                     id="pay-amount"
                     className="input num"
@@ -434,13 +438,10 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
                     value={payment}
                     onChange={(e) => {
                       setPayment(e.target.value);
-                      setComputed(null);
+                      setError(null);
                     }}
                   />
                 </Field>
-                <button type="button" className={`btn work__beside${added.length > 0 && !computed ? " btn--primary" : ""}`} disabled={busy} onClick={compute}>
-                  Compute
-                </button>
                 <Field id="pay-date" label="Date of Payment">
                   <input id="pay-date" className="input" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} />
                 </Field>
@@ -477,7 +478,7 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
             <WorkSay error={error} done={done} />
             <div className="desk__end">
               <div className="work__bar">
-                <button type="button" className={`btn${computed ? " btn--primary" : ""}`} disabled={busy} onClick={trySave}>
+                <button type="button" className={`btn${split ? " btn--primary" : ""}`} disabled={busy} onClick={trySave}>
                   {busy ? "Saving…" : "Save"}
                 </button>
                 <button type="button" className="btn btn--ghost" onClick={() => (dirty ? setAsk("exit") : onExit())}>

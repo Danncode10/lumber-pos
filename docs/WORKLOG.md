@@ -31,6 +31,14 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Auto-compute payments and statements (no Compute button)
+
+**What staff see:** in **Transaction → Payment ▸ Customer / Supplier** and **Report → Statement of Account**, the **Compute** button is gone. In Payment, the oldest-first split in **Invoices to pay** updates live as soon as you press **Add** or type **TOTAL PAYMENT**, with a live *"Still owed"* hint for partial payments (or a red max warning if over). Statement already computed on every Add / Select all / Remove.
+**Where in the code:** `src/features/payments/PaymentScreen.tsx`, `src/features/statement/StatementScreen.tsx`, `src/styles/app.css`.
+**Tests:** `tsc --noEmit` passed; test updates deferred in `PENDING-TESTS.md` while exploring.
+**Commits:** `feat/auto-compute-payments`.
+**Guide:** Payments and Report lessons. **Open:** none.
+
 ## 2026-12-17 · Modern look across remaining unexplored screens (Payments, Returns, Transfers, Monitoring, Report, Utility)
 
 **What staff see:**

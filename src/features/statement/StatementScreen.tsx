@@ -414,11 +414,6 @@ Printed name over Signature / Date`,
                 <button type="button" className="btn btn--primary" disabled={!statement || statement.lines.length === 0 || ids.length === 0 || busy} onClick={() => setAsking(true)}>
                   Print
                 </button>
-                {ids.length > 0 && (
-                  <button type="button" className="btn" disabled={busy} onClick={() => void compute(ids)}>
-                    {busy ? "Computing…" : "Compute"}
-                  </button>
-                )}
                 <button type="button" className="btn btn--ghost" onClick={onExit}>
                   Exit
                 </button>
