@@ -28,12 +28,16 @@ export function SalesInsightsPanel({
   rangeText,
   filterLabel,
   onPickProduct,
+  onClearFilter,
+  onShowTable,
 }: {
   data: ItemInsights | null;
   loading: boolean;
   rangeText: string;
   filterLabel: string | null;
   onPickProduct: (id: number, label: string) => void;
+  onClearFilter: () => void;
+  onShowTable: () => void;
 }) {
   if (loading && !data) {
     return (
@@ -55,6 +59,22 @@ export function SalesInsightsPanel({
 
   return (
     <div className="ins">
+      {filterLabel && (
+        <div className="ins__focus">
+          <span>
+            Showing 1 item: <strong>{filterLabel}</strong>
+          </span>
+          <div className="ins__focus-actions">
+            <button type="button" className="btn" onClick={onShowTable}>
+              View sales in Table
+            </button>
+            <button type="button" className="btn btn--primary" onClick={onClearFilter}>
+              ← Back to all items
+            </button>
+          </div>
+        </div>
+      )}
+
       <dl className="salesview__stats" aria-label="Insights summary">
         <div className="salesview__stat">
           <dt>Total Sales {filterLabel ? `· ${filterLabel}` : ""}</dt>
@@ -84,87 +104,95 @@ export function SalesInsightsPanel({
       </dl>
 
       <div className="ins__grid">
-        <article className="ins__card">
-          <header className="ins__head">
-            <div>
-              <h3>Most Profitable Items</h3>
-              <p className="muted">Your biggest money-makers — protect their stock &amp; pricing.</p>
-            </div>
-          </header>
-          {mostProfitable.length === 0 ? (
-            <p className="muted ins__none">No sales in this period.</p>
-          ) : (
-            <ul className="ins__list">
-              {mostProfitable.map((x, idx) => (
-                <li key={x.productId}>
-                  <button type="button" className="ins__row" onClick={renderItemClick(x)} title="Click to filter to this item">
-                    <div className="ins__top">
-                      <span className="ins__name">
-                        <span className="ins__rank">{idx + 1}</span>
-                        {x.name}
-                      </span>
-                      <span className="ins__val strong">
-                        {amount(x.profitCents)} <span className="ins__pct">{x.marginPct.toFixed(1)}%</span>
-                      </span>
-                    </div>
-                    <div className="ins__track">
-                      <span className="ins__bar ins__bar--profit" style={{ width: pctWidth(x.profitCents, maxProfit) }} />
-                    </div>
-                    <div className="ins__meta">
-                      <span>
-                        Sold {showQty(x.qty)} {x.unit} ({amount(x.revenueCents)})
-                      </span>
-                      {stockBadge(x.stock, x.unit, x.reorderLevel)}
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </article>
+        {!filterLabel && (
+          <article className="ins__card">
+            <header className="ins__head">
+              <div>
+                <h3>Most Profitable Items</h3>
+                <p className="muted">Your biggest money-makers — protect their stock &amp; pricing.</p>
+              </div>
+            </header>
+            {mostProfitable.length === 0 ? (
+              <p className="muted ins__none">No sales in this period.</p>
+            ) : (
+              <ul className="ins__list">
+                {mostProfitable.map((x, idx) => (
+                  <li key={x.productId}>
+                    <button type="button" className="ins__row" onClick={renderItemClick(x)} title="Click to inspect this item">
+                      <div className="ins__top">
+                        <span className="ins__name">
+                          <span className="ins__rank">{idx + 1}</span>
+                          {x.name}
+                        </span>
+                        <span className="ins__val strong">
+                          {amount(x.profitCents)} <span className="ins__pct">{x.marginPct.toFixed(1)}%</span>
+                        </span>
+                      </div>
+                      <div className="ins__track">
+                        <span className="ins__bar ins__bar--profit" style={{ width: pctWidth(x.profitCents, maxProfit) }} />
+                      </div>
+                      <div className="ins__meta">
+                        <span>
+                          Sold {showQty(x.qty)} {x.unit} ({amount(x.revenueCents)})
+                        </span>
+                        {stockBadge(x.stock, x.unit, x.reorderLevel)}
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+        )}
+
+        {!filterLabel && (
+          <article className="ins__card">
+            <header className="ins__head">
+              <div>
+                <h3>Fastest-Moving Items</h3>
+                <p className="muted">Bought most often — watch for Low badges so you never run out.</p>
+              </div>
+            </header>
+            {fastestMoving.length === 0 ? (
+              <p className="muted ins__none">No sales in this period.</p>
+            ) : (
+              <ul className="ins__list">
+                {fastestMoving.map((x, idx) => (
+                  <li key={x.productId}>
+                    <button type="button" className="ins__row" onClick={renderItemClick(x)} title="Click to inspect this item">
+                      <div className="ins__top">
+                        <span className="ins__name">
+                          <span className="ins__rank">{idx + 1}</span>
+                          {x.name}
+                        </span>
+                        <span className="ins__val strong">
+                          {x.invoices} {x.invoices === 1 ? "sale" : "sales"} · {showQty(x.qty)} {x.unit}
+                        </span>
+                      </div>
+                      <div className="ins__track">
+                        <span className="ins__bar ins__bar--fast" style={{ width: pctWidth(x.invoices, maxFast) }} />
+                      </div>
+                      <div className="ins__meta">
+                        <span>Sales {amount(x.revenueCents)}</span>
+                        {stockBadge(x.stock, x.unit, x.reorderLevel)}
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </article>
+        )}
 
         <article className="ins__card">
           <header className="ins__head">
             <div>
-              <h3>Fastest-Moving Items</h3>
-              <p className="muted">Bought most often — watch for Low badges so you never run out.</p>
-            </div>
-          </header>
-          {fastestMoving.length === 0 ? (
-            <p className="muted ins__none">No sales in this period.</p>
-          ) : (
-            <ul className="ins__list">
-              {fastestMoving.map((x, idx) => (
-                <li key={x.productId}>
-                  <button type="button" className="ins__row" onClick={renderItemClick(x)} title="Click to filter to this item">
-                    <div className="ins__top">
-                      <span className="ins__name">
-                        <span className="ins__rank">{idx + 1}</span>
-                        {x.name}
-                      </span>
-                      <span className="ins__val strong">
-                        {x.invoices} {x.invoices === 1 ? "sale" : "sales"} · {showQty(x.qty)} {x.unit}
-                      </span>
-                    </div>
-                    <div className="ins__track">
-                      <span className="ins__bar ins__bar--fast" style={{ width: pctWidth(x.invoices, maxFast) }} />
-                    </div>
-                    <div className="ins__meta">
-                      <span>Sales {amount(x.revenueCents)}</span>
-                      {stockBadge(x.stock, x.unit, x.reorderLevel)}
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </article>
-
-        <article className="ins__card">
-          <header className="ins__head">
-            <div>
-              <h3>Most Frequently Restocked</h3>
-              <p className="muted">Items you keep reordering — candidates for bulk buying or higher reorder levels.</p>
+              <h3>{filterLabel ? "Restock Deliveries for This Item" : "Most Frequently Restocked"}</h3>
+              <p className="muted">
+                {filterLabel
+                  ? "Supplier deliveries of this item in the selected period."
+                  : "Items you keep reordering — candidates for bulk buying or higher reorder levels."}
+              </p>
             </div>
           </header>
           {mostRestocked.length === 0 ? (

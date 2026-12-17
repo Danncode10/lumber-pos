@@ -151,6 +151,7 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
   const request = useRef(0);
   const insReq = useRef(0);
   const box = useRef<HTMLDivElement>(null);
+  const insBox = useRef<HTMLDivElement>(null);
   const sentinel = useRef<HTMLDivElement>(null);
 
   const bad = !from || !to || to < from || (dayRange(to)[1] - dayRange(from)[0]) / DAY_MS > MAX_DAYS;
@@ -412,13 +413,21 @@ export function ViewScreen({ config, store, onExit }: { config: ViewConfig; stor
           {error && <ErrorBanner error={error} onRetry={() => void (mode === "insights" ? loadInsights() : load())} />}
 
           {mode === "insights" && config.insights ? (
-            <div className="ins__scroll">
+            <div className="ins__scroll" ref={insBox}>
               <SalesInsightsPanel
                 data={insights}
                 loading={insightsLoading}
                 rangeText={rangeText}
                 filterLabel={filter?.label ?? null}
-                onPickProduct={(id, label) => setFilter({ value: String(id), label })}
+                onPickProduct={(id, label) => {
+                  setFilter({ value: String(id), label });
+                  insBox.current?.scrollTo?.({ top: 0 });
+                }}
+                onClearFilter={() => {
+                  setFilter(null);
+                  insBox.current?.scrollTo?.({ top: 0 });
+                }}
+                onShowTable={() => setMode("table")}
               />
             </div>
           ) : (

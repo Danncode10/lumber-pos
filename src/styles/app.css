@@ -3773,6 +3773,23 @@ tr:hover .rowedit__btn,
   flex-direction: column;
   gap: var(--s-3);
 }
+.ins__focus {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  font-size: var(--text-sm);
+}
+.ins__focus-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
 .ins__empty {
   padding: var(--s-6);
   text-align: center;
