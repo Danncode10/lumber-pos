@@ -46,6 +46,19 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
   before showing the screen. The data itself never goes in the repo (it is public); only rules and plans do.
 - Brand: Big A Lumber and Hardware. Logo sources in `assets/` (`logo-badge.svg`, `logo-mark.svg`, `app-icon.svg` → `app-icon-1024.png` → `pnpm tauri icon`); in the UI use `src/components/Logo.tsx`. Brand colors are `--brand-*` in tokens.css.
 
+## Activity Log: every staff action is recorded (the user, 2026-12-17)
+
+**Utility → Activity Log** must show every add, change, delete, post, log on and password or level change, with who, when
+and old → new. Never a password, not even its length.
+- A command that changes data writes its line: `note` (added, deleted) or `note_change` (old → new, with `db::activity::look`)
+  in `commands/auth.rs`, under a name listed in `domain/activity.rs`. The test
+  `every_command_that_changes_data_is_in_the_activity_log` fails for a command that doesn't.
+- **While the user explores a section of the explore guide, do this in the background, without being asked:** go through that
+  section's lesson and cards; every action it teaches must leave a clear line (the item's or customer's name, not "#12").
+  Fix what is missing or unclear, and add the section's row to the table in `docs/guide/TODO.md` → **Activity Log, lesson by
+  lesson**. One short line in the reply is enough.
+- When the Utility section comes, its lesson explains the Activity Log from that table.
+
 ## Rebuild their system first (replica, then our features)
 
 **The owner's decision (2026-12-04): recreate the old back-office program exactly, then add new features later.**
