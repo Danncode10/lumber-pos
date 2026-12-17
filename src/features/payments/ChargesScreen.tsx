@@ -93,6 +93,7 @@ export function ChargesScreen({ onFixPayment, onExit }: { onFixPayment?: (() => 
                   {page.total.toLocaleString("en-PH")} {page.total === 1 ? "invoice" : "invoices"}, <strong>{peso(page.balanceCents)}</strong> owed
                 </span>
               )}
+              {page && <Pager offset={offset} limit={PAGE} total={page.total} onPage={setOffset} label="Charge invoice pages" />}
             </div>
             {done && (
               <p className="charges__done" role="status">
@@ -156,7 +157,6 @@ export function ChargesScreen({ onFixPayment, onExit }: { onFixPayment?: (() => 
                 </tbody>
               </table>
             </div>
-            {page && <Pager offset={offset} limit={PAGE} total={page.total} onPage={setOffset} label="Charge invoice pages" />}
           </div>
         </div>
         <div className="work__foot">
