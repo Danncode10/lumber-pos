@@ -2,6 +2,7 @@
 //! invoices or deliveries, newest first, whose INV REF NO, customer / supplier or an item contains what is typed.
 
 use super::{Db, now_ms};
+use crate::domain::activity::Said;
 use crate::domain::money::Cents;
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
@@ -196,8 +197,9 @@ pub(crate) fn date_stock_lines(conn: &Connection, purchase_id: i64) -> AppResult
 }
 
 /// Give many papers their right date at once (the old PC's clock was often wrong). All of them or none. A CHARGE one's
-/// due date follows. Answers what to write in the activity log: one text for each old date → new date.
-pub fn set_dates(db: &Db, kind: PaperKind, dates: &[NewDate]) -> AppResult<Vec<String>> {
+/// due date follows. Answers what to write in the activity log: one [`Said`] for each old date → new date, whose window
+/// lists every paper with its old and new date.
+pub fn set_dates(db: &Db, kind: PaperKind, dates: &[NewDate]) -> AppResult<Vec<Said>> {
     let Names { table, at, .. } = names(kind);
     if dates.is_empty() {
         return Err(AppError::invalid("Select at least one first."));
@@ -262,11 +264,16 @@ pub fn set_dates(db: &Db, kind: PaperKind, dates: &[NewDate]) -> AppResult<Vec<S
     Ok(moved
         .into_iter()
         .map(|(days, refs)| {
-            format!(
+            let text = format!(
                 "{days} · {} papers · INV REF NO {}",
                 refs.len(),
                 refs.join(", ")
-            )
+            );
+            let lines = refs
+                .into_iter()
+                .map(|r| format!("INV REF NO {r} · Date {days}"))
+                .collect();
+            Said::many(text, lines)
         })
         .collect())
 }
@@ -399,10 +406,14 @@ mod tests {
         .unwrap();
         assert_eq!(said.len(), 1);
         assert!(
-            said[0].ends_with("2 papers · INV REF NO D-1, D-2"),
+            said[0].text.ends_with("2 papers · INV REF NO D-1, D-2"),
             "{}",
-            said[0]
+            said[0].text
         );
+        let sheet = said[0].sheet.as_ref().unwrap();
+        assert_eq!(sheet.lines.len(), 2);
+        assert!(sheet.lines[0].starts_with("INV REF NO D-1 · Date "));
+        assert!(sheet.lines[1].starts_with("INV REF NO D-2 · Date "));
         assert_eq!(at(), [right; 2]);
         // The due date and Stock Movement follow.
         let (late, lines): (i64, i64) = db
