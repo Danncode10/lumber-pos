@@ -3,4 +3,5 @@
 Skipped while the user explores; run in one batch before documenting a section or pushing `main`.
 
 - [ ] 2026-12-17 · feat/modern-payment · modern look for Payment ▸ Customer / Supplier + menu hints · `pnpm verify` · fast checks (`tsc`, PaymentScreen + MenuBar tests) passed; full suite deferred while exploring
+- [ ] 2026-12-17 · feat/modern-unexplored · modern look for 12 unexplored screens (EditPayment, EditAdjustment, Return, EditReturn, Transfer, EditTransfer, ArLedger, Statement, InventoryList, PostBalance, PostInventory, PriceList) + menu hints · `pnpm verify` (plus update any old-UI test selectors in those screens' `.test.tsx` files) · `tsc --noEmit` passed; tests skipped per user while exploring
 

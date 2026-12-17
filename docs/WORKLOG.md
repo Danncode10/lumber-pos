@@ -31,6 +31,24 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Modern look across remaining unexplored screens (Payments, Returns, Transfers, Monitoring, Report, Utility)
+
+**What staff see:**
+- **Edit/Delete Payment & Edit/Delete Adjustment** (`EditPaymentScreen`, `EditAdjustmentScreen`): modern `work` card with page numbers (`Pager`), Cash/Check and Less/Plus segmented toggles, `Check only` on disabled check boxes, plain-text headers instead of read-only inputs, and no dead buttons when nothing is picked.
+- **Sales Return & Purchase Return** (`ReturnScreen`): two-pane desk with saved invoices/deliveries listed on the left (found by number, customer/supplier, or item — no memorizing `Inv. Ref. No.`), items and return details on the right, `REF. NO` as text pill.
+- **Stock Transfer In/Out** (`TransferScreen`): two-pane desk like Purchase Entry (Find + items left, transfer details + lines right) with plain-English note explaining stock goes UP vs DOWN.
+- **Edit/Delete Return & Edit/Delete Stock Transfer** (`EditReturnScreen`, `EditTransferScreen`): modern `work` card where clicking an item opens a small modal (`Qty`, `U-Price`, `Delete Item`, `Update`), and header edits appear cleanly at top.
+- **AR Ledger** (`ArLedgerScreen`): loads immediately on clicking a customer/supplier (shows Balance in the list too), explains Debit / Credit / Avail Bal. in plain words, clean `desk__totals` for Credit Limit and Total PDC.
+- **Statement of Account** (`StatementScreen`): modern desk with Balance in the customer list, segmented tabs, and clean `PLEASE PAY THE AMOUNT OF` total.
+- **Print Inventory / Master List, Post Beg. Inventory, Update Pricelist** (`InventoryListScreen`, `PostInventoryScreen`, `PriceListScreen`): auto-load items on open and when Stante Location or search changes (no blank screen waiting for Display), modern `work` desk card.
+- **Post Customer / Supplier Balance** (`PostBalanceScreen`): modern two-pane desk explaining beginning balance in plain words.
+- **Menus** (`menus.ts`): plain-English hints added on Adjustments, Stock Transfers, Returns, Expense Entry, AR Ledgers, Collected Cheque, Statement, Inventory lists, Daily Expense, Post Balance, Post Beg. Inventory, and Update Pricelist.
+**How it works:** UI-only changes; zero Rust or database changes, every existing command and validation rule unchanged.
+**Where in the code:** `EditPaymentScreen.tsx`, `EditAdjustmentScreen.tsx`, `ReturnScreen.tsx`, `EditReturnScreen.tsx`, `TransferScreen.tsx`, `EditTransferScreen.tsx`, `ArLedgerScreen.tsx`, `StatementScreen.tsx`, `InventoryListScreen.tsx`, `PostBalanceScreen.tsx`, `PostInventoryScreen.tsx`, `PriceListScreen.tsx`, `menus.ts`, `app.css`.
+**Tests:** `tsc --noEmit` passed; full test suite (`pnpm verify` + updating any old-UI test selectors) deferred to `PENDING-TESTS.md` while exploring per user's instruction.
+**Commits:** `feat/modern-unexplored`.
+**Guide:** queued in `docs/guide/TODO.md` for their upcoming lessons. **Open:** update unit test selectors for modernized screens and run `pnpm verify` before documenting/releasing.
+
 ## 2026-12-17 · Payment ▸ Customer and Supplier: modern look
 
 **What staff see:** **Transaction → Payment ▸ Customer** (and **Supplier**) now use the clean desk layout instead of the red box at bottom-left. The customer/supplier list sits on the left with Find and page numbers; everything else flows top to bottom on the right: unpaid invoices (click any row to tick, Select all / Add beside the heading) → Invoices to pay → TOTAL PAYMENT + Compute, Date, Cash / Check toggle (starts on Cash), OR Number, Bank / Check details (Check only when Cash) → Save, Exit, and TOTAL AMOUNT at the bottom. Payment ID is shown as text at the top right. Menu hints explain that Payment pays one or many invoices at once (oldest first), while Utang (Charge) shows everyone who owes.

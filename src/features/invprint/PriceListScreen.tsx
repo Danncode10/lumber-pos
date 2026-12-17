@@ -4,6 +4,7 @@ import type { AppError } from "../../lib/errors";
 import { dayRange, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
+import { WorkSay } from "../../components/Work";
 import { amount } from "../billing/format";
 import { trandate } from "../salesview/ViewSalesEntryScreen";
 
@@ -23,10 +24,8 @@ type Line = { item: InvLine; prices: PriceEntry };
 const pricesOf = (l: InvLine): Record<Key, number> => ({ costCents: l.costCents, cashCents: l.priceCents, creditCents: l.creditCents, priceACents: l.priceACents, priceBCents: l.priceBCents });
 
 /**
- * Utility → Update Pricelist (their Setup Price List, `splist4`): Description and Stante, Display, Reset and the date
- * on top; the items (Code, Description, Um, Stante, Base Price, Retail Price, 30 Days, 60 Days, W S Price); click one,
- * type its new prices, Add (Enter) puts it on the list below; Cancel, Remove, POST (all at once, each change in its
- * Price history), Exit. Prices are VAT-included.
+ * Utility → Update Pricelist (modern look): shows items right away (filters as you type or pick a Stante); click an
+ * item, edit its VAT-included prices, Add, then POST all changes at once.
  */
 export function PriceListScreen({ onExit }: { onExit: () => void }) {
   const [locations, setLocations] = useState<string[] | null>(null);
@@ -61,7 +60,7 @@ export function PriceListScreen({ onExit }: { onExit: () => void }) {
 
   const query = (s: { location: string; find: string }) => ({ location: s.location || null, ids: null, find: s.find.trim() || null });
 
-  const display = async (s = { location, find }) => {
+  const display = useCallback(async (s: { location: string; find: string }) => {
     const id = ++request.current;
     setLoading(true);
     setError(null);
@@ -77,7 +76,12 @@ export function PriceListScreen({ onExit }: { onExit: () => void }) {
     } finally {
       if (id === request.current) setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => void display({ location, find }), 150);
+    return () => window.clearTimeout(t);
+  }, [display, location, find]);
 
   const loadMore = useCallback(async () => {
     if (!page || !shown || moreBusy || loading || page.items.length >= page.total) return;
@@ -122,14 +126,10 @@ export function PriceListScreen({ onExit }: { onExit: () => void }) {
   };
 
   const reset = () => {
-    request.current++;
     setLocation("");
     setFind("");
-    setShown(null);
-    setPage(null);
     setPick(null);
     setError(null);
-    setLoading(false);
   };
 
   const post = async () => {
@@ -155,195 +155,208 @@ export function PriceListScreen({ onExit }: { onExit: () => void }) {
   };
 
   return (
-    <section className="invprint" aria-labelledby="plist-title">
-      <h1 id="plist-title" className="entry__title">
+    <section className="page--desk" aria-labelledby="plist-title">
+      <h1 id="plist-title" className="sr-only">
         Setup Price List
       </h1>
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void display();
-        }}
-      >
-        <label className="field--inline">
-          <span className="label">Description</span>
-          <input className="input" aria-label="Description" placeholder="Code or description…" value={find} onChange={(e) => setFind(e.target.value)} />
-        </label>
-        <label className="field--inline">
-          <span className="label">Stante</span>
-          <select className="input" value={location} onChange={(e) => setLocation(e.target.value)} aria-label="Stante" disabled={locations === null}>
-            <option value="">All locations</option>
-            {locations?.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" className="btn btn--primary" disabled={loading}>
-          {loading ? "Loading…" : "Display"}
-        </button>
-        <button type="button" className="btn" onClick={reset}>
-          Reset
-        </button>
-        <input type="date" className="input" aria-label="Date" value={date} onChange={(e) => setDate(e.target.value || today())} />
-      </form>
-      {error && <ErrorBanner error={error} onRetry={locations === null ? () => void loadLocations() : undefined} />}
-      {done && (
-        <p className="muted" role="status">
-          {done}
-        </p>
-      )}
+      <div className="work work--fill">
+        <div className="work__body work__body--stack">
+          <div className="work__pane">
+            <form
+              className="work__head"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void display({ location, find });
+              }}
+            >
+              <h2>Setup Price List</h2>
+              <div className="row">
+                <input className="input" type="search" aria-label="Description" placeholder="Find code or description…" value={find} onChange={(e) => setFind(e.target.value)} />
+                <select className="input" value={location} onChange={(e) => setLocation(e.target.value)} aria-label="Stante" disabled={locations === null}>
+                  <option value="">All locations</option>
+                  {locations?.map((l) => (
+                    <option key={l} value={l}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+                <button type="submit" className="btn" disabled={loading}>
+                  {loading ? "Loading…" : "Display"}
+                </button>
+                <button type="button" className="btn" onClick={reset}>
+                  Reset
+                </button>
+                <input type="date" className="input" aria-label="Date" value={date} onChange={(e) => setDate(e.target.value || today())} />
+              </div>
+            </form>
+            <p className="muted pay__note">
+              Change prices for many items at once (VAT included). Click an item, type the new prices, Add, then POST. Old sales keep their old prices.
+            </p>
+            {error && <ErrorBanner error={error} onRetry={locations === null ? () => void loadLocations() : undefined} />}
 
-      <div className="invprint__grid" ref={box}>
-        <table className="billgrid billgrid--view" aria-label="Items">
-          <thead>
-            <tr>
-              <th>Code</th>
-              <th>Description</th>
-              <th>Um</th>
-              <th>Stante</th>
-              {FIELDS.map((f) => (
-                <th key={f.key} className="num">
-                  {f.label}
-                </th>
+            <div className="work__list work__list--dense" ref={box}>
+              <table className="table table--click" aria-label="Items">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Description</th>
+                    <th>Um</th>
+                    <th>Stante</th>
+                    {FIELDS.map((f) => (
+                      <th key={f.key} className="num">
+                        {f.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {page === null && (
+                    <tr>
+                      <td colSpan={9} className="muted">
+                        Loading…
+                      </td>
+                    </tr>
+                  )}
+                  {page?.items.length === 0 && (
+                    <tr>
+                      <td colSpan={9} className="muted">
+                        No items match.
+                      </td>
+                    </tr>
+                  )}
+                  {page?.items.map((l) => (
+                    <tr key={l.id} tabIndex={0} className={pick?.id === l.id ? "is-pick" : undefined} aria-selected={pick?.id === l.id} onClick={() => choose(l)} onKeyDown={(e) => e.key === "Enter" && choose(l)}>
+                      <td>{l.code}</td>
+                      <td className="work__name strong">{l.description}</td>
+                      <td>{l.um}</td>
+                      <td>{l.location}</td>
+                      {FIELDS.map((f) => (
+                        <td key={f.key} className="num">
+                          {plain(pricesOf(l)[f.key])}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div ref={sentinel} aria-hidden="true" />
+              {page && page.total > page.items.length && (
+                <p className="billing__more muted">
+                  Showing {page.items.length.toLocaleString("en-PH")} of {page.total.toLocaleString("en-PH")} items; scroll for more.{" "}
+                  <button type="button" className="btn btn--ghost" onClick={() => void loadMore()} disabled={moreBusy}>
+                    {moreBusy ? "Loading…" : "Show more"}
+                  </button>
+                </p>
+              )}
+            </div>
+
+            <form
+              className="row"
+              aria-label="New prices"
+              onSubmit={(e) => {
+                e.preventDefault();
+                add();
+              }}
+            >
+              <strong>{pick ? `${pick.code} · ${pick.description}` : "Click an item above to edit its prices."}</strong>
+              {FIELDS.map((f, i) => (
+                <label key={f.key} className="field--inline">
+                  <span className="label">{f.label}</span>
+                  <input ref={i === 0 ? firstBox : undefined} className="input num plist__price" inputMode="decimal" aria-label={f.label} value={texts[f.key]} disabled={!pick} onChange={(e) => setTexts((t) => ({ ...t, [f.key]: e.target.value }))} aria-invalid={pick !== null && badField?.key === f.key} />
+                </label>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {page === null && (
-              <tr>
-                <td colSpan={9} className="muted">
-                  {loading ? "Loading…" : "Type part of a description or pick a Stante (or neither, for all), then Display."}
-                </td>
-              </tr>
+              <button type="submit" className={`btn${pick && !badField ? " btn--primary" : ""}`} disabled={!pick || badField !== undefined}>
+                Add
+              </button>
+            </form>
+            {pick && badField && (
+              <p className="field__error" role="alert">
+                {badField.key === "cashCents" ? "Type a Retail Price above 0." : `Type the ${badField.label} in pesos (0 or more).`}
+              </p>
             )}
-            {page?.items.length === 0 && (
-              <tr>
-                <td colSpan={9} className="muted">
-                  No items match.
-                </td>
-              </tr>
-            )}
-            {page?.items.map((l) => (
-              <tr key={l.id} tabIndex={0} className={pick?.id === l.id ? "is-pick" : undefined} aria-selected={pick?.id === l.id} onClick={() => choose(l)} onKeyDown={(e) => e.key === "Enter" && choose(l)}>
-                <td>{l.code}</td>
-                <td>{l.description}</td>
-                <td>{l.um}</td>
-                <td>{l.location}</td>
-                {FIELDS.map((f) => (
-                  <td key={f.key} className="num">
-                    {plain(pricesOf(l)[f.key])}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div ref={sentinel} aria-hidden="true" />
-        {page && page.total > page.items.length && (
-          <p className="billing__more muted">
-            Showing {page.items.length.toLocaleString("en-PH")} of {page.total.toLocaleString("en-PH")} items; scroll for more.{" "}
-            <button type="button" className="btn btn--ghost" onClick={() => void loadMore()} disabled={moreBusy}>
-              {moreBusy ? "Loading…" : "Show more"}
-            </button>
-          </p>
-        )}
-      </div>
 
-      <form
-        className="row"
-        aria-label="New prices"
-        onSubmit={(e) => {
-          e.preventDefault();
-          add();
-        }}
-      >
-        <strong>{pick ? `${pick.code} · ${pick.description}` : "Click an item, then type its new prices (VAT included)."}</strong>
-        {FIELDS.map((f, i) => (
-          <label key={f.key} className="field--inline">
-            <span className="label">{f.label}</span>
-            <input ref={i === 0 ? firstBox : undefined} className="input plist__price" inputMode="decimal" aria-label={f.label} value={texts[f.key]} disabled={!pick} onChange={(e) => setTexts((t) => ({ ...t, [f.key]: e.target.value }))} aria-invalid={pick !== null && badField?.key === f.key} />
-          </label>
-        ))}
-        <button type="submit" className="btn" disabled={!pick || badField !== undefined}>
-          Add
-        </button>
-      </form>
-      {pick && badField && (
-        <p className="field-error" role="alert">
-          {badField.key === "cashCents" ? "Type a Retail Price above 0." : `Type the ${badField.label} in pesos (0 or more).`}
-        </p>
-      )}
+            <div className="work__subbar">
+              <h3>Ready to post ({lines.length})</h3>
+              {lines.length > 0 && (
+                <div className="work__bar">
+                  {lowPick !== null && (
+                    <button
+                      type="button"
+                      className="btn btn--danger-quiet"
+                      disabled={busy}
+                      onClick={() => {
+                        setLines((ls) => ls.filter((_, i) => i !== lowPick));
+                        setLowPick(null);
+                      }}
+                    >
+                      Remove
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={busy}
+                    onClick={() => {
+                      setLines([]);
+                      setLowPick(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="work__list work__list--dense work__list--short">
+              <table className="table table--click" aria-label="To post">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Description</th>
+                    <th>Um</th>
+                    {FIELDS.map((f) => (
+                      <th key={f.key} className="num">
+                        {f.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.length === 0 && (
+                    <tr>
+                      <td colSpan={8} className="muted">
+                        Nothing to post yet: click an item above, type its new prices, press Add.
+                      </td>
+                    </tr>
+                  )}
+                  {lines.map((l, i) => (
+                    <tr key={l.item.id} className={lowPick === i ? "is-pick" : undefined} aria-selected={lowPick === i} onClick={() => setLowPick(i)}>
+                      <td>{l.item.code}</td>
+                      <td className="work__name strong">{l.item.description}</td>
+                      <td>{l.item.um}</td>
+                      {FIELDS.map((f) => (
+                        <td key={f.key} className={`num${l.prices[f.key] !== pricesOf(l.item)[f.key] ? " plist__changed" : ""}`}>
+                          {plain(l.prices[f.key])}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-      <div className="invprint__list">
-        <table className="billgrid" aria-label="To post">
-          <thead>
-            <tr>
-              <th>Code</th>
-              <th>Description</th>
-              <th>Um</th>
-              {FIELDS.map((f) => (
-                <th key={f.key} className="num">
-                  {f.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {lines.length === 0 && (
-              <tr>
-                <td colSpan={8} className="muted">
-                  Nothing to post yet: click an item, type its new prices, Add.
-                </td>
-              </tr>
-            )}
-            {lines.map((l, i) => (
-              <tr key={l.item.id} className={lowPick === i ? "is-pick" : undefined} aria-selected={lowPick === i} onClick={() => setLowPick(i)}>
-                <td>{l.item.code}</td>
-                <td>{l.item.description}</td>
-                <td>{l.item.um}</td>
-                {FIELDS.map((f) => (
-                  <td key={f.key} className={`num${l.prices[f.key] !== pricesOf(l.item)[f.key] ? " plist__changed" : ""}`}>
-                    {plain(l.prices[f.key])}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="row invprint__buttons">
-        <button
-          type="button"
-          className="btn"
-          disabled={lines.length === 0 || busy}
-          onClick={() => {
-            setLines([]);
-            setLowPick(null);
-          }}
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          className="btn"
-          disabled={lowPick === null || busy}
-          onClick={() => {
-            setLines((ls) => ls.filter((_, i) => i !== lowPick));
-            setLowPick(null);
-          }}
-        >
-          Remove
-        </button>
-        <button type="button" className="btn btn--primary" disabled={lines.length === 0 || busy} onClick={() => setAsking("post")}>
-          POST
-        </button>
-        <button type="button" className="btn" onClick={() => (lines.length > 0 ? setAsking("exit") : onExit())}>
-          Exit
-        </button>
+            <WorkSay error={null} done={done} />
+            <div className="desk__end">
+              <div className="work__bar">
+                <button type="button" className="btn btn--primary" disabled={lines.length === 0 || busy} onClick={() => setAsking("post")}>
+                  POST
+                </button>
+                <button type="button" className="btn btn--ghost work__close" onClick={() => (lines.length > 0 ? setAsking("exit") : onExit())}>
+                  Exit
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {asking === "post" && (
@@ -351,12 +364,12 @@ export function PriceListScreen({ onExit }: { onExit: () => void }) {
           <p>
             Post the new prices of {lines.length} {lines.length === 1 ? "item" : "items"}? Sales from now on use them; old sales keep their old prices, and each change goes into the item's Price history.
           </p>
-          <div className="row">
-            <button type="button" className="btn btn--primary" autoFocus disabled={busy} onClick={() => void post()}>
-              {busy ? "Posting…" : "Post"}
-            </button>
+          <div className="dialog__actions">
             <button type="button" className="btn" disabled={busy} onClick={() => setAsking(null)}>
               Cancel
+            </button>
+            <button type="button" className="btn btn--primary" autoFocus disabled={busy} onClick={() => void post()}>
+              {busy ? "Posting…" : "Post"}
             </button>
           </div>
         </Modal>
@@ -366,12 +379,12 @@ export function PriceListScreen({ onExit }: { onExit: () => void }) {
           <p>
             {lines.length} {lines.length === 1 ? "item's prices are" : "items' prices are"} on the list and not posted yet.
           </p>
-          <div className="row">
-            <button type="button" className="btn btn--danger" onClick={onExit}>
-              Leave without posting
-            </button>
+          <div className="dialog__actions">
             <button type="button" className="btn" autoFocus onClick={() => setAsking(null)}>
               Stay
+            </button>
+            <button type="button" className="btn btn--danger" onClick={onExit}>
+              Leave without posting
             </button>
           </div>
         </Modal>

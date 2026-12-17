@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { AppError } from "../../lib/errors";
 import { qty as showQty, toCents, today } from "../../lib/format";
-import { ErrorBanner } from "../../components/ErrorBanner";
+import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
+import { WorkSay } from "../../components/Work";
 import { amount } from "../billing/format";
 import type { ReturnAdapter, Saved, SavedLine } from "./adapters";
 
@@ -15,10 +16,8 @@ function ymd(ms: number): string {
 type Ask = "update" | "deleteItem" | "deleteAll" | "header" | "exit";
 
 /**
- * Transaction → Edit Delete Sales Return / Purchase Return (their `edsrtrn1` / `edprtrn1`): Ref. Invoice Number (the
- * REF. NO or the invoice's Inv. Ref. No.) → the items (Code, Description, UM, Qty, S-Price, Amount); click one →
- * Qty / U-Price typed over → Update; Delete Item; Delete All; Date and Reason typed over → Update Header. Stock and the balance
- * follow.
+ * Transaction → Edit Delete Sales Return / Purchase Return (modern look): find by REF. NO or the invoice/delivery
+ * number; click an item to fix its Qty / U-Price or delete it in a small box; change Date or Reason at the top.
  */
 export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: ReturnAdapter; onExit: () => void; onDirty?: (dirty: boolean) => void }) {
   const [no, setNo] = useState("");
@@ -27,6 +26,7 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
   const [qty, setQty] = useState("");
   const [price, setPrice] = useState("");
   const [editingLine, setEditingLine] = useState(false);
+  const [lineError, setLineError] = useState<string | null>(null);
   const [head, setHead] = useState<{ date: string; reason: string } | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,6 +41,7 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
     setQty("");
     setPrice("");
     setEditingLine(false);
+    setLineError(null);
     setHead(null);
     onDirty?.(false);
   };
@@ -53,6 +54,8 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
       await work();
     } catch (e) {
       setError(e as AppError);
+      setPicked(null);
+      setEditingLine(false);
     } finally {
       setBusy(false);
     }
@@ -64,10 +67,10 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
       show(await adapter.find(no));
     });
 
-  /** Typing in the picked item's boxes, or in the header, starts the change: no Edit first. One at a time. */
   const editLine = (set: (v: string) => void, v: string) => {
     set(v);
     setEditingLine(true);
+    setLineError(null);
     setDone(null);
     onDirty?.(true);
   };
@@ -77,15 +80,14 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
     setDone(null);
     onDirty?.(true);
   };
-  const lineShut = !picked || head !== null || busy;
-  const headShut = !r || editingLine || busy;
 
   const askUpdate = () => {
     const q = Number(qty);
     const cents = toCents(price);
-    if (!Number.isFinite(q) || q <= 0) return setError({ kind: "invalid", message: "Type a Qty more than 0." });
-    if (cents === null || cents < 0) return setError({ kind: "invalid", message: "Type a Price of 0 or more." });
-    setError(null);
+    if (!editingLine) return setLineError("Change the Qty or U-Price first.");
+    if (!Number.isFinite(q) || q <= 0) return setLineError("Type a Qty more than 0.");
+    if (cents === null || cents < 0) return setLineError("Type a Price of 0 or more.");
+    setLineError(null);
     setAsk("update");
   };
 
@@ -95,152 +97,192 @@ export function EditReturnScreen({ adapter, onExit, onDirty }: { adapter: Return
     return Number.isFinite(q) && cents !== null ? Math.round(q * cents) : null;
   })();
 
+  const closeLine = () => {
+    setPicked(null);
+    setEditingLine(false);
+    setLineError(null);
+    onDirty?.(head !== null);
+  };
+
   return (
-    <section className="page page--wide entry" aria-labelledby="edret-title">
-      <h1 id="edret-title" className="entry__title">
-        {adapter.editTitle}
-      </h1>
-      <div className="row">
-        <label htmlFor="er-no" className="strong">
-          Ref. Invoice Number
-        </label>
-        <input
-          id="er-no"
-          className="input entry__code"
-          placeholder="REF. NO or Inv. Ref. No."
-          value={no}
-          autoFocus
-          disabled={dirty}
-          onChange={(e) => setNo(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && no.trim() && void find()}
-        />
-        <button type="button" className="btn" onClick={() => void find()} disabled={busy || dirty || !no.trim()}>
-          Find
-        </button>
-        {r && (
-          <span className="muted">
-            {r.refNo} · INV REF NO {r.invRef} · {r.party} · Total {amount(r.totalCents)}
-          </span>
-        )}
-      </div>
-      {done && (
-        <p className="banner banner--ok" role="status">
-          {done}
-        </p>
-      )}
-      {error && <ErrorBanner error={error} />}
+    <section className="page page--wide" aria-labelledby="edret-title">
+      <header className="page__head">
+        <h1 id="edret-title">{adapter.editTitle}</h1>
+      </header>
+      <div className="work">
+        <div className="work__pane">
+          <form
+            className="work__find"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (no.trim() && !busy && !dirty) void find();
+            }}
+          >
+            <label htmlFor="er-no" className="label">
+              Ref. Invoice Number
+            </label>
+            <input
+              id="er-no"
+              className="input"
+              placeholder={`REF. NO (SRT… / PRT…) or the ${adapter.doc}'s Inv. Ref. No.`}
+              value={no}
+              autoFocus
+              disabled={dirty}
+              onChange={(e) => setNo(e.target.value)}
+            />
+            <button type="submit" className="btn btn--primary" disabled={busy || dirty || !no.trim()}>
+              Find
+            </button>
+          </form>
 
-      <div className="table-wrap entry__grid--short">
-        <table className="table table--dense" aria-label="Returned items">
-          <thead>
-            <tr>
-              <th>Code</th>
-              <th>Description</th>
-              <th>UM</th>
-              <th className="num">Qty</th>
-              <th className="num">S-Price</th>
-              <th className="num">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            {!r && (
-              <tr>
-                <td colSpan={6} className="muted">
-                  Type the REF. NO or the {adapter.doc}'s Inv. Ref. No. and press Find.
-                </td>
-              </tr>
+          {!r ? (
+            <p className="muted">Type the REF. NO or the {adapter.doc}'s Inv. Ref. No. and press Find.</p>
+          ) : (
+            <>
+              <div className="work__head">
+                <h2>
+                  {r.refNo} · INV REF NO {r.invRef} · {r.party}
+                </h2>
+                <span className={`work__state${head ? " is-changing" : ""}`}>{head ? "Not updated yet" : `Total ${amount(r.totalCents)}`}</span>
+              </div>
+              <div className="work__three">
+                <Field id="er-date" label="Date">
+                  <input id="er-date" className="input" type="date" max={today()} disabled={busy} value={head ? head.date : ymd(r.at)} onChange={(e) => editHead({ date: e.target.value || today() })} />
+                </Field>
+                <div className="work__span2">
+                  <Field id="er-reason" label="Reason">
+                    <input id="er-reason" className="input" maxLength={200} disabled={busy} value={head ? head.reason : r.reason} onChange={(e) => editHead({ reason: e.target.value })} />
+                  </Field>
+                </div>
+              </div>
+              {head && (
+                <div className="work__bar">
+                  <button type="button" className="btn btn--primary" disabled={busy} onClick={() => setAsk("header")}>
+                    Update Header
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={busy}
+                    onClick={() => {
+                      setHead(null);
+                      onDirty?.(false);
+                    }}
+                  >
+                    Cancel Header
+                  </button>
+                </div>
+              )}
+
+              <div className="work__list work__list--dense">
+                <table className="table table--click" aria-label="Returned items">
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>Description</th>
+                      <th className="num">Qty</th>
+                      <th className="num">S-Price</th>
+                      <th className="num">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {r.lines.map((l) => (
+                      <tr
+                        key={l.id}
+                        tabIndex={0}
+                        title="Click to change or delete it"
+                        onClick={() => {
+                          if (head) return setError({ kind: "invalid", message: "Press Update Header or Cancel Header first." });
+                          setError(null);
+                          setLineError(null);
+                          setPicked(l);
+                          setQty(String(l.qty));
+                          setPrice((l.priceCents / 100).toFixed(2));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !head) {
+                            setPicked(l);
+                            setQty(String(l.qty));
+                            setPrice((l.priceCents / 100).toFixed(2));
+                          }
+                        }}
+                      >
+                        <td>{l.sku}</td>
+                        <td className="work__name strong">{l.name}</td>
+                        <td className="num">
+                          {showQty(l.qty)} {l.unit}
+                        </td>
+                        <td className="num">{plain(l.priceCents)}</td>
+                        <td className="num strong">{plain(l.amountCents)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="muted work__count">Click an item to change its Qty or price, or delete it.</p>
+            </>
+          )}
+        </div>
+
+        <div className="work__foot">
+          <WorkSay error={error} done={done} />
+          <div className="work__bar">
+            {r && !head && (
+              <button type="button" className="btn btn--danger-quiet" disabled={busy} onClick={() => setAsk("deleteAll")}>
+                Delete All
+              </button>
             )}
-            {r?.lines.map((l) => (
-              <tr
-                key={l.id}
-                className={picked?.id === l.id ? "is-pick" : undefined}
-                aria-selected={picked?.id === l.id}
-                onClick={() => {
-                  if (dirty) return setError({ kind: "invalid", message: "Press Update to keep the change, or Cancel, before going to another one." });
-                  setError(null);
-                  setPicked(l);
-                  setQty(String(l.qty));
-                  setPrice((l.priceCents / 100).toFixed(2));
-                }}
-              >
-                <td>{l.sku}</td>
-                <td>{l.name}</td>
-                <td>{l.unit}</td>
-                <td className="num">{showQty(l.qty)}</td>
-                <td className="num">{plain(l.priceCents)}</td>
-                <td className="num">{plain(l.amountCents)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+            <button type="button" className="btn btn--ghost work__close" onClick={() => (dirty ? setAsk("exit") : onExit())}>
+              Exit
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="edtr__item">
-        <label htmlFor="er-desc">Description</label>
-        <label htmlFor="er-qty">Qty</label>
-        <label htmlFor="er-price">U-Price</label>
-        <label htmlFor="er-amount">Amount</label>
-        <span />
-        <input id="er-desc" className="input" readOnly value={picked?.name ?? ""} />
-        <input id="er-qty" className="input num" inputMode="decimal" disabled={lineShut} value={picked ? qty : ""} onChange={(e) => editLine(setQty, e.target.value)} />
-        <input id="er-price" className="input num" inputMode="decimal" disabled={lineShut} value={picked ? price : ""} onChange={(e) => editLine(setPrice, e.target.value)} />
-        <input id="er-amount" className="input num" readOnly tabIndex={-1} value={picked && newAmount !== null && newAmount >= 0 ? plain(newAmount) : ""} />
-      </div>
-      <div className="entry__buttons">
-        <button type="button" className="btn btn--primary" disabled={!editingLine || busy} onClick={askUpdate}>
-          Update
-        </button>
-        <button type="button" className="btn btn--danger" disabled={!picked || dirty || busy} onClick={() => setAsk("deleteItem")}>
-          Delete Item
-        </button>
-        <button type="button" className="btn btn--danger" disabled={!r || dirty || busy} onClick={() => setAsk("deleteAll")}>
-          Delete All
-        </button>
-        <button
-          type="button"
-          className="btn"
-          disabled={!editingLine || busy}
-          onClick={() => {
-            setEditingLine(false);
-            if (picked) {
-              setQty(String(picked.qty));
-              setPrice((picked.priceCents / 100).toFixed(2));
-            }
-            setError(null);
-            onDirty?.(false);
-          }}
-        >
-          Cancel
-        </button>
-        <button type="button" className="btn" onClick={() => (dirty ? setAsk("exit") : onExit())}>
-          Exit
-        </button>
-      </div>
-
-      <div className="edtr__head">
-        <label htmlFor="er-date">Date</label>
-        <label htmlFor="er-reason">Reason</label>
-        <span />
-        <span />
-        <input id="er-date" className="input" type="date" max={today()} disabled={headShut} value={head ? head.date : r ? ymd(r.at) : ""} onChange={(e) => editHead({ date: e.target.value || today() })} />
-        <input id="er-reason" className="input" maxLength={200} disabled={headShut} value={head ? head.reason : (r?.reason ?? "")} onChange={(e) => editHead({ reason: e.target.value })} />
-      </div>
-      <div className="entry__buttons">
-        <button type="button" className="btn btn--primary" disabled={!head || busy} onClick={() => setAsk("header")}>
-          Update Header
-        </button>
-        <button
-          type="button"
-          className="btn"
-          disabled={!head || busy}
-          onClick={() => {
-            setHead(null);
-            onDirty?.(false);
-          }}
-        >
-          Cancel Header
-        </button>
-      </div>
+      {picked && !ask && !busy && (
+        <Modal title={picked.name} onClose={closeLine}>
+          <form
+            className="lineedit"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              askUpdate();
+            }}
+          >
+            <p className="muted lineedit__all">
+              {picked.sku} · {picked.unit}
+            </p>
+            <Field id="er-qty" label="Qty">
+              <input id="er-qty" className="input num" inputMode="decimal" autoFocus onFocus={(e) => e.target.select()} value={qty} onChange={(e) => editLine(setQty, e.target.value)} />
+            </Field>
+            <Field id="er-price" label="U-Price">
+              <input id="er-price" className="input num" inputMode="decimal" onFocus={(e) => e.target.select()} value={price} onChange={(e) => editLine(setPrice, e.target.value)} />
+            </Field>
+            <div className="field">
+              <span className="label">Amount</span>
+              <output className="field__text num strong" aria-label="Amount">
+                {newAmount !== null && newAmount >= 0 ? plain(newAmount) : "—"}
+              </output>
+            </div>
+            {lineError && (
+              <p className="field__error lineedit__all" role="alert">
+                {lineError}
+              </p>
+            )}
+            <div className="dialog__actions lineedit__all">
+              <button type="button" className="btn btn--danger-quiet dialog__remove" onClick={() => setAsk("deleteItem")}>
+                Delete Item
+              </button>
+              <button type="button" className="btn" onClick={closeLine}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn--primary">
+                Update
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
 
       {ask === "update" && picked && (
         <Modal title="Update item" onClose={() => setAsk(null)}>

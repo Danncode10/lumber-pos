@@ -3,7 +3,10 @@ import { adjustmentsApi, type AdjKind, type Adjustment, type Party } from "../..
 import type { AppError } from "../../lib/errors";
 import { toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
+import { Pager } from "../../components/Pager";
+import { WorkSay } from "../../components/Work";
 import { amount } from "../billing/format";
 
 const PAGE = 50;
@@ -13,15 +16,14 @@ function ymd(ms: number): string {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
-const TYPE: Record<AdjKind, string> = { plus: "Plus", minus: "Less" };
+const TYPE: Record<AdjKind, string> = { plus: "Plus (owes more)", minus: "Less (owes less)" };
 
 type Form = { date: string; refNo: string; description: string; money: string; kind: AdjKind };
 const formOf = (a: Adjustment): Form => ({ date: ymd(a.at), refNo: a.refNo, description: a.description, money: (a.amountCents / 100).toFixed(2), kind: a.kind });
 
 /**
- * Transaction → Payment Adjustment ▸ Customer / Supplier ▸ Edit/Delete (the old `edaplc1` / `edapls1`): the grid
- * (Trandate, Inv. no, Customer, Amount, Description, + Adjust Type), and below Date, Ref Inv No., Description,
- * Adjust, Adjust Type (Less / Plus), Customer's Name; type over → Update, Delete, Cancel, Exit.
+ * Transaction → Payment Adjustment ▸ Customer / Supplier ▸ Edit/Delete (modern look): find a saved adjustment, click a
+ * row to edit its Date, Ref Inv No., Description, Amount or Less/Plus type, or delete it.
  */
 export function EditAdjustmentScreen({ party, onExit, onDirty }: { party: Party; onExit: () => void; onDirty?: (dirty: boolean) => void }) {
   const who = party === "customer" ? "Customer" : "Supplier";
@@ -64,7 +66,6 @@ export function EditAdjustmentScreen({ party, onExit, onDirty }: { party: Party;
     setError(null);
     setDone(null);
   };
-  /** Typing in a picked one's boxes starts the change: no Edit first. */
   const set = (patch: Partial<Form>) => {
     setForm((f) => (f ? { ...f, ...patch } : f));
     setEditing(true);
@@ -124,110 +125,149 @@ export function EditAdjustmentScreen({ party, onExit, onDirty }: { party: Party;
     }
   };
 
-  const off = !picked || busy;
-
   return (
-    <section className="entry" aria-labelledby="edadj-title">
-      <h1 id="edadj-title" className="entry__title">
+    <section className="page--desk" aria-labelledby="edadj-title">
+      <h1 id="edadj-title" className="sr-only">
         Edit / Delete Adjust Payment Less / Plus for {who}
       </h1>
-      <div className="edpay__search">
-        <label htmlFor="edadj-find">Search</label>
-        <input id="edadj-find" className="input" placeholder={`${who}, Inv. no or Description`} value={query} disabled={editing} onChange={(e) => setQuery(e.target.value)} autoFocus />
-      </div>
-      <div className="edpay__grid">
-        <table className="billgrid" aria-label={`${who} adjustments`}>
-          <thead>
-            <tr>
-              <th>Trandate</th>
-              <th>Inv. no</th>
-              <th className="billgrid__desc">{who}</th>
-              <th className="num">Amount</th>
-              <th className="billgrid__desc">Description</th>
-              <th>Adjust Type</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows === null && !listError && (
-              <tr>
-                <td colSpan={6} className="billgrid__plain">
-                  Loading…
-                </td>
-              </tr>
-            )}
-            {rows?.length === 0 && (
-              <tr>
-                <td colSpan={6} className="billgrid__plain">
-                  {query ? `No adjustment matches "${query}".` : "No adjustments yet (Adjustment + or Adjustment -)."}
-                </td>
-              </tr>
-            )}
-            {rows?.map((a) => (
-              <tr key={a.id} className={picked?.id === a.id ? "is-pick" : undefined} aria-selected={picked?.id === a.id} onClick={() => pick(a)}>
-                <td>{day(a.at)}</td>
-                <td>{a.refNo}</td>
-                <td className="billgrid__desc">{a.partyName}</td>
-                <td className="num">{plain(a.amountCents)}</td>
-                <td className="billgrid__desc">{a.description}</td>
-                <td>{TYPE[a.kind]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {listError && <ErrorBanner error={listError} onRetry={load} />}
-      {total > PAGE && (
-        <p className="billing__more muted">
-          {offset + 1}–{Math.min(offset + PAGE, total)} of {total.toLocaleString("en-PH")}{" "}
-          <button type="button" className="btn btn--link" disabled={offset === 0 || editing} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
-            ‹ Newer
-          </button>{" "}
-          <button type="button" className="btn btn--link" disabled={offset + PAGE >= total || editing} onClick={() => setOffset(offset + PAGE)}>
-            Older ›
-          </button>
-        </p>
-      )}
+      <div className="work work--fill">
+        <div className="work__body work__body--stack">
+          <div className="work__pane">
+            <div className="work__find">
+              <label htmlFor="edadj-find" className="label">
+                Search
+              </label>
+              <input id="edadj-find" className="input" type="search" placeholder={`${who}, Inv. no or Description`} value={query} disabled={editing} onChange={(e) => setQuery(e.target.value)} autoFocus />
+              <Pager offset={offset} limit={PAGE} total={total} onPage={setOffset} label="Adjustment pages" />
+            </div>
+            <div className="work__list work__list--dense">
+              <table className="table table--click" aria-label={`${who} adjustments`}>
+                <thead>
+                  <tr>
+                    <th>Trandate</th>
+                    <th>Inv. no</th>
+                    <th>{who}</th>
+                    <th className="num">Amount</th>
+                    <th>Description</th>
+                    <th>Adjust Type</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows === null && !listError && (
+                    <tr>
+                      <td colSpan={6} className="muted">
+                        Loading…
+                      </td>
+                    </tr>
+                  )}
+                  {rows?.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="muted">
+                        {query ? `No adjustment matches "${query}".` : "No adjustments yet (Adjustment + or Adjustment -)."}
+                      </td>
+                    </tr>
+                  )}
+                  {rows?.map((a) => (
+                    <tr
+                      key={a.id}
+                      tabIndex={0}
+                      className={picked?.id === a.id ? "is-pick" : undefined}
+                      aria-selected={picked?.id === a.id}
+                      onClick={() => pick(a)}
+                      onKeyDown={(e) => e.key === "Enter" && pick(a)}
+                    >
+                      <td>{day(a.at)}</td>
+                      <td className="strong">{a.refNo}</td>
+                      <td className="work__name">{a.partyName}</td>
+                      <td className="num strong">{plain(a.amountCents)}</td>
+                      <td>{a.description}</td>
+                      <td>{TYPE[a.kind]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {listError && <ErrorBanner error={listError} onRetry={load} />}
+          </div>
 
-      <div className="edpay__boxes">
-        <label htmlFor="edadj-date">Date</label>
-        <label htmlFor="edadj-ref">Ref Inv No.</label>
-        <label htmlFor="edadj-desc">Description</label>
-        <label htmlFor="edadj-amount">Adjust</label>
-        <input id="edadj-date" className="input" type="date" max={today()} disabled={off} value={form?.date ?? ""} onChange={(e) => set({ date: e.target.value || today() })} />
-        <input id="edadj-ref" className="input" maxLength={20} disabled={off} value={form?.refNo ?? ""} onChange={(e) => set({ refNo: e.target.value })} />
-        <input id="edadj-desc" className="input" maxLength={120} disabled={off} value={form?.description ?? ""} onChange={(e) => set({ description: e.target.value })} />
-        <input id="edadj-amount" className="input num" inputMode="decimal" disabled={off} value={form?.money ?? ""} onChange={(e) => set({ money: e.target.value })} />
-        <label htmlFor="edadj-type">Adjust Type</label>
-        <label htmlFor="edadj-name">{who}'s Name</label>
-        <span />
-        <span />
-        <select id="edadj-type" className="input" disabled={off} value={form?.kind ?? ""} onChange={(e) => set({ kind: e.target.value as AdjKind })}>
-          {!form && <option value="" />}
-          <option value="minus">Less</option>
-          <option value="plus">Plus</option>
-        </select>
-        <input id="edadj-name" className="input" readOnly tabIndex={-1} value={picked?.partyName ?? ""} />
-      </div>
-
-      {error && <ErrorBanner error={error} />}
-      {done && (
-        <p className="banner banner--ok" role="status">
-          {done}
-        </p>
-      )}
-      <div className="entry__buttons">
-        <button type="button" className="btn" disabled={!editing || busy} onClick={() => { setEditing(false); setForm(picked ? formOf(picked) : null); setError(null); }}>
-          Cancel
-        </button>
-        <button type="button" className="btn btn--primary" disabled={!editing || busy} onClick={tryUpdate}>
-          Update
-        </button>
-        <button type="button" className="btn btn--danger" disabled={!picked || editing || busy} onClick={() => setAsk("delete")}>
-          Delete
-        </button>
-        <button type="button" className="btn" onClick={() => (editing ? setAsk("exit") : onExit())}>
-          Exit
-        </button>
+          <div className="work__pane">
+            {!picked || !form ? (
+              <p className="muted">Click an adjustment in the list above to fix or delete it.</p>
+            ) : (
+              <>
+                <div className="work__head">
+                  <h2>
+                    {picked.partyName} · Inv No. {picked.refNo}
+                  </h2>
+                  <span className={`work__state${editing ? " is-changing" : ""}`}>{editing ? "Not updated yet" : "Saved adjustment"}</span>
+                </div>
+                <div className="work__four">
+                  <Field id="edadj-date" label="Date">
+                    <input id="edadj-date" className="input" type="date" max={today()} disabled={busy} value={form.date} onChange={(e) => set({ date: e.target.value || today() })} />
+                  </Field>
+                  <Field id="edadj-ref" label="Ref Inv No.">
+                    <input id="edadj-ref" className="input" maxLength={20} disabled={busy} value={form.refNo} onChange={(e) => set({ refNo: e.target.value })} />
+                  </Field>
+                  <Field id="edadj-amount" label="Adjust">
+                    <input id="edadj-amount" className="input num" inputMode="decimal" disabled={busy} value={form.money} onChange={(e) => set({ money: e.target.value })} />
+                  </Field>
+                  <div className="field">
+                    <span id="edadj-type" className="label">
+                      Adjust Type
+                    </span>
+                    <div className="segmented" role="radiogroup" aria-labelledby="edadj-type">
+                      {(
+                        [
+                          ["minus", "Less"],
+                          ["plus", "Plus"],
+                        ] as const
+                      ).map(([k, label]) => (
+                        <label key={k} className={`segmented__item segmented__item--radio${form.kind === k ? " is-on" : ""}`}>
+                          <input type="radio" name="edadj-type" disabled={busy} checked={form.kind === k} onChange={() => set({ kind: k })} />
+                          {label}
+                        </label>
+                      ))}
+                    </div>
+                    <p className="field__hint">{form.kind === "plus" ? "Adds to balance" : "Takes off balance"}</p>
+                  </div>
+                </div>
+                <Field id="edadj-desc" label="Description">
+                  <input id="edadj-desc" className="input" maxLength={120} disabled={busy} value={form.description} onChange={(e) => set({ description: e.target.value })} />
+                </Field>
+              </>
+            )}
+            <WorkSay error={error} done={done} />
+            <div className="work__bar">
+              {editing && (
+                <>
+                  <button type="button" className="btn btn--primary" disabled={busy} onClick={tryUpdate}>
+                    Update
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={busy}
+                    onClick={() => {
+                      setEditing(false);
+                      setForm(picked ? formOf(picked) : null);
+                      setError(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </>
+              )}
+              {picked && !editing && (
+                <button type="button" className="btn btn--danger-quiet" disabled={busy} onClick={() => setAsk("delete")}>
+                  Delete
+                </button>
+              )}
+              <button type="button" className="btn btn--ghost work__close" onClick={() => (editing ? setAsk("exit") : onExit())}>
+                Exit
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       {ask === "update" && (

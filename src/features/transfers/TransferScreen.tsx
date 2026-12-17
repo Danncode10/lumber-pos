@@ -3,9 +3,11 @@ import { partiesApi, productsApi, transfersApi, type PartyRow, type Product, typ
 import type { AppError } from "../../lib/errors";
 import { NOT_COUNTED_HINT, qty as showQty, stockText, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
-import { AddItem, useNoItem } from "../products/AddItem";
-import { Pager } from "../../components/Pager";
+import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
+import { Pager } from "../../components/Pager";
+import { WorkSay } from "../../components/Work";
+import { AddItem, useNoItem } from "../products/AddItem";
 
 const PAGE = 50;
 
@@ -17,7 +19,7 @@ export const TRANSFER_WORDS: Record<TransferDirection, { title: string; invType:
   out: { title: "Stock Transfer Qty-out", invType: "STK TRA" },
 };
 
-/** Their Qty box: Description, Qty; Accept / Cancel. */
+/** Qty box for one item moved in or out. */
 function QtyBox({ product, out, onAccept, onCancel }: { product: Product; out: boolean; onAccept: (qty: number) => void; onCancel: () => void }) {
   const [value, setValue] = useState("1");
   const [error, setError] = useState<string | null>(null);
@@ -28,48 +30,44 @@ function QtyBox({ product, out, onAccept, onCancel }: { product: Product; out: b
     onAccept(Math.round(q * 1000) / 1000);
   };
   return (
-    <Modal title="Qty" onClose={onCancel}>
-      <p>
-        <strong>{product.name}</strong>
-        <br />
-        <span className="muted">
-          {product.sku} · {product.unit} · Stock on Hand {stockText(product)}
-        </span>
-      </p>
-      <label htmlFor="tr-qty">Qty</label>
-      <input
-        id="tr-qty"
-        className="input num"
-        inputMode="decimal"
-        autoFocus
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") accept();
+    <Modal title={product.name} onClose={onCancel}>
+      <form
+        className="lineedit"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          accept();
         }}
-      />
-      {error && (
-        <p className="field-error" role="alert">
-          {error}
+      >
+        <p className="muted lineedit__all">
+          {product.sku} · {product.unit} · Stock on Hand {stockText(product)}
         </p>
-      )}
-      <div className="dialog__actions">
-        <button className="btn" onClick={onCancel}>
-          Cancel
-        </button>
-        <button className="btn btn--primary" onClick={accept}>
-          Accept
-        </button>
-      </div>
+        <div className="lineedit__all">
+          <Field id="tr-qty" label={`Qty to move ${out ? "out" : "in"}`}>
+            <input id="tr-qty" className="input num" inputMode="decimal" autoFocus onFocus={(e) => e.target.select()} value={value} onChange={(e) => setValue(e.target.value)} />
+          </Field>
+        </div>
+        {error && (
+          <p className="field__error lineedit__all" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="dialog__actions lineedit__all">
+          <button type="button" className="btn" onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="submit" className="btn btn--primary">
+            Accept
+          </button>
+        </div>
+      </form>
     </Modal>
   );
 }
 
 /**
- * Transaction → Stock Transfer - Delivery Item In (their "Display / Deliveries Entry - For Retail") and Item Out
- * ("Stock Transfer Qty-out"): the item list on top (Description, Code, Um, Stock); click one → Qty → it goes to the
- * details; Date, INV TYPE, Inv. Ref. No., REF. NO (given), Reason, Supplier; REFRESH, REMOVE DETAIL, SAVE, CLOSE, and
- * Edit/Delete Stock Transfer.
+ * Transaction → Stock Transfer - Delivery Item In / Item Out (modern look): find items on the left (like Purchase
+ * Entry); on the right, Date, Inv. Ref. No., Supplier, Reason, the items list and Save.
  */
 export function TransferScreen({
   direction,
@@ -188,154 +186,174 @@ export function TransferScreen({
   };
 
   return (
-    <section className="billing" aria-labelledby="transfer-title">
+    <section className="page--desk" aria-labelledby="transfer-title">
       <h1 id="transfer-title" className="sr-only">
         {words.title}
       </h1>
-      <div className="billing__items" aria-label="Stock list">
-        <table className="billgrid" aria-label="Stock list">
-          <thead>
-            <tr>
-              <th className="billgrid__desc">Description</th>
-              <th>Code</th>
-              <th>Um</th>
-              <th className="num">Stock</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items === null && !loadError && (
-              <tr>
-                <td colSpan={4} className="billgrid__plain">
-                  Loading…
-                </td>
-              </tr>
-            )}
-            {items?.length === 0 && (
-              <tr>
-                <td colSpan={4} className="billgrid__plain">
-                  {noItem(query)}
-                </td>
-              </tr>
-            )}
-            {items?.map((p) => (
-              <tr
-                key={p.id}
-                tabIndex={0}
-                onClick={() => setAdding(p)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") setAdding(p);
+      <div className="work work--fill">
+        <div className="work__body work__body--desk">
+          <div className="work__pane">
+            <div className="work__find">
+              <label htmlFor="tr-search" className="label">
+                Find
+              </label>
+              <input id="tr-search" className="input" type="search" placeholder="Item name or code…" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+              <AddItem
+                name={query}
+                onAdded={(p) => {
+                  setQuery(p.name);
+                  setAdding(p);
                 }}
-              >
-                <td className="billgrid__desc">{p.name}</td>
-                <td>{p.sku}</td>
-                <td>{p.unit}</td>
-                <td className={`num${p.stockCounted ? "" : " is-nan"}`} title={p.stockCounted ? undefined : NOT_COUNTED_HINT}>
-                  {stockText(p)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {loadError && <ErrorBanner error={loadError} onRetry={load} />}
-        <Pager offset={offset} limit={PAGE} total={total} onPage={setOffset} label="Item pages" />
-      </div>
-
-      <div className="billing__bottom purchase__bottom">
-        <div className="purchase__form">
-          <label htmlFor="tr-search">Search Stock Description</label>
-          <div className="row">
-            <input id="tr-search" className="input" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
-            <AddItem
-              name={query}
-              onAdded={(p) => {
-                setQuery(p.name);
-                setAdding(p);
-              }}
-            />
+              />
+            </div>
+            <div className="work__list work__list--dense">
+              <table className="table table--click" aria-label="Stock list">
+                <thead>
+                  <tr>
+                    <th>Description</th>
+                    <th>Code</th>
+                    <th>Um</th>
+                    <th className="num">Stock</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items === null && !loadError && (
+                    <tr>
+                      <td colSpan={4} className="muted">
+                        Loading…
+                      </td>
+                    </tr>
+                  )}
+                  {items?.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="muted">
+                        {noItem(query)}
+                      </td>
+                    </tr>
+                  )}
+                  {items?.map((p) => (
+                    <tr
+                      key={p.id}
+                      tabIndex={0}
+                      onClick={() => setAdding(p)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") setAdding(p);
+                      }}
+                    >
+                      <td className="work__name strong">{p.name}</td>
+                      <td>{p.sku}</td>
+                      <td>{p.unit}</td>
+                      <td className={`num${p.stockCounted ? "" : " is-nan"}`} title={p.stockCounted ? undefined : NOT_COUNTED_HINT}>
+                        {stockText(p)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {loadError && <ErrorBanner error={loadError} onRetry={load} />}
+            <Pager offset={offset} limit={PAGE} total={total} onPage={setOffset} label="Item pages" />
           </div>
-          <div className="purchase__fields">
-            <label htmlFor="tr-date">Date</label>
-            <input id="tr-date" className="input" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} />
-            <label htmlFor="tr-invtype">INV TYPE</label>
-            <input id="tr-invtype" className="input" readOnly tabIndex={-1} value={words.invType} />
-            <label htmlFor="tr-invref">Inv. Ref. No.</label>
-            <input id="tr-invref" className="input" maxLength={20} value={invRef} onChange={(e) => setInvRef(e.target.value)} />
-            <label htmlFor="tr-refno">REF. NO</label>
-            <input id="tr-refno" className="input" readOnly tabIndex={-1} value={refNo} />
-          </div>
-          <label htmlFor="tr-supplier">Supplier</label>
-          <input id="tr-supplier" className="input" list="tr-suppliers" maxLength={120} value={supplier} onChange={(e) => setSupplier(e.target.value)} />
-          <datalist id="tr-suppliers">
-            {suppliers.map((s) => (
-              <option key={s.id} value={s.name} />
-            ))}
-          </datalist>
-          <label htmlFor="tr-reason">Reason</label>
-          <textarea id="tr-reason" className="input" rows={2} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />
-          <button type="button" className="btn btn--link" onClick={() => (dirty ? setAsk("edit") : leaveToEdit())}>
-            Edit/Delete Stock Transfer
-          </button>
-        </div>
 
-        <div className="purchase__lines">
-          <table className="table table--dense" aria-label="Transfer details">
-            <thead>
-              <tr>
-                <th>Description</th>
-                <th>Code</th>
-                <th className="num">Qty</th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.length === 0 && (
-                <tr>
-                  <td colSpan={3} className="muted">
-                    Click an item in the list (or press Enter on it) to add it.
-                  </td>
-                </tr>
-              )}
-              {lines.map((l) => (
-                <tr key={l.key} className={pickedLine === l.key ? "is-pick" : undefined} aria-selected={pickedLine === l.key} onClick={() => setPickedLine(l.key)}>
-                  <td>{l.product.name}</td>
-                  <td>{l.product.sku}</td>
-                  <td className="num">
-                    {showQty(l.qty)} {l.product.unit}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="purchase__msgs">
-          {error && <ErrorBanner error={error} />}
-          {saved && (
-            <p className="banner banner--ok" role="status">
-              {saved}
+          <div className="work__pane">
+            <div className="work__head">
+              <h2>{words.title}</h2>
+              <span className="work__state">
+                {words.invType} · {refNo || "—"}
+              </span>
+            </div>
+            <p className="muted pay__note">
+              {direction === "in"
+                ? "Moves items INTO stock without a supplier bill (stock goes UP, no payment owed)."
+                : "Moves items OUT of stock (display, repacked, damaged, internal use — stock goes DOWN)."}
             </p>
-          )}
-        </div>
-        <div className="entry__buttons purchase__buttons">
-          <button type="button" className="btn" disabled={busy} onClick={() => (dirty ? setAsk("refresh") : reset())}>
-            REFRESH
-          </button>
-          <button
-            type="button"
-            className="btn"
-            disabled={pickedLine === null || busy}
-            onClick={() => {
-              setLines((ls) => ls.filter((l) => l.key !== pickedLine));
-              setPickedLine(null);
-            }}
-          >
-            REMOVE DETAIL
-          </button>
-          <button type="button" className="btn btn--primary" disabled={busy} onClick={trySave}>
-            {busy ? "Saving…" : "SAVE"}
-          </button>
-          <button type="button" className="btn" disabled={busy} onClick={() => (dirty ? setAsk("close") : onClose())}>
-            CLOSE
-          </button>
+
+            <div className="work__three">
+              <Field id="tr-date" label="Date">
+                <input id="tr-date" className="input" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} />
+              </Field>
+              <Field id="tr-invref" label="Inv. Ref. No." hint="Optional paper no.">
+                <input id="tr-invref" className="input" maxLength={20} value={invRef} onChange={(e) => setInvRef(e.target.value)} />
+              </Field>
+              <Field id="tr-supplier" label="Supplier" hint="Optional">
+                <input id="tr-supplier" className="input" list="tr-suppliers" maxLength={120} value={supplier} onChange={(e) => setSupplier(e.target.value)} />
+              </Field>
+              <datalist id="tr-suppliers">
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.name} />
+                ))}
+              </datalist>
+            </div>
+            <Field id="tr-reason" label="Reason">
+              <input id="tr-reason" className="input" maxLength={200} placeholder={direction === "in" ? "Moved from warehouse, repacked…" : "For display, damaged, shop use…"} value={reason} onChange={(e) => setReason(e.target.value)} />
+            </Field>
+
+            <div className="work__subbar">
+              <h3>Items to move {direction === "in" ? "in" : "out"}</h3>
+              {pickedLine !== null && (
+                <button
+                  type="button"
+                  className="btn btn--danger-quiet"
+                  disabled={busy}
+                  onClick={() => {
+                    setLines((ls) => ls.filter((l) => l.key !== pickedLine));
+                    setPickedLine(null);
+                  }}
+                >
+                  Remove Detail
+                </button>
+              )}
+            </div>
+            <div className="work__list work__list--dense">
+              <table className="table table--click" aria-label="Transfer details">
+                <thead>
+                  <tr>
+                    <th>Description</th>
+                    <th>Code</th>
+                    <th className="num">Qty</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="muted">
+                        Click an item on the left (or press Enter on it) to add it.
+                      </td>
+                    </tr>
+                  )}
+                  {lines.map((l) => (
+                    <tr key={l.key} className={pickedLine === l.key ? "is-pick" : undefined} aria-selected={pickedLine === l.key} onClick={() => setPickedLine(l.key)}>
+                      <td className="work__name strong">{l.product.name}</td>
+                      <td>{l.product.sku}</td>
+                      <td className="num strong">
+                        {showQty(l.qty)} {l.product.unit}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <WorkSay error={error} done={saved} />
+            <div className="desk__end">
+              <div className="work__bar">
+                <button type="button" className="btn btn--primary" disabled={busy} onClick={trySave}>
+                  {busy ? "Saving…" : "Save"}
+                </button>
+                {dirty && (
+                  <button type="button" className="btn" disabled={busy} onClick={() => setAsk("refresh")}>
+                    Refresh
+                  </button>
+                )}
+                <button type="button" className="btn btn--link" onClick={() => (dirty ? setAsk("edit") : leaveToEdit())}>
+                  Edit/Delete Stock Transfer
+                </button>
+                <button type="button" className="btn btn--ghost work__close" disabled={busy} onClick={() => (dirty ? setAsk("close") : onClose())}>
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 

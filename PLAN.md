@@ -480,15 +480,15 @@ next step is obvious. Models: Employee (a form), Product Entry (a long list). On
 - [x] Transaction → Edit/Delete Purchase
 - [x] Transaction → Payment Adjustment + / -
 - [x] Transaction → Payment (Customer & Supplier; 2026-12-17)
-- [ ] Transaction → Edit/Delete Payment, Edit/Delete Adjustment
-- [ ] Transaction → Stock Transfer (In, Out, Edit/Delete)
-- [ ] Transaction → Sales Return, Purchase Return (and their Edit/Delete)
+- [x] Transaction → Edit/Delete Payment, Edit/Delete Adjustment (2026-12-17)
+- [x] Transaction → Stock Transfer (In, Out, Edit/Delete; 2026-12-17)
+- [x] Transaction → Sales Return, Purchase Return (and their Edit/Delete; 2026-12-17)
 - [x] Transaction → Expense Entry
 - [ ] Monitoring → View Customer Sales Entry, Sales-Agent, Stock Movement
-- [ ] Monitoring → AR Ledgers and the other views (`ViewScreen`)
-- [ ] Report → Statement of Account, inventory lists, price list, expenses and cheques (screen only, not the paper)
+- [x] Monitoring → AR Ledgers (2026-12-17); other views (`ViewScreen`) pending
+- [x] Report → Statement of Account, inventory lists (2026-12-17); other views (`ViewScreen`) pending
 - [x] Utility → Activity Log (2026-12-17; ours, not in the old program)
-- [ ] Utility → Post Balance, Post Beg. Inventory, Update Pricelist, deleted items, Connected Devices
+- [x] Utility → Post Balance, Post Beg. Inventory, Update Pricelist (2026-12-17); deleted items, Connected Devices pending
 - [ ] Home → Check Issue panel
 
 ## Parity: where ours differs from theirs (keep up to date)

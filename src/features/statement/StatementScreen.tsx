@@ -3,8 +3,9 @@ import { partiesApi, paymentsApi, statementApi, type OpenInvoice, type PaidLine,
 import type { AppError } from "../../lib/errors";
 import { dayRange, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
-import { Pager } from "../../components/Pager";
+import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
+import { Pager } from "../../components/Pager";
 import { PrintList, type PrintJob } from "../../components/PrintList";
 import { amount } from "../billing/format";
 import { trandate } from "../salesview/ViewSalesEntryScreen";
@@ -17,10 +18,8 @@ const isoDay = (ms: number) => {
 };
 
 /**
- * Report → Statement of Account - Customer (their `cstoac01`): the customer list (Customer | Code) on the left;
- * Company, From / to, and the tabs Customers Unpaid Inv / Customer - Invoice Payment History on the right; Select all
- * (the unpaid invoices dated From–to) or Add (the picked one) builds the statement below (Date, Inv. No., Amount,
- * Payment, Balance, Due Date, Avail Bal.); Cancel, Remove, Compute, Print (their `stoact1.frx`), Exit.
+ * Report → Statement of Account - Customer (modern look): pick a customer on the left (with their Balance), pick the
+ * date range and unpaid invoices on the right (Select all or Add), review the statement total and Print.
  */
 export function StatementScreen({ store, onExit }: { store: StoreSettings | null; onExit: () => void }) {
   const [query, setQuery] = useState("");
@@ -155,257 +154,287 @@ Printed name over Signature / Date`,
   const datesBad = !from || !to || to < from;
 
   return (
-    <section className="payment" aria-labelledby="soa-title">
+    <section className="page--desk" aria-labelledby="soa-title">
       <h1 id="soa-title" className="sr-only">
         Statement of Account - Customer
       </h1>
-      <div className="payment__left">
-        <label htmlFor="soa-find" className="sr-only">
-          Find customer
-        </label>
-        <input id="soa-find" className="input" placeholder="Find customer or code…" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
-        <div className="payment__list">
-          <table className="billgrid" aria-label="Customers">
-            <thead>
-              <tr>
-                <th className="billgrid__desc">Customer</th>
-                <th className="num">Code</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows === null && !listError && (
-                <tr>
-                  <td colSpan={2} className="billgrid__plain">
-                    Loading…
-                  </td>
-                </tr>
-              )}
-              {rows?.length === 0 && (
-                <tr>
-                  <td colSpan={2} className="billgrid__plain">
-                    {query ? "No match." : "No customers yet (Setup → Customer)."}
-                  </td>
-                </tr>
-              )}
-              {rows?.map((r) => (
-                <tr key={r.id} tabIndex={0} className={chosen?.id === r.id ? "is-pick" : undefined} aria-selected={chosen?.id === r.id} onClick={() => choose(r)} onKeyDown={(e) => e.key === "Enter" && choose(r)}>
-                  <td className="billgrid__desc">{r.name}</td>
-                  <td className="num">{r.code}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {listError && <ErrorBanner error={listError} onRetry={loadList} />}
-        <Pager offset={offset} limit={PAGE} total={total} onPage={setOffset} label="List pages" />
-      </div>
+      <div className="work work--fill">
+        <div className="work__body work__body--desk work__body--pay">
+          <div className="work__pane">
+            <div className="work__find">
+              <label htmlFor="soa-find" className="label">
+                Find
+              </label>
+              <input id="soa-find" className="input" type="search" placeholder="Find customer or code…" value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+            </div>
+            <div className="work__list work__list--dense">
+              <table className="table table--click" aria-label="Customers">
+                <thead>
+                  <tr>
+                    <th>Customer</th>
+                    <th className="num">Code</th>
+                    <th className="num">Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows === null && !listError && (
+                    <tr>
+                      <td colSpan={3} className="muted">
+                        Loading…
+                      </td>
+                    </tr>
+                  )}
+                  {rows?.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="muted">
+                        {query ? "No match." : "No customers yet (Setup → Customer)."}
+                      </td>
+                    </tr>
+                  )}
+                  {rows?.map((r) => (
+                    <tr key={r.id} tabIndex={0} className={chosen?.id === r.id ? "is-pick" : undefined} aria-selected={chosen?.id === r.id} onClick={() => choose(r)} onKeyDown={(e) => e.key === "Enter" && choose(r)}>
+                      <td className="work__name strong">{r.name}</td>
+                      <td className="num">{r.code}</td>
+                      <td className="num">{r.balanceCents ? plain(r.balanceCents) : ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {listError && <ErrorBanner error={listError} onRetry={loadList} />}
+            <Pager offset={offset} limit={PAGE} total={total} onPage={setOffset} label="List pages" />
+          </div>
 
-      <div className="payment__right">
-        <div className="row">
-          <span className="label">Company</span>
-          <strong aria-live="polite">{chosen ? chosen.name : "Click a customer in the list."}</strong>
-          <span className="salesview__spacer" />
-          <label className="field--inline">
-            <span className="label">From</span>
-            <input type="date" className="input" aria-label="From" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </label>
-          <label className="field--inline">
-            <span className="label">to</span>
-            <input type="date" className="input" aria-label="to" value={to} onChange={(e) => setTo(e.target.value)} />
-          </label>
-        </div>
-        {datesBad && <p className="salesview__warn">Check the dates: "to" must be on or after "From".</p>}
-        <div className="row" role="tablist" aria-label="Show">
-          <button type="button" role="tab" aria-selected={tab === "unpaid"} className={`btn${tab === "unpaid" ? " btn--primary" : ""}`} onClick={() => setTab("unpaid")}>
-            Customers Unpaid Inv
-          </button>
-          <button type="button" role="tab" aria-selected={tab === "history"} className={`btn${tab === "history" ? " btn--primary" : ""}`} onClick={() => void showHistory()}>
-            Customer - Invoice Payment History
-          </button>
-        </div>
-        {error && <ErrorBanner error={error} onRetry={chosen && unpaid === null ? () => void loadUnpaid(chosen) : undefined} />}
-        <div className="payment__list">
-          {tab === "unpaid" ? (
-            <table className="billgrid billgrid--view" aria-label="Customers Unpaid Inv">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Inv no</th>
-                  <th className="num">Amount</th>
-                  <th className="num">Balance</th>
-                  <th>Due Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {!chosen && (
-                  <tr>
-                    <td colSpan={5} className="muted">
-                      Click a customer to see their unpaid invoices.
-                    </td>
-                  </tr>
-                )}
-                {chosen && unpaid === null && !error && (
-                  <tr>
-                    <td colSpan={5} className="muted">
-                      Loading…
-                    </td>
-                  </tr>
-                )}
-                {unpaid?.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="muted">
-                      No unpaid CHARGE invoices: nothing to put on a statement.
-                    </td>
-                  </tr>
-                )}
-                {unpaid?.map((i) => (
-                  <tr key={i.id} tabIndex={0} className={pick?.id === i.id ? "is-pick" : undefined} aria-selected={pick?.id === i.id} onClick={() => setPick(i)} onDoubleClick={() => add(i)} onKeyDown={(e) => e.key === "Enter" && (setPick(i), add(i))}>
-                    <td>{trandate(i.at)}</td>
-                    <td>{i.invRef}</td>
-                    <td className="num">{plain(i.totalCents)}</td>
-                    <td className="num">{plain(i.balanceCents)}</td>
-                    <td>{trandate(i.dueAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <table className="billgrid billgrid--view" aria-label="Customer - Invoice Payment History">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Inv no</th>
-                  <th className="num">Payment Amount</th>
-                  <th className="num">Balance</th>
-                  <th>Mode of Payment</th>
-                  <th>Payment ID</th>
-                  <th>Bank</th>
-                  <th>Check NO.</th>
-                  <th>Check Date</th>
-                  <th>Orno</th>
-                </tr>
-              </thead>
-              <tbody>
-                {!pick && (
-                  <tr>
-                    <td colSpan={10} className="muted">
-                      Click an invoice in Customers Unpaid Inv first.
-                    </td>
-                  </tr>
-                )}
-                {pick && history === null && !error && (
-                  <tr>
-                    <td colSpan={10} className="muted">
-                      Loading…
-                    </td>
-                  </tr>
-                )}
-                {pick && history?.length === 0 && (
-                  <tr>
-                    <td colSpan={10} className="muted">
-                      No payments on Inv no {pick.invRef} yet.
-                    </td>
-                  </tr>
-                )}
-                {history?.map((h, i) => (
-                  <tr key={i}>
-                    <td>{trandate(h.at)}</td>
-                    <td>{h.invRef}</td>
-                    <td className="num">{plain(h.amountCents)}</td>
-                    <td className="num">{plain(h.balanceCents)}</td>
-                    <td>{h.mode}</td>
-                    <td>{h.paymentId}</td>
-                    <td>{h.bank}</td>
-                    <td>{h.checkNo}</td>
-                    <td>{h.checkDate ? trandate(h.checkDate) : ""}</td>
-                    <td>{h.orNo}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-
-        <div className="row">
-          <button type="button" className="btn" onClick={selectAll} disabled={!unpaid || unpaid.length === 0 || datesBad || busy}>
-            Select all
-          </button>
-          <button type="button" className="btn" onClick={() => add()} disabled={!pick || busy}>
-            Add
-          </button>
-        </div>
-
-        <div className="payment__list">
-          <table className="billgrid billgrid--view" aria-label="Statement">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Inv. No.</th>
-                <th className="num">Amount</th>
-                <th className="num">Payment</th>
-                <th className="num">Balance</th>
-                <th>Due Date</th>
-                <th className="num">Avail Bal.</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ids.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="muted">
-                    Nothing on the statement yet: Select all, or click an invoice and Add.
-                  </td>
-                </tr>
+          <div className="work__pane">
+            <div className="work__head">
+              <h2>{chosen ? chosen.name : "Statement of Account"}</h2>
+              <div className="row">
+                <Field id="soa-from" label="From">
+                  <input id="soa-from" type="date" className="input" aria-label="From" value={from} onChange={(e) => setFrom(e.target.value)} />
+                </Field>
+                <Field id="soa-to" label="to">
+                  <input id="soa-to" type="date" className="input" aria-label="to" value={to} onChange={(e) => setTo(e.target.value)} />
+                </Field>
+              </div>
+            </div>
+            {datesBad && <p className="field__error">Check the dates: "to" must be on or after "From".</p>}
+            <div className="work__subbar">
+              <div className="segmented" role="tablist" aria-label="Show">
+                <button type="button" role="tab" aria-selected={tab === "unpaid"} className={`segmented__item${tab === "unpaid" ? " is-on" : ""}`} onClick={() => setTab("unpaid")}>
+                  Customers Unpaid Inv
+                </button>
+                <button type="button" role="tab" aria-selected={tab === "history"} className={`segmented__item${tab === "history" ? " is-on" : ""}`} onClick={() => void showHistory()}>
+                  Invoice Payment History
+                </button>
+              </div>
+              {tab === "unpaid" && unpaid && unpaid.length > 0 && (
+                <div className="work__bar">
+                  <button type="button" className="btn" onClick={selectAll} disabled={datesBad || busy}>
+                    Select all
+                  </button>
+                  <button type="button" className={`btn${pick ? " btn--primary" : ""}`} onClick={() => add()} disabled={!pick || busy}>
+                    Add
+                  </button>
+                </div>
               )}
-              {ids.length > 0 && !statement && (
-                <tr>
-                  <td colSpan={7} className="muted">
-                    Computing…
-                  </td>
-                </tr>
+            </div>
+            {error && <ErrorBanner error={error} onRetry={chosen && unpaid === null ? () => void loadUnpaid(chosen) : undefined} />}
+            <div className="work__list work__list--dense work__list--short">
+              {tab === "unpaid" ? (
+                <table className="table table--click" aria-label="Customers Unpaid Inv">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Inv no</th>
+                      <th className="num">Amount</th>
+                      <th className="num">Balance</th>
+                      <th>Due Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {!chosen && (
+                      <tr>
+                        <td colSpan={5} className="muted">
+                          Click a customer on the left to see their unpaid invoices.
+                        </td>
+                      </tr>
+                    )}
+                    {chosen && unpaid === null && !error && (
+                      <tr>
+                        <td colSpan={5} className="muted">
+                          Loading…
+                        </td>
+                      </tr>
+                    )}
+                    {unpaid?.length === 0 && (
+                      <tr>
+                        <td colSpan={5} className="muted">
+                          No unpaid CHARGE invoices: nothing to put on a statement.
+                        </td>
+                      </tr>
+                    )}
+                    {unpaid?.map((i) => (
+                      <tr key={i.id} tabIndex={0} className={pick?.id === i.id ? "is-pick" : undefined} aria-selected={pick?.id === i.id} onClick={() => setPick(i)} onDoubleClick={() => add(i)} onKeyDown={(e) => e.key === "Enter" && (setPick(i), add(i))}>
+                        <td>{trandate(i.at)}</td>
+                        <td className="strong">{i.invRef}</td>
+                        <td className="num">{plain(i.totalCents)}</td>
+                        <td className="num strong">{plain(i.balanceCents)}</td>
+                        <td>{trandate(i.dueAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <table className="table" aria-label="Customer - Invoice Payment History">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Inv no</th>
+                      <th className="num">Payment Amount</th>
+                      <th className="num">Balance</th>
+                      <th>Mode</th>
+                      <th>Payment ID</th>
+                      <th>Bank</th>
+                      <th>Check No.</th>
+                      <th>Check Date</th>
+                      <th>Orno</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {!pick && (
+                      <tr>
+                        <td colSpan={10} className="muted">
+                          Click an invoice in Customers Unpaid Inv first.
+                        </td>
+                      </tr>
+                    )}
+                    {pick && history === null && !error && (
+                      <tr>
+                        <td colSpan={10} className="muted">
+                          Loading…
+                        </td>
+                      </tr>
+                    )}
+                    {pick && history?.length === 0 && (
+                      <tr>
+                        <td colSpan={10} className="muted">
+                          No payments on Inv no {pick.invRef} yet.
+                        </td>
+                      </tr>
+                    )}
+                    {history?.map((h, i) => (
+                      <tr key={i}>
+                        <td>{trandate(h.at)}</td>
+                        <td className="strong">{h.invRef}</td>
+                        <td className="num">{plain(h.amountCents)}</td>
+                        <td className="num">{plain(h.balanceCents)}</td>
+                        <td>{h.mode}</td>
+                        <td>{h.paymentId}</td>
+                        <td>{h.bank}</td>
+                        <td>{h.checkNo}</td>
+                        <td>{h.checkDate ? trandate(h.checkDate) : ""}</td>
+                        <td>{h.orNo}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
-              {ids.length > 0 &&
-                statement?.lines.map((l, i) => (
-                  <tr key={l.saleId} className={linePick === i ? "is-pick" : undefined} aria-selected={linePick === i} onClick={() => setLinePick(i)}>
-                    <td>{trandate(l.at)}</td>
-                    <td>{l.invRef}</td>
-                    <td className="num">{plain(l.amountCents)}</td>
-                    <td className="num">{plain(l.paidCents)}</td>
-                    <td className="num">{plain(l.balanceCents)}</td>
-                    <td>{trandate(l.dueAt)}</td>
-                    <td className="num">{plain(l.runningCents)}</td>
+            </div>
+
+            <div className="work__subbar">
+              <h3>On this statement</h3>
+              {ids.length > 0 && (
+                <div className="work__bar">
+                  {linePick !== null && (
+                    <button type="button" className="btn btn--danger-quiet" disabled={busy} onClick={() => statement?.lines[linePick] && change(ids.filter((id) => id !== statement.lines[linePick]!.saleId))}>
+                      Remove
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={busy}
+                    onClick={() => {
+                      setIds([]);
+                      setStatement(null);
+                      setLinePick(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="work__list work__list--dense work__list--short">
+              <table className="table table--click" aria-label="Statement">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Inv. No.</th>
+                    <th className="num">Amount</th>
+                    <th className="num">Payment</th>
+                    <th className="num">Balance</th>
+                    <th>Due Date</th>
+                    <th className="num">Avail Bal.</th>
                   </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="arl__foot">
-          <span>
-            PLEASE PAY THE AMOUNT OF ==&gt; <output aria-label="PLEASE PAY THE AMOUNT OF">{plain(ids.length > 0 ? (statement?.totalCents ?? 0) : 0)}</output>
-          </span>
-          <button
-            type="button"
-            className="btn"
-            disabled={ids.length === 0 || busy}
-            onClick={() => {
-              setIds([]);
-              setStatement(null);
-              setLinePick(null);
-            }}
-          >
-            Cancel
-          </button>
-          <button type="button" className="btn" disabled={linePick === null || busy} onClick={() => linePick !== null && statement?.lines[linePick] && change(ids.filter((id) => id !== statement.lines[linePick]!.saleId))}>
-            Remove
-          </button>
-          <button type="button" className="btn" disabled={ids.length === 0 || busy} onClick={() => void compute(ids)}>
-            {busy ? "Computing…" : "Compute"}
-          </button>
-          <button type="button" className="btn btn--primary" disabled={!statement || statement.lines.length === 0 || ids.length === 0 || busy} onClick={() => setAsking(true)}>
-            Print
-          </button>
-          <button type="button" className="btn" onClick={onExit}>
-            Exit
-          </button>
+                </thead>
+                <tbody>
+                  {ids.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="muted">
+                        Nothing on the statement yet: press Select all, or double-click an invoice above.
+                      </td>
+                    </tr>
+                  )}
+                  {ids.length > 0 && !statement && (
+                    <tr>
+                      <td colSpan={7} className="muted">
+                        Computing…
+                      </td>
+                    </tr>
+                  )}
+                  {ids.length > 0 &&
+                    statement?.lines.map((l, i) => (
+                      <tr key={l.saleId} className={linePick === i ? "is-pick" : undefined} aria-selected={linePick === i} onClick={() => setLinePick(i)}>
+                        <td>{trandate(l.at)}</td>
+                        <td className="strong">{l.invRef}</td>
+                        <td className="num">{plain(l.amountCents)}</td>
+                        <td className="num">{plain(l.paidCents)}</td>
+                        <td className="num">{plain(l.balanceCents)}</td>
+                        <td>{trandate(l.dueAt)}</td>
+                        <td className="num strong">{plain(l.runningCents)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="desk__end">
+              <div className="work__bar">
+                <button type="button" className="btn btn--primary" disabled={!statement || statement.lines.length === 0 || ids.length === 0 || busy} onClick={() => setAsking(true)}>
+                  Print
+                </button>
+                {ids.length > 0 && (
+                  <button type="button" className="btn" disabled={busy} onClick={() => void compute(ids)}>
+                    {busy ? "Computing…" : "Compute"}
+                  </button>
+                )}
+                <button type="button" className="btn btn--ghost" onClick={onExit}>
+                  Exit
+                </button>
+              </div>
+              <dl className="desk__totals">
+                <div className="desk__total-main">
+                  <dt id="soa-total">PLEASE PAY THE AMOUNT OF</dt>
+                  <dd>
+                    <output aria-label="PLEASE PAY THE AMOUNT OF" aria-labelledby="soa-total">
+                      {plain(ids.length > 0 ? (statement?.totalCents ?? 0) : 0)}
+                    </output>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -414,12 +443,12 @@ Printed name over Signature / Date`,
           <p>
             Print this statement? {statement.name}, {statement.lines.length} invoices, {amount(statement.totalCents)}.
           </p>
-          <div className="row">
-            <button type="button" className="btn btn--primary" autoFocus onClick={printStatement}>
-              Print
-            </button>
+          <div className="dialog__actions">
             <button type="button" className="btn" onClick={() => setAsking(false)}>
               Cancel
+            </button>
+            <button type="button" className="btn btn--primary" autoFocus onClick={printStatement}>
+              Print
             </button>
           </div>
         </Modal>

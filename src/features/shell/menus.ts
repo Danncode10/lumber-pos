@@ -195,8 +195,8 @@ export const MENUS: Menu[] = [
               id: "adjust-customer",
               label: "Customer",
               items: [
-                { id: "adjust-customer-plus", label: "Adjustment +", go: { screen: "adjust", party: "customer", kind: "plus" } },
-                { id: "adjust-customer-minus", label: "Adjustment -", go: { screen: "adjust", party: "customer", kind: "minus" } },
+                { id: "adjust-customer-plus", label: "Adjustment +", hint: "Adds to what they owe (interest, extra charge)", go: { screen: "adjust", party: "customer", kind: "plus" } },
+                { id: "adjust-customer-minus", label: "Adjustment -", hint: "Takes off what they owe (discount, write-off)", go: { screen: "adjust", party: "customer", kind: "minus" } },
                 { id: "adjust-customer-edit", label: "Edit/Delete", go: { screen: "editAdjust", party: "customer" } },
               ],
             },
@@ -204,8 +204,8 @@ export const MENUS: Menu[] = [
               id: "adjust-supplier",
               label: "Supplier",
               items: [
-                { id: "adjust-supplier-plus", label: "Adjustment +", go: { screen: "adjust", party: "supplier", kind: "plus" } },
-                { id: "adjust-supplier-minus", label: "Adjustment -", go: { screen: "adjust", party: "supplier", kind: "minus" } },
+                { id: "adjust-supplier-plus", label: "Adjustment +", hint: "Adds to what the store owes", go: { screen: "adjust", party: "supplier", kind: "plus" } },
+                { id: "adjust-supplier-minus", label: "Adjustment -", hint: "Takes off what the store owes", go: { screen: "adjust", party: "supplier", kind: "minus" } },
                 { id: "adjust-supplier-edit", label: "Edit/Delete", go: { screen: "editAdjust", party: "supplier" } },
               ],
             },
@@ -213,17 +213,17 @@ export const MENUS: Menu[] = [
         },
       ],
       [
-        { id: "delivery-in", label: "Stock Transfer - Delivery Item In", go: { screen: "transfer", direction: "in" } },
-        { id: "item-out", label: "Stock Transfer - Item Out", go: { screen: "transfer", direction: "out" } },
+        { id: "delivery-in", label: "Stock Transfer - Delivery Item In", hint: "Add items into stock (no supplier bill)", go: { screen: "transfer", direction: "in" } },
+        { id: "item-out", label: "Stock Transfer - Item Out", hint: "Take items out (display, loss, shop use)", go: { screen: "transfer", direction: "out" } },
         { id: "edit-transfer", label: "Edit /Delete Stock Transfer", go: { screen: "editTransfer" } },
       ],
       [
-        { id: "sales-return", label: "Sales Return", go: { screen: "salesReturn" } },
+        { id: "sales-return", label: "Sales Return", hint: "Customer brings items back", go: { screen: "salesReturn" } },
         { id: "edit-sales-return", label: "Edit Delete Sales Return", go: { screen: "editSalesReturn" } },
-        { id: "purchase-return", label: "Purchase Return", go: { screen: "purchaseReturn" } },
+        { id: "purchase-return", label: "Purchase Return", hint: "Store sends items back to supplier", go: { screen: "purchaseReturn" } },
         { id: "edit-purchase-return", label: "Edit Delete Purchase Return", go: { screen: "editPurchaseReturn" } },
       ],
-      [{ id: "expense-entry", label: "Expense Entry", go: { screen: "voucher" } }],
+      [{ id: "expense-entry", label: "Expense Entry", hint: "Cash or check paid out (voucher)", go: { screen: "voucher" } }],
     ],
   },
   {
@@ -232,8 +232,8 @@ export const MENUS: Menu[] = [
     key: "m",
     groups: [
       [{ id: "stock-movement", label: "Stock Movement", go: { screen: "stockMovement" } }],
-      [{ id: "ar-customer", label: "AR Ledger - Customer", go: { screen: "arLedger", party: "customer" } }],
-      [{ id: "ar-supplier", label: "AR Ledger - Supplier", go: { screen: "arLedger", party: "supplier" } }],
+      [{ id: "ar-customer", label: "AR Ledger - Customer", hint: "Running balance of what a customer owes", go: { screen: "arLedger", party: "customer" } }],
+      [{ id: "ar-supplier", label: "AR Ledger - Supplier", hint: "Running balance of what the store owes", go: { screen: "arLedger", party: "supplier" } }],
       [
         { id: "view-sales", label: "View Customer Sales Entry", go: { screen: "salesView" } },
         { id: "sales-per-item", label: "View Sales Per Item", go: { screen: "view", view: "salesPerItem" } },
@@ -265,11 +265,11 @@ export const MENUS: Menu[] = [
     key: "r",
     groups: [
       [
-        { id: "collected-cheque", label: "Collected Cheque", go: { screen: "view", view: "collectedCheque" } },
-        { id: "statement", label: "Statement of Account", go: { screen: "statement" } },
-        { id: "inventory-location", label: "Print Inventory by Location", go: { screen: "invPrint", masterList: false } },
-        { id: "master-list", label: "Print Inv. Master List", go: { screen: "invPrint", masterList: true } },
-        { id: "daily-expense", label: "Print Daily Expense", go: { screen: "view", view: "dailyExpense" } },
+        { id: "collected-cheque", label: "Collected Cheque", hint: "Checks received from customers (incl. PDC)", go: { screen: "view", view: "collectedCheque" } },
+        { id: "statement", label: "Statement of Account", hint: "Printable billing statement for a customer", go: { screen: "statement" } },
+        { id: "inventory-location", label: "Print Inventory by Location", hint: "Count sheet per shelf (no prices)", go: { screen: "invPrint", masterList: false } },
+        { id: "master-list", label: "Print Inv. Master List", hint: "Stock list with prices and total value", go: { screen: "invPrint", masterList: true } },
+        { id: "daily-expense", label: "Print Daily Expense", hint: "Daily expenses, plus cash returned", go: { screen: "view", view: "dailyExpense" } },
       ],
       [{ id: "sales-reports", label: "Sales Summary and Charts", go: { screen: "reports" }, hint: "Daily, monthly and yearly sales" }],
     ],
@@ -281,14 +281,14 @@ export const MENUS: Menu[] = [
     groups: [
       [
         { id: "new-item", label: "New Item", go: { screen: "products", startNew: true } },
-        { id: "post-customer-balance", label: "Post Customer Balance", go: { screen: "postBalance", party: "customer" } },
-        { id: "post-supplier-balance", label: "Post Supplier Balance", go: { screen: "postBalance", party: "supplier" } },
+        { id: "post-customer-balance", label: "Post Customer Balance", hint: "Set starting balance owed before this app", go: { screen: "postBalance", party: "customer" } },
+        { id: "post-supplier-balance", label: "Post Supplier Balance", hint: "Set starting balance owed to a supplier", go: { screen: "postBalance", party: "supplier" } },
       ],
       [
         soon("forward-customer", "Forward Balance - Customer"),
         soon("forward-supplier", "Forward Balance - Supplier"),
-        { id: "beg-inventory", label: "Post Beg. Inventory", go: { screen: "begInventory" } },
-        { id: "update-pricelist", label: "Update Pricelist", go: { screen: "priceList" } },
+        { id: "beg-inventory", label: "Post Beg. Inventory", hint: "Set stock counts for many items at once", go: { screen: "begInventory" } },
+        { id: "update-pricelist", label: "Update Pricelist", hint: "Change prices of many items at once", go: { screen: "priceList" } },
         { id: "maintenance", label: "Maintenance", go: { screen: "settings" }, hint: "Store details, appearance, import" },
         { id: "deleted-items", label: "View Deleted Items", go: { screen: "view", view: "deletedItems" } },
         { id: "deleted-item-individual", label: "View Deleted Item-individual", go: { screen: "stockMovement", deleted: true } },

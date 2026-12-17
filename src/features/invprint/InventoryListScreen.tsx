@@ -9,17 +9,13 @@ import { amount } from "../billing/format";
 import { trandate } from "../salesview/ViewSalesEntryScreen";
 
 const LINES = 200;
-/** Items picked one by one; more = Select all (the same limit as the database's). */
 const MAX_PICKS = 2_000;
-/** A printed list stops here (the whole store is about 5,300 items). */
 const PRINT_MAX = 10_000;
 const plain = (cents: number) => amount(cents).replace("₱", "");
 
 /**
- * Report → Print Inventory by Location (their `pdfinv1`) and, with `masterList`, Print Inv. Master List (`pmlist1`):
- * Stante Location, Display, Reset and the date on top; the items of the location in a grid (Code, Description, Um,
- * Qty; the master list adds Price and Total); Select all or Add (one item) fills the list to print below; Cancel,
- * Remove, Print Short / Print Long (short or long bond, after "Print this Stante?"), Exit.
+ * Report → Print Inventory by Location / Print Inv. Master List (modern look): loads items right away (and updates
+ * when you pick a Stante Location), pick items or Select all, then Print Short or Print Long.
  */
 export function InventoryListScreen({ masterList = false, store, onExit }: { masterList?: boolean; store: StoreSettings | null; onExit: () => void }) {
   const title = masterList ? "Print Inventory Master list" : "Print Inventory by location";
@@ -54,23 +50,26 @@ export function InventoryListScreen({ masterList = false, store, onExit }: { mas
 
   const query = (loc: string): InvListQuery => ({ location: loc || null, ids: null });
 
-  const display = async () => {
+  const display = useCallback(async (loc = location) => {
     const id = ++request.current;
     setLoading(true);
     setError(null);
     setPick(null);
     try {
-      const p = await inventoryListApi.page(query(location), 0, LINES);
+      const p = await inventoryListApi.page(query(loc), 0, LINES);
       if (id === request.current) {
         setPage(p);
-        setShown(location);
+        setShown(loc);
       }
     } catch (e) {
       if (id === request.current) setError(e as AppError);
     } finally {
       if (id === request.current) setLoading(false);
     }
-  };
+  }, [location]);
+
+  // Show items right away and whenever the shelf changes (no blank screen waiting for Display).
+  useEffect(() => void display(location), [display, location]);
 
   const loadMore = useCallback(async () => {
     if (!page || shown === null || moreBusy || loading || page.items.length >= page.total) return;
@@ -95,16 +94,12 @@ export function InventoryListScreen({ masterList = false, store, onExit }: { mas
   }, [loadMore]);
 
   const reset = () => {
-    request.current++;
     setLocation("");
-    setShown(null);
-    setPage(null);
     setPick(null);
     setPicks([]);
     setAll(null);
     setLowPick(null);
     setError(null);
-    setLoading(false);
   };
 
   const selectAll = () => {
@@ -172,144 +167,173 @@ export function InventoryListScreen({ masterList = false, store, onExit }: { mas
   const cols = masterList ? 6 : 4;
 
   return (
-    <section className="invprint" aria-labelledby="invprint-title">
-      <h1 id="invprint-title" className="entry__title">
+    <section className="page--desk" aria-labelledby="invprint-title">
+      <h1 id="invprint-title" className="sr-only">
         {title}
       </h1>
-      <div className="row">
-        <label className="field--inline">
-          <span className="label">Stante Location</span>
-          <select className="input" value={location} onChange={(e) => setLocation(e.target.value)} aria-label="Stante Location" disabled={locations === null}>
-            <option value="">All locations</option>
-            {locations?.map((l) => (
-              <option key={l} value={l}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" className="btn btn--primary" onClick={() => void display()} disabled={loading}>
-          {loading ? "Loading…" : "Display"}
-        </button>
-        <button type="button" className="btn" onClick={reset}>
-          Reset
-        </button>
-        <input type="date" className="input" aria-label="Date" value={date} onChange={(e) => setDate(e.target.value || today())} />
-      </div>
-      {error && <ErrorBanner error={error} onRetry={locations === null ? () => void loadLocations() : page === null && shown === null ? undefined : () => void display()} />}
+      <div className="work work--fill">
+        <div className="work__body work__body--stack">
+          <div className="work__pane">
+            <div className="work__head">
+              <h2>{title}</h2>
+              <div className="row">
+                <label className="field--inline">
+                  <span className="label">Stante Location</span>
+                  <select className="input" value={location} onChange={(e) => setLocation(e.target.value)} aria-label="Stante Location" disabled={locations === null}>
+                    <option value="">All locations</option>
+                    {locations?.map((l) => (
+                      <option key={l} value={l}>
+                        {l}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" className="btn" onClick={() => void display()} disabled={loading}>
+                  {loading ? "Loading…" : "Display"}
+                </button>
+                <button type="button" className="btn" onClick={reset}>
+                  Reset
+                </button>
+                <input type="date" className="input" aria-label="Date" value={date} onChange={(e) => setDate(e.target.value || today())} />
+              </div>
+            </div>
+            <p className="muted pay__note">
+              {masterList ? "Print stock counts with prices and total value, on short or long bond paper." : "Print a shelf count sheet (no prices) for checking stock on hand."}
+            </p>
+            {error && <ErrorBanner error={error} onRetry={locations === null ? () => void loadLocations() : () => void display()} />}
 
-      <div className="invprint__grid" ref={box}>
-        <table className="billgrid billgrid--view" aria-label="Items">
-          <thead>
-            <tr>
-              <th>Code</th>
-              <th>Description</th>
-              <th>Um</th>
-              <th className="num">Qty</th>
-              {masterList && <th className="num">Price</th>}
-              {masterList && <th className="num">Total</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {page === null && (
-              <tr>
-                <td colSpan={cols} className="muted">
-                  {loading ? "Loading…" : "Pick a Stante Location (or All locations), then Display."}
-                </td>
-              </tr>
-            )}
-            {page?.items.length === 0 && (
-              <tr>
-                <td colSpan={cols} className="muted">
-                  No items in {shown || "any location"}.
-                </td>
-              </tr>
-            )}
-            {page?.items.map((l) => (
-              <tr key={l.id} tabIndex={0} className={pick?.id === l.id ? "is-pick" : undefined} aria-selected={pick?.id === l.id} onClick={() => setPick(l)} onDoubleClick={() => add(l)} onKeyDown={(e) => e.key === "Enter" && (setPick(l), add(l))}>
-                <td>{l.code}</td>
-                <td>{l.description}</td>
-                <td>{l.um}</td>
-                <td className="num">{l.qty === null ? "" : showQty(l.qty)}</td>
-                {masterList && <td className="num">{plain(l.priceCents)}</td>}
-                {masterList && <td className="num">{plain(l.totalCents)}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div ref={sentinel} aria-hidden="true" />
-        {page && page.total > page.items.length && (
-          <p className="billing__more muted">
-            Showing {page.items.length.toLocaleString("en-PH")} of {page.total.toLocaleString("en-PH")} items; scroll for more.{" "}
-            <button type="button" className="btn btn--ghost" onClick={() => void loadMore()} disabled={moreBusy}>
-              {moreBusy ? "Loading…" : "Show more"}
-            </button>
-          </p>
-        )}
-      </div>
-      {masterList && page && (
-        <p className="invprint__total">
-          Total <output aria-label="Total">{amount(page.totalCents)}</output>
-        </p>
-      )}
+            <div className="work__subbar">
+              <h3>Items {page ? `(${page.total.toLocaleString("en-PH")})` : ""}</h3>
+              <div className="work__bar">
+                <button type="button" className="btn" onClick={selectAll} disabled={!page || page.total === 0}>
+                  Select all
+                </button>
+                <button type="button" className={`btn${pick && !all ? " btn--primary" : ""}`} onClick={() => add()} disabled={!pick || all !== null}>
+                  Add
+                </button>
+              </div>
+            </div>
+            <div className="work__list work__list--dense" ref={box}>
+              <table className="table table--click" aria-label="Items">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Description</th>
+                    <th>Um</th>
+                    <th className="num">Qty</th>
+                    {masterList && <th className="num">Price</th>}
+                    {masterList && <th className="num">Total</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {page === null && (
+                    <tr>
+                      <td colSpan={cols} className="muted">
+                        Loading…
+                      </td>
+                    </tr>
+                  )}
+                  {page?.items.length === 0 && (
+                    <tr>
+                      <td colSpan={cols} className="muted">
+                        No items in {shown || "any location"}.
+                      </td>
+                    </tr>
+                  )}
+                  {page?.items.map((l) => (
+                    <tr key={l.id} tabIndex={0} className={pick?.id === l.id ? "is-pick" : undefined} aria-selected={pick?.id === l.id} onClick={() => setPick(l)} onDoubleClick={() => add(l)} onKeyDown={(e) => e.key === "Enter" && (setPick(l), add(l))}>
+                      <td>{l.code}</td>
+                      <td className="work__name strong">{l.description}</td>
+                      <td>{l.um}</td>
+                      <td className="num">{l.qty === null ? "" : showQty(l.qty)}</td>
+                      {masterList && <td className="num">{plain(l.priceCents)}</td>}
+                      {masterList && <td className="num strong">{plain(l.totalCents)}</td>}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div ref={sentinel} aria-hidden="true" />
+              {page && page.total > page.items.length && (
+                <p className="billing__more muted">
+                  Showing {page.items.length.toLocaleString("en-PH")} of {page.total.toLocaleString("en-PH")} items; scroll for more.{" "}
+                  <button type="button" className="btn btn--ghost" onClick={() => void loadMore()} disabled={moreBusy}>
+                    {moreBusy ? "Loading…" : "Show more"}
+                  </button>
+                </p>
+              )}
+            </div>
 
-      <div className="row">
-        <button type="button" className="btn" onClick={selectAll} disabled={!page || page.total === 0}>
-          Select all
-        </button>
-        <button type="button" className="btn" onClick={() => add()} disabled={!pick || all !== null}>
-          Add
-        </button>
-        <output className="invprint__picked" aria-label="Picked item">
-          {pick ? `${pick.code} · ${pick.description}` : ""}
-        </output>
-      </div>
+            <div className="work__subbar">
+              <h3>To print</h3>
+              {!nothingToPrint && (
+                <div className="work__bar">
+                  {(all || lowPick !== null) && (
+                    <button type="button" className="btn btn--danger-quiet" onClick={remove}>
+                      Remove
+                    </button>
+                  )}
+                  <button type="button" className="btn" onClick={cancel}>
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="work__list work__list--dense work__list--short">
+              <table className="table table--click" aria-label="To print">
+                <tbody>
+                  {all && (
+                    <tr className={lowPick === -1 ? "is-pick" : undefined} onClick={() => setLowPick(-1)}>
+                      <td colSpan={4} className="strong">
+                        All {all.count.toLocaleString("en-PH")} items of {all.location || "every location"}
+                      </td>
+                    </tr>
+                  )}
+                  {!all && picks.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="muted">
+                        Nothing to print yet: press Select all, or double-click items above.
+                      </td>
+                    </tr>
+                  )}
+                  {picks.map((l, i) => (
+                    <tr key={l.id} className={lowPick === i ? "is-pick" : undefined} aria-selected={lowPick === i} onClick={() => setLowPick(i)}>
+                      <td>{l.code}</td>
+                      <td className="work__name strong">{l.description}</td>
+                      <td>{l.um}</td>
+                      <td className="num">{l.qty === null ? "" : showQty(l.qty)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-      <div className="invprint__list">
-        <table className="billgrid" aria-label="To print">
-          <tbody>
-            {all && (
-              <tr className={lowPick === -1 ? "is-pick" : undefined} onClick={() => setLowPick(-1)}>
-                <td colSpan={4}>
-                  All {all.count.toLocaleString("en-PH")} items of {all.location || "every location"}
-                </td>
-              </tr>
-            )}
-            {!all && picks.length === 0 && (
-              <tr>
-                <td colSpan={4} className="muted">
-                  Nothing to print yet: Select all, or click an item and Add.
-                </td>
-              </tr>
-            )}
-            {picks.map((l, i) => (
-              <tr key={l.id} className={lowPick === i ? "is-pick" : undefined} aria-selected={lowPick === i} onClick={() => setLowPick(i)}>
-                <td>{l.code}</td>
-                <td>{l.description}</td>
-                <td>{l.um}</td>
-                <td className="num">{l.qty === null ? "" : showQty(l.qty)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="row invprint__buttons">
-        <button type="button" className="btn" onClick={cancel} disabled={nothingToPrint}>
-          Cancel
-        </button>
-        <button type="button" className="btn" onClick={remove} disabled={!all && lowPick === null}>
-          Remove
-        </button>
-        <button type="button" className="btn" onClick={() => setAsking("short")} disabled={nothingToPrint || busy}>
-          Print Short
-        </button>
-        <button type="button" className="btn" onClick={() => setAsking("long")} disabled={nothingToPrint || busy}>
-          {busy ? "Getting the lines…" : "Print Long"}
-        </button>
-        <button type="button" className="btn" onClick={onExit}>
-          Exit
-        </button>
+            <div className="desk__end">
+              <div className="work__bar">
+                <button type="button" className="btn btn--primary" onClick={() => setAsking("short")} disabled={nothingToPrint || busy}>
+                  Print Short
+                </button>
+                <button type="button" className="btn btn--primary" onClick={() => setAsking("long")} disabled={nothingToPrint || busy}>
+                  {busy ? "Getting the lines…" : "Print Long"}
+                </button>
+                <button type="button" className="btn btn--ghost" onClick={onExit}>
+                  Exit
+                </button>
+              </div>
+              {masterList && page && (
+                <dl className="desk__totals">
+                  <div className="desk__total-main">
+                    <dt id="inv-total">Total</dt>
+                    <dd>
+                      <output aria-label="Total" aria-labelledby="inv-total">
+                        {amount(page.totalCents)}
+                      </output>
+                    </dd>
+                  </div>
+                </dl>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
       {asking && (
@@ -317,12 +341,12 @@ export function InventoryListScreen({ masterList = false, store, onExit }: { mas
           <p>
             Print this Stante? ({all ? `${all.count.toLocaleString("en-PH")} items of ${all.location || "every location"}` : `${picks.length} picked items`}, {asking === "short" ? "short" : "long"} bond)
           </p>
-          <div className="row">
-            <button type="button" className="btn btn--primary" autoFocus onClick={() => void print(asking)}>
-              Print
-            </button>
+          <div className="dialog__actions">
             <button type="button" className="btn" onClick={() => setAsking(null)}>
               Cancel
+            </button>
+            <button type="button" className="btn btn--primary" autoFocus onClick={() => void print(asking)}>
+              Print
             </button>
           </div>
         </Modal>

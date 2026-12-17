@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Modern look and clearer labels across all remaining unexplored screens: Edit/Delete Payment & Adjustment, Sales/Purchase Return (now lists saved invoices/deliveries on the left — no memorizing Inv. Ref. No.), Edit/Delete Return & Stock Transfer, Stock Transfer In/Out, AR Ledger (loads on click + shows Balance), Statement of Account, Print Inventory / Master List, Post Balance, Post Beg. Inventory, and Update Pricelist (auto-display items on open); plain-English hints added in Transaction, Monitoring, Report, and Utility menus
 - Payment ▸ Customer and Supplier have the modern look: list on the left, invoices and payment details top to bottom on the right, Cash selected by default, and menu hints showing how Payment differs from Utang (Charge)
 - Delete many selected invoices or deliveries at once, after a red warning; while some are selected, the right side only lists them
 - Changing the date of many invoices or deliveries asks "Are you sure?" first

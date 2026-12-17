@@ -3,7 +3,10 @@ import { paidApi, type Party, type PaidRow, type PayMode } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
+import { Pager } from "../../components/Pager";
+import { WorkSay } from "../../components/Work";
 import { amount } from "../billing/format";
 import { BankSelect } from "./BankSelect";
 
@@ -34,9 +37,9 @@ function formOf(r: PaidRow): Form {
 }
 
 /**
- * Transaction → Edit/Delete Payment ▸ Customer / Supplier, like the old `edpymnt1` / `edpymnts`: every invoice paid
- * in a grid (Trandate, Inv. no, Customer, Amount, M O P, Bank Name, Check No., Check Date, Orno, Remarks) with a
- * Search box; click one → its boxes below; type over → Update, or Delete; Cancel, Exit.
+ * Transaction → Edit/Delete Payment ▸ Customer / Supplier (modern look): find a saved payment by name, invoice, OR or
+ * check number; click a row to change its amount, date, Cash/Check, bank or OR Number, or delete it so the invoice goes
+ * back to unpaid.
  */
 export function EditPaymentScreen({ party, onExit, onDirty }: { party: Party; onExit: () => void; onDirty?: (dirty: boolean) => void }) {
   const who = party === "customer" ? "Customer" : "Supplier";
@@ -150,124 +153,157 @@ export function EditPaymentScreen({ party, onExit, onDirty }: { party: Party; on
     }
   };
 
-  const off = !picked || busy;
   const check = form?.mode === "Check";
 
   return (
-    <section className="entry" aria-labelledby="edpay-title">
-      <h1 id="edpay-title" className="entry__title">
+    <section className="page--desk" aria-labelledby="edpay-title">
+      <h1 id="edpay-title" className="sr-only">
         Edit / Delete {who} Payment
       </h1>
-      <div className="edpay__search">
-        <label htmlFor="edpay-find">Search</label>
-        <input id="edpay-find" className="input" placeholder={`${who}, Inv. no, OR or Check No.`} value={query} disabled={editing} onChange={(e) => setQuery(e.target.value)} autoFocus />
-      </div>
-      <div className="edpay__grid">
-        <table className="billgrid" aria-label={`${who} payments`}>
-          <thead>
-            <tr>
-              <th>Trandate</th>
-              <th>Inv. no</th>
-              <th className="billgrid__desc">{who}</th>
-              <th className="num">Amount</th>
-              <th>M O P</th>
-              <th>Bank Name</th>
-              <th>Check No.</th>
-              <th>Check Date</th>
-              <th>Orno</th>
-              <th>Remarks</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows === null && !listError && (
-              <tr>
-                <td colSpan={10} className="billgrid__plain">
-                  Loading…
-                </td>
-              </tr>
-            )}
-            {rows?.length === 0 && (
-              <tr>
-                <td colSpan={10} className="billgrid__plain">
-                  {query ? `No payment matches "${query}".` : `No payments yet (Transaction → Payment ▸ ${who}).`}
-                </td>
-              </tr>
-            )}
-            {rows?.map((r) => (
-              <tr key={r.lineId} className={picked?.lineId === r.lineId ? "is-pick" : undefined} aria-selected={picked?.lineId === r.lineId} onClick={() => pick(r)}>
-                <td>{day(r.paidAt)}</td>
-                <td>{r.invRef}</td>
-                <td className="billgrid__desc">{r.partyName}</td>
-                <td className="num">{plain(r.amountCents)}</td>
-                <td>{r.mode}</td>
-                <td>{r.bank}</td>
-                <td>{r.checkNo}</td>
-                <td>{r.checkDate ? day(r.checkDate) : ""}</td>
-                <td>{r.orNo}</td>
-                <td>{r.remarks}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {listError && <ErrorBanner error={listError} onRetry={load} />}
-      {total > PAGE && (
-        <p className="billing__more muted">
-          {offset + 1}–{Math.min(offset + PAGE, total)} of {total.toLocaleString("en-PH")}{" "}
-          <button type="button" className="btn btn--link" disabled={offset === 0 || editing} onClick={() => setOffset(Math.max(0, offset - PAGE))}>
-            ‹ Newer
-          </button>{" "}
-          <button type="button" className="btn btn--link" disabled={offset + PAGE >= total || editing} onClick={() => setOffset(offset + PAGE)}>
-            Older ›
-          </button>
-        </p>
-      )}
+      <div className="work work--fill">
+        <div className="work__body work__body--stack">
+          <div className="work__pane">
+            <div className="work__find">
+              <label htmlFor="edpay-find" className="label">
+                Search
+              </label>
+              <input id="edpay-find" className="input" type="search" placeholder={`${who}, Inv. no, OR or Check No.`} value={query} disabled={editing} onChange={(e) => setQuery(e.target.value)} autoFocus />
+              <Pager offset={offset} limit={PAGE} total={total} onPage={setOffset} label="Payment pages" />
+            </div>
+            <div className="work__list work__list--dense">
+              <table className="table table--click" aria-label={`${who} payments`}>
+                <thead>
+                  <tr>
+                    <th>Trandate</th>
+                    <th>Inv. no</th>
+                    <th>{who}</th>
+                    <th className="num">Amount</th>
+                    <th>M O P</th>
+                    <th>Bank Name</th>
+                    <th>Check No.</th>
+                    <th>Check Date</th>
+                    <th>Orno</th>
+                    <th>Remarks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows === null && !listError && (
+                    <tr>
+                      <td colSpan={10} className="muted">
+                        Loading…
+                      </td>
+                    </tr>
+                  )}
+                  {rows?.length === 0 && (
+                    <tr>
+                      <td colSpan={10} className="muted">
+                        {query ? `No payment matches "${query}".` : `No payments yet (Transaction → Payment ▸ ${who}).`}
+                      </td>
+                    </tr>
+                  )}
+                  {rows?.map((r) => (
+                    <tr
+                      key={r.lineId}
+                      tabIndex={0}
+                      className={picked?.lineId === r.lineId ? "is-pick" : undefined}
+                      aria-selected={picked?.lineId === r.lineId}
+                      onClick={() => pick(r)}
+                      onKeyDown={(e) => e.key === "Enter" && pick(r)}
+                    >
+                      <td>{day(r.paidAt)}</td>
+                      <td className="strong">{r.invRef}</td>
+                      <td className="work__name">{r.partyName}</td>
+                      <td className="num strong">{plain(r.amountCents)}</td>
+                      <td>{r.mode}</td>
+                      <td>{r.bank}</td>
+                      <td>{r.checkNo}</td>
+                      <td>{r.checkDate ? day(r.checkDate) : ""}</td>
+                      <td>{r.orNo}</td>
+                      <td>{r.remarks}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {listError && <ErrorBanner error={listError} onRetry={load} />}
+          </div>
 
-      <div className="edpay__boxes">
-        <label htmlFor="edpay-date">Trandate</label>
-        <label htmlFor="edpay-inv">Inv. No.</label>
-        <label htmlFor="edpay-name">{who}'s Name</label>
-        <label htmlFor="edpay-amount">Amount</label>
-        <input id="edpay-date" className="input" type="date" max={today()} disabled={off} value={form?.date ?? ""} onChange={(e) => set({ date: e.target.value || today() })} />
-        <input id="edpay-inv" className="input" readOnly tabIndex={-1} value={picked?.invRef ?? ""} />
-        <input id="edpay-name" className="input" readOnly tabIndex={-1} value={picked?.partyName ?? ""} />
-        <input id="edpay-amount" className="input num" inputMode="decimal" disabled={off} value={form?.amount ?? ""} onChange={(e) => set({ amount: e.target.value })} />
-        <label htmlFor="edpay-mode">Mode of Payment</label>
-        <label htmlFor="edpay-bank">Bank Name</label>
-        <label htmlFor="edpay-checkno">Check number</label>
-        <label htmlFor="edpay-checkdate">Check Date</label>
-        <select id="edpay-mode" className="input" disabled={off} value={form?.mode ?? ""} onChange={(e) => set({ mode: e.target.value as PayMode })}>
-          {!form && <option value="" />}
-          <option value="Cash">Cash</option>
-          <option value="Check">Check</option>
-        </select>
-        <BankSelect id="edpay-bank" party={party} value={check ? form?.bank ?? "" : ""} disabled={off || !check} offText={check ? form?.bank ?? "" : ""} mayAdd onPick={(bank) => set({ bank })} />
-        <input id="edpay-checkno" className="input" maxLength={30} disabled={off || !check} value={check ? form?.checkNo ?? "" : ""} onChange={(e) => set({ checkNo: e.target.value })} />
-        <input id="edpay-checkdate" className="input" type="date" disabled={off || !check} value={check ? form?.checkDate ?? "" : ""} onChange={(e) => set({ checkDate: e.target.value || today() })} />
-        <label htmlFor="edpay-or">O.R. No.</label>
-        <span className="edpay__wide muted">{picked ? `Trandate, Mode, Bank, Check and O.R. No. change every invoice of Payment ID ${picked.paymentId}.` : ""}</span>
-        <input id="edpay-or" className="input" maxLength={20} disabled={off} value={form?.orNo ?? ""} onChange={(e) => set({ orNo: e.target.value })} />
-      </div>
-
-      {error && <ErrorBanner error={error} />}
-      {done && (
-        <p className="banner banner--ok" role="status">
-          {done}
-        </p>
-      )}
-      <div className="entry__buttons">
-        <button type="button" className="btn" disabled={!editing || busy} onClick={cancel}>
-          Cancel
-        </button>
-        <button type="button" className="btn btn--primary" disabled={!editing || busy} onClick={tryUpdate}>
-          {busy && editing ? "Updating…" : "Update"}
-        </button>
-        <button type="button" className="btn btn--danger" disabled={!picked || editing || busy} onClick={() => setAsk("delete")}>
-          Delete
-        </button>
-        <button type="button" className="btn" onClick={() => (editing ? setAsk("exit") : onExit())}>
-          Exit
-        </button>
+          <div className="work__pane">
+            {!picked || !form ? (
+              <p className="muted">Click a payment in the list above to fix or delete it.</p>
+            ) : (
+              <>
+                <div className="work__head">
+                  <h2>
+                    Inv. {picked.invRef} · {picked.partyName}
+                  </h2>
+                  <span className={`work__state${editing ? " is-changing" : ""}`}>
+                    {editing ? "Not updated yet" : `Payment ID ${picked.paymentId}`}
+                  </span>
+                </div>
+                <p className="muted pay__note">
+                  Trandate, Mode, Bank, Check and O.R. No. change every invoice of Payment ID {picked.paymentId}.
+                </p>
+                <div className="work__four">
+                  <Field id="edpay-date" label="Trandate">
+                    <input id="edpay-date" className="input" type="date" max={today()} disabled={busy} value={form.date} onChange={(e) => set({ date: e.target.value || today() })} />
+                  </Field>
+                  <Field id="edpay-amount" label="Amount" hint={`Max ${amount(picked.maxCents)}`}>
+                    <input id="edpay-amount" className="input num" inputMode="decimal" disabled={busy} value={form.amount} onChange={(e) => set({ amount: e.target.value })} />
+                  </Field>
+                  <div className="field">
+                    <span id="edpay-mode" className="label">
+                      Mode of Payment
+                    </span>
+                    <div className="segmented" role="radiogroup" aria-labelledby="edpay-mode">
+                      {(["Cash", "Check"] as const).map((m) => (
+                        <label key={m} className={`segmented__item segmented__item--radio${form.mode === m ? " is-on" : ""}`}>
+                          <input type="radio" name="edpay-mode" disabled={busy} checked={form.mode === m} onChange={() => set({ mode: m })} />
+                          {m}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                  <Field id="edpay-or" label="O.R. No.">
+                    <input id="edpay-or" className="input" maxLength={20} disabled={busy} value={form.orNo} onChange={(e) => set({ orNo: e.target.value })} />
+                  </Field>
+                </div>
+                <div className="work__three">
+                  <Field id="edpay-bank" label="Bank Name">
+                    <BankSelect id="edpay-bank" party={party} value={check ? form.bank : ""} disabled={busy || !check} offText="Check only" mayAdd onPick={(bank) => set({ bank })} />
+                  </Field>
+                  <Field id="edpay-checkno" label="Check number">
+                    <input id="edpay-checkno" className="input" maxLength={30} disabled={busy || !check} placeholder={check ? "" : "Check only"} value={check ? form.checkNo : ""} onChange={(e) => set({ checkNo: e.target.value })} />
+                  </Field>
+                  <Field id="edpay-checkdate" label="Check Date" hint={check && form.checkDate > form.date ? "PDC (post-dated)" : undefined}>
+                    <input id="edpay-checkdate" className="input" type="date" disabled={busy || !check} value={check ? form.checkDate : ""} onChange={(e) => set({ checkDate: e.target.value || today() })} />
+                  </Field>
+                </div>
+              </>
+            )}
+            <WorkSay error={error} done={done} />
+            <div className="work__bar">
+              {editing && (
+                <>
+                  <button type="button" className="btn btn--primary" disabled={busy} onClick={tryUpdate}>
+                    {busy ? "Updating…" : "Update"}
+                  </button>
+                  <button type="button" className="btn" disabled={busy} onClick={cancel}>
+                    Cancel
+                  </button>
+                </>
+              )}
+              {picked && !editing && (
+                <button type="button" className="btn btn--danger-quiet" disabled={busy} onClick={() => setAsk("delete")}>
+                  Delete
+                </button>
+              )}
+              <button type="button" className="btn btn--ghost work__close" onClick={() => (editing ? setAsk("exit") : onExit())}>
+                Exit
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       {ask === "update" && (
