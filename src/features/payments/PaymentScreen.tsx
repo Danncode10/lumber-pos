@@ -3,8 +3,10 @@ import { partiesApi, paymentsApi, type OpenInvoice, type Party, type PartyRow, t
 import type { AppError } from "../../lib/errors";
 import { toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
-import { Pager } from "../../components/Pager";
+import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
+import { Pager } from "../../components/Pager";
+import { WorkSay } from "../../components/Work";
 import { amount } from "../billing/format";
 import { BankSelect } from "./BankSelect";
 
@@ -24,10 +26,8 @@ export function spread(total: number, invoices: OpenInvoice[]): number[] {
 }
 
 /**
- * Transaction → Payment ▸ Customer / Supplier, like the old Payment Entry (`cpymnt01`, `spaymnt2`): the list on the
- * left (Company | Code), their unpaid invoices on the right (tick, or Select all → Add), the red Payment Entry band
- * (Date of Payment, Mode of Payment, Bank, Check Number, Check Date, OR Number, Payment ID, TOTAL AMOUNT, TOTAL
- * PAYMENT), and Compute → Save.
+ * Transaction → Payment ▸ Customer / Supplier (modern look): find the customer or supplier on the left; on the right,
+ * pick one or many unpaid invoices, type TOTAL PAYMENT, Compute (oldest first), choose Cash or Check and Save.
  */
 export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { party: Party; mayAddBank?: boolean; onExit: () => void; onDirty?: (dirty: boolean) => void }) {
   const isCustomer = party === "customer";
@@ -44,7 +44,7 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
   const [pickedAdded, setPickedAdded] = useState<number | null>(null);
   const [computed, setComputed] = useState<number[] | null>(null);
   const [date, setDate] = useState(today());
-  const [mode, setMode] = useState<PayMode | "">("");
+  const [mode, setMode] = useState<PayMode>("Cash");
   const [bank, setBank] = useState("");
   const [checkNo, setCheckNo] = useState("");
   const [checkDate, setCheckDate] = useState(today());
@@ -107,6 +107,16 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
     void loadOpen(p);
   };
 
+  const toggleOpen = (id: number) => {
+    if (added.some((a) => a.id === id)) return;
+    setTicked((t) => {
+      const n = new Set(t);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  };
+
   const cancel = () => {
     setAdded([]);
     setTicked(new Set());
@@ -145,8 +155,8 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
 
   const trySave = () => {
     const invalid = (message: string) => setError({ kind: "invalid", message });
+    if (added.length === 0) return invalid("Add the invoices to pay first.");
     if (!computed) return invalid("Press Compute first.");
-    if (!mode) return invalid("Choose the Mode of Payment.");
     if (mode === "Check" && !bank) return invalid("Choose the Bank of the check.");
     if (mode === "Check" && !checkNo.trim()) return invalid("Type the Check Number.");
     if (isCustomer && !orNo.trim()) return invalid("Type the OR Number (the receipt given to the customer).");
@@ -156,7 +166,7 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
 
   const save = async () => {
     setAsk(null);
-    if (!chosen || paying === null || !mode) return;
+    if (!chosen || paying === null) return;
     setBusy(true);
     try {
       const p = await paymentsApi.save({
@@ -193,243 +203,299 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
     }
   };
 
-  const allTicked = (open ?? []).length > 0 && (open ?? []).every((o) => ticked.has(o.id) || added.some((a) => a.id === o.id));
+  const remaining = (open ?? []).filter((o) => !added.some((a) => a.id === o.id));
+  const allTicked = remaining.length > 0 && remaining.every((o) => ticked.has(o.id));
 
   return (
-    <section className="payment" aria-labelledby="payment-title">
+    <section className="page--desk" aria-labelledby="payment-title">
       <h1 id="payment-title" className="sr-only">
         Payment Entry - {who}
       </h1>
-      <div className="payment__left">
-        <label htmlFor="pay-find" className="sr-only">
-          Find {who}
-        </label>
-        <input id="pay-find" className="input" placeholder={`Find ${who.toLowerCase()} or code…`} value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
-        <div className="payment__list">
-          <table className="billgrid" aria-label={`${who}s`}>
-            <thead>
-              <tr>
-                <th className="billgrid__desc">{who}</th>
-                <th className="num">Code</th>
-                <th className="num">Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows === null && !listError && (
-                <tr>
-                  <td colSpan={3} className="billgrid__plain">
-                    Loading…
-                  </td>
-                </tr>
-              )}
-              {rows?.length === 0 && (
-                <tr>
-                  <td colSpan={3} className="billgrid__plain">
-                    {query ? "No match." : `No ${who.toLowerCase()}s yet (Setup → ${who}).`}
-                  </td>
-                </tr>
-              )}
-              {rows?.map((r) => (
-                <tr key={r.id} className={chosen?.id === r.id ? "is-pick" : undefined} aria-selected={chosen?.id === r.id} onClick={() => choose(r)}>
-                  <td className="billgrid__desc">{r.name}</td>
-                  <td className="num">{r.code}</td>
-                  <td className="num">{r.balanceCents ? plain(r.balanceCents) : ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {listError && <ErrorBanner error={listError} onRetry={loadList} />}
-        <Pager offset={offset} limit={PAGE} total={total} onPage={setOffset} label="List pages" />
-
-        <div className="payment__band" role="group" aria-labelledby="pay-band">
-          <h2 id="pay-band" className="payment__band-title">
-            {who} - Payment Entry
-          </h2>
-          <div className="payment__fields">
-            <label htmlFor="pay-date">Date of Payment</label>
-            <label htmlFor="pay-mode">Mode of Payment</label>
-            <label htmlFor="pay-bank">Bank</label>
-            <label htmlFor="pay-checkno">Check Number</label>
-            <input id="pay-date" className="input" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} />
-            <select id="pay-mode" className="input" value={mode} onChange={(e) => setMode(e.target.value as PayMode | "")}>
-              <option value="" />
-              <option value="Cash">Cash</option>
-              <option value="Check">Check</option>
-            </select>
-            <BankSelect id="pay-bank" party={party} value={bank} disabled={mode !== "Check"} offText="Check only" mayAdd={mayAddBank} onPick={pickBank} />
-            <input id="pay-checkno" className="input" disabled={mode !== "Check"} placeholder={mode === "Check" ? "" : "Check only"} maxLength={30} value={mode === "Check" ? checkNo : ""} onChange={(e) => setCheckNo(e.target.value)} />
-            <label htmlFor="pay-checkdate">Check Date</label>
-            <span />
-            <label htmlFor="pay-or">OR Number</label>
-            <label htmlFor="pay-id">Payment ID</label>
-            <input id="pay-checkdate" className="input" type="date" disabled={mode !== "Check"} value={checkDate} onChange={(e) => setCheckDate(e.target.value || today())} />
-            <span className="muted payment__pdc">{mode === "Check" && checkDate > date ? "PDC (post-dated)" : ""}</span>
-            <input id="pay-or" className="input" maxLength={20} value={orNo} onChange={(e) => setOrNo(e.target.value)} />
-            <input id="pay-id" className="input num" readOnly tabIndex={-1} value={nextId ?? ""} />
-          </div>
-          <div className="payment__totals">
-            <span className="strong">TOTAL AMOUNT</span>
-            <output className="payment__total" aria-label="TOTAL AMOUNT">
-              {plain(totalAmount)}
-            </output>
-            <label htmlFor="pay-amount" className="strong">
-              TOTAL PAYMENT
-            </label>
-            <input
-              id="pay-amount"
-              className="input num"
-              inputMode="decimal"
-              value={payment}
-              onChange={(e) => {
-                setPayment(e.target.value);
-                setComputed(null);
-              }}
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="payment__right">
-        <p className="payment__company">
-          <span className="muted">Company</span> <strong>{chosen?.name ?? ""}</strong>
-        </p>
-        <h2 className="payment__head">{who}s Unpaid Inv</h2>
-        <div className="payment__open">
-          <table className="table table--dense" aria-label="Unpaid invoices">
-            <thead>
-              <tr>
-                <th>
-                  <span className="sr-only">Pick</span>
-                </th>
-                <th>Inv no.</th>
-                <th>Date</th>
-                <th>Due</th>
-                <th className="num">Inv. Total</th>
-                <th className="num">Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {!chosen && (
-                <tr>
-                  <td colSpan={6} className="muted">
-                    Click a {who.toLowerCase()} on the left.
-                  </td>
-                </tr>
-              )}
-              {chosen && open === null && (
-                <tr>
-                  <td colSpan={6} className="muted">
-                    Loading…
-                  </td>
-                </tr>
-              )}
-              {open?.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="muted">
-                    No unpaid invoices.
-                  </td>
-                </tr>
-              )}
-              {open?.map((o) => {
-                const isAdded = added.some((a) => a.id === o.id);
-                return (
-                  <tr key={o.id} className={isAdded ? "is-hidden" : undefined}>
-                    <td>
-                      <input
-                        type="checkbox"
-                        aria-label={`Pick ${o.invRef}`}
-                        disabled={isAdded}
-                        checked={isAdded || ticked.has(o.id)}
-                        onChange={(e) =>
-                          setTicked((t) => {
-                            const n = new Set(t);
-                            if (e.target.checked) n.add(o.id);
-                            else n.delete(o.id);
-                            return n;
-                          })
-                        }
-                      />
-                    </td>
-                    <td>{o.invRef}</td>
-                    <td>{day(o.at)}</td>
-                    <td className={o.dueAt < Date.now() ? "is-low" : undefined}>{day(o.dueAt)}</td>
-                    <td className="num">{plain(o.totalCents)}</td>
-                    <td className="num">{plain(o.balanceCents)}</td>
+      <div className="work work--fill">
+        <div className="work__body work__body--desk work__body--pay">
+          <div className="work__pane">
+            <div className="work__find">
+              <label htmlFor="pay-find" className="label">
+                Find
+              </label>
+              <input id="pay-find" className="input" type="search" placeholder={`Find ${who.toLowerCase()} or code…`} value={query} autoFocus onChange={(e) => setQuery(e.target.value)} />
+            </div>
+            <div className="work__list work__list--dense">
+              <table className="table table--click" aria-label={`${who}s`}>
+                <thead>
+                  <tr>
+                    <th>{who}</th>
+                    <th className="num">Code</th>
+                    <th className="num">Balance</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <div className="entry__buttons">
-          <button type="button" className="btn" disabled={!open?.length || allTicked} onClick={() => setTicked(new Set((open ?? []).filter((o) => !added.some((a) => a.id === o.id)).map((o) => o.id)))}>
-            Select all
-          </button>
-          <button type="button" className="btn" disabled={ticked.size === 0} onClick={add}>
-            Add
-          </button>
-        </div>
-        <div className="payment__added">
-          <table className="table table--dense" aria-label="Invoices to pay">
-            <thead>
-              <tr>
-                <th>Inv no.</th>
-                <th>Date</th>
-                <th className="num">Balance</th>
-                <th className="num">Payment</th>
-              </tr>
-            </thead>
-            <tbody>
-              {added.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="muted">
-                    Tick invoices above and press Add.
-                  </td>
-                </tr>
+                </thead>
+                <tbody>
+                  {rows === null && !listError && (
+                    <tr>
+                      <td colSpan={3} className="muted">
+                        Loading…
+                      </td>
+                    </tr>
+                  )}
+                  {rows?.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="muted">
+                        {query ? "No match." : `No ${who.toLowerCase()}s yet (Setup → ${who}).`}
+                      </td>
+                    </tr>
+                  )}
+                  {rows?.map((r) => (
+                    <tr
+                      key={r.id}
+                      tabIndex={0}
+                      className={chosen?.id === r.id ? "is-pick" : undefined}
+                      aria-selected={chosen?.id === r.id}
+                      onClick={() => choose(r)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          choose(r);
+                        }
+                      }}
+                    >
+                      <td className="work__name strong">{r.name}</td>
+                      <td className="num">{r.code}</td>
+                      <td className="num">{r.balanceCents ? plain(r.balanceCents) : ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {listError && <ErrorBanner error={listError} onRetry={loadList} />}
+            <Pager offset={offset} limit={PAGE} total={total} onPage={setOffset} label="List pages" />
+          </div>
+
+          <div className="work__pane">
+            <div className="work__head">
+              <h2>{chosen ? chosen.name : `${who} - Payment Entry`}</h2>
+              <output className="work__state" aria-label="Payment ID">
+                Payment ID {nextId ?? "—"}
+              </output>
+            </div>
+            <p className="muted pay__note">
+              {isCustomer ? "Pay one or many invoices at once — oldest first. To see everyone who owes, use Utang (Charge)." : "Pay one or many supplier deliveries at once — oldest first."}
+            </p>
+
+            <div className="work__subbar">
+              <h3>{who}s Unpaid Inv</h3>
+              <div className="work__bar">
+                {remaining.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={allTicked}
+                    onClick={() => setTicked(new Set(remaining.map((o) => o.id)))}
+                  >
+                    Select all
+                  </button>
+                )}
+                {remaining.length > 0 && (
+                  <button type="button" className={`btn${ticked.size > 0 ? " btn--primary" : ""}`} onClick={add}>
+                    Add
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="work__list work__list--dense work__list--short">
+              <table className="table table--click" aria-label="Unpaid invoices">
+                <thead>
+                  <tr>
+                    <th className="paper__tick">
+                      <span className="sr-only">Pick</span>
+                    </th>
+                    <th>Inv no.</th>
+                    <th>Date</th>
+                    <th>Due</th>
+                    <th className="num">Inv. Total</th>
+                    <th className="num">Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {!chosen && (
+                    <tr>
+                      <td colSpan={6} className="muted">
+                        Click a {who.toLowerCase()} on the left.
+                      </td>
+                    </tr>
+                  )}
+                  {chosen && open === null && (
+                    <tr>
+                      <td colSpan={6} className="muted">
+                        Loading…
+                      </td>
+                    </tr>
+                  )}
+                  {open?.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="muted">
+                        No unpaid invoices.
+                      </td>
+                    </tr>
+                  )}
+                  {open?.map((o) => {
+                    const isAdded = added.some((a) => a.id === o.id);
+                    const isTicked = ticked.has(o.id);
+                    return (
+                      <tr
+                        key={o.id}
+                        className={isAdded ? "is-hidden" : isTicked ? "is-chosen" : undefined}
+                        onClick={() => toggleOpen(o.id)}
+                      >
+                        <td className="paper__tick" onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            aria-label={`Pick ${o.invRef}`}
+                            disabled={isAdded}
+                            checked={isAdded || isTicked}
+                            onChange={() => toggleOpen(o.id)}
+                          />
+                        </td>
+                        <td className="strong">{o.invRef}</td>
+                        <td>{day(o.at)}</td>
+                        <td className={o.dueAt < Date.now() ? "is-low" : undefined}>{day(o.dueAt)}</td>
+                        <td className="num">{plain(o.totalCents)}</td>
+                        <td className="num">{plain(o.balanceCents)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="work__subbar">
+              <h3>Invoices to pay</h3>
+              {added.length > 0 && (
+                <div className="work__bar">
+                  {pickedAdded !== null && (
+                    <button
+                      type="button"
+                      className="btn btn--danger-quiet"
+                      disabled={busy}
+                      onClick={() => {
+                        setAdded((a) => a.filter((o) => o.id !== pickedAdded));
+                        setPickedAdded(null);
+                        setComputed(null);
+                      }}
+                    >
+                      Remove
+                    </button>
+                  )}
+                  <button type="button" className="btn" disabled={busy} onClick={cancel}>
+                    Cancel
+                  </button>
+                </div>
               )}
-              {added.map((o, i) => (
-                <tr key={o.id} className={pickedAdded === o.id ? "is-pick" : undefined} aria-selected={pickedAdded === o.id} onClick={() => setPickedAdded(o.id)}>
-                  <td>{o.invRef}</td>
-                  <td>{day(o.at)}</td>
-                  <td className="num">{plain(o.balanceCents)}</td>
-                  <td className="num strong">{computed ? plain(computed[i] ?? 0) : ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {error && <ErrorBanner error={error} />}
-        {done && (
-          <p className="banner banner--ok" role="status">
-            {done}
-          </p>
-        )}
-        <div className="entry__buttons">
-          <button type="button" className="btn" disabled={added.length === 0 || busy} onClick={compute}>
-            Compute
-          </button>
-          <button type="button" className="btn" disabled={added.length === 0 || busy} onClick={cancel}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="btn"
-            disabled={pickedAdded === null || busy}
-            onClick={() => {
-              setAdded((a) => a.filter((o) => o.id !== pickedAdded));
-              setPickedAdded(null);
-              setComputed(null);
-            }}
-          >
-            Remove
-          </button>
-          <button type="button" className="btn btn--primary" disabled={!computed || busy} onClick={trySave}>
-            {busy ? "Saving…" : "Save"}
-          </button>
-          <button type="button" className="btn" onClick={() => (dirty ? setAsk("exit") : onExit())}>
-            Exit
-          </button>
+            </div>
+            <div className="work__list work__list--dense work__list--short">
+              <table className="table table--click" aria-label="Invoices to pay">
+                <thead>
+                  <tr>
+                    <th>Inv no.</th>
+                    <th>Date</th>
+                    <th className="num">Balance</th>
+                    <th className="num">Payment</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {added.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="muted">
+                        Tick invoices above and press Add.
+                      </td>
+                    </tr>
+                  )}
+                  {added.map((o, i) => (
+                    <tr key={o.id} className={pickedAdded === o.id ? "is-pick" : undefined} aria-selected={pickedAdded === o.id} onClick={() => setPickedAdded(o.id)}>
+                      <td className="strong">{o.invRef}</td>
+                      <td>{day(o.at)}</td>
+                      <td className="num">{plain(o.balanceCents)}</td>
+                      <td className="num strong">{computed ? plain(computed[i] ?? 0) : ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="pay__form" role="group" aria-labelledby="pay-band">
+              <h3 id="pay-band" className="sr-only">
+                {who} - Payment Entry
+              </h3>
+              <div className="pay__row">
+                <Field id="pay-amount" label="TOTAL PAYMENT">
+                  <input
+                    id="pay-amount"
+                    className="input num"
+                    inputMode="decimal"
+                    value={payment}
+                    onChange={(e) => {
+                      setPayment(e.target.value);
+                      setComputed(null);
+                    }}
+                  />
+                </Field>
+                <button type="button" className={`btn work__beside${added.length > 0 && !computed ? " btn--primary" : ""}`} disabled={busy} onClick={compute}>
+                  Compute
+                </button>
+                <Field id="pay-date" label="Date of Payment">
+                  <input id="pay-date" className="input" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value || today())} />
+                </Field>
+                <div className="field">
+                  <span id="pay-mode" className="label">
+                    Mode of Payment
+                  </span>
+                  <div className="segmented" role="radiogroup" aria-labelledby="pay-mode">
+                    {(["Cash", "Check"] as const).map((m) => (
+                      <label key={m} className={`segmented__item segmented__item--radio${mode === m ? " is-on" : ""}`}>
+                        <input type="radio" name="pay-mode" checked={mode === m} onChange={() => setMode(m)} />
+                        {m}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <Field id="pay-or" label="OR Number">
+                  <input id="pay-or" className="input" maxLength={20} placeholder={isCustomer ? "Receipt no." : "Optional"} value={orNo} onChange={(e) => setOrNo(e.target.value)} />
+                </Field>
+              </div>
+              <div className="work__three pay__check">
+                <Field id="pay-bank" label="Bank">
+                  <BankSelect id="pay-bank" party={party} value={bank} disabled={mode !== "Check"} offText="Check only" mayAdd={mayAddBank} onPick={pickBank} />
+                </Field>
+                <Field id="pay-checkno" label="Check Number">
+                  <input id="pay-checkno" className="input" disabled={mode !== "Check"} placeholder={mode === "Check" ? "" : "Check only"} maxLength={30} value={mode === "Check" ? checkNo : ""} onChange={(e) => setCheckNo(e.target.value)} />
+                </Field>
+                <Field id="pay-checkdate" label="Check Date" hint={mode === "Check" && checkDate > date ? "PDC (post-dated)" : undefined}>
+                  <input id="pay-checkdate" className="input" type="date" disabled={mode !== "Check"} value={checkDate} onChange={(e) => setCheckDate(e.target.value || today())} />
+                </Field>
+              </div>
+            </div>
+
+            <WorkSay error={error} done={done} />
+            <div className="desk__end">
+              <div className="work__bar">
+                <button type="button" className={`btn${computed ? " btn--primary" : ""}`} disabled={busy} onClick={trySave}>
+                  {busy ? "Saving…" : "Save"}
+                </button>
+                <button type="button" className="btn btn--ghost" onClick={() => (dirty ? setAsk("exit") : onExit())}>
+                  Exit
+                </button>
+              </div>
+              <dl className="desk__totals">
+                <div className="desk__total-main">
+                  <dt id="pay-total-label">TOTAL AMOUNT</dt>
+                  <dd>
+                    <output aria-label="TOTAL AMOUNT" aria-labelledby="pay-total-label">
+                      {plain(totalAmount)}
+                    </output>
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </div>
         </div>
       </div>
 

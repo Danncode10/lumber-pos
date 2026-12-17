@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Payment ▸ Customer and Supplier have the modern look: list on the left, invoices and payment details top to bottom on the right, Cash selected by default, and menu hints showing how Payment differs from Utang (Charge)
 - Delete many selected invoices or deliveries at once, after a red warning; while some are selected, the right side only lists them
 - Changing the date of many invoices or deliveries asks "Are you sure?" first
 - Activity Log: click a line to see what it was before and after, and the items of a saved or deleted invoice

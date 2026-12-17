@@ -31,6 +31,17 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Payment ▸ Customer and Supplier: modern look
+
+**What staff see:** **Transaction → Payment ▸ Customer** (and **Supplier**) now use the clean desk layout instead of the red box at bottom-left. The customer/supplier list sits on the left with Find and page numbers; everything else flows top to bottom on the right: unpaid invoices (click any row to tick, Select all / Add beside the heading) → Invoices to pay → TOTAL PAYMENT + Compute, Date, Cash / Check toggle (starts on Cash), OR Number, Bank / Check details (Check only when Cash) → Save, Exit, and TOTAL AMOUNT at the bottom. Payment ID is shown as text at the top right. Menu hints explain that Payment pays one or many invoices at once (oldest first), while Utang (Charge) shows everyone who owes.
+**How it works:** same `payments_save` command and oldest-first `spread` math; clicking Save before Compute now shows "Press Compute first." instead of sitting disabled.
+**Rules and checks:** unchanged (Cash / Check, OR Number required for customers, PDC when Check Date > Payment Date, `+ Add new bank…` in Bank).
+**Why this way:** the user asked to keep Utang (Charge) and Payment separate, modernize Payment, and make the difference obvious in navigation.
+**Where in the code:** `src/features/payments/PaymentScreen.tsx`, `src/features/payments/PaymentScreen.test.tsx`, `src/features/shell/menus.ts`, `src/styles/app.css`. No Rust changes.
+**Tests:** `PaymentScreen.test.tsx` (8 tests) and `MenuBar.test.tsx` (8 tests) pass; full `pnpm verify` queued in `PENDING-TESTS.md` while exploring.
+**Commits:** `feat/modern-payment`.
+**Guide:** pending under Payments lesson in `docs/guide/TODO.md`. **Open:** none.
+
 ## 2026-12-17 · Guide Lesson 6: Fixing a saved invoice, and old → new dates in the Activity Log
 
 **What staff see:** **Guide → Lesson 6: Fixing a saved invoice** now has all 7 cards with annotated pictures: finding an invoice and fixing a wrong item (4 bags → 3 bags, showing stock and balance following), taking one item off, changing Date / Customer / CASH or CHARGE / Terms, fixing the Sales Agent, changing the date of many invoices at once, deleting one invoice, and deleting many at once. Also in **Utility → Activity Log**, clicking an **Invoice dates changed** or **Purchase dates changed** line now opens the window listing every invoice/delivery with its old → new date.

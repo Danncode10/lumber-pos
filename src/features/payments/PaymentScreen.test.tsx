@@ -40,17 +40,19 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
     render(<PaymentScreen party="customer" onExit={() => {}} />);
     await pickBuilders();
     expect(payments.unpaid).toHaveBeenCalledWith("customer", 2);
-    expect((screen.getByLabelText("Payment ID") as HTMLInputElement).value).toBe("7");
+    expect(screen.getByLabelText("Payment ID").textContent).toContain("7");
     fireEvent.click(screen.getByRole("button", { name: "Select all" }));
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     expect(screen.getByLabelText("TOTAL AMOUNT").textContent).toBe("1,590.00");
     expect((screen.getByLabelText("TOTAL PAYMENT") as HTMLInputElement).value).toBe("1590.00");
     fireEvent.change(screen.getByLabelText("TOTAL PAYMENT"), { target: { value: "800" } });
-    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+    // Save before Compute says what to do first instead of sitting dead.
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("alert").textContent).toContain("Press Compute first.");
     fireEvent.click(screen.getByRole("button", { name: "Compute" }));
     const toPay = screen.getByRole("table", { name: "Invoices to pay" });
     expect(within(toPay).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[3]!.textContent)).toEqual(["530.00", "270.00"]);
-    fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Cash" } });
+    // Cash is selected by default; missing OR Number says so.
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByRole("alert").textContent).toContain("OR Number");
     fireEvent.change(screen.getByLabelText("OR Number"), { target: { value: "OR-55" } });
@@ -77,7 +79,7 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
     payments.nextCheck.mockResolvedValue("000120");
     render(<PaymentScreen party="supplier" onExit={() => {}} />);
     expect(await screen.findByRole("group", { name: "Supplier - Payment Entry" })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Check" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Check" }));
     await waitFor(() => expect(screen.getByRole("option", { name: "TEST BANK" })).toBeTruthy());
     fireEvent.change(screen.getByLabelText("Bank"), { target: { value: "TEST BANK" } });
     await waitFor(() => expect((screen.getByLabelText("Check Number") as HTMLInputElement).value).toBe("000120"));
@@ -87,11 +89,10 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
   it("Cash: Bank, Check Number and Check Date are off and say they are for Check; Check opens them", async () => {
     render(<PaymentScreen party="supplier" onExit={() => {}} />);
     const boxes = ["Bank", "Check Number", "Check Date"].map((l) => screen.getByLabelText(l) as HTMLInputElement);
-    fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Cash" } });
     expect(boxes.map((b) => b.disabled)).toEqual([true, true, true]);
     expect(boxes[0]!.textContent).toContain("Check only");
     expect(boxes[1]!.placeholder).toBe("Check only");
-    fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Check" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Check" }));
     expect(boxes.map((b) => b.disabled)).toEqual([false, false, false]);
     expect(boxes[1]!.placeholder).toBe("");
   });
@@ -99,7 +100,7 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
   it("+ Add new bank… adds a customer's bank and picks it, without leaving the payment", async () => {
     vi.mocked(setupListsApi).addCustomerBank.mockResolvedValue({ id: 9, name: "SAMPLE BANK", number: "", items: 0 });
     render(<PaymentScreen party="customer" onExit={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Check" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Check" }));
     await screen.findByRole("option", { name: "TEST BANK" });
     const bank = screen.getByLabelText("Bank") as HTMLSelectElement;
     const add = () => fireEvent.change(bank, { target: { value: (screen.getByRole("option", { name: "+ Add new bank…" }) as HTMLOptionElement).value } });
@@ -125,7 +126,7 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
     vi.mocked(setupListsApi).save.mockResolvedValue({ id: 9, name: "SAMPLE BANK", number: "000501", items: 0 });
     payments.nextCheck.mockResolvedValue("000501");
     render(<PaymentScreen party="supplier" onExit={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Check" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Check" }));
     fireEvent.change(screen.getByLabelText("Bank"), { target: { value: (screen.getByRole("option", { name: "+ Add new bank…" }) as HTMLOptionElement).value } });
     fireEvent.change(screen.getByLabelText("Bank Name"), { target: { value: "SAMPLE BANK" } });
     fireEvent.change(screen.getByLabelText("Next check number"), { target: { value: "000501" } });
@@ -136,7 +137,7 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
 
   it("a cashier can't add one of our banks: the list says who to ask", async () => {
     render(<PaymentScreen party="supplier" mayAddBank={false} onExit={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Mode of Payment"), { target: { value: "Check" } });
+    fireEvent.click(screen.getByRole("radio", { name: "Check" }));
     expect(screen.queryByRole("option", { name: "+ Add new bank…" })).toBeNull();
     expect((screen.getByRole("option", { name: /Ask an encoder or the admin/ }) as HTMLOptionElement).disabled).toBe(true);
   });

@@ -3073,6 +3073,53 @@ tr:hover .rowedit__btn,
   grid-template-rows: minmax(0, 1fr);
   height: 100%;
 }
+.work__body--pay {
+  grid-template-columns: minmax(17rem, 0.68fr) minmax(0, 1.38fr);
+}
+.work__body--pay > .work__pane {
+  gap: var(--s-2);
+}
+.work__subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+.work__subbar h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.work__subbar .work__bar {
+  flex: none;
+}
+.work__body--desk > .work__pane > .work__list--short {
+  flex: 1 1 0;
+  min-height: 4rem;
+  max-height: 7.5rem;
+}
+.pay__note {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.pay__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--border);
+}
+.pay__row {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 0.9fr) auto minmax(8.5rem, 1fr) auto minmax(6.5rem, 0.9fr);
+  gap: var(--s-2);
+  align-items: end;
+}
+.pay__row .segmented {
+  flex-wrap: nowrap;
+}
+.pay__check {
+  gap: var(--s-2);
+}
 .work__body--desk > .work__pane {
   display: flex;
   flex-direction: column;

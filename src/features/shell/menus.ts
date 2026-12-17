@@ -175,8 +175,8 @@ export const MENUS: Menu[] = [
           id: "payment",
           label: "Payment",
           items: [
-            { id: "payment-customer", label: "Customer", go: { screen: "payment", party: "customer" } },
-            { id: "payment-supplier", label: "Supplier", go: { screen: "payment", party: "supplier" } },
+            { id: "payment-customer", label: "Customer", hint: "Pay one or many invoices at once, oldest first", go: { screen: "payment", party: "customer" } },
+            { id: "payment-supplier", label: "Supplier", hint: "Pay supplier deliveries, oldest first", go: { screen: "payment", party: "supplier" } },
           ],
         },
         {
