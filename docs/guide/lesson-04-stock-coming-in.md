@@ -158,7 +158,7 @@ Later you count the bags, and only 18 came. Don't enter the delivery again. Fix 
 A long list? You don't have to remember the number. Type any of these in **Find**: the number on the supplier's paper, the supplier, or an item, like *cement*.
 
 - **Wrong date, supplier, CASH / CHARGE or Terms?** Change it at the top right, then press the **Update** that appears under it.
-- **Many deliveries with a wrong date?** Click their small boxes on the left, then **Change date** (Lesson 6, card 2).
+- **Many deliveries with a wrong date?** Click their small boxes on the left, then **Change date** (Lesson 6, card 5).
 - **Delete Item**, in the item's box, takes that item off the delivery. **Delete All** deletes the whole delivery. The stock goes back down by itself.
 - **Balance** is what the store still owes on this delivery. **Remarks** says if it is **Paid** or **Unpaid**.
 - *"Only 5 bag of SAMPLE CEMENT 40KG is left: the rest of this delivery was already sold."* means you can't take out bags that are already gone.

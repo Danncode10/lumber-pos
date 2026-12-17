@@ -8,7 +8,8 @@
 - Sales Agent fills in by itself with who is logged on; its list shows only current staff
 - Stock Movement shows the Sales Agent of each sale
 - Wrong dates: select many saved invoices or deliveries (boxes, Shift+click, Shift+arrow) and change their date at once
-- Guide: Lesson 6, fixing the date of one invoice or many
+- Guide: Lesson 6, Fixing a saved invoice (items, customer or CASH/CHARGE, Sales Agent, dates, deleting one or many)
+- Activity Log: clicking "Invoice dates changed" or "Purchase dates changed" now lists each invoice's old and new date
 - A delivery's new date now shows in Stock Movement too
 - Activity Log is a new screen: find by staff, kind of work, words or days, with page numbers
 - Activity Log now has everything staff add, change or delete (staff, passwords, levels, items, customers,

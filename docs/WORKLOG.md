@@ -31,6 +31,16 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Guide Lesson 6: Fixing a saved invoice, and old → new dates in the Activity Log
+
+**What staff see:** **Guide → Lesson 6: Fixing a saved invoice** now has all 7 cards with annotated pictures: finding an invoice and fixing a wrong item (4 bags → 3 bags, showing stock and balance following), taking one item off, changing Date / Customer / CASH or CHARGE / Terms, fixing the Sales Agent, changing the date of many invoices at once, deleting one invoice, and deleting many at once. Also in **Utility → Activity Log**, clicking an **Invoice dates changed** or **Purchase dates changed** line now opens the window listing every invoice/delivery with its old → new date.
+**How it works:** `db::papers::set_dates` now returns `Vec<Said>` built with `Said::many` (same detail summary in the table, plus one `INV REF NO … · Date old → new` line per paper in the saved `sheet`). Lesson 6 pictures are generated from sample data via `scripts/guide/page-shot.mjs` and `scripts/guide/mock.js`.
+**Rules and checks:** exact error messages copied from `db/sale_edit.rs`; every card has its **Where** line and step numbers matching its red numbers; every action taught in Lesson 6 is logged with before/after and listed in `docs/guide/TODO.md` → Activity Log, lesson by lesson.
+**Where in the code:** `src-tauri/src/db/papers.rs`, `docs/guide/lesson-06-fixing-a-saved-invoice.md`, `docs/guide/shots/lesson-06.json`, `docs/guide/img/l06-*.png`, `scripts/guide/mock.js`, `docs/guide/README.md`, `docs/guide/TODO.md`, `docs/guide/lesson-04-stock-coming-in.md`.
+**Tests:** `many_deliveries_get_their_right_date_or_none_does` checks the saved `sheet.lines`; `GuideScreen.test.tsx` verifies all picture links and no owner-only notes.
+**Commits:** `docs/guide-lesson-6`.
+**Guide:** Lesson 6 complete; Lesson 6 TODO lines cleared. **Open:** user to review Lesson 6 wording and report anything they'd say differently.
+
 ## 2026-12-17 · Delete the selected invoices or deliveries
 
 **What staff see:** with some selected in Edit/Delete Cust. Sales Entry or Edit/Delete Purchase, the right side lists them and their total,
