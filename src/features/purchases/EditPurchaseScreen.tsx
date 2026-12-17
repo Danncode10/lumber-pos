@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { partiesApi, purchaseEditApi, type InvType, type PartyRow, type Purchase, type PurchaseItem } from "../../lib/api";
+import { partiesApi, purchaseEditApi, type InvType, type Paper, type PartyRow, type Purchase, type PurchaseItem } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { qty as showQty, toCents, today } from "../../lib/format";
 import { AddPartyDialog } from "../parties/AddPartyDialog";
 import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
-import { PaperFinder, useBalance } from "../../components/PaperFinder";
+import { ChosenPapers, PaperFinder, useBalance } from "../../components/PaperFinder";
 import { WorkSay } from "../../components/Work";
 import { amount } from "../billing/format";
 
@@ -29,6 +29,9 @@ type Ask = { kind: "update" | "deleteItem" | "deleteAll" | "header" | "exit"; te
 export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; onDirty?: (dirty: boolean) => void }) {
   const [p, setP] = useState<Purchase | null>(null);
   const balance = useBalance("purchase", p?.id, p);
+  /** Selected in the list: the right side only shows them. */
+  const [chosen, setChosen] = useState<Paper[]>([]);
+  const selecting = chosen.length > 0;
   /** Goes up after each change, so the list reads again. */
   const [version, setVersion] = useState(0);
   const [picked, setPicked] = useState<PurchaseItem | null>(null);
@@ -114,9 +117,9 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
       setBusy(false);
     }
   };
-  /** The selected ones got a new date: read the list again, and the open one too if it is one of them. */
-  const dated = async (refs: string[], said: string) => {
-    if (p && refs.includes(p.invRef)) await open(p.invRef);
+  /** The selected ones got a new date or were deleted: read the list again, and the open one too if it is one of them. */
+  const doneMany = async (refs: string[], said: string) => {
+    if (p && refs.includes(p.invRef)) await open(p.invRef); // deleted: it closes
     setTip(null);
     setError(null);
     setDone(said);
@@ -233,11 +236,13 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
       <div className="work work--fill">
         <div className="work__body work__body--desk">
           <div className="work__pane">
-            <PaperFinder kind="purchase" openRef={p?.invRef ?? null} version={version} onOpen={open} mayChange={() => !busy && !halfDone()} onDated={dated} />
+            <PaperFinder kind="purchase" openRef={p?.invRef ?? null} version={version} onOpen={open} mayChange={() => !busy && !halfDone()} onDone={doneMany} onChosen={setChosen} />
           </div>
 
           <div className="work__pane">
-            {!p ? (
+            {selecting ? (
+              <ChosenPapers kind="purchase" papers={chosen} />
+            ) : !p ? (
               <p className="muted">{busy ? "Loading…" : "Click a delivery in the list to fix or delete it."}</p>
             ) : (
               <>
@@ -362,7 +367,7 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
             <WorkSay error={error} tip={tip ? { message: tip, at: null } : null} done={done} />
             <div className="desk__end">
               <div className="work__bar">
-                {p && !editingHead && (
+                {p && !editingHead && !selecting && (
                   <button
                     type="button"
                     className="btn btn--danger-quiet"
@@ -377,7 +382,7 @@ export function EditPurchaseScreen({ onExit, onDirty }: { onExit: () => void; on
                   Exit
                 </button>
               </div>
-              {p && (
+              {p && !selecting && (
                 <dl className="desk__totals">
                   <div>
                     <dt id="ep-remarks">Remarks</dt>

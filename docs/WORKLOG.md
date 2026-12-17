@@ -31,6 +31,20 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-17 · Delete the selected invoices or deliveries
+
+**What staff see:** with some selected in Edit/Delete Cust. Sales Entry or Edit/Delete Purchase, the right side lists them and their total,
+with nothing to edit; a click on another line selects it too. **Delete selected** opens a red warning: "Warning: this can't be undone.
+3 invoices (₱3,885.00 in all) will be deleted for good. Every item goes back to stock." No has the cursor, so Enter never deletes.
+**Rules:** encoder and admin, at most 500, all or none. One with a payment or a return: "Nothing was deleted. These have a payment or a
+return: INV REF NO …". A delivery whose items were already sold is refused too. Nothing can be selected while the open one is half changed.
+**How it works:** the same steps as Delete All, for each, in one transaction. Each gets its own Activity Log line with its items.
+**Where in the code:** `db/papers.rs` (`ids`, `delete_many`), `delete_in` in `db/sale_edit.rs` and `db/purchase_edit.rs`, `papers_delete`,
+`PaperDeleteDialog.tsx`, `PaperFinder.tsx` (`ChosenPapers`). No migration.
+**Tests:** none deleted when one can't be, stock, the warning, refused = still selected, the right side.
+**Commits:** `feat: delete many selected invoices at once` (feat/delete-selected).
+**Guide:** Lesson 6 card 3. **Open:** nothing.
+
 ## 2026-12-17 · Activity Log: click a line to see before and after
 
 **What staff see (admin):** click a line, for example "Invoice item changed": who, when, then Qty **4 → 3**, Amount ₱1,060.00 → ₱795.00,

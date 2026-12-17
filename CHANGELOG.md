@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Delete many selected invoices or deliveries at once, after a red warning; while some are selected, the right side only lists them
 - Changing the date of many invoices or deliveries asks "Are you sure?" first
 - Activity Log: click a line to see what it was before and after, and the items of a saved or deleted invoice
 - Sales Agent fills in by itself with who is logged on; its list shows only current staff

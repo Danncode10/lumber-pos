@@ -294,6 +294,8 @@ export const papersApi = {
   page: (kind: PaperKind, query: string, offset: number, limit: number) => call<{ items: Paper[]; total: number }>("papers_page", { kind, query, offset, limit }),
   /** Gives each its new date (500 at most), all or nothing; due dates and Stock Movement follow. */
   setDates: (kind: PaperKind, dates: { invRef: string; at: number }[]) => call<null>("papers_set_dates", { kind, dates }),
+  /** Delete All on each (500 at most), all or nothing; stock follows. */
+  deleteMany: (kind: PaperKind, refs: string[]) => call<null>("papers_delete", { kind, refs }),
   /** What is still owed (0 when paid, or CASH). */
   balance: (kind: PaperKind, id: number) => call<number>("paper_balance", { kind, id }),
   /** The INV REF NO saved last; "" = none yet. */

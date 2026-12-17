@@ -3,20 +3,20 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { PaperFinder } from "./PaperFinder";
 import { papersApi, type Paper } from "../lib/api";
 
-vi.mock("../lib/api", () => ({ papersApi: { page: vi.fn(), setDates: vi.fn() } }));
+vi.mock("../lib/api", () => ({ papersApi: { page: vi.fn(), setDates: vi.fn(), deleteMany: vi.fn() } }));
 const api = vi.mocked(papersApi);
 
 // Made-up invoices: T1 to T4, the newest first, all in February by mistake.
 const at = (day: number) => new Date(2026, 1, day, 9, 30).getTime();
 const paper = (n: number, day: number): Paper => ({ at: at(day), invRef: `T${n}`, party: "SAMPLE", invType: "CASH", totalCents: 100, item: "NAILS", unit: "kg", qty: 1, lines: 1 });
 
-async function list(days = [11, 11, 11, 11]) {
+async function list(days = [11, 11, 11, 11], mayChange = () => true) {
   api.page.mockResolvedValue({ items: days.map((d, i) => paper(i + 1, d)), total: 120 });
   const onOpen = vi.fn().mockResolvedValue(true);
-  const onDated = vi.fn();
-  render(<PaperFinder kind="sale" openRef={null} version={0} onOpen={onOpen} mayChange={() => true} onDated={onDated} />);
+  const onDone = vi.fn();
+  render(<PaperFinder kind="sale" openRef={null} version={0} onOpen={onOpen} mayChange={mayChange} onDone={onDone} onChosen={vi.fn()} />);
   const row = (await screen.findByText("T1")).closest("tr")!;
-  return { onOpen, onDated, row };
+  return { onOpen, onDone, row };
 }
 const selected = () => screen.getAllByRole("checkbox", { name: /^Select T/, checked: true }).map((b) => b.getAttribute("aria-label")!.slice(7));
 const pickDate = (value: string) => fireEvent.change(within(screen.getByRole("dialog")).getByLabelText(/^Right date/), { target: { value } });
@@ -57,7 +57,7 @@ describe("PaperFinder: selecting several", () => {
 
   it("gives them one right date, keeping each one's time; not a day still to come", async () => {
     api.setDates.mockResolvedValue(null);
-    const { onDated } = await list();
+    const { onDone } = await list();
     fireEvent.click(screen.getByLabelText("Select T1"));
     fireEvent.click(screen.getByLabelText("Select T2"));
     fireEvent.click(screen.getByRole("button", { name: "Change date" }));
@@ -79,8 +79,40 @@ describe("PaperFinder: selecting several", () => {
         { invRef: "T2", at: right },
       ]),
     );
-    expect(onDated).toHaveBeenCalledWith(["T1", "T2"], "Date of 2 invoices changed to Mar 5, 2026.");
+    expect(onDone).toHaveBeenCalledWith(["T1", "T2"], "Date of 2 invoices changed to Mar 5, 2026.");
     expect(screen.queryByText(/selected/)).toBeNull();
+  });
+
+  it("while some are selected a click selects too and opens nothing", async () => {
+    const { onOpen } = await list();
+    fireEvent.click(screen.getByLabelText("Select T1"));
+    fireEvent.click(screen.getByText("T3"));
+    expect(selected()).toEqual(["T1", "T3"]);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("nothing is selected while the open one is half changed", async () => {
+    await list(undefined, () => false);
+    fireEvent.click(screen.getByLabelText("Select T1"));
+    expect(screen.queryByText(/selected/)).toBeNull();
+  });
+
+  it("Delete selected warns in red first; refused = still selected", async () => {
+    api.deleteMany.mockRejectedValueOnce({ kind: "invalid", message: "Nothing was deleted. T2 has a payment." }).mockResolvedValue(null);
+    const { onDone } = await list();
+    fireEvent.click(screen.getByLabelText("Select T1"));
+    fireEvent.click(screen.getByLabelText("Select T2"));
+    fireEvent.click(screen.getByRole("button", { name: "Delete selected" }));
+    const box = screen.getByRole("dialog", { name: "Delete 2 invoices?" });
+    expect(within(box).getByRole("alert").textContent).toContain("can't be undone");
+    expect(document.activeElement?.textContent).toBe("No");
+    expect(api.deleteMany).not.toHaveBeenCalled();
+    fireEvent.click(within(box).getByRole("button", { name: "Yes, delete 2 invoices" }));
+    await screen.findByText("Nothing was deleted. T2 has a payment.");
+    expect(selected()).toEqual(["T1", "T2"]);
+    fireEvent.click(within(box).getByRole("button", { name: "Yes, delete 2 invoices" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalledWith(["T1", "T2"], "2 invoices deleted. Every item goes back to stock."));
+    expect(api.deleteMany).toHaveBeenCalledWith("sale", ["T1", "T2"]);
   });
 
   it("several days move together, or all go on the same day; refused = nothing lost", async () => {

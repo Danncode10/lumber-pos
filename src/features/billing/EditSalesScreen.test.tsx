@@ -62,6 +62,16 @@ describe("EditSalesScreen (Transaction → Edit/Delete Cust. Sales Entry)", () =
     expect(screen.getByLabelText("Balance").textContent).toBe("0.00");
   });
 
+  it("while invoices are selected the right side only shows them; Clear brings the open one back", async () => {
+    await open();
+    fireEvent.click(await screen.findByLabelText("Select T0002dr"));
+    expect(await screen.findByRole("table", { name: "Selected invoices" })).toBeTruthy();
+    expect(screen.queryByLabelText("Customer")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete All" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(await screen.findByLabelText("Customer")).toBeTruthy();
+  });
+
   it("a CHARGE invoice for a new customer offers + Add customer", async () => {
     await open();
     fireEvent.change(screen.getByLabelText("Customer"), { target: { value: "New Builders" } });

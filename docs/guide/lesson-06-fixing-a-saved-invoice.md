@@ -1,6 +1,6 @@
 # Lesson 6: Fixing a saved invoice
 
-An invoice is already saved, but something on it is wrong. After this lesson you can fix its date, even for many invoices at once.
+An invoice is already saved, but something on it is wrong. After this lesson you can fix its date, even for many invoices at once, and delete invoices that should not be there.
 
 **An encoder or the admin does this.** A cashier doesn't see this page.
 
@@ -52,6 +52,27 @@ The example: the clock was **3 days behind**. The invoices of December 7, 9 and 
 - Go to the next page and keep selecting. The ones you already selected stay selected, up to 500 at a time.
 - **Clear** lets all of them go.
 
+While some are selected, the right side only lists them. To fix one invoice, press **Clear** first.
+
 Only the date changes. The items, prices and stock stay the same. For utang, the **due date** moves too. Made a mistake? The admin can read the old dates in **Utility → Activity Log**.
 
 **Deliveries too.** **Transaction → Edit/Delete Purchase** has the same boxes and the same **Change date**.
+
+## 3. Delete many invoices at once
+
+**Where:** **Transaction → Edit/Delete Cust. Sales Entry**
+
+Only for invoices that should not be in the program, like ones saved twice. **You can't undo this.**
+
+1. Select the invoices with their small boxes, like in card 2. The right side lists what you selected.
+2. Press **Delete selected** under the list.
+3. Read the red warning: how many, how much, and their numbers.
+4. Sure? Press **Yes, delete 3 invoices**. Not sure? Press **No**.
+
+![The red warning before deleting](img/l06-delete.png)
+
+**You should see:** *"3 invoices deleted. Every item goes back to stock."*
+
+An invoice with a payment or a return can't be deleted. The program names it, and **nothing** is deleted until you let go of it. The admin can read what was deleted in **Utility → Activity Log**.
+
+Deliveries work the same way in **Transaction → Edit/Delete Purchase**. Their items come back **out** of stock.

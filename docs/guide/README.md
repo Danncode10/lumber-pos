@@ -12,6 +12,6 @@ New to the app? Start with [Finding your way around](../NAVIGATION.md) (menus an
 | [Lesson 3: Setup, before the first sale](lesson-03-setup.md) | Adding an item, its prices and stock, lumber by board foot, customers and suppliers, shelves, banks, invoice pads | Encoder, admin |
 | [Lesson 4: Stock coming in](lesson-04-stock-coming-in.md) | Entering a delivery, a new selling price, CASH or CHARGE, checking the stock, fixing a delivery | Everyone; fixing a saved one: encoder, admin |
 | [Lesson 5: Selling](lesson-05-selling.md) | Paid now or pay later (utang), the slip, who owes and marking it paid, discounts, another price, invoices from another day | Everyone |
-| [Lesson 6: Fixing a saved invoice](lesson-06-fixing-a-saved-invoice.md) | A wrong date on one invoice, or on many at once | Encoder, admin |
+| [Lesson 6: Fixing a saved invoice](lesson-06-fixing-a-saved-invoice.md) | A wrong date on one invoice, or on many at once; deleting many | Encoder, admin |
 
 Pictures use made-up sample items and customers, never the store's real data.

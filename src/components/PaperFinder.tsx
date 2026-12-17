@@ -5,6 +5,7 @@ import { peso, qty as showQty } from "../lib/format";
 import { ErrorBanner } from "./ErrorBanner";
 import { Pager } from "./Pager";
 import { PaperDateDialog } from "./PaperDateDialog";
+import { PaperDeleteDialog } from "./PaperDeleteDialog";
 
 const PAGE = 50;
 const WORDS = {
@@ -22,8 +23,10 @@ type Props = {
   onOpen: (invRef: string, quiet?: boolean) => Promise<boolean>;
   /** False (and it says why) while the open paper is half changed. */
   mayChange: () => boolean;
-  /** The selected ones have their new date. */
-  onDated: (refs: string[], said: string) => void;
+  /** The selected ones have their new date, or are deleted. */
+  onDone: (refs: string[], said: string) => void;
+  /** Each time the selection changes: while there is one, the right side shows it (ChosenPapers), nothing to edit. */
+  onChosen: (papers: Paper[]) => void;
 };
 
 /**
@@ -32,31 +35,41 @@ type Props = {
  * number, else the first one in the list.
  *
  * The boxes on the left select several (Shift+click or Shift+arrow for a whole run; kept when the page or Find changes), to
- * change their date together: the old PC's clock was often wrong.
+ * change their date together (the old PC's clock was often wrong) or delete them. While some are selected, a click on a line
+ * selects it too.
  */
-export function PaperFinder({ kind, openRef, version, onOpen, mayChange, onDated }: Props) {
+export function PaperFinder({ kind, openRef, version, onOpen, mayChange, onDone, onChosen }: Props) {
   const words = WORDS[kind];
   const [query, setQuery] = useState("");
   const [offset, setOffset] = useState(0);
   const [page, setPage] = useState<{ query: string; items: Paper[]; total: number } | null>(null);
   const [error, setError] = useState<AppError | null>(null);
   const asked = useRef(0);
-  /** The selected papers and the date each has now. */
-  const [chosen, setChosen] = useState<ReadonlyMap<string, number>>(new Map());
-  const [dating, setDating] = useState(false);
+  const [chosen, setChosen] = useState<ReadonlyMap<string, Paper>>(new Map());
+  const selecting = chosen.size > 0;
+  useEffect(() => onChosen([...chosen.values()]), [chosen, onChosen]);
+  const [doing, setDoing] = useState<"date" | "delete" | null>(null);
+  const finished = (said: string) => {
+    const refs = [...chosen.keys()];
+    setDoing(null);
+    setChosen(new Map());
+    onDone(refs, said);
+  };
   /** Where a Shift run starts. */
   const anchor = useRef<string | null>(null);
   const rows = page?.items ?? [];
 
-  const choose = (some: Paper[], on: boolean) =>
+  const choose = (some: Paper[], on: boolean) => {
+    if (on && !selecting && !mayChange()) return; // the open one is half changed
     setChosen((old) => {
       const next = new Map(old);
       for (const d of some) {
-        if (on) next.set(d.invRef, d.at);
+        if (on) next.set(d.invRef, d);
         else next.delete(d.invRef);
       }
       return next;
     });
+  };
   /** A box: on or off; with Shift, every one from the last clicked to this one. */
   const tick = (d: Paper, shift: boolean) => {
     const from = rows.findIndex((x) => x.invRef === anchor.current);
@@ -103,7 +116,7 @@ export function PaperFinder({ kind, openRef, version, onOpen, mayChange, onDated
   const enter = async () => {
     const typed = query.trim();
     const first = page?.query === query ? page.items[0] : undefined;
-    if (!typed) return;
+    if (!typed || selecting) return;
     if (!(await onOpen(typed, Boolean(first))) && first) await onOpen(first.invRef);
   };
 
@@ -175,12 +188,12 @@ export function PaperFinder({ kind, openRef, version, onOpen, mayChange, onDated
               <tr
                 key={d.invRef}
                 tabIndex={0}
-                className={[openRef === d.invRef && "is-pick", chosen.has(d.invRef) && "is-chosen"].filter(Boolean).join(" ") || undefined}
-                aria-selected={openRef === d.invRef}
+                className={[!selecting && openRef === d.invRef && "is-pick", chosen.has(d.invRef) && "is-chosen"].filter(Boolean).join(" ") || undefined}
+                aria-selected={!selecting && openRef === d.invRef}
                 // Shift+click selects lines, not the words on them.
                 onMouseDown={(e) => e.shiftKey && e.preventDefault()}
                 onClick={(e) => {
-                  if (e.shiftKey) return tick(d, true);
+                  if (e.shiftKey || selecting) return tick(d, e.shiftKey);
                   anchor.current = d.invRef;
                   void onOpen(d.invRef);
                 }}
@@ -189,7 +202,7 @@ export function PaperFinder({ kind, openRef, version, onOpen, mayChange, onDated
                   if (e.target !== e.currentTarget) return; // the box has its own Space
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    if (e.key === " ") tick(d, false);
+                    if (e.key === " " || selecting) tick(d, false);
                     else void onOpen(d.invRef);
                   }
                 }}
@@ -213,13 +226,16 @@ export function PaperFinder({ kind, openRef, version, onOpen, mayChange, onDated
           </tbody>
         </table>
       </div>
-      {chosen.size > 0 && (
+      {selecting && (
         <div className="paper__chosen" role="status">
           <strong>
             {chosen.size.toLocaleString("en-PH")} {chosen.size === 1 ? words.one : words.many} selected
           </strong>
-          <button type="button" className="btn btn--primary btn--small" onClick={() => mayChange() && setDating(true)}>
+          <button type="button" className="btn btn--primary btn--small" onClick={() => setDoing("date")}>
             Change date
+          </button>
+          <button type="button" className="btn btn--danger-quiet btn--small" onClick={() => setDoing("delete")}>
+            Delete selected
           </button>
           <button type="button" className="btn btn--ghost btn--small" onClick={() => setChosen(new Map())}>
             Clear
@@ -227,20 +243,46 @@ export function PaperFinder({ kind, openRef, version, onOpen, mayChange, onDated
         </div>
       )}
       <Pager offset={offset} limit={PAGE} total={page?.total ?? 0} onPage={setOffset} label={words.pages} />
-      {dating && (
-        <PaperDateDialog
-          kind={kind}
-          words={words}
-          papers={chosen}
-          onClose={() => setDating(false)}
-          onSaved={(said) => {
-            const refs = [...chosen.keys()];
-            setDating(false);
-            setChosen(new Map());
-            onDated(refs, said);
-          }}
-        />
-      )}
+      {doing === "date" && <PaperDateDialog kind={kind} words={words} papers={new Map([...chosen].map(([no, d]) => [no, d.at]))} onClose={() => setDoing(null)} onSaved={finished} />}
+      {doing === "delete" && <PaperDeleteDialog kind={kind} words={words} papers={[...chosen.values()]} onClose={() => setDoing(null)} onDeleted={finished} />}
+    </>
+  );
+}
+
+/** The right side while papers are selected: what is selected, only to read (the user, 2026-12-17). */
+export function ChosenPapers({ kind, papers }: { kind: PaperKind; papers: Paper[] }) {
+  const words = WORDS[kind];
+  return (
+    <>
+      <div className="work__head">
+        <h2>
+          {papers.length.toLocaleString("en-PH")} {papers.length === 1 ? words.one : words.many} selected
+        </h2>
+        <span className="work__state">Total {peso(papers.reduce((sum, d) => sum + d.totalCents, 0))}</span>
+      </div>
+      <p className="muted">Use Change date or Delete selected under the list. To fix one {words.one}, press Clear first.</p>
+      <div className="work__list work__list--dense">
+        <table className="table" aria-label={`Selected ${words.many}`}>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Inv No.</th>
+              <th>{words.party}</th>
+              <th className="num">Total Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {papers.map((d) => (
+              <tr key={d.invRef}>
+                <td>{new Date(d.at).toLocaleDateString("en-PH")}</td>
+                <td className="strong">{d.invRef}</td>
+                <td>{d.party}</td>
+                <td className="num">{peso(d.totalCents).replace("₱", "")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }

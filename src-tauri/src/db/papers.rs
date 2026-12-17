@@ -271,6 +271,84 @@ pub fn set_dates(db: &Db, kind: PaperKind, dates: &[NewDate]) -> AppResult<Vec<S
         .collect())
 }
 
+/// The ids of the selected papers, in the same order. One that is gone: nothing is done.
+pub fn ids(db: &Db, kind: PaperKind, refs: &[String]) -> AppResult<Vec<i64>> {
+    if refs.is_empty() {
+        return Err(AppError::invalid("Select at least one first."));
+    }
+    if refs.len() > MAX_DATED {
+        return Err(AppError::invalid(format!(
+            "At most {MAX_DATED} at a time: select fewer."
+        )));
+    }
+    let table = names(kind).table;
+    let conn = db.conn();
+    let mut stmt = conn.prepare(&format!(
+        "SELECT id FROM {table} WHERE inv_ref = ?1 COLLATE NOCASE AND inv_ref <> ''"
+    ))?;
+    refs.iter()
+        .map(|no| {
+            stmt.query_row([no], |r| r.get(0))
+                .optional()?
+                .ok_or_else(|| {
+                    AppError::not_found(format!(
+                        "INV REF NO {no} was already deleted. Nothing was changed: select again."
+                    ))
+                })
+        })
+        .collect()
+}
+
+/// Delete the selected papers, all or none: the same as Delete All on each (stock follows). Those with a payment or a
+/// return are named together, so nobody finds them one by one.
+pub fn delete_many(db: &Db, kind: PaperKind, ids: &[i64]) -> AppResult<()> {
+    let Names {
+        table,
+        link,
+        returns,
+        ..
+    } = names(kind);
+    let mut conn = db.conn();
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let mut held: Vec<String> = Vec::new();
+    {
+        let mut stmt = tx.prepare(&format!(
+            "SELECT p.inv_ref FROM {table} p WHERE p.id = ?1
+                AND (EXISTS(SELECT 1 FROM payment_lines l WHERE l.{link} = p.id)
+                  OR EXISTS(SELECT 1 FROM {returns} r WHERE r.{link} = p.id))"
+        ))?;
+        for id in ids {
+            held.extend(stmt.query_row([id], |r| r.get::<_, String>(0)).optional()?);
+        }
+    }
+    if !held.is_empty() {
+        let more = held.len().saturating_sub(10);
+        held.truncate(10);
+        let more = if more > 0 {
+            format!(" and {more} more")
+        } else {
+            String::new()
+        };
+        return Err(AppError::invalid(format!(
+            "Nothing was deleted. These have a payment or a return: INV REF NO {}{more}. Let go of them, or delete their payment or return first.",
+            held.join(", ")
+        )));
+    }
+    for id in ids {
+        match kind {
+            PaperKind::Sale => super::sale_edit::delete_in(&tx, *id),
+            PaperKind::Purchase => super::purchase_edit::delete_in(&tx, *id),
+        }
+        .map_err(|e| match e {
+            AppError::Invalid(why) => AppError::Invalid(format!("Nothing was deleted. {why}")),
+            other => other,
+        })?;
+    }
+    tx.commit()?;
+    log::info!("{} papers deleted together", ids.len());
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -345,6 +423,57 @@ mod tests {
         self,
         tests::{delivery, supplier},
     };
+
+    #[test]
+    fn many_are_deleted_together_with_their_stock_or_none_is() {
+        let db = Db::in_memory().unwrap();
+        supplier(&db, "Test Steel");
+        let c = products::save(&db, &cement()).unwrap(); // 50 in stock
+        for no in ["D-1", "D-2", "D-3"] {
+            let mut d = delivery(c.id, 2.0, 25_000, 26_500);
+            d.inv_ref = no.into();
+            purchases::save(&db, &d).unwrap();
+        }
+        let refs = |r: &[&str]| r.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let state = || {
+            (
+                page(&db, PaperKind::Purchase, "", 0, 50).unwrap().total,
+                products::get(&db, c.id).unwrap().stock,
+            )
+        };
+        assert_eq!(state(), (3, 56.0));
+        assert!(ids(&db, PaperKind::Purchase, &refs(&["D-1", "GONE"])).is_err());
+        assert!(ids(&db, PaperKind::Purchase, &[]).is_err());
+        let three = ids(&db, PaperKind::Purchase, &refs(&["D-1", "d-2", "D-3"])).unwrap();
+
+        // One has a return: it is named, and none is deleted.
+        db.conn()
+            .execute(
+                "INSERT INTO purchase_returns (purchase_id, at, total_cents, created_at) VALUES (?1, 0, 0, 0)",
+                [three[1]],
+            )
+            .unwrap();
+        let err = delete_many(&db, PaperKind::Purchase, &three)
+            .unwrap_err()
+            .user_message();
+        assert!(
+            err.contains("Nothing was deleted") && err.contains("D-2.") && !err.contains("D-1"),
+            "{err}"
+        );
+        assert_eq!(state(), (3, 56.0));
+
+        // The second one's stock was already sold: the first stays too.
+        db.conn()
+            .execute("UPDATE products SET stock = 3 WHERE id = ?1", [c.id])
+            .unwrap();
+        assert!(delete_many(&db, PaperKind::Purchase, &[three[0], three[2]]).is_err());
+        assert_eq!(state(), (3, 3.0));
+        db.conn()
+            .execute("UPDATE products SET stock = 56 WHERE id = ?1", [c.id])
+            .unwrap();
+        delete_many(&db, PaperKind::Purchase, &[three[0], three[2]]).unwrap();
+        assert_eq!(state(), (1, 52.0));
+    }
 
     #[test]
     fn a_delivery_is_found_by_number_supplier_or_item() {

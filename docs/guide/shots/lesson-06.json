@@ -141,6 +141,52 @@
      "side": "right"
     }
    ]
+  },
+  {
+   "name": "l06-delete",
+   "user": "encoder",
+   "size": [
+    1280,
+    800
+   ],
+   "do": [
+    [
+     "click",
+     ".menubar__menu:nth-child(2) > button"
+    ],
+    [
+     "click",
+     "text=Edit/Delete Cust. Sales Entry"
+    ],
+    [
+     "click",
+     "table[aria-label='Saved invoices'] tbody tr:nth-child(4) .paper__tick input"
+    ],
+    [
+     "click",
+     "table[aria-label='Saved invoices'] tbody tr:nth-child(5) .paper__tick input"
+    ],
+    [
+     "click",
+     "table[aria-label='Saved invoices'] tbody tr:nth-child(6) .paper__tick input"
+    ],
+    [
+     "click",
+     "text=Delete selected"
+    ]
+   ],
+   "marks": [
+    {
+     "n": 3,
+     "at": ".dialog__danger",
+     "side": "left"
+    },
+    {
+     "n": 4,
+     "at": ".dialog .btn--danger",
+     "side": "right"
+    }
+   ]
   }
  ]
 }

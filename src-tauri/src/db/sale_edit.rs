@@ -316,8 +316,15 @@ pub fn delete_line(db: &Db, line_id: i64) -> AppResult<EditInvoice> {
 pub fn delete_invoice(db: &Db, sale_id: i64) -> AppResult<String> {
     let mut conn = db.conn();
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-    let inv = load(&tx, sale_id)?;
-    if super::payments::paid_on(&tx, Party::Customer, sale_id)? > 0 {
+    let inv_ref = delete_in(&tx, sale_id)?;
+    tx.commit()?;
+    Ok(inv_ref)
+}
+
+/// [`delete_invoice`] as a part of something bigger (many selected ones, `db::papers`).
+pub(super) fn delete_in(tx: &Connection, sale_id: i64) -> AppResult<String> {
+    let inv = load(tx, sale_id)?;
+    if super::payments::paid_on(tx, Party::Customer, sale_id)? > 0 {
         return Err(AppError::invalid(format!(
             "INV REF NO {} has payments: delete them first (Edit/Delete Payment ▸ Customer).",
             inv.inv_ref
@@ -336,7 +343,7 @@ pub fn delete_invoice(db: &Db, sale_id: i64) -> AppResult<String> {
     let note = format!("INV REF NO {} deleted", inv.inv_ref);
     for l in &inv.lines {
         move_stock(
-            &tx,
+            tx,
             l.product_id,
             l.qty,
             "sale_delete",
@@ -347,7 +354,6 @@ pub fn delete_invoice(db: &Db, sale_id: i64) -> AppResult<String> {
     }
     tx.execute("DELETE FROM sale_items WHERE sale_id = ?1", [sale_id])?;
     tx.execute("DELETE FROM sales WHERE id = ?1", [sale_id])?;
-    tx.commit()?;
     log::info!("invoice {} deleted", inv.inv_ref);
     Ok(inv.inv_ref)
 }

@@ -225,7 +225,14 @@ pub fn delete_line(db: &Db, line_id: i64) -> AppResult<Purchase> {
 pub fn delete_all(db: &Db, purchase_id: i64) -> AppResult<String> {
     let mut conn = db.conn();
     let tx = conn.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
-    let p = get_with(&tx, purchase_id)?;
+    let inv_ref = delete_in(&tx, purchase_id)?;
+    tx.commit()?;
+    Ok(inv_ref)
+}
+
+/// [`delete_all`] as a part of something bigger (many selected ones, `db::papers`).
+pub(super) fn delete_in(tx: &Connection, purchase_id: i64) -> AppResult<String> {
+    let p = get_with(tx, purchase_id)?;
     if tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM purchase_returns WHERE purchase_id = ?1)",
         [purchase_id],
@@ -236,7 +243,7 @@ pub fn delete_all(db: &Db, purchase_id: i64) -> AppResult<String> {
             p.inv_ref
         )));
     }
-    if super::payments::paid_on(&tx, Party::Supplier, purchase_id)? > 0 {
+    if super::payments::paid_on(tx, Party::Supplier, purchase_id)? > 0 {
         return Err(AppError::invalid(format!(
             "INV REF NO {} has payments: delete them first (Edit/Delete Payment ▸ Supplier).",
             p.inv_ref
@@ -245,7 +252,7 @@ pub fn delete_all(db: &Db, purchase_id: i64) -> AppResult<String> {
     let note = format!("{} deleted", p.inv_ref);
     for i in &p.items {
         move_stock(
-            &tx,
+            tx,
             i.product_id,
             -i.qty,
             "delivery_delete",
@@ -259,7 +266,6 @@ pub fn delete_all(db: &Db, purchase_id: i64) -> AppResult<String> {
         [purchase_id],
     )?;
     tx.execute("DELETE FROM purchases WHERE id = ?1", [purchase_id])?;
-    tx.commit()?;
     log::info!("delivery {} deleted", p.inv_ref);
     Ok(p.inv_ref)
 }
