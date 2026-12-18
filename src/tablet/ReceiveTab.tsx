@@ -4,7 +4,7 @@ import type { AppError } from "../lib/errors";
 import { peso, qty as showQty, toCents } from "../lib/format";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { tabletApi } from "./api";
-import { ListState, MoreOnScroll, SearchBox, StockBadge, useItems } from "./items";
+import { ConfirmClear, ListState, MoreOnScroll, SearchBox, StockBadge, useItems } from "./items";
 
 type Line = { product: Product; qty: string; cost: string; retail: string };
 
@@ -25,6 +25,7 @@ export function ReceiveTab() {
   const [invType, setInvType] = useState<InvType>("CASH");
   const [days, setDays] = useState("30");
   const [asking, setAsking] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
@@ -221,7 +222,7 @@ export function ReceiveTab() {
         {error && <ErrorBanner error={error} />}
         {missing && (lines.length > 0 || supplier) && <p className="tmuted">{missing}</p>}
         <div className="tactions">
-          <button type="button" className="tbtn tbtn--ghost" disabled={lines.length === 0 || busy} onClick={() => setLines([])}>
+          <button type="button" className="tbtn tbtn--ghost" disabled={lines.length === 0 || busy} onClick={() => setClearing(true)}>
             Clear
           </button>
           <button type="button" className="tbtn tbtn--primary tbtn--wide" disabled={missing !== null || busy} onClick={() => setAsking(true)}>
@@ -229,6 +230,13 @@ export function ReceiveTab() {
           </button>
         </div>
       </section>
+      {clearing && (
+        <ConfirmClear
+          what={`The ${lines.length} ${lines.length === 1 ? "item" : "items"} on this delivery will be cleared. Nothing is saved.`}
+          onYes={() => (setLines([]), setClearing(false))}
+          onNo={() => setClearing(false)}
+        />
+      )}
 
       {/* Phones and narrow tablets: the delivery's details are one tap away at the bottom. */}
       {!showForm && (

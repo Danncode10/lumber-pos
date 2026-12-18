@@ -794,6 +794,11 @@ body {
 }
 
 /* ── The Qty window: Qty and Unit side by side, a big number pad, Add to invoice ── */
+.tbtn--danger-fill {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--accent-text);
+}
 .tbtn--danger {
   border-color: var(--danger);
   color: var(--danger);

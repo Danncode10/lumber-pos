@@ -44,6 +44,9 @@ keyboard, the bottom bars step aside, windows sit above the keyboard and the box
 **Rules:** a cashier may now change the Qty of an item or take one off a saved invoice (`sale_edit_line`,
 `sale_edit_delete_line`, PC and tablet); deleting a whole invoice and changing its header stay encoder+. Every change
 writes "Invoice item changed / deleted" with the tablet's staff, old → new.
+Later the same day: **Clear** on Sell and Receive asks "Are you sure?" with what would be lost ("The invoice (2 items,
+₱3,250.00) and everything typed on it will be cleared. Nothing is saved.") → **No, keep it** / **Yes, clear** (the user:
+"when clear is clicked, make a pop up of are you sure"). The PC's only Clear (Adjustment) already asked.
 **Why this way:** the user (2026-12-18): cashiers should edit previous transactions on the web, see what to count and what
 is low; "a pop up [keyboard] also shows … that's confusing"; a guide for every role on the web and in the Guide.
 **Where in the code:** `src/tablet/InvoicesTab.tsx`, `src/tablet/StockTab.tsx` (`todo`), `src/tablet/TabletGuide.tsx`,

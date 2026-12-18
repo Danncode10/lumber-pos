@@ -143,3 +143,23 @@ export function ListState({ items, error, onRetry, empty }: { items: Product[] |
   if (items.length === 0) return <p className="tmuted tcenter">{empty}</p>;
   return null;
 }
+
+/** "Are you sure?" before something that throws work away (Clear). No keeps everything as it was. */
+export function ConfirmClear({ what, onYes, onNo }: { what: string; onYes: () => void; onNo: () => void }) {
+  return (
+    <div className="tbackdrop" role="dialog" aria-modal="true" aria-label="Clear" onClick={onNo}>
+      <div className="tpanel tdialog" onClick={(e) => e.stopPropagation()}>
+        <h2>Are you sure?</h2>
+        <p>{what}</p>
+        <div className="tactions">
+          <button type="button" className="tbtn tbtn--ghost" autoFocus onClick={onNo}>
+            No, keep it
+          </button>
+          <button type="button" className="tbtn tbtn--primary tbtn--wide tbtn--danger-fill" onClick={onYes}>
+            Yes, clear
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

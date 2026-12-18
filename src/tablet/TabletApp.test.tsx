@@ -199,6 +199,21 @@ describe("cashier tablet (8.2)", () => {
     expect(await screen.findByRole("button", { name: "Stock of TEST NAILS" })).toBeTruthy();
   });
 
+  it("Clear asks first, and No keeps the invoice", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    render(<TabletApp />);
+    fireEvent.click(await screen.findByRole("button", { name: /TEST COUPLING 1/ }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Qty of TEST COUPLING 1" })).getByRole("button", { name: "Add to invoice" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Clear" })[0]!);
+    const ask = screen.getByRole("dialog", { name: "Clear" });
+    expect(within(ask).getByText("Are you sure?")).toBeTruthy();
+    fireEvent.click(within(ask).getByRole("button", { name: "No, keep it" }));
+    expect(screen.getByRole("row", { name: "Change TEST COUPLING 1" })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Clear" })[0]!);
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Clear" })).getByRole("button", { name: "Yes, clear" }));
+    expect(screen.queryByRole("row", { name: "Change TEST COUPLING 1" })).toBeNull();
+  });
+
   it("the ? opens the tablet guide", async () => {
     routes["GET /api/me"] = () => ({ status: 200, json: me });
     render(<TabletApp />);

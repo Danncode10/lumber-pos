@@ -6,7 +6,7 @@ import { PAYMENT_LABELS, peso, qty as showQty } from "../lib/format";
 import { CHARGE_TERMS } from "../lib/terms";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { tabletApi, type PastCustomer } from "./api";
-import { ItemFacts, ListState, MoreOnScroll, SearchBox, StockBadge, useItems } from "./items";
+import { ConfirmClear, ItemFacts, ListState, MoreOnScroll, SearchBox, StockBadge, useItems } from "./items";
 
 const WALK_IN = "Cash / Walk-in";
 /** The same MODE OF PAYMENT choices as Customer Sales Entry on the PC. */
@@ -36,6 +36,7 @@ export function SellTab({ encoder }: { encoder: string }) {
   const [choosingCustomer, setChoosingCustomer] = useState(false);
   const [invRef, setInvRef] = useState("");
   const [asking, setAsking] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [showInvoice, setShowInvoice] = useState(false);
   /** The Qty window: an item from the list (new line) or a line already on the invoice (change it). */
   const [picking, setPicking] = useState<{ product: Product; qty: number; editing: boolean } | null>(null);
@@ -312,7 +313,7 @@ export function SellTab({ encoder }: { encoder: string }) {
         {error && <ErrorBanner error={error} />}
         {missing && count > 0 && <p className="tmuted">{missing}</p>}
         <div className="tactions">
-          <button type="button" className="tbtn tbtn--ghost" disabled={busy} onClick={clearAll}>
+          <button type="button" className="tbtn tbtn--ghost" disabled={busy || (count === 0 && !invRef.trim() && isWalkIn)} onClick={() => setClearing(true)}>
             Clear
           </button>
           <button type="button" className="tbtn tbtn--primary tbtn--wide" disabled={missing !== null || busy} onClick={() => setAsking(true)}>
@@ -342,6 +343,14 @@ export function SellTab({ encoder }: { encoder: string }) {
           onAdd={(q) => (put(picking.product, q), setPicking(null))}
           onRemove={() => (remove(picking.product.id), setPicking(null))}
           onClose={() => setPicking(null)}
+        />
+      )}
+
+      {clearing && (
+        <ConfirmClear
+          what={`The invoice${count > 0 ? ` (${count} ${count === 1 ? "item" : "items"}, ${peso(total)})` : ""} and everything typed on it will be cleared. Nothing is saved.`}
+          onYes={() => (clearAll(), setClearing(false))}
+          onNo={() => setClearing(false)}
         />
       )}
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tablet: Clear on Sell and Receive asks "Are you sure?" (No, keep it / Yes, clear)
 - Tablet: Invoices (cashiers fix a saved invoice's Qty or take an item off), To do (to count / low on stock), a ? Guide (Lesson 11, also in the PC's Guide); the keyboard no longer covers the Qty pad
 - Tablet Sell matches Customer Sales Entry: Qty window (Qty and Unit separate, number pad), Qty | Unit | Sdesc | Uprc | Tamount, INV TYPE … REF NO., and a Past customers list
 - Every Download CSV and Export all data opens a window: Saving… with a moving bar, then the file's name with **Open** (in Excel) and **Show in folder**

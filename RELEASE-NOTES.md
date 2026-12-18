@@ -15,4 +15,5 @@ Improved
 • Connected Devices: a bigger QR code, and a tip to "Add to Home screen" so the tablet opens Big A POS with one tap.
 
 Fixed
+• Tablet: Clear on Sell and Receive asks "Are you sure?" first, so a tap by mistake doesn't lose the invoice.
 • Tablet: the screen keyboard no longer pops up over the Qty number pad, or hides the box you type in.
