@@ -813,7 +813,7 @@ select.input {
 }
 
 .dialog__notes {
-  max-height: 180px;
+  max-height: 260px;
   overflow: auto;
   margin: 0;
   padding: var(--s-3);

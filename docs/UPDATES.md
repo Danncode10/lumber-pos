@@ -97,6 +97,8 @@ Updates installed from inside the app don't show those prompts again.
   the first-install warnings. Worth it once there are several paying clients.
 - **Breaking data changes** run on every client's real data the moment they update: test the
   migration on a copy of realistic data first.
-- **Release notes** are the commit subjects since the last release (minus docs/chore/test/ci),
-  with `feat:`/`fix:` removed. Write subjects a client can read.
+- **Release notes = `RELEASE-NOTES.md`**, written before every release in words staff understand, grouped
+  **New / Improved / Fixed** (plain text, `•` bullets). The update window shows it open, and the GitHub release
+  page uses it too. `pnpm release` refuses to run until it has changed since the last release. If CI ever finds it
+  unchanged, it falls back to the commit subjects grouped the same way (feat → New, perf/refactor → Improved, fix → Fixed).
 - `pnpm install-app` (local, macOS) is unsigned and never makes update files. Only CI uses the key.

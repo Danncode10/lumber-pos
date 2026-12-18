@@ -17,11 +17,11 @@ describe("UpdateDialog", () => {
     expect(onLater).toHaveBeenCalledOnce();
   });
 
-  it("shows release notes on request", () => {
+  it("shows what's new right away, and can hide it", () => {
     render(<UpdateDialog appName="My App" update={update} progress={null} onInstall={() => {}} onLater={() => {}} />);
-    expect(screen.queryByText(update.body)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "What's new" }));
     expect(screen.getByText(update.body)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Hide notes" }));
+    expect(screen.queryByText(update.body)).toBeNull();
   });
 
   it("cannot be dismissed while installing", () => {

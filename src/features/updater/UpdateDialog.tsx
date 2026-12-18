@@ -14,7 +14,7 @@ type Props = {
 
 /** "<App> 1.4.0 is available." with Later / Update and restart. */
 export function UpdateDialog({ appName, update, progress, onInstall, onLater }: Props) {
-  const [showNotes, setShowNotes] = useState(false);
+  const [showNotes, setShowNotes] = useState(true);
   const installing = progress !== null;
 
   useEffect(() => {

@@ -208,6 +208,9 @@ the guide or its **Soon** doesn't match `menus.ts`.
 - Finish a branch, linear history only: `git rebase main`, `pnpm verify`,
   `git switch main && git merge --ff-only <branch>`, `git branch -d <branch>`. No merge commits.
 - **Ask before pushing main** (`pnpm release`): it ships to every client. Pushing a feature branch is fine.
+- **Every release has written notes (the user, 2026-12-18).** Before `pnpm release`, rewrite `RELEASE-NOTES.md` for what
+  this release brings since the last one: **New / Improved / Fixed**, `•` bullets, plain words for store staff (screen
+  names, what they'll see, no code). The update window shows it open; `pnpm release` refuses an unchanged file.
 - An app starts with ONE commit (`chore: create <app> from rust-template`) in a fresh `git init`.
   Never copy the template's `.git`.
 - Before committing: `git status` + `git diff --staged`; never `git add -A` on files you haven't looked at.

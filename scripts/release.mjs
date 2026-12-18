@@ -9,7 +9,7 @@
 // clients will get, then pushes. GitHub Actions builds macOS, Windows and Linux installers
 // and publishes them; apps show "Update available" the next time they're online.
 import { execFileSync, execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
@@ -52,11 +52,22 @@ try {
 } catch {
   // first release
 }
-const notes = sh(`git log --no-merges --format='• %s' ${prev ? `${prev}..` : ""}HEAD`)
-  .split("\n")
-  .slice(0, 15)
-  .join("\n");
-console.log(`\n${conf.productName} ${version} (${unpushed} new commit(s))\n${notes}\n`);
+// Every release tells clients what changed (New / Improved / Fixed), in RELEASE-NOTES.md: the update window shows it.
+const notesFile = join(root, "RELEASE-NOTES.md");
+const notes = existsSync(notesFile) ? readFileSync(notesFile, "utf8").trim() : "";
+let notesFresh = notes !== "";
+if (notesFresh && prev) {
+  try {
+    sh(`git diff --quiet ${prev} HEAD -- RELEASE-NOTES.md`);
+    notesFresh = false; // unchanged since the last release: still the old notes
+  } catch {
+    // changed since the last release
+  }
+}
+if (!notesFresh)
+  fail(`Write RELEASE-NOTES.md for this release first (New / Improved / Fixed, in words staff understand), commit it, then release.
+  The update window shows it to every client.`);
+console.log(`\n${conf.productName} ${version} (${unpushed} new commit(s))\n\n${notes}\n`);
 console.log("Only *.md / docs/ / assets/ changes? Then GitHub skips the release and only stores the code.\n");
 
 let ok = process.argv.includes("--yes");

@@ -73,19 +73,29 @@ jobs:
             git push origin "$TAG"
           fi
 
-      # Plain-language notes for clients: commit subjects without "feat:"/"fix:" prefixes,
-      # skipping docs/chore/test/ci/style/build commits.
+      # What clients read in the update window: RELEASE-NOTES.md (New / Improved / Fixed, written for
+      # them before every release; scripts/release.mjs refuses to release without it). If it didn't
+      # change since the last release, the commit subjects, grouped the same way.
       - id: notes
         env:
           TAG: v${{ steps.meta.outputs.version }}
         run: |
           PREV=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+          group() {
+            git log --no-merges --format='%s' ${PREV:+$PREV..}$TAG \
+              | { grep -E "^($1)(\(|:|!)" || true; } \
+              | sed -E 's/^[a-z]+(\([^)]*\))?!?: //; s/^/• /' | head -20
+          }
           {
             echo "body<<NOTES_EOF"
-            echo "What's new:"
-            git log --no-merges --format='%s' ${PREV:+$PREV..}$TAG \
-              | { grep -v -E '^(docs|chore|test|ci|style|build)(\(|:|!)' || true; } \
-              | sed -E 's/^[a-z]+(\([^)]*\))?!?: //; s/^/• /' | head -30
+            if [ -s RELEASE-NOTES.md ] && { [ -z "$PREV" ] || ! git diff --quiet "$PREV" "$TAG" -- RELEASE-NOTES.md; }; then
+              cat RELEASE-NOTES.md
+            else
+              for kind in "New:feat" "Improved:perf|refactor" "Fixed:fix"; do
+                lines=$(group "${kind#*:}")
+                [ -n "$lines" ] && printf '%s\n%s\n\n' "${kind%%:*}" "$lines"
+              done
+            fi
             echo "NOTES_EOF"
           } >> "$GITHUB_OUTPUT"
 
