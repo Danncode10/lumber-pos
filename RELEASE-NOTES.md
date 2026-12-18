@@ -13,6 +13,7 @@ New
 • The printed slip has the columns Qty, Unit, Articles, Unit price and Amount.
 
 Improved
+• Tablet: quick − / + quantity buttons right on the item list while choosing items on Sell and Receive (and inside the Qty window), plus a big blue Back to items button on Receive.
 • Tablet: the item window now opens short and simple (Qty, Unit, Price with Change pencil, Total, Accept, Cancel) so it stays above the keyboard; Discount, Select Price and Price history sit behind a More options button.
 • Customer Sales Entry: a pencil and Price history right beside the Price in the Qty window. P. O. Number says it can be left blank.
 • Tablet: clear line icons on the tabs and buttons.

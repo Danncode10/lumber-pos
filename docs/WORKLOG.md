@@ -31,6 +31,23 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Tablet: inline − / + qty steppers on Sell & Receive, drop last number pad
+
+**What staff see:** while choosing items on the tablet:
+- **Receive:** tapping an item adds 1 and turns **+ Add** into an inline **`−`  `[qty]`  `+`** stepper right on the item card (down to 0 removes it; tapping the number lets you type any qty). Item cards now also show Stante, UM, Unit Price and Retail Price, and the portrait back button is now the same big blue **Back to items** button as Sell.
+- **Sell:** every item card has a quick **`+ 1`** button; once on the invoice it becomes **`−`  `qty unit`  `+`** right on the card (tapping the item or the qty badge still opens the simple Qty window for large quantities, price changes, discounts or Terms). The simple Qty window also has **`−` / `+`** beside Qty.
+- **Invoices (fix a saved invoice):** removed the old 12-button custom number pad in favor of **`−` / `+`** + the tablet's own number keyboard (no more dual keypad anywhere on the tablet).
+- Consistent line icons (check, close) on status banners and search clear, and extra bottom padding on portrait lists so the floating blue bar never covers the last item.
+**How it works:** `ReceiveTab` adds `bump(id, delta)` and renders the `.tstep` stepper on picked items; `SellTab` adds `bumpItem(p, delta)` and edits the item's existing line when re-tapped; `QtyBox` (`simple`) and `QtySheet` (Invoices) flank Qty with `−` / `+` buttons.
+Example: Ana taps 19MM WRENCH on Receive (adds 1), taps `+` twice right on the list → Qty 3 without opening Delivery. On Sell, she taps `+ 1` then `+` → 2 pc on the invoice, or taps `−` to drop back to 1.
+**Rules and checks:** Qty changes stay rounded to 3 decimal places; stepping to 0 removes the item from the draft invoice/delivery; all existing validation and pricing rules on the PC stay unchanged.
+**Why this way:** having to open Invoice/Delivery just to bump quantity by 1 or 2 slowed down shop work, and Invoices still carried the old custom number pad that conflicted with the Android keyboard.
+**Where in the code:** `src/tablet/ReceiveTab.tsx`, `src/tablet/SellTab.tsx`, `src/features/billing/QtyBox.tsx`, `src/tablet/StockTab.tsx`, `src/tablet/InvoicesTab.tsx`, `src/tablet/items.tsx`, `src/tablet/tablet.css`, `src/styles/app.css`.
+**Tests:** `src/tablet/TabletApp.test.tsx` (inline `−` / `+` steppers on Sell & Receive, Invoices `QtySheet` `−` stepper), `src/features/billing/QtyBox.test.tsx` (simple mode `−` / `+` Qty buttons); visually checked with headless Chrome screenshots at 800 × 1280 and 1280 × 800.
+**Commits:** feat/tablet-cashier-qty-unit.
+**Guide:** updated `docs/guide/lesson-11-tablet.md`; added line to `docs/guide/TODO.md`.
+**Open:** test on the real tablet.
+
 ## 2026-12-18 · Tablet: simpler Qty window (More options)
 
 **What staff see:** tapping an item on the tablet's Sell tab now opens a short, one-column Qty window: **Qty**

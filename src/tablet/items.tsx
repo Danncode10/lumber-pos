@@ -3,6 +3,7 @@ import type { Product } from "../lib/api";
 import type { AppError } from "../lib/errors";
 import { peso, qty, stockText } from "../lib/format";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { Icon } from "../components/Icon";
 import { tabletApi } from "./api";
 
 /** How an item's stock reads at a glance: out, low, not counted yet (NaN) or fine. */
@@ -130,7 +131,7 @@ export function SearchBox({ value, onChange, label, placeholder = "Search item c
       <input type="search" inputMode="search" enterKeyHint="search" placeholder={placeholder} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
       {value && (
         <button type="button" className="tsearch__clear" aria-label="Clear search" onClick={() => onChange("")}>
-          ×
+          <Icon name="close" size={18} />
         </button>
       )}
     </div>

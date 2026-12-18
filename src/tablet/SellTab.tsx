@@ -86,10 +86,35 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
 
 
   const inCart = (id: number) => lines.reduce((n, l) => (l.product.id === id ? n + l.qty : n), 0);
-  /** Tap an item: the PC's Qty box opens (Qty 1, Select Price, Override, Discount, Price history). */
+  const lastIndexOf = (id: number) => {
+    for (let i = lines.length - 1; i >= 0; i--) {
+      if (lines[i]?.product.id === id) return i;
+    }
+    return -1;
+  };
+  /** Tap an item: the PC's Qty box opens (Qty 1, or edits the line already on the invoice). */
   const pick = (p: Product) => {
     setDone(null);
-    setPicking({ product: p });
+    const idx = lastIndexOf(p.id);
+    setPicking(idx >= 0 ? { product: p, edit: idx } : { product: p });
+  };
+  /** Quick − / + on the item list: add 1 or adjust the qty right there without opening the window or going to Invoice. */
+  const bumpItem = (p: Product, delta: number) => {
+    setDone(null);
+    setError(null);
+    setLines((ls) => {
+      let idx = -1;
+      for (let i = ls.length - 1; i >= 0; i--) {
+        if (ls[i]?.product.id === p.id) {
+          idx = i;
+          break;
+        }
+      }
+      if (idx < 0) return delta > 0 ? [...ls, { product: p, qty: delta, level: "retail" }] : ls;
+      const cur = ls[idx]!;
+      const next = Math.round((cur.qty + delta) * 1000) / 1000;
+      return next <= 0 ? ls.filter((_, i) => i !== idx) : ls.map((l, i) => (i === idx ? { ...l, qty: next } : l));
+    });
   };
   const remove = (at: number) => setLines((ls) => ls.filter((_, i) => i !== at));
 
@@ -214,24 +239,38 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
             const n = inCart(p.id);
             return (
               <li key={p.id}>
-                <button type="button" className={`titem${n > 0 ? " is-picked" : ""}`} onClick={() => pick(p)} aria-label={`Add ${p.name}`}>
-                  <span className="titem__main">
-                    <strong className="titem__name">{p.name}</strong>
-                    <span className="titem__code">
-                      {p.sku}
-                      {p.location ? ` · Stante ${p.location}` : ""}
-                    </span>
-                    <ItemFacts p={p} />
-                  </span>
-                  <span className="titem__side">
-                    <StockBadge p={p} />
-                    {n > 0 && (
-                      <span className="titem__add" aria-hidden="true">
-                        {showQty(n)} {p.unit} on invoice
+                <div className={`titem titem--row${n > 0 ? " is-picked" : ""}`}>
+                  <button type="button" className="titem__hit" onClick={() => pick(p)} aria-label={`Add ${p.name}`}>
+                    <span className="titem__main">
+                      <strong className="titem__name">{p.name}</strong>
+                      <span className="titem__code">
+                        {p.sku}
+                        {p.location ? ` · Stante ${p.location}` : ""}
                       </span>
+                      <ItemFacts p={p} />
+                    </span>
+                    <StockBadge p={p} />
+                  </button>
+                  <div className="titem__ctrl">
+                    {n > 0 ? (
+                      <div className="tstep" role="group" aria-label={`Qty of ${p.name} on invoice`}>
+                        <button type="button" className="tstep__btn" aria-label={`One less ${p.name}`} onClick={() => bumpItem(p, -1)}>
+                          −
+                        </button>
+                        <button type="button" className="tstep__qty" aria-label={`Edit qty of ${p.name}`} onClick={() => pick(p)}>
+                          {showQty(n)} <small>{p.unit}</small>
+                        </button>
+                        <button type="button" className="tstep__btn" aria-label={`One more ${p.name}`} onClick={() => bumpItem(p, 1)}>
+                          +
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" className="tstep__add" aria-label="Add 1 to invoice" title="Add 1 right away" onClick={() => bumpItem(p, 1)}>
+                        + 1
+                      </button>
                     )}
-                  </span>
-                </button>
+                  </div>
+                </div>
               </li>
             );
           })}
@@ -518,11 +557,9 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
   );
 }
 
-const PAD = ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫"];
-
 /**
- * The Qty window (like the PC's item window): the item, its Stock on Hand and Retail, a **Qty** box and a separate
- * **Unit** box, a number pad, the Amount, and **Add to invoice** (or **Update** / **Remove** for a line already on it).
+ * The Qty window for fixing a line on a saved invoice (Invoices tab): Qty (with − / + and the tablet's own number
+ * keyboard, no second pad) and Unit side by side, Amount, and Update / Remove / Cancel.
  */
 export function QtySheet({
   item: product,
@@ -546,14 +583,12 @@ export function QtySheet({
   onClose: () => void;
 }) {
   const [text, setText] = useState(showQty(start).replace(/,/g, ""));
-  const [fresh, setFresh] = useState(true);
   const n = Number(text);
-  const ok = text !== "" && Number.isFinite(n) && n > 0;
-  const press = (k: string) => {
-    if (k === "⌫") return (setText((t) => t.slice(0, -1)), setFresh(false));
-    if (k === "." && text.includes(".") && !fresh) return;
-    setText((t) => (fresh ? (k === "." ? "0." : k) : t === "0" && k !== "." ? k : t + k));
-    setFresh(false);
+  const ok = text.trim() !== "" && Number.isFinite(n) && n > 0;
+  const step = (delta: number) => {
+    const cur = Number.isFinite(n) ? n : 0;
+    const next = Math.max(1, Math.round((cur + delta) * 1000) / 1000);
+    setText(showQty(next).replace(/,/g, ""));
   };
   return (
     <div className="tbackdrop" role="dialog" aria-modal="true" aria-label={`Qty of ${product.name}`} onClick={onClose}>
@@ -569,34 +604,36 @@ export function QtySheet({
           <div>
             <h2>{product.name}</h2>
             <span className="titem__code">
-              {product.sku} · Retail {peso(product.priceCents)} per {product.unit}
+              {product.sku} · {peso(product.priceCents)} per {product.unit}
             </span>
           </div>
           {badge}
         </div>
         <div className="tqtysheet__boxes">
-          <label className="tfield">
-            <span>Qty</span>
-            <input
-              inputMode="none"
-              autoFocus
-              value={text}
-              aria-label="Qty"
-              onFocus={(e) => e.target.select()}
-              onChange={(e) => (setText(e.target.value.replace(/[^0-9.]/g, "")), setFresh(false))}
-            />
-          </label>
+          <div className="tfield">
+            <label htmlFor="tqty-input">Qty</label>
+            <div className="tqtysheet__step">
+              <button type="button" className="tbtn tstep__btn" aria-label="One less" disabled={busy || (Number.isFinite(n) && n <= 1)} onClick={() => step(-1)}>
+                −
+              </button>
+              <input
+                id="tqty-input"
+                inputMode="decimal"
+                autoFocus
+                value={text}
+                aria-label="Qty"
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setText(e.target.value.replace(/[^0-9.]/g, ""))}
+              />
+              <button type="button" className="tbtn tstep__btn" aria-label="One more" disabled={busy} onClick={() => step(1)}>
+                +
+              </button>
+            </div>
+          </div>
           <label className="tfield">
             <span>Unit</span>
             <input value={product.unit} readOnly tabIndex={-1} aria-label="Unit" />
           </label>
-        </div>
-        <div className="tpad" aria-label="Number pad">
-          {PAD.map((k) => (
-            <button key={k} type="button" className="tbtn" onClick={() => press(k)} aria-label={k === "⌫" ? "Delete one" : k}>
-              {k}
-            </button>
-          ))}
         </div>
         <p className="ttotal">
           <span>Amount</span>
@@ -604,15 +641,14 @@ export function QtySheet({
         </p>
         {error && <ErrorBanner error={error} />}
         <div className="tactions">
-          {editing ? (
+          {editing && (
             <button type="button" className="tbtn tbtn--ghost tbtn--danger" disabled={busy} onClick={onRemove}>
               Remove
             </button>
-          ) : (
-            <button type="button" className="tbtn tbtn--ghost" onClick={onClose}>
-              Cancel
-            </button>
           )}
+          <button type="button" className="tbtn tbtn--ghost" disabled={busy} onClick={onClose}>
+            Cancel
+          </button>
           <button type="submit" className="tbtn tbtn--primary tbtn--wide" disabled={!ok || busy}>
             {busy ? "Saving…" : editing ? "Update" : "Add to invoice"}
           </button>

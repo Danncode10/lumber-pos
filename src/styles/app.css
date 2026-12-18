@@ -2455,6 +2455,26 @@ dd.totals__grand {
   gap: var(--s-2);
 }
 
+.qtybox__step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--s-1);
+  align-items: stretch;
+}
+
+.qtybox__step .input {
+  text-align: center;
+  font-weight: 700;
+}
+
+.qtybox__stepbtn {
+  width: var(--control-h);
+  padding: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  line-height: 1;
+}
+
 .qtybox--simple .qtybox__total-row {
   display: flex;
   align-items: center;

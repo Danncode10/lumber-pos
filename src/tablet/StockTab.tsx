@@ -235,7 +235,7 @@ function CountSheet({ item, onSaved, onClose, onEdit }: { item: Product; onSaved
         {error && <ErrorBanner error={error} />}
         {saved && (
           <p className="tdone" role="status">
-            ✓ {saved}
+            <Icon name="check" size={18} /> {saved}
           </p>
         )}
         <div className="tactions">

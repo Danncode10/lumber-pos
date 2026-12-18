@@ -3,6 +3,7 @@ import type { EditInvoice, EditLine, Sale } from "../lib/api";
 import type { AppError } from "../lib/errors";
 import { peso, qty as showQty } from "../lib/format";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { Icon } from "../components/Icon";
 import { tabletApi } from "./api";
 import { QtySheet } from "./SellTab";
 
@@ -156,7 +157,7 @@ function InvoiceSheet({ invoice, onChanged, onClose }: { invoice: EditInvoice; o
         </div>
         {done && (
           <p className="tdone" role="status">
-            ✓ {done}
+            <Icon name="check" size={18} /> {done}
           </p>
         )}
         {error && !line && <ErrorBanner error={error} />}

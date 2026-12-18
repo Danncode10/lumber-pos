@@ -183,10 +183,9 @@ describe("cashier tablet (8.2)", () => {
     fireEvent.click(within(sheet).getByRole("row", { name: "Fix SAMPLE CEMENT 40KG" }));
     const qty = screen.getByRole("dialog", { name: "Qty of SAMPLE CEMENT 40KG" });
     expect((within(qty).getByLabelText("Unit") as HTMLInputElement).value).toBe("bag");
-    fireEvent.click(within(qty).getByRole("button", { name: "Delete one" }));
-    fireEvent.click(within(qty).getByRole("button", { name: "Delete one" }));
-    fireEvent.click(within(qty).getByRole("button", { name: "1" }));
-    fireEvent.click(within(qty).getByRole("button", { name: "0" }));
+    fireEvent.click(within(qty).getByRole("button", { name: "One less" }));
+    fireEvent.click(within(qty).getByRole("button", { name: "One less" }));
+    expect((within(qty).getByLabelText("Qty") as HTMLInputElement).value).toBe("10");
     fireEvent.click(within(qty).getByRole("button", { name: "Update" }));
     expect(await within(sheet).findByText(/Qty 12 → 10 bag/)).toBeTruthy();
     expect(calls.find((c) => c.path === "/api/invoice/line")!.body).toEqual({ lineId: 77, qty: 10, priceCents: 26_500 });
@@ -335,5 +334,34 @@ describe("cashier tablet (8.2)", () => {
     expect(screen.getByText("Type the REF NO. of the GCash payment.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("REF NO."), { target: { value: "GC-1" } });
     expect(screen.getByRole("button", { name: "SAVE" })).toHaveProperty("disabled", false);
+  });
+
+  it("Receive and Sell have inline − / + qty steppers right while choosing items", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    render(<TabletApp />);
+    // Sell: quick + 1 adds 1, then + / − adjust right on the list, down to 0 removes it.
+    const quickAdds = await screen.findAllByRole("button", { name: "Add 1 to invoice" });
+    fireEvent.click(quickAdds[0]!);
+    expect(screen.getByRole("button", { name: "Edit qty of TEST COUPLING 1" }).textContent).toContain("1");
+    fireEvent.click(screen.getByRole("button", { name: "One more TEST COUPLING 1" }));
+    expect(screen.getByRole("button", { name: "Edit qty of TEST COUPLING 1" }).textContent).toContain("2");
+    fireEvent.click(screen.getByRole("button", { name: "One less TEST COUPLING 1" }));
+    expect(screen.getByRole("button", { name: "Edit qty of TEST COUPLING 1" }).textContent).toContain("1");
+    fireEvent.click(screen.getByRole("button", { name: "One less TEST COUPLING 1" }));
+    expect(screen.queryByRole("button", { name: "Edit qty of TEST COUPLING 1" })).toBeNull();
+
+    // Receive: tap item adds 1, then + / − adjust qty right on the list, down to 0 removes it.
+    fireEvent.click(screen.getByRole("button", { name: "Receive" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Receive TEST COUPLING 1" }));
+    expect((screen.getByLabelText("Choose qty of TEST COUPLING 1") as HTMLInputElement).value).toBe("1");
+    fireEvent.click(screen.getByRole("button", { name: "One more TEST COUPLING 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "One more TEST COUPLING 1" }));
+    expect((screen.getByLabelText("Choose qty of TEST COUPLING 1") as HTMLInputElement).value).toBe("3");
+    fireEvent.click(screen.getByRole("button", { name: "One less TEST COUPLING 1" }));
+    expect((screen.getByLabelText("Choose qty of TEST COUPLING 1") as HTMLInputElement).value).toBe("2");
+    fireEvent.click(screen.getByRole("button", { name: "One less TEST COUPLING 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "One less TEST COUPLING 1" }));
+    expect(screen.queryByLabelText("Choose qty of TEST COUPLING 1")).toBeNull();
+    expect(screen.getByRole("button", { name: "Receive TEST COUPLING 1" })).toBeTruthy();
   });
 });

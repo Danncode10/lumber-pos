@@ -36,8 +36,7 @@ The tablet has the daily work. Right after an encoder or the admin logs on, a wi
 It works like **Customer Sales Entry** on the PC, with the same words.
 
 1. Type part of the item's name or code in **Search item code or description**. Every item shows its **UM**, **Unit Price**, **Retail Price** and **Stock on Hand** (red = low or out, NaN = not counted yet).
-2. Tap the item. A short **Qty** window opens: **Qty**, the item's **Unit** (pc, bag, kg…) beside it, **Price** (with
-   a **Change** pencil), **Total**, **Accept**, **Cancel**, and **More options**.
+2. Tap **+ 1** on an item to put 1 on the invoice right away, then use **−** and **+** right on the card to adjust it (down to 0 takes it off). Or tap the item (or its Qty pill) to open the short **Qty** window: **Qty** (with **−** / **+**), **Unit** beside it, **Price** (with a **Change** pencil), **Total**, **Accept**, **Cancel**, and **More options**.
 3. Type the Qty (12), then **Accept**.
 4. The invoice shows **Qty · Unit · Sdesc · Uprc · Tamount · Discount** and the **TOTAL DUE**. Tap a line to change it; the **×** takes it off.
 5. Fill in the boxes like on the PC: **INV TYPE** (CASH paid now, CHARGE pay later), **INV REF NO**, **TERMS**, **P. O. Number** (leave it blank if there is none), **CUSTOMER**, **ADDRESS**, **MODE OF PAYMENT** and **REF NO.**
@@ -88,7 +87,7 @@ Two boxes at the top say how many items wait for you.
 **Where:** the tablet's **Stock** and **Receive** tabs
 
 - **Stock:** every item with its Stock on Hand. **All items**, **Low on stock** or **To count**. Tap an item to type a new count and to see its **Stock Movement** of the last 90 days.
-- **Receive:** a delivery from a supplier. Pick the **SUPPLIER** (or **+ Add supplier**), type the **INV REF NO**, tap the items, type each **Qty**, **Unit Price** and **Retail**, then **SAVE**. The stock goes up at once.
+- **Receive:** a delivery from a supplier like Purchase Entry. Tap an item to add 1, then use **−** and **+** (or type the number) right on the item list—no need to open Delivery just to adjust the Qty. Open **Delivery ›** to pick the **SUPPLIER** (or **+ Add supplier**), type the **INV REF NO**, check each **Unit Price** and **Retail**, then **SAVE**. The stock goes up at once.
 
 ## 6. Add or change an item (encoder, admin)
 

@@ -464,19 +464,45 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
     </div>
   );
 
+  const stepQty = (delta: number) => {
+    const cur = q ?? 0;
+    const next = Math.max(1, Math.round((cur + delta) * 1000) / 1000);
+    setQtyText(String(next));
+  };
+
   const qtyUnitRow = (
     <div className="qtybox__qtyunit">
       <div className="field">
         <label htmlFor="qb-qty">Qty</label>
-        <input
-          id="qb-qty"
-          className="input num"
-          inputMode="decimal"
-          autoFocus
-          value={qtyText}
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => setQtyText(e.target.value)}
-        />
+        {simple ? (
+          <div className="qtybox__step">
+            <button type="button" className="btn qtybox__stepbtn" aria-label="One less" disabled={(q ?? 0) <= 1} onClick={() => stepQty(-1)}>
+              −
+            </button>
+            <input
+              id="qb-qty"
+              className="input num"
+              inputMode="decimal"
+              autoFocus
+              value={qtyText}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => setQtyText(e.target.value)}
+            />
+            <button type="button" className="btn qtybox__stepbtn" aria-label="One more" onClick={() => stepQty(1)}>
+              +
+            </button>
+          </div>
+        ) : (
+          <input
+            id="qb-qty"
+            className="input num"
+            inputMode="decimal"
+            autoFocus
+            value={qtyText}
+            onFocus={(e) => e.target.select()}
+            onChange={(e) => setQtyText(e.target.value)}
+          />
+        )}
       </div>
       <div className="field">
         <label htmlFor="qb-unit">Unit</label>

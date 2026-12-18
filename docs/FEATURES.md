@@ -220,8 +220,9 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   way and for phones):
   - **Sell** (first, the cashier's main page) = Customer Sales Entry: search; every item shows Description, Code, Stante,
     **UM**, **Unit Price**, **Retail Price**, **Credit Price** (when set) and **Stock on Hand** (red "Low · warn at 5" or
-    "Out of stock", amber "Not counted (NaN)"). Tap an item → a short **Qty window** (the PC's own Qty window in
-    simple mode): **Qty** (starts at 1, selected) and **Unit** side by side, **Price** with its **Change** pencil,
+    "Out of stock", amber "Not counted (NaN)"). Quick **+ 1** and inline **− / +** buttons adjust Qty right on the list;
+    tapping an item opens the short **Qty window** (the PC's own Qty window in
+    simple mode): **Qty** (starts at 1, selected, with **− / +**) and **Unit** side by side, **Price** with its **Change** pencil,
     **Total**, full-width **Accept** and **Cancel**, and **More options** (reveals Discount, Select Price — Retail,
     Terms 30 / 60 Days, Other terms, Override with reason — and Price history; opens by itself when needed). The
     invoice reads **Qty | Unit | Sdesc | Uprc | Tamount | Discount**, a whole-invoice Discount, a
@@ -237,9 +238,10 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   - **Stock**: every item's Stock on Hand, **All items** / **Low on stock** / **To count**; tap one to type a new count
     (− / +, note optional, **Save count**) and see its **Stock Movement** of the last 90 days. Saved like Product Entry →
     Edit → Stock on Hand (a Count line, an Activity Log line with old → new). Cashiers may count (owner, 2026-12-18).
-  - **Receive**: a delivery from a supplier like Purchase Entry: SUPPLIER (or **+ Add supplier**), INV REF NO, CASH /
-    CHARGE with TERMS in days, then each item's Qty, Unit, Unit Price and Retail (filled from the item); SAVE adds the
-    stock at once. Cashiers may receive.
+  - **Receive**: a delivery from a supplier like Purchase Entry: tap an item to add 1 and adjust its Qty right on the
+    list with **− / +** (or type the number), then in **Delivery** pick SUPPLIER (or **+ Add supplier**), INV REF NO,
+    CASH / CHARGE with TERMS in days, check Unit Price and Retail (filled from the item); SAVE adds the stock at once.
+    Cashiers may receive.
   - **Guide** (top bar): Lesson 11 (The tablet) of the staff guide, the same file the PC's Guide shows.
   - **Encoders and the admin** also get **New item** (Stock) and **Edit item** (in an item's window; not lumber), saved
     like Product Entry (Description, Category, Item Code suggested, Um, Stante, Unit Price, Retail Price, Credit Price,

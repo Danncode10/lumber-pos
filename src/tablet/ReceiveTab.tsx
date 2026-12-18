@@ -3,8 +3,9 @@ import type { InvType, PartyRow, Product } from "../lib/api";
 import type { AppError } from "../lib/errors";
 import { peso, qty as showQty, toCents } from "../lib/format";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { Icon } from "../components/Icon";
 import { tabletApi } from "./api";
-import { ConfirmClear, ListState, MoreOnScroll, SearchBox, StockBadge, useItems } from "./items";
+import { ConfirmClear, ItemFacts, ListState, MoreOnScroll, SearchBox, StockBadge, useItems } from "./items";
 
 type Line = { product: Product; qty: string; cost: string; retail: string };
 
@@ -58,6 +59,17 @@ export function ReceiveTab() {
     setLines((ls) => (ls.some((l) => l.product.id === p.id) ? ls : [...ls, { product: p, qty: "1", cost: money(p.costCents), retail: money(p.priceCents) }]));
   };
   const edit = (id: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.product.id === id ? { ...l, ...patch } : l)));
+  const bump = (id: number, delta: number) => {
+    setDone(null);
+    setLines((ls) =>
+      ls.flatMap((l) => {
+        if (l.product.id !== id) return [l];
+        const cur = Number(l.qty);
+        const next = Math.round(((Number.isFinite(cur) ? cur : 0) + delta) * 1000) / 1000;
+        return next <= 0 ? [] : [{ ...l, qty: showQty(next).replace(/,/g, "") }];
+      }),
+    );
+  };
 
   const parsed = lines.map((l) => ({ l, q: Number(l.qty), cost: toCents(l.cost), retail: toCents(l.retail) }));
   const badLine = parsed.find((x) => !Number.isFinite(x.q) || x.q <= 0 || x.cost === null || x.retail === null);
@@ -109,29 +121,66 @@ export function ReceiveTab() {
         <SearchBox value={search} onChange={setSearch} label="Search items to receive" />
         {done && (
           <p className="tdone" role="status">
-            ✓ {done}
+            <Icon name="check" size={18} /> {done}
           </p>
         )}
         <ListState items={list.items} error={list.error} onRetry={list.reload} empty="No item matches. Try fewer letters or the item code." />
         <ul className="tlist">
           {list.items?.map((p) => {
-            const on = lines.some((l) => l.product.id === p.id);
+            const picked = lines.find((l) => l.product.id === p.id);
+            if (!picked) {
+              return (
+                <li key={p.id}>
+                  <button type="button" className="titem titem--slim" onClick={() => add(p)} aria-label={`Receive ${p.name}`}>
+                    <span className="titem__main">
+                      <strong className="titem__name">{p.name}</strong>
+                      <span className="titem__code">
+                        {p.sku}
+                        {p.location ? ` · Stante ${p.location}` : ""}
+                      </span>
+                      <ItemFacts p={p} />
+                    </span>
+                    <span className="titem__side">
+                      <StockBadge p={p} />
+                      <span className="titem__add" aria-hidden="true">
+                        + Add
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            }
             return (
               <li key={p.id}>
-                <button type="button" className={`titem titem--slim${on ? " is-picked" : ""}`} onClick={() => add(p)} aria-label={`Receive ${p.name}`}>
-                  <span className="titem__main">
+                <div className="titem titem--slim is-picked titem--row">
+                  <div className="titem__main">
                     <strong className="titem__name">{p.name}</strong>
                     <span className="titem__code">
-                      {p.sku} · UM {p.unit}
+                      {p.sku}
+                      {p.location ? ` · Stante ${p.location}` : ""}
                     </span>
-                  </span>
-                  <span className="titem__side">
+                    <ItemFacts p={p} />
+                  </div>
+                  <div className="titem__side">
                     <StockBadge p={p} />
-                    <span className="titem__add" aria-hidden="true">
-                      {on ? "Added" : "+ Add"}
-                    </span>
-                  </span>
-                </button>
+                    <div className="tstep" role="group" aria-label={`Qty of ${p.name} to receive`}>
+                      <button type="button" className="tstep__btn" aria-label={`One less ${p.name}`} onClick={() => bump(p.id, -1)}>
+                        −
+                      </button>
+                      <input
+                        className="tstep__in"
+                        inputMode="decimal"
+                        aria-label={`Choose qty of ${p.name}`}
+                        value={picked.qty}
+                        onFocus={(e) => e.target.select()}
+                        onChange={(e) => edit(p.id, { qty: e.target.value })}
+                      />
+                      <button type="button" className="tstep__btn" aria-label={`One more ${p.name}`} onClick={() => bump(p.id, 1)}>
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </li>
             );
           })}
@@ -142,8 +191,8 @@ export function ReceiveTab() {
       <section className="tsell__invoice tpanel" aria-label="Delivery">
         <div className="tpanel__head">
           <h2>Delivery from a supplier</h2>
-          <button type="button" className="tbtn tbtn--ghost tsell__back" onClick={() => setShowForm(false)}>
-            ‹ Items
+          <button type="button" className="tbtn tbtn--primary tsell__back" onClick={() => setShowForm(false)}>
+            <Icon name="back" size={22} /> Back to items
           </button>
         </div>
         <div className="tform">

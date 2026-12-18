@@ -174,4 +174,17 @@ describe("QtyBox simple mode (tablet)", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Say why the price was changed");
     expect(screen.getByLabelText(/Reason for the new price/)).toBeTruthy();
   });
+
+  it("simple mode has − and + buttons for Qty right beside the input", () => {
+    render(<QtyBox product={cement} date="2026-12-16" simple onAccept={() => {}} onCancel={() => {}} />);
+    const less = screen.getByRole("button", { name: "One less" });
+    const more = screen.getByRole("button", { name: "One more" });
+    expect(less).toHaveProperty("disabled", true);
+    fireEvent.click(more);
+    fireEvent.click(more);
+    expect((screen.getByLabelText("Qty") as HTMLInputElement).value).toBe("3");
+    expect(less).toHaveProperty("disabled", false);
+    fireEvent.click(less);
+    expect((screen.getByLabelText("Qty") as HTMLInputElement).value).toBe("2");
+  });
 });
