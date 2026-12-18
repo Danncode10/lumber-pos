@@ -5,9 +5,19 @@
 import { invoke } from "@tauri-apps/api/core";
 import { toAppError } from "./errors";
 
+/**
+ * How a command reaches Rust: `invoke` on the PC. The tablet page (8.2) sets its own, which sends the same command
+ * and arguments to the PC's tablet server (`/api/cmd/<command>`), so the PC's windows work on the tablet as they are.
+ */
+type Transport = <T>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
+let transport: Transport = (cmd, args) => invoke(cmd, args);
+export function setCommandTransport(t: Transport) {
+  transport = t;
+}
+
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   try {
-    return await invoke<T>(cmd, args);
+    return await transport<T>(cmd, args);
   } catch (e) {
     const err = toAppError(e);
     // Logged off (8.1): the Log on window takes over (AuthGate listens).

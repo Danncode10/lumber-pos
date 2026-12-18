@@ -1,4 +1,6 @@
 New
+• Tablet: selling works like Customer Sales Entry: Select Price, change the price with its reason, Price history, discount on one item or the whole invoice (a cashier's needs a supervisor), and a Discount column.
+• TERMS: pick any number of days or a due date (PC and tablet).
 • Tablet: encoders and the admin can add a new item and edit an item (Stock → New item), and see a note on what stays on the PC. Invoices older than 60 days are fixed on the PC.
 • Tablet: Invoices tab to fix a saved invoice (change a Qty or take an item off), and To do: what to count and what is low on stock.
 • Tablet: a ? Guide for every level; the same lesson is in the Guide on the PC (Lesson 11: The tablet).
@@ -9,6 +11,7 @@ New
 • The printed slip has the columns Qty, Unit, Articles, Unit price and Amount.
 
 Improved
+• Customer Sales Entry: a pencil and Price history right beside the Price in the Qty window. P. O. Number says it can be left blank.
 • Tablet: clear line icons on the tabs and buttons.
 • Tablet Sell works like Customer Sales Entry: a Qty window with separate Qty and Unit boxes and a number pad, the same invoice columns and fields, and Past customers (newest buyer first) when you tap CUSTOMER.
 • Download CSV and Export all data show a Saving… window, then Open and Show in folder.

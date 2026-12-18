@@ -3,6 +3,7 @@ import type { AppError } from "../lib/errors";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Icon, type IconName } from "../components/Icon";
 import { LogoBadge } from "../components/Logo";
+import { UserContext } from "../features/auth/AuthGate";
 import { TABLET_LOGGED_OFF, tabletApi, type Me } from "./api";
 import { InvoicesTab } from "./InvoicesTab";
 import { ReceiveTab } from "./ReceiveTab";
@@ -195,6 +196,8 @@ function TabletShell({ me, onLogOff }: { me: Me; onLogOff: () => void }) {
   const [guide, setGuide] = useState(false);
   useKeyboardRoom();
   return (
+    // The PC's windows used here (Qty box, Price history) read the logged-on staff the same way as on the PC.
+    <UserContext.Provider value={me.user}>
     <main className="tapp">
       <header className="ttop">
         <LogoBadge size={40} />
@@ -213,7 +216,7 @@ function TabletShell({ me, onLogOff }: { me: Me; onLogOff: () => void }) {
       </header>
       <MoreOnPc level={me.user.level} />
       <div className="tapp__body">
-        {tab === "sell" && <SellTab encoder={me.user.username} />}
+        {tab === "sell" && <SellTab encoder={me.user.username} level={me.user.level} />}
         {tab === "invoices" && <InvoicesTab />}
         {tab === "todo" && <StockTab key="todo" todo />}
         {tab === "stock" && <StockTab key="stock" canEditItems={me.user.level !== "cashier"} />}
@@ -231,5 +234,6 @@ function TabletShell({ me, onLogOff }: { me: Me; onLogOff: () => void }) {
       </nav>
       {guide && <TabletGuide level={me.user.level} onClose={() => setGuide(false)} />}
     </main>
+    </UserContext.Provider>
   );
 }

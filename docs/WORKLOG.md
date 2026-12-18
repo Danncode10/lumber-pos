@@ -31,6 +31,32 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Tablet Sell uses the PC's Qty window; TERMS of any length; Price pencil
+
+**What staff see:** tapping an item on the tablet opens the **same Qty window as Customer Sales Entry on the PC**:
+Qty and Unit side by side, Price, Discount, Total and Select Price (Retail Price, Terms 30 / 60 Days, Other terms,
+Override with its reason, New Retail Price). Beside **Price** there is a **pencil (Change)** and **Price history** (on the
+PC too). The invoice reads Qty | Unit | Sdesc | Uprc | Tamount | Discount with an **×** per line, then Subtotal, a
+**Discount on the whole invoice** button and TOTAL DUE. A cashier's override or discount asks for a **Supervisor**
+Username and Password at SAVE (as on the PC). **TERMS** (PC and tablet) has **Other days or due date…**: type the days
+or pick the due date; "Due 27 Jan 2027 (40 days)" shows under it. **P. O. Number** says "Optional: leave blank if none".
+**Example:** Ana (cashier) taps PORTLAND CEMENT 40KG, Qty 10, pencil → ₱255.00 "bulk order", Accept → Tamount
+₱2,550.00; Discount on the whole invoice ₱50 → TOTAL DUE ₱2,500.00; SAVE → Eli types his log on → saved; the Activity
+Log has "Sale saved" by ana and "Override / discount approved · approved by eli".
+**How it works:** the tablet page sends the PC's own commands to `/api/cmd/<command>` on the PC's tablet server
+(`setCommandTransport` in `src/lib/api.ts`), which runs them as the tablet's staff with the same level check
+(`domain::access`). Only listed commands run (quote, price history, terms prices, item list, stock ledger, customers,
+booklet). Price changes write the Activity Log under the tablet's staff (`product_set_price_as`,
+`item_terms_save_as`, `item_terms_remove_as`).
+**Why:** the user, 2026-12-18: the tablet must do what Customer Sales Entry does (price history, change price,
+discount per line and on the whole invoice), every web action in the Activity Log, terms of any days or a due date.
+**Where in the code:** `src/tablet/SellTab.tsx`, `src/features/billing/QtyBox.tsx` (Price pencil),
+`src/components/TermsBox.tsx`, `src/lib/api.ts`, `src/tablet/api.ts`, `src-tauri/src/lan/http.rs` (`run_command`),
+`commands/prices.rs`, `commands/item_terms.rs`, `commands/auth.rs` (`note_change_by`).
+**Tests:** tablet server test (quote, price history, a cashier can't save terms prices, unlisted commands refused);
+TabletApp tests (override + discount + supervisor body, TERMS other days / due date); QtyBox and Billing tests.
+**Commits:** feat/tablet-cashier-qty-unit.
+
 ## 2026-12-18 · Tablet: encoders add and edit items; what is only on the PC; icons
 
 **What staff see:** the tablet's tabs and buttons use line icons (no emoji). An **encoder** or the **admin** sees a note

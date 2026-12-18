@@ -36,17 +36,24 @@ The tablet has the daily work. An encoder or the admin sees a short note at the 
 It works like **Customer Sales Entry** on the PC, with the same words.
 
 1. Type part of the item's name or code in **Search item code or description**. Every item shows its **UM**, **Unit Price**, **Retail Price** and **Stock on Hand** (red = low or out, NaN = not counted yet).
-2. Tap the item. The **Qty** window opens: **Qty** on the left, the item's **Unit** (pc, bag, kg…) on the right.
-3. Tap the numbers on the pad (12), then **Add to invoice**.
-4. The invoice shows **Qty · Unit · Sdesc · Uprc · Tamount** and the **TOTAL DUE**. Tap a line to change its Qty or **Remove** it.
-5. Fill in the boxes like on the PC: **INV TYPE** (CASH paid now, CHARGE pay later), **INV REF NO**, **TERMS**, **P. O. Number**, **CUSTOMER**, **ADDRESS**, **MODE OF PAYMENT** and **REF NO.**
+2. Tap the item. The same **Qty** window as on the PC opens: **Qty**, the item's **Unit** (pc, bag, kg…) beside it,
+   **Price**, **Discount**, **Total** and **Select Price** (Retail Price, Terms 30 Days, Terms 60 Days, Other terms, Override).
+3. Type the Qty (12), then **Accept**.
+4. The invoice shows **Qty · Unit · Sdesc · Uprc · Tamount · Discount** and the **TOTAL DUE**. Tap a line to change it; the **×** takes it off.
+5. Fill in the boxes like on the PC: **INV TYPE** (CASH paid now, CHARGE pay later), **INV REF NO**, **TERMS**, **P. O. Number** (leave it blank if there is none), **CUSTOMER**, **ADDRESS**, **MODE OF PAYMENT** and **REF NO.**
 6. Tap **SAVE**, then **Yes**.
 
-**You should see:** *"✓ Saved INV REF NO …"* and an empty invoice for the next customer. The stock goes down at once.
+**You should see:** *"Saved INV REF NO …"* and an empty invoice for the next customer. The stock goes down at once.
+
+- **Change the price:** in the Qty window, the **pencil (Change)** beside **Price**: type the new price and say why (suki, damaged, bulk order). **Price history** beside it shows every price change of the item.
+- **Discount on one item:** its **Discount** box (50 for ₱50, or 5%). **Discount on the whole invoice:** the button under the items.
+- **A cashier's price change or discount** needs an encoder or the admin: at SAVE they type their **Username** and **Password** in the **Supervisor** box. The Activity Log says who approved it.
+- **Terms prices:** pick **Terms 30 Days** or **Terms 60 Days** and the invoice turns CHARGE by itself. Encoders and the admin can change those prices with their pencil.
+- **TERMS of any length:** in **TERMS** pick **Other days or due date…**, then type the **Days to pay** (40) or pick the **Due date**. The due date shows under it.
 
 - **CUSTOMER:** tap it to see **Past customers**, the one who bought most recently on top. Type a name to find one. Picking one fills the **ADDRESS**. Someone new: type the name and tap **+ New customer**.
 - **Paid by GCash, MariBank, bank transfer or cheque?** Pick it in **MODE OF PAYMENT** and type its **REF NO.**
-- **Tablet held upright?** The invoice is behind the blue bar at the bottom (**Invoice ›**). Tap **‹ Items** to go back.
+- **Tablet held upright?** The invoice is behind the blue bar at the bottom (**Invoice ›**). Tap **Back to items** to go back.
 
 ## 3. Fix a saved invoice
 

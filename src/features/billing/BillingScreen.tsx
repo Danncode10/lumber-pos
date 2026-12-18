@@ -10,6 +10,7 @@ import { QtyBox, priceOf, type QtyOverride } from "./QtyBox";
 import { PriceEditBox } from "./PriceEditBox";
 import { GridPriceBox, GRID_PRICE_LABEL, type GridPriceField } from "./GridPriceBox";
 import { Icon } from "../../components/Icon";
+import { TermsBox } from "../../components/TermsBox";
 import { InvoiceDiscountBox, type InvoiceDiscount } from "./InvoiceDiscountBox";
 import { StockMovementScreen } from "../stock/StockMovementScreen";
 import { amount } from "./format";
@@ -28,7 +29,7 @@ const WALK_IN = "Cash / Walk-in";
 /** Mode of Payment of a CASH invoice (owner, 2026-12-07), in the owner's order. A CHARGE invoice is paid later. */
 export const MODES_OF_PAYMENT: PaymentMethod[] = ["Cash", "GCash", "MariBank", "BankTransfer", "Cheque"];
 export { CHARGE_TERMS } from "../../lib/terms";
-import { CHARGE_TERMS, daysTerms } from "../../lib/terms";
+import { daysTerms } from "../../lib/terms";
 
 /** A line of Customer Query Details; `adjust` = override / discount typed in its Uprc or Discount (or Override in the Qty box). */
 type Line = { product: Product; qty: number; level: PriceLevel; adjust?: LineAdjust };
@@ -782,23 +783,9 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
             />
 
             <label htmlFor="bill-terms">TERMS</label>
-            <select id="bill-terms" className="input" value={terms} disabled={invType === "CASH"} onChange={(e) => setTerms(e.target.value)}>
-              {invType === "CASH" ? (
-                <option value="CASH">CASH</option>
-              ) : (
-                <>
-                  <option value="">—</option>
-                  {terms && terms !== "CASH" && !CHARGE_TERMS.includes(terms) && <option value={terms}>{terms}</option>}
-                  {CHARGE_TERMS.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </>
-              )}
-            </select>
+            <TermsBox id="bill-terms" inputClass="input" value={terms} cash={invType === "CASH"} date={date} onChange={setTerms} />
             <label htmlFor="bill-po">P. O. Number</label>
-            <input id="bill-po" className="input" value={poNumber} maxLength={30} onChange={(e) => setPoNumber(e.target.value)} />
+            <input id="bill-po" className="input" value={poNumber} maxLength={30} placeholder="Optional: leave blank if none" onChange={(e) => setPoNumber(e.target.value)} />
 
             <label htmlFor="bill-customer" className="strong">
               CUSTOMER

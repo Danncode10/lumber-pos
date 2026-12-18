@@ -4,7 +4,9 @@
 use super::{Lan, net};
 use crate::commands::auth::note_by;
 use crate::commands::catalog::{product_save_as, stock_change_as};
+use crate::commands::item_terms::{item_terms_remove_as, item_terms_save_as};
 use crate::commands::parties::party_add_as;
+use crate::commands::prices::product_set_price_as;
 use crate::commands::purchases::purchase_save_as;
 use crate::commands::sale_edit::{delete_line_as, edit_line_as};
 use crate::commands::sales::checkout_as;
@@ -19,7 +21,7 @@ use crate::domain::products::{ProductInput, ProductQuery, UNITS};
 use crate::domain::purchase::PurchaseInput;
 use crate::domain::sale::Discount;
 use crate::error::{AppError, AppResult};
-use axum::extract::{ConnectInfo, Query, Request, State};
+use axum::extract::{ConnectInfo, Path, Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
@@ -89,6 +91,7 @@ pub(super) fn routes<R: Runtime>(app: AppHandle<R>) -> Router {
             get(find_suppliers::<R>).post(add_supplier::<R>),
         )
         .route("/api/purchase", post(save_purchase::<R>))
+        .route("/api/cmd/{name}", post(run_command::<R>))
         .layer(middleware::from_fn(shop_only))
         .with_state(app)
 }
@@ -519,6 +522,88 @@ async fn delete_invoice_line<R: Runtime>(
     )?))
 }
 
+/// One of the PC's own commands, run for the tablet's staff, so the tablet can use the PC's windows as they are
+/// (Customer Sales Entry's Qty box with Select Price, Override and Discount, the invoice Discount, Price history).
+/// Same level check as on the PC (`domain::access`), and every change writes its Activity Log line under the
+/// tablet's staff. Only the commands listed here run; the arguments are the PC's (`src/lib/api.ts`, camelCase).
+async fn run_command<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Path(name): Path<String>,
+    Json(args): Json<serde_json::Value>,
+) -> ApiResult<serde_json::Value> {
+    let user = staff(&app, &headers, &name)?;
+    let db = app.state::<Db>();
+    let db = &*db;
+    fn arg<T: serde::de::DeserializeOwned>(args: &serde_json::Value, key: &str) -> AppResult<T> {
+        serde_json::from_value(args.get(key).cloned().unwrap_or(serde_json::Value::Null))
+            .map_err(|e| AppError::invalid(format!("{key}: {e}")))
+    }
+    fn json<T: Serialize>(v: AppResult<T>) -> AppResult<serde_json::Value> {
+        serde_json::to_value(v?).map_err(|e| AppError::invalid(e.to_string()))
+    }
+    let a = &args;
+    let out = match name.as_str() {
+        "products_list" => json(products::page(db, &arg::<ProductQuery>(a, "filter")?)),
+        "cart_quote" => json(sales::quote_at(
+            db,
+            &arg::<Vec<CartLine>>(a, "lines")?,
+            arg(a, "discount")?,
+            arg::<Option<bool>>(a, "discountBelowCostOk")?.unwrap_or(false),
+            arg::<Option<bool>>(a, "withVat")?.unwrap_or(true),
+            arg(a, "pricesAt")?,
+        )),
+        "sale_vat_default" => json(sales::last_with_vat(db)),
+        "customers_search" => json(customers::search(
+            db,
+            &arg::<String>(a, "query")?,
+            arg::<Option<i64>>(a, "limit")?.unwrap_or(20),
+        )),
+        "booklet_of" => json(crate::db::invoice_control::booklet_of(
+            db,
+            &arg::<String>(a, "invRef")?,
+        )),
+        "products_prices_at" => json(crate::db::prices::dated(
+            db,
+            &arg::<Vec<i64>>(a, "productIds")?,
+            arg(a, "atMs")?,
+        )),
+        "price_history" => json(crate::db::prices::history(db, arg(a, "productId")?)),
+        "item_terms_list" => json(crate::db::item_terms::list(db, arg(a, "productId")?)),
+        "item_terms_save" => json(item_terms_save_as(
+            db,
+            &user,
+            arg(a, "productId")?,
+            arg(a, "from")?,
+            arg(a, "days")?,
+            arg(a, "cents")?,
+        )),
+        "item_terms_remove" => json(item_terms_remove_as(
+            db,
+            &user,
+            arg(a, "productId")?,
+            arg(a, "days")?,
+        )),
+        "product_set_price" => json(product_set_price_as(
+            db,
+            &user,
+            arg(a, "productId")?,
+            arg(a, "field")?,
+            arg(a, "cents")?,
+        )),
+        "stock_ledger" => json(stock::item_ledger(
+            db,
+            arg(a, "productId")?,
+            arg(a, "fromMs")?,
+            arg(a, "toMs")?,
+        )),
+        _ => Err(AppError::not_found(
+            "This is not on the tablet. Use the PC for it.",
+        )),
+    };
+    Ok(Json(out?))
+}
+
 /// Stock → **+ New item** / **Edit item** (encoders and the admin): saved like Product Entry on the PC.
 async fn save_item<R: Runtime>(
     State(app): State<AppHandle<R>>,
@@ -873,6 +958,51 @@ mod tests {
             Some(&format!(r#"{{"lineId":{line_id},"qty":1,"priceCents":1}}"#)),
         );
         assert_eq!(old_fix.status, 400, "{}", old_fix.body);
+        // The PC's own commands, for the tablet's windows: same level rule, and changes are logged under ana.
+        let q = call(
+            port,
+            "POST",
+            "/api/cmd/cart_quote",
+            Some(&cookie),
+            Some(
+                r#"{"lines":[{"productId":1,"qty":2}],"discount":{"kind":"none","value":0},"withVat":true}"#,
+            ),
+        );
+        assert_eq!(q.status, 200, "{}", q.body);
+        assert_eq!(
+            call(
+                port,
+                "POST",
+                "/api/cmd/price_history",
+                Some(&cookie),
+                Some(r#"{"productId":1}"#)
+            )
+            .status,
+            200
+        );
+        // A cashier can't change a saved price (encoders and the admin can), nor run what the tablet doesn't offer.
+        assert_eq!(
+            call(
+                port,
+                "POST",
+                "/api/cmd/item_terms_save",
+                Some(&cookie),
+                Some(r#"{"productId":1,"from":null,"days":45,"cents":3000}"#)
+            )
+            .status,
+            403
+        );
+        assert_eq!(
+            call(
+                port,
+                "POST",
+                "/api/cmd/users_list",
+                Some(&cookie),
+                Some("{}")
+            )
+            .status,
+            403
+        );
         // A cashier can't add an item (encoders and the admin can).
         assert_eq!(
             call(

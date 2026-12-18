@@ -51,7 +51,7 @@ Details** (Qty, Sdesc, Uprc, Tamount, Disc); select one for **REMOVE DETAIL** or
 Quantities show as 2 or 0.5 (half and quarter quantities are allowed); money shows with ₱.
 **SAVE** asks "Are you sure all detail are correct and final", re-prices from the database in one
 transaction, refuses a blank or used INV REF NO, and prints the slip. CASH is paid in full and starts on
-"Cash / Walk-in", or type any customer name; CHARGE needs TERMS and a CUSTOMER and is owed. As you type
+"Cash / Walk-in", or type any customer name; CHARGE needs TERMS (the list, or **Other days or due date…**: any number of days or a picked due date) and a CUSTOMER and is owed. As you type
 in CUSTOMER, known customers are suggested and picking one fills ADDRESS if it is empty; any new customer
 (other than "Cash / Walk-in") is added to the list with its ADDRESS when the invoice is saved. Like the
 old program, an encoded invoice may take stock below zero. **Encode by** shows the logged-on staff
@@ -222,7 +222,9 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
     **UM**, **Unit Price**, **Retail Price**, **Credit Price** (when set) and **Stock on Hand** (red "Low · warn at 5" or
     "Out of stock", amber "Not counted (NaN)"). Tap an item → the **Qty window**: Qty (starts at 1) and the item's
     **Unit** in separate boxes, a number pad (the Android keyboard stays closed), Amount, **Add to invoice**. The invoice
-    reads **Qty | Unit | Sdesc | Uprc | Tamount**, TOTAL DUE priced by the PC, then INV TYPE, INV REF NO, TERMS, P. O.
+    reads **Qty | Unit | Sdesc | Uprc | Tamount | Discount**; tapping an item opens the PC's own Qty window (Select
+    Price, Override with reason, Discount, pencil and Price history beside Price), a whole-invoice Discount, a
+    cashier's override or discount approved by a Supervisor log on at SAVE; TOTAL DUE priced by the PC, then INV TYPE, INV REF NO, TERMS, P. O.
     Number, **CUSTOMER** (tap → **Past customers**, newest buyer first, search, "+ New customer"; picking one fills the
     ADDRESS), ADDRESS, Encode by, MODE OF PAYMENT and REF NO. (required for GCash, MariBank, bank transfer, cheque).
     SAVE → "Are you sure all details are correct and final?" → Yes. Upright or on a phone, the invoice opens from the

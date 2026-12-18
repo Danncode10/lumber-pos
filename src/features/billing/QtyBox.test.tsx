@@ -70,7 +70,8 @@ describe("QtyBox terms prices", () => {
   it("a cashier's other terms are for this invoice only, and they can't set the saved prices", async () => {
     const onAccept = vi.fn();
     render(<QtyBox product={cement} date="2026-12-16" onAccept={onAccept} onCancel={() => {}} />);
-    expect(screen.queryByRole("button", { name: /price/ })).toBeNull();
+    // No pencil on the saved Terms prices (the pencil beside Price only changes this invoice's price).
+    expect(screen.queryByRole("button", { name: /the Terms \d+ Days price|Set price/ })).toBeNull();
     type("Qty", "1");
     fireEvent.click(screen.getByRole("radio", { name: /Other terms/ }));
     type("Days to pay", "7");

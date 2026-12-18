@@ -497,6 +497,9 @@ mod tests {
                     "edit_line_as(",
                     "delete_line_as(",
                     "product_save_as(",
+                    "product_set_price_as(",
+                    "item_terms_save_as(",
+                    "item_terms_remove_as(",
                 ]
                 .iter()
                 .any(|w| part.contains(w));

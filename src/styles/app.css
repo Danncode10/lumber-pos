@@ -2412,6 +2412,10 @@ dd.totals__grand {
 }
 
 .qtybox__left { display: grid; gap: var(--s-3); align-content: start; }
+/* Price, then its pencil and Price history right beside it (the user, 2026-12-18). */
+.qtybox__pricehead { display: flex; align-items: center; gap: var(--s-1); flex-wrap: wrap; }
+.qtybox__pricehead label { margin-right: auto; }
+.qtybox__pricehead .btn { display: inline-flex; align-items: center; gap: var(--s-1); }
 /* Qty and Unit side by side, two boxes (like QTY | UNIT on their delivery receipt). */
 .qtybox__qtyunit { display: grid; grid-template-columns: 2fr 1fr; gap: var(--s-2); }
 .qtybox__qtyunit [readonly] { font-weight: 700; }
@@ -4158,3 +4162,9 @@ tr:hover .rowedit__btn,
     grid-template-columns: 1fr;
   }
 }
+
+/* TERMS: the list, or Other days / Due date (Customer Sales Entry, PC and tablet). */
+.termsbox { display: grid; gap: var(--s-1); }
+.termsbox__other { display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--s-2); }
+.termsbox__other label { display: grid; gap: 2px; font-size: var(--text-sm); color: var(--text-muted); }
+.termsbox__due { color: var(--text-muted); }

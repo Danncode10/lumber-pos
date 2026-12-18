@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 import { useCallback, useRef, type ReactNode } from "react";
-import type { CartLine, InvType, PaymentMethod, Product, Quote } from "../lib/api";
+import { salesApi, type Discount, type InvType, type Level, type LineAdjust, type PaymentMethod, type PriceLevel, type Product, type Quote } from "../lib/api";
 import type { AppError } from "../lib/errors";
-import { PAYMENT_LABELS, peso, qty as showQty } from "../lib/format";
-import { CHARGE_TERMS } from "../lib/terms";
+import { PAYMENT_LABELS, peso, qty as showQty, today } from "../lib/format";
+import { daysTerms } from "../lib/terms";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { Icon } from "../components/Icon";
+import { TermsBox } from "../components/TermsBox";
+import { QtyBox, type QtyOverride } from "../features/billing/QtyBox";
+import { InvoiceDiscountBox, type InvoiceDiscount } from "../features/billing/InvoiceDiscountBox";
 import { tabletApi, type PastCustomer } from "./api";
 import { ConfirmClear, ItemFacts, ListState, MoreOnScroll, SearchBox, StockBadge, useItems } from "./items";
 
@@ -12,7 +16,14 @@ const WALK_IN = "Cash / Walk-in";
 /** The same MODE OF PAYMENT choices as Customer Sales Entry on the PC. */
 const MODES_OF_PAYMENT: PaymentMethod[] = ["Cash", "GCash", "MariBank", "BankTransfer", "Cheque"];
 
-type Line = { product: Product; qty: number };
+/** A line of the invoice, as on the PC: the price choice (Retail, Terms 30 / 60 Days) and its override / discount. */
+type Line = { product: Product; qty: number; level: PriceLevel; adjust?: LineAdjust };
+const toCart = (l: Line) => ({ productId: l.product.id, qty: l.qty, level: l.level, ...(l.adjust ? { adjust: l.adjust } : {}) });
+const NO_DISC: Discount = { kind: "none", value: 0 };
+const withAdjust = (l: Line, a: LineAdjust | undefined): Line => {
+  const empty = !a || (a.overrideCents == null && (!a.discount || a.discount.kind === "none"));
+  return { product: l.product, qty: l.qty, level: l.level, ...(empty ? {} : { adjust: a }) };
+};
 
 /**
  * Sell (the cashier's main page) = Customer Sales Entry on the PC, same words and order: find an item (UM, Stock on
@@ -21,7 +32,7 @@ type Line = { product: Product; qty: number };
  * CUSTOMER (Past customers, newest buyer first), ADDRESS, Encode by, MODE OF PAYMENT and REF NO. The PC prices and
  * saves it (same rules, stock down at once).
  */
-export function SellTab({ encoder }: { encoder: string }) {
+export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
   const [search, setSearch] = useState("");
   const list = useItems(search);
   const [lines, setLines] = useState<Line[]>([]);
@@ -38,40 +49,84 @@ export function SellTab({ encoder }: { encoder: string }) {
   const [asking, setAsking] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [showInvoice, setShowInvoice] = useState(false);
-  /** The Qty window: an item from the list (new line) or a line already on the invoice (change it). */
-  const [picking, setPicking] = useState<{ product: Product; qty: number; editing: boolean } | null>(null);
+  /** The PC's Qty box: an item from the list (a new line) or a line of the invoice (`edit` = its place). */
+  const [picking, setPicking] = useState<{ product: Product; edit?: number } | null>(null);
+  /** Discount on the whole invoice (the PC's Discount under TOTAL DUE). */
+  const [invDisc, setInvDisc] = useState<InvoiceDiscount | undefined>(undefined);
+  const [invDiscOpen, setInvDiscOpen] = useState(false);
+  /** A cashier's override or discount: an encoder or the admin types their log on at SAVE (as on the PC). */
+  const [supUser, setSupUser] = useState("");
+  const [supPass, setSupPass] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  // Prices and totals always come from the PC's database.
+  const needsSupervisor =
+    level === "cashier" &&
+    ((invDisc?.discount.kind ?? "none") !== "none" || lines.some((l) => l.adjust != null && (l.adjust.overrideCents != null || (l.adjust.discount?.kind ?? "none") !== "none")));
+
+  // A "yes, below cost" for the invoice discount was for the lines it was given on: ask again after a change.
+  useEffect(() => setInvDisc((d) => (d?.belowCostOk ? { ...d, belowCostOk: false } : d)), [lines]);
+
+  // Prices and totals always come from the PC's database (the same rule SAVE uses).
   useEffect(() => {
     if (lines.length === 0) {
       setQuote(null);
       return;
     }
-    const cart: CartLine[] = lines.map((l) => ({ productId: l.product.id, qty: l.qty }));
     let live = true;
-    tabletApi
-      .quote(cart)
-      .then((q) => live && setQuote(q))
+    salesApi
+      .quote(lines.map(toCart), invDisc?.discount ?? NO_DISC, true, invDisc?.belowCostOk ?? false)
+      .then((q) => live && (setQuote(q), setError(null)))
       .catch((e: AppError) => live && setError(e));
     return () => {
       live = false;
     };
-  }, [lines]);
+  }, [lines, invDisc]);
 
 
-  const inCart = (id: number) => lines.find((l) => l.product.id === id)?.qty ?? 0;
-  /** Tap an item: the Qty window opens (Qty 1, or what is already on the invoice). */
+  const inCart = (id: number) => lines.reduce((n, l) => (l.product.id === id ? n + l.qty : n), 0);
+  /** Tap an item: the PC's Qty box opens (Qty 1, Select Price, Override, Discount, Price history). */
   const pick = (p: Product) => {
     setDone(null);
-    const on = lines.find((l) => l.product.id === p.id);
-    setPicking({ product: p, qty: on?.qty ?? 1, editing: !!on });
+    setPicking({ product: p });
   };
-  const put = (p: Product, q: number) =>
-    setLines((ls) => (ls.some((l) => l.product.id === p.id) ? ls.map((l) => (l.product.id === p.id ? { ...l, qty: q } : l)) : [...ls, { product: p, qty: q }]));
-  const remove = (id: number) => setLines((ls) => ls.filter((l) => l.product.id !== id));
+  const remove = (at: number) => setLines((ls) => ls.filter((_, i) => i !== at));
+
+  /** The Qty box's Accept, as on the PC: the line with its price choice, override and discount. */
+  const accept = (q: number, lvl: PriceLevel, ov: QtyOverride | null, more: { discount: Discount; belowCostOk: boolean; termsDays: number | null }) => {
+    if (!picking) return;
+    const { product, edit } = picking;
+    const adjust: LineAdjust = {
+      overrideCents: ov ? ov.cents : null,
+      discount: more.discount,
+      reason: ov ? ov.reason : "",
+      belowCostOk: more.belowCostOk,
+      ...(ov?.newRetail ? { newRetailPrice: true } : {}),
+      ...(ov?.newRetail && ov.newCostCents !== null ? { newCostCents: ov.newCostCents } : {}),
+    };
+    setLines((ls) =>
+      edit === undefined ? [...ls, withAdjust({ product, qty: q, level: lvl }, adjust)] : ls.map((l, i) => (i === edit ? withAdjust({ ...l, qty: q, level: lvl }, adjust) : l)),
+    );
+    // A terms price is paid later: the invoice turns CHARGE with those TERMS.
+    if (more.termsDays !== null) {
+      if (invType !== "CHARGE") {
+        setInvType("CHARGE");
+        setCustomer((c) => (c === WALK_IN ? "" : c));
+        setMop("Cash");
+        setRefNo("");
+      }
+      setTerms(daysTerms(more.termsDays));
+    }
+    setPicking(null);
+    setError(null);
+  };
+  /** A price changed with a pencil in the Qty box: the open box and this item's lines show it. */
+  const priceSaved = (id: number, field: "credit" | "priceA", cents: number) => {
+    const update = (p: Product): Product => (p.id !== id ? p : { ...p, levels: { ...p.levels, [field === "credit" ? "creditCents" : "priceACents"]: cents } });
+    setPicking((f) => f && { ...f, product: update(f.product) });
+    setLines((ls) => ls.map((l) => ({ ...l, product: update(l.product) })));
+  };
 
   const isWalkIn = !customer.trim() || customer.trim() === WALK_IN;
   const missing =
@@ -95,6 +150,9 @@ export function SellTab({ encoder }: { encoder: string }) {
   };
   const clearAll = () => {
     setLines([]);
+    setInvDisc(undefined);
+    setSupUser("");
+    setSupPass("");
     setInvRef("");
     setCustomer(WALK_IN);
     setAddress("");
@@ -106,12 +164,16 @@ export function SellTab({ encoder }: { encoder: string }) {
   };
 
   const save = async () => {
+    const approval = needsSupervisor ? { supervisor: { username: supUser.trim(), password: supPass } } : {};
+    setSupPass("");
     setBusy(true);
     setError(null);
     try {
       const sale = await tabletApi.checkout({
-        lines: lines.map((l) => ({ productId: l.product.id, qty: l.qty })),
-        discount: { kind: "none", value: 0 },
+        lines: lines.map(toCart),
+        discount: invDisc?.discount ?? NO_DISC,
+        discountBelowCostOk: invDisc?.belowCostOk ?? false,
+        ...approval,
         payment: { method: invType === "CASH" ? mop : "Charge", tenderedCents: 0, reference: invType === "CASH" && mop !== "Cash" ? refNo.trim() : "" },
         customer: isWalkIn ? WALK_IN : customer.trim(),
         withVat: true,
@@ -130,8 +192,11 @@ export function SellTab({ encoder }: { encoder: string }) {
     }
   };
 
-  const priced = (id: number) => quote?.lines.find((l) => l.productId === id);
   const total = quote?.totals.totalCents ?? 0;
+  const subtotal = quote?.totals.subtotalCents ?? 0;
+  const invDiscCents = quote?.totals.discountCents ?? 0;
+  const costOfLines = lines.reduce((sum, l) => sum + Math.round(l.product.costCents * l.qty), 0);
+  const editing = picking?.edit !== undefined ? lines[picking.edit] : undefined;
   const count = lines.length;
 
   return (
@@ -140,7 +205,7 @@ export function SellTab({ encoder }: { encoder: string }) {
         <SearchBox value={search} onChange={setSearch} label="Search items" />
         {done && (
           <p className="tdone" role="status">
-            ✓ {done}
+            <Icon name="check" size={18} /> {done}
           </p>
         )}
         <ListState items={list.items} error={list.error} onRetry={list.reload} empty="No item matches. Try fewer letters or the item code." />
@@ -178,11 +243,11 @@ export function SellTab({ encoder }: { encoder: string }) {
         <div className="tpanel__head">
           <h2>Invoice</h2>
           <button type="button" className="tbtn tbtn--ghost tsell__back" onClick={() => setShowInvoice(false)}>
-            ‹ Items
+            Back to items
           </button>
         </div>
         {count === 0 ? (
-          <p className="tmuted">Tap an item, type the Qty, then Add to invoice.</p>
+          <p className="tmuted">Tap an item, type the Qty, then Accept.</p>
         ) : (
           <table className="tlines tlines--invoice">
             <thead>
@@ -192,21 +257,41 @@ export function SellTab({ encoder }: { encoder: string }) {
                 <th>Sdesc</th>
                 <th className="num">Uprc</th>
                 <th className="num">Tamount</th>
+                <th className="num">Discount</th>
+                <th aria-label="Remove" />
               </tr>
             </thead>
             <tbody>
-              {lines.map((l) => {
-                const q = priced(l.product.id);
+              {lines.map((l, i) => {
+                const q = quote?.lines[i];
+                const changed = l.adjust?.overrideCents != null;
                 return (
-                  <tr key={l.product.id} onClick={() => setPicking({ product: l.product, qty: l.qty, editing: true })} aria-label={`Change ${l.product.name}`}>
+                  <tr key={i} onClick={() => setPicking({ product: l.product, edit: i })} aria-label={`Change ${l.product.name}`}>
                     <td className="num tlines__qty">{showQty(l.qty)}</td>
                     <td className="tlines__unit">{l.product.unit}</td>
                     <td>
                       {l.product.name}
-                      <small>tap to change or remove</small>
+                      <small>
+                        {l.level === "terms30" ? "Terms 30 Days · " : l.level === "terms60" ? "Terms 60 Days · " : ""}
+                        {changed ? `Override${l.adjust?.reason ? `: ${l.adjust.reason}` : ""} · ` : ""}tap to change
+                      </small>
                     </td>
-                    <td className="num">{q ? peso(q.priceCents) : "…"}</td>
+                    <td className={`num${changed ? " tlines__changed" : ""}`}>{q ? peso(q.priceCents) : "…"}</td>
                     <td className="num tlines__amt">{q ? peso(q.lineTotalCents) : "…"}</td>
+                    <td className="num">{q && q.discountCents > 0 ? peso(q.discountCents) : ""}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="tbtn tbtn--ghost tbtn--small"
+                        aria-label={`Remove ${l.product.name}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          remove(i);
+                        }}
+                      >
+                        <Icon name="close" size={16} />
+                      </button>
+                    </td>
                   </tr>
                 );
               })}
@@ -214,6 +299,14 @@ export function SellTab({ encoder }: { encoder: string }) {
           </table>
         )}
 
+        {count > 0 && (
+          <div className="tsubtotal">
+            <span>Subtotal {peso(subtotal)}</span>
+            <button type="button" className="tbtn tbtn--ghost tbtn--small" onClick={() => setInvDiscOpen(true)}>
+              {invDiscCents > 0 ? `Discount ${peso(invDiscCents)}` : "Discount on the whole invoice"}
+            </button>
+          </div>
+        )}
         <p className="ttotal">
           <span>TOTAL DUE</span>
           <strong aria-label="TOTAL DUE">{peso(total)}</strong>
@@ -236,27 +329,14 @@ export function SellTab({ encoder }: { encoder: string }) {
               <span>INV REF NO</span>
               <input inputMode="numeric" value={invRef} maxLength={20} onChange={(e) => setInvRef(e.target.value)} placeholder="Number on the paper invoice" />
             </label>
-            <label className="tfield">
-              <span>TERMS</span>
-              <select value={invType === "CASH" ? "CASH" : terms} disabled={invType === "CASH"} onChange={(e) => setTerms(e.target.value)}>
-                {invType === "CASH" ? (
-                  <option value="CASH">CASH</option>
-                ) : (
-                  <>
-                    <option value="">Pick the terms</option>
-                    {CHARGE_TERMS.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </>
-                )}
-              </select>
-            </label>
+            <div className="tfield">
+              <span aria-hidden="true">TERMS</span>
+              <TermsBox value={invType === "CASH" ? "CASH" : terms} cash={invType === "CASH"} date={today()} onChange={setTerms} />
+            </div>
           </div>
           <label className="tfield">
             <span>P. O. Number</span>
-            <input value={poNumber} maxLength={30} onChange={(e) => setPoNumber(e.target.value)} />
+            <input value={poNumber} maxLength={30} placeholder="Optional: leave blank if none" onChange={(e) => setPoNumber(e.target.value)} />
           </label>
           <div className="tfield">
             <span id="tab-customer-label">CUSTOMER</span>
@@ -334,15 +414,46 @@ export function SellTab({ encoder }: { encoder: string }) {
       )}
 
       {picking && (
-        <QtySheet
-          key={picking.product.id}
-          item={picking.product}
-          badge={<StockBadge p={picking.product} />}
-          start={picking.qty}
-          editing={picking.editing}
-          onAdd={(q) => (put(picking.product, q), setPicking(null))}
-          onRemove={() => (remove(picking.product.id), setPicking(null))}
-          onClose={() => setPicking(null)}
+        <QtyBox
+          key={`${picking.product.id}-${picking.edit ?? "new"}`}
+          product={picking.product}
+          {...(editing
+            ? {
+                start: {
+                  qty: editing.qty,
+                  level: editing.level,
+                  override:
+                    editing.adjust?.overrideCents != null
+                      ? {
+                          cents: editing.adjust.overrideCents,
+                          reason: editing.adjust.reason ?? "",
+                          belowCostOk: editing.adjust.belowCostOk ?? false,
+                          newRetail: editing.adjust.newRetailPrice ?? false,
+                          newCostCents: editing.adjust.newCostCents ?? null,
+                        }
+                      : null,
+                  ...(editing.adjust?.discount ? { discount: editing.adjust.discount } : {}),
+                },
+              }
+            : {})}
+          date={today()}
+          mayEditPrices={level !== "cashier"}
+          onPriceSaved={(field, cents) => priceSaved(picking.product.id, field, cents)}
+          onAccept={accept}
+          onCancel={() => setPicking(null)}
+        />
+      )}
+
+      {invDiscOpen && (
+        <InvoiceDiscountBox
+          subtotalCents={subtotal}
+          costCents={costOfLines}
+          start={invDisc}
+          onAccept={(d) => {
+            setInvDisc(d);
+            setInvDiscOpen(false);
+          }}
+          onCancel={() => setInvDiscOpen(false)}
         />
       )}
 
@@ -374,13 +485,28 @@ export function SellTab({ encoder }: { encoder: string }) {
             <p>Are you sure all details are correct and final?</p>
             <p className="tmuted">
               INV REF NO {invRef.trim()} · {invType}
-              {invType === "CHARGE" ? ` · ${customer.trim()} · ${terms}` : ` · ${PAYMENT_LABELS[mop]}${refNo.trim() ? ` ${refNo.trim()}` : ""}`} · TOTAL DUE {peso(total)}
+              {invType === "CHARGE" ? ` · ${customer.trim()} · ${terms}` : ` · ${PAYMENT_LABELS[mop]}${refNo.trim() ? ` ${refNo.trim()}` : ""}`}
+              {invDiscCents > 0 && ` · Subtotal ${peso(subtotal)} less Discount ${peso(invDiscCents)}`} · TOTAL DUE {peso(total)}
             </p>
+            {needsSupervisor && (
+              <fieldset className="tform tsupervisor">
+                <legend>Supervisor</legend>
+                <p className="tmuted">This invoice has an override or a discount: an encoder or the admin types their Username and Password.</p>
+                <label className="tfield">
+                  <span>Username</span>
+                  <input aria-label="Supervisor Username" value={supUser} autoComplete="off" autoCapitalize="none" onChange={(e) => setSupUser(e.target.value)} />
+                </label>
+                <label className="tfield">
+                  <span>Password</span>
+                  <input aria-label="Supervisor Password" type="password" value={supPass} autoComplete="off" onChange={(e) => setSupPass(e.target.value)} />
+                </label>
+              </fieldset>
+            )}
             <div className="tactions">
               <button type="button" className="tbtn tbtn--ghost" disabled={busy} onClick={() => setAsking(false)}>
                 No
               </button>
-              <button type="button" className="tbtn tbtn--primary tbtn--wide" disabled={busy} onClick={() => void save()}>
+              <button type="button" className="tbtn tbtn--primary tbtn--wide" disabled={busy || (needsSupervisor && (!supUser.trim() || !supPass))} onClick={() => void save()}>
                 {busy ? "Saving…" : "Yes"}
               </button>
             </div>

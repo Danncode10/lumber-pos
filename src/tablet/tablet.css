@@ -994,3 +994,45 @@ body {
     font-size: var(--text-xs);
   }
 }
+
+/* ── The PC's windows on the tablet (Qty box, invoice Discount, Price history) ── */
+.tapp ~ .backdrop,
+body .backdrop {
+  padding: var(--s-3);
+  align-items: start;
+  overflow: auto;
+}
+body .backdrop .dialog {
+  max-height: none;
+}
+body .backdrop .dialog input,
+body .backdrop .dialog select,
+body .backdrop .dialog .btn {
+  min-height: 44px;
+  font-size: var(--text-md);
+}
+@media (max-width: 900px) {
+  body .backdrop .qtybox {
+    grid-template-columns: 1fr;
+  }
+}
+.tsubtotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  color: var(--text-muted);
+}
+.tlines__changed {
+  color: var(--accent);
+  font-weight: 600;
+}
+.tsupervisor {
+  margin: 0;
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.tsupervisor legend {
+  font-weight: 600;
+}

@@ -1,9 +1,10 @@
 //! Price history commands. Thin wrappers over `db::prices`.
 
-use super::auth::{Session, note_change};
+use super::auth::{Session, note_change_by};
 use crate::db::Db;
 use crate::db::activity::{Thing, look};
 use crate::db::prices::{self, DatedPrices, PriceHistory, SimilarItem};
+use crate::db::users::User;
 use crate::domain::money::Cents;
 use crate::domain::prices::PriceField;
 use crate::error::AppResult;
@@ -34,17 +35,28 @@ pub async fn product_set_price(
     field: PriceField,
     cents: Cents,
 ) -> AppResult<()> {
-    let before = look(&db, Thing::Item(product_id));
+    product_set_price_as(&db, &session.require()?, product_id, field, cents)
+}
+
+/// [`product_set_price`] for `user` (the PC's staff or a tablet's).
+pub fn product_set_price_as(
+    db: &Db,
+    user: &User,
+    product_id: i64,
+    field: PriceField,
+    cents: Cents,
+) -> AppResult<()> {
+    let before = look(db, Thing::Item(product_id));
     let out = prices::set_one(
-        &db,
+        db,
         product_id,
         field,
         cents,
         "Customer Sales Entry (price list)",
     );
-    note_change(
-        &db,
-        &session,
+    note_change_by(
+        db,
+        Some(user),
         &out,
         "Price changed",
         &before,

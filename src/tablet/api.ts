@@ -3,6 +3,7 @@
  * Same shapes as the PC's `src/lib/api.ts`; the session is an HttpOnly cookie the browser keeps.
  */
 import type { CartLine, CheckoutInput, Customer, EditInvoice, ProductInput, SalePage, LowStock, PartyRow, Product, ProductPage, Purchase, PurchaseInput, Quote, Sale, StockLedger, User } from "../lib/api";
+import { setCommandTransport } from "../lib/api";
 import { toAppError, type AppError } from "../lib/errors";
 
 export type Me = { user: User; storeName: string };
@@ -32,6 +33,10 @@ async function call<T>(path: string, init?: { method?: "GET" | "POST"; body?: un
   }
   return data as T;
 }
+
+// The PC's windows used on the tablet (Customer Sales Entry's Qty box, invoice Discount, Price history) call
+// `src/lib/api.ts`: send those commands to the PC's tablet server, as this tablet's staff.
+setCommandTransport(<T,>(cmd: string, args?: Record<string, unknown>) => call<T>(`/api/cmd/${cmd}`, { method: "POST", body: args ?? {} }));
 
 const q = (s: string, offset = 0) => `?q=${encodeURIComponent(s)}&offset=${offset}`;
 

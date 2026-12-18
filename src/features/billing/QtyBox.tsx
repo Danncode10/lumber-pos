@@ -210,11 +210,6 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
     <Modal
       title={product.name}
       onClose={onCancel}
-      headerAction={
-        <button type="button" className="btn btn--ghost" onClick={() => setHistory(true)} title="Every price change, with a graph, and the prices it was sold at">
-          Price history
-        </button>
-      }
     >
       <form
         className="qtybox"
@@ -249,7 +244,25 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
             </div>
           </div>
           <div className="field">
-            <label htmlFor="qb-price">Price</label>
+            <div className="qtybox__pricehead">
+              <label htmlFor="qb-price">Price</label>
+              <button
+                type="button"
+                className="btn btn--ghost btn--small"
+                aria-label="Change the price"
+                title="Type another price to charge (Override)"
+                onClick={() => {
+                  const box = document.getElementById("qb-price") as HTMLInputElement | null;
+                  box?.focus();
+                  box?.select();
+                }}
+              >
+                <Icon name="pencil" size={14} /> Change
+              </button>
+              <button type="button" className="btn btn--ghost btn--small" onClick={() => setHistory(true)} title="Every price change, with a graph, and the prices it was sold at">
+                <Icon name="history" size={14} /> Price history
+              </button>
+            </div>
             <input
               id="qb-price"
               className="input num"

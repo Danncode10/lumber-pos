@@ -219,6 +219,22 @@ pub fn note_change<T>(
     }
 }
 
+/// [`note_change`] for a known staff (a tablet's, 8.2).
+pub fn note_change_by<T>(
+    db: &Db,
+    who: Option<&User>,
+    out: &AppResult<T>,
+    action: &str,
+    before: &Look,
+    thing: Thing,
+) {
+    if out.is_ok()
+        && let Some(said) = before.changed(&look(db, thing))
+    {
+        note_by(db, who, out, action, |_| said);
+    }
+}
+
 /// [`note`] for a known staff (a tablet's, 8.2).
 pub fn note_by<T, S: Into<Said>>(
     db: &Db,

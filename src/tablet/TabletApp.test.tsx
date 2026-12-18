@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { TabletApp } from "./TabletApp";
+import { today } from "../lib/format";
+import { addDays } from "../lib/terms";
 
 // Made-up store data (never real store data).
 const me = { user: { id: 2, username: "ana", staffName: "Sample Ana", level: "cashier" }, storeName: "Sample Store" };
@@ -21,7 +23,8 @@ beforeEach(() => {
     "GET /api/me": () => ({ status: 401, json: { kind: "logged_off", message: "Log on first." } }),
     "POST /api/logon": (b) => ((b as { password: string }).password === "1234" ? { status: 200, json: me } : { status: 400, json: { kind: "invalid", message: "Wrong Username or Password." } }),
     "GET /api/products": () => ({ status: 200, json: { items: [coupling, nails], total: 2 } }),
-    "POST /api/quote": () => ({ status: 200, json: quote }),
+    "POST /api/cmd/cart_quote": () => ({ status: 200, json: quote }),
+    "POST /api/cmd/item_terms_list": () => ({ status: 200, json: [] }),
     "POST /api/checkout": () => ({ status: 200, json: { invRef: "T-501", totals: { totalCents: 5_000 } } }),
     "GET /api/customers/past": () => ({
       status: 200,
@@ -55,12 +58,13 @@ describe("cashier tablet (8.2)", () => {
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     const item = await screen.findByRole("button", { name: /TEST COUPLING 1/ });
     fireEvent.click(item);
-    // The Qty window: Qty and Unit are separate boxes; the pad types the Qty.
-    const qty = screen.getByRole("dialog", { name: "Qty of TEST COUPLING 1" });
+    // The PC's Qty box: Qty and Unit are separate boxes; Price has its pencil and Price history beside it.
+    const qty = screen.getByRole("dialog", { name: "TEST COUPLING 1" });
     expect((within(qty).getByLabelText("Unit") as HTMLInputElement).value).toBe("pc");
-    fireEvent.click(within(qty).getByRole("button", { name: "2" }));
-    expect((within(qty).getByLabelText("Qty") as HTMLInputElement).value).toBe("2");
-    fireEvent.click(within(qty).getByRole("button", { name: "Add to invoice" }));
+    expect(within(qty).getByRole("button", { name: "Change the price" })).toBeTruthy();
+    expect(within(qty).getByRole("button", { name: /Price history/ })).toBeTruthy();
+    fireEvent.change(within(qty).getByLabelText("Qty"), { target: { value: "2" } });
+    fireEvent.click(within(qty).getByRole("button", { name: "Accept" }));
     expect(await screen.findByLabelText("TOTAL DUE")).toBeTruthy();
     await vi.waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱50.00"));
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-501" } });
@@ -68,7 +72,7 @@ describe("cashier tablet (8.2)", () => {
     fireEvent.click(within(screen.getByRole("dialog", { name: "Billing" })).getByRole("button", { name: "Yes" }));
     expect(await screen.findByText(/Saved INV REF NO T-501 · ₱50.00/)).toBeTruthy();
     const saved = calls.find((c) => c.path === "/api/checkout")!.body as { lines: unknown; invoice: { invRef: string; invType: string } };
-    expect(saved.lines).toEqual([{ productId: 1, qty: 2 }]);
+    expect(saved.lines).toEqual([{ productId: 1, qty: 2, level: "retail" }]);
     expect(saved.invoice).toMatchObject({ invRef: "T-501", invType: "CASH" });
   });
 
@@ -122,7 +126,7 @@ describe("cashier tablet (8.2)", () => {
     routes["GET /api/me"] = () => ({ status: 200, json: me });
     render(<TabletApp />);
     fireEvent.click(await screen.findByRole("button", { name: /TEST COUPLING 1/ }));
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Qty of TEST COUPLING 1" })).getByRole("button", { name: "Add to invoice" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "TEST COUPLING 1" })).getByRole("button", { name: "Accept" }));
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-502" } });
     fireEvent.click(screen.getByRole("radio", { name: "CHARGE" }));
     expect(screen.getByText("A CHARGE invoice needs the CUSTOMER.")).toBeTruthy();
@@ -203,7 +207,7 @@ describe("cashier tablet (8.2)", () => {
     routes["GET /api/me"] = () => ({ status: 200, json: me });
     render(<TabletApp />);
     fireEvent.click(await screen.findByRole("button", { name: /TEST COUPLING 1/ }));
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Qty of TEST COUPLING 1" })).getByRole("button", { name: "Add to invoice" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "TEST COUPLING 1" })).getByRole("button", { name: "Accept" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Clear" })[0]!);
     const ask = screen.getByRole("dialog", { name: "Clear" });
     expect(within(ask).getByText("Are you sure?")).toBeTruthy();
@@ -253,11 +257,54 @@ describe("cashier tablet (8.2)", () => {
     expect(within(guide).getByText(/logged on as a cashier/)).toBeTruthy();
   });
 
+  it("a cashier's override and invoice discount need a supervisor's log on, as on the PC", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    render(<TabletApp />);
+    fireEvent.click(await screen.findByRole("button", { name: /TEST COUPLING 1/ }));
+    const box = screen.getByRole("dialog", { name: "TEST COUPLING 1" });
+    fireEvent.change(within(box).getByLabelText("Price"), { target: { value: "22" } });
+    fireEvent.change(within(box).getByLabelText(/Reason/), { target: { value: "suki" } });
+    fireEvent.change(within(box).getByLabelText("Discount"), { target: { value: "5%" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Discount on the whole invoice" }));
+    const disc = screen.getByRole("dialog", { name: "Discount on the invoice" });
+    fireEvent.change(within(disc).getByLabelText("Discount"), { target: { value: "10" } });
+    fireEvent.click(within(disc).getByRole("button", { name: "Accept" }));
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-504" } });
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    const ask = screen.getByRole("dialog", { name: "Billing" });
+    expect(within(ask).getByRole("button", { name: "Yes" })).toHaveProperty("disabled", true);
+    fireEvent.change(within(ask).getByLabelText("Supervisor Username"), { target: { value: "eli" } });
+    fireEvent.change(within(ask).getByLabelText("Supervisor Password"), { target: { value: "5678" } });
+    fireEvent.click(within(ask).getByRole("button", { name: "Yes" }));
+    await vi.waitFor(() => expect(calls.some((c) => c.path === "/api/checkout")).toBe(true));
+    expect(calls.find((c) => c.path === "/api/checkout")!.body).toMatchObject({
+      lines: [{ productId: 1, qty: 1, level: "retail", adjust: { overrideCents: 2_200, reason: "suki", discount: { kind: "percent", value: 5 } } }],
+      discount: { kind: "amount", value: 1_000 },
+      supervisor: { username: "eli", password: "5678" },
+    });
+    expect(calls.some((c) => c.path === "/api/cmd/cart_quote")).toBe(true);
+  });
+
+  it("TERMS takes any number of days or a due date", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    render(<TabletApp />);
+    fireEvent.click(await screen.findByRole("button", { name: /TEST COUPLING 1/ }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "TEST COUPLING 1" })).getByRole("button", { name: "Accept" }));
+    fireEvent.click(screen.getByRole("radio", { name: "CHARGE" }));
+    fireEvent.change(screen.getByLabelText("TERMS"), { target: { value: "__other" } });
+    fireEvent.change(screen.getByLabelText("Days to pay"), { target: { value: "40" } });
+    expect(screen.getByText(/Due .* \(40 days\)/)).toBeTruthy();
+    expect((screen.getByLabelText("Days to pay") as HTMLInputElement).value).toBe("40");
+    fireEvent.change(screen.getByLabelText("or Due date"), { target: { value: addDays(today(), 10) } });
+    expect(screen.getByText(/\(10 days\)/)).toBeTruthy();
+  });
+
   it("a CASH sale paid by GCash needs its REF NO.", async () => {
     routes["GET /api/me"] = () => ({ status: 200, json: me });
     render(<TabletApp />);
     fireEvent.click(await screen.findByRole("button", { name: /TEST COUPLING 1/ }));
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Qty of TEST COUPLING 1" })).getByRole("button", { name: "Add to invoice" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "TEST COUPLING 1" })).getByRole("button", { name: "Accept" }));
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-503" } });
     fireEvent.change(screen.getByLabelText("MODE OF PAYMENT"), { target: { value: "GCash" } });
     expect(screen.getByText("Type the REF NO. of the GCash payment.")).toBeTruthy();
