@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useIsAdmin } from "../auth/AuthGate";
 import { NOBODY, reportsApi, salesApi, type EntryPage, type People, type Period, type Sale, type StoreSettings, type Who } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { PAYMENT_LABELS, dayRange, qty as showQty, today } from "../../lib/format";
@@ -58,6 +59,8 @@ type Props = {
  * dense clickable sales table (click any row for its slip), and CSV / Print / Exit in the footer.
  */
 export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeople = false, topTabs, range: startRange, onRangeChange }: Props) {
+  // Profit (Net, Cm, Tcm, Total Profit) is for the admin only (owner, 2026-12-18).
+  const isAdmin = useIsAdmin();
   const [periodPick, setPeriodPick] = useState<PeriodPick>(() => startRange?.pick ?? todayPick());
   const [from, setFrom] = useState(startRange?.from ?? today());
   const [to, setTo] = useState(startRange?.to ?? today());
@@ -235,10 +238,12 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeopl
               <dt>Total Cost</dt>
               <dd aria-label="Total Cost">{amount(t?.costCents ?? 0)}</dd>
             </div>
-            <div className="salesview__stat salesview__stat--profit">
-              <dt>Total Profit</dt>
-              <dd aria-label="Total Profit">{amount(t?.profitCents ?? 0)}</dd>
-            </div>
+            {isAdmin && (
+              <div className="salesview__stat salesview__stat--profit">
+                <dt>Total Profit</dt>
+                <dd aria-label="Total Profit">{amount(t?.profitCents ?? 0)}</dd>
+              </div>
+            )}
           </dl>
 
           <div className="salesview__bar">
@@ -354,16 +359,22 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeopl
                   </th>
                   <th className="num">Cash</th>
                   <th className="num">Credit</th>
-                  <th className="num" title="Profit after freight (Tcm − Freight)">
-                    Net
-                  </th>
+                  {isAdmin && (
+                    <th className="num" title="Profit after freight (Tcm − Freight)">
+                      Net
+                    </th>
+                  )}
                   <th className="num">Freight</th>
-                  <th className="num" title="Profit per unit (S-Price − Unit Cost)">
-                    Cm
-                  </th>
-                  <th className="num" title="Line profit (Cm × Qty)">
-                    Tcm
-                  </th>
+                  {isAdmin && (
+                    <>
+                      <th className="num" title="Profit per unit (S-Price − Unit Cost)">
+                        Cm
+                      </th>
+                      <th className="num" title="Line profit (Cm × Qty)">
+                        Tcm
+                      </th>
+                    </>
+                  )}
                   <th>Mode of Payment</th>
                   <th>Ref No.</th>
                 </tr>
@@ -371,14 +382,14 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeopl
               <tbody>
                 {page === null && !error && (
                   <tr>
-                    <td colSpan={15} className="muted" role="status">
+                    <td colSpan={isAdmin ? 15 : 12} className="muted" role="status">
                       Loading…
                     </td>
                   </tr>
                 )}
                 {page?.rows.length === 0 && (
                   <tr>
-                    <td colSpan={15} className="muted">
+                    <td colSpan={isAdmin ? 15 : 12} className="muted">
                       {whoText ? `No sales of ${whoText} on ${rangeText}.` : `No sales on ${rangeText}. Encode them in Transaction → Customer Sales Entry.`}
                     </td>
                   </tr>
@@ -394,10 +405,10 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeopl
                     <td className="num">{amount(r.priceCents)}</td>
                     <td className={`num${r.cashCents === 0 ? " muted" : " strong"}`}>{amount(r.cashCents)}</td>
                     <td className={`num${r.creditCents === 0 ? " muted" : " strong"}`}>{amount(r.creditCents)}</td>
-                    <td className="num strong">{amount(r.netCents)}</td>
+                    {isAdmin && <td className="num strong">{amount(r.netCents)}</td>}
                     <td className={`num${r.freightCents === 0 ? " muted" : ""}`}>{amount(r.freightCents)}</td>
-                    <td className="num">{amount(r.cmCents)}</td>
-                    <td className="num">{amount(r.tcmCents)}</td>
+                    {isAdmin && <td className="num">{amount(r.cmCents)}</td>}
+                    {isAdmin && <td className="num">{amount(r.tcmCents)}</td>}
                     <td>{PAYMENT_LABELS[r.paymentMethod as keyof typeof PAYMENT_LABELS] ?? r.paymentMethod}</td>
                     <td className="muted">{r.reference}</td>
                   </tr>
@@ -458,10 +469,12 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeopl
                 <td>Total Cost</td>
                 <td className="num">{amount(t?.costCents ?? 0)}</td>
               </tr>
-              <tr>
-                <td>Total Profit</td>
-                <td className="num">{amount(t?.profitCents ?? 0)}</td>
-              </tr>
+              {isAdmin && (
+                <tr>
+                  <td>Total Profit</td>
+                  <td className="num">{amount(t?.profitCents ?? 0)}</td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

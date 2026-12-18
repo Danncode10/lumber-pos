@@ -15,6 +15,15 @@ export function useUser(): User | null {
 }
 
 /**
+ * Profit and the sales totals are for the admin only (owner, 2026-12-18). True outside the gate (a screen's own
+ * test), like every level check on screen; the backend checks the commands again.
+ */
+export function useIsAdmin(): boolean {
+  const level = useContext(UserContext)?.level;
+  return level === undefined || level === "admin";
+}
+
+/**
  * Log on first (8.1): nothing of the store shows until someone logs on. A "logged off" answer from Rust (the
  * program restarted underneath, or Log off) brings the Log on window back.
  */

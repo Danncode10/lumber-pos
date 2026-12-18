@@ -31,6 +31,27 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Profit and sales totals: the admin only (PLAN 8.5)
+
+**What staff see:** logged on as a cashier or encoder: Home shows **Expenses today** and **Low on stock** but not
+**Sales today** or **Sales minus expenses**; Report → Sales Summary and Charts is not in the menu; Monitoring →
+Customer Sales has **All Sales**, **By Item**, **By Customer** (no **Insights**); View Customer Sales Entry has no **Net**,
+**Cm**, **Tcm** or **Total Profit** (Unit Cost, S-Price, Cash, Credit, Freight stay); View Sales Per Item has no Profit
+column or Total Profit; Price history keeps both prices but not the profit shading. The admin sees everything as before.
+**Example:** Ana (cashier) opens View Customer Sales Entry: T-1 TEST ADHESIVE 3 × ₱275.00, Cash ₱825.00; the admin sees the
+same line with Cm ₱30.00 and Tcm ₱90.00.
+**Rules:** the backend refuses `sales_summary`, `view_item_insights` and `view_purchase_insights` below admin ("Only the
+admin can do this."). The other profit numbers are hidden on screen (they come with lines staff still need).
+**Why this way:** the owner: "Admin lang makakakita ng profit, daily sales, add new employee". Encoders keep everything
+else; adding staff was already admin only.
+**Where in the code:** `useIsAdmin` (`src/features/auth/AuthGate.tsx`); `HomeScreen.tsx`, `ViewSalesEntryScreen.tsx`,
+`views/ViewScreen.tsx` (PROFIT columns/totals, Insights switch), `CustomerSalesMonitor.tsx`, `PriceHistoryDialog.tsx`,
+`shell/menus.ts` (`sales-reports`: admin), `domain/access.rs`.
+**Tests:** ViewSalesEntryScreen "an encoder or cashier sees no profit"; HomeScreen "a cashier or encoder doesn't see
+today's sales"; access tests.
+**Commits:** feat/admin-only-profit.
+**Open:** strip profit from the lines on the backend too (today hidden on screen).
+
 ## 2026-12-18 · Tablet: Sell, Stock and Receive (PLAN 8.5)
 
 **What staff see:** on the tablet (scan the QR code on Home), after log on: a white screen with the store and who is

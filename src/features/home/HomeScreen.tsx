@@ -10,6 +10,7 @@ import { menuOf } from "../shell/menus";
 import { CheckIssuePanel } from "./CheckIssuePanel";
 import { UtangPanel } from "./UtangPanel";
 import { TabletSwitch } from "./TabletSwitch";
+import { useIsAdmin } from "../auth/AuthGate";
 
 /** Big buttons for the daily work, in the old program's words (each is also in the menu). */
 const QUICK: { itemId: string; icon: IconName }[] = [
@@ -25,6 +26,8 @@ type Data = { flow: CashFlow; low: LowStock };
 
 /** The main window: today at a glance and the daily work one click away. */
 export function HomeScreen({ store, onPick }: { store: StoreSettings | null; onPick: (item: MenuItem) => void }) {
+  // Today's sales and sales minus expenses are for the admin only (owner, 2026-12-18).
+  const isAdmin = useIsAdmin();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<AppError | null>(null);
 
@@ -97,21 +100,25 @@ export function HomeScreen({ store, onPick }: { store: StoreSettings | null; onP
       </div>
 
       <div className="tiles" aria-live="polite">
+        {isAdmin && (
         <div className="tile">
           <span className="tile__label">Sales today</span>
           <span className="tile__value">{data ? peso(data.flow.salesCents) : "…"}</span>
           <span className="tile__note">{data ? `${data.flow.salesCount} ${data.flow.salesCount === 1 ? "sale" : "sales"}` : "Loading…"}</span>
         </div>
+        )}
         <div className="tile">
           <span className="tile__label">Expenses today</span>
           <span className="tile__value">{data ? peso(data.flow.expenseCents) : "…"}</span>
           <span className="tile__note">{data ? `${data.flow.expenseCount} entered` : "Loading…"}</span>
         </div>
+        {isAdmin && (
         <div className="tile">
           <span className="tile__label">Sales minus expenses</span>
           <span className="tile__value">{data ? peso(data.flow.netCents) : "…"}</span>
           <span className="tile__note">today</span>
         </div>
+        )}
         <div className="tile">
           <span className="tile__label">Low on stock</span>
           <span className={`tile__value${data && data.low.total > 0 ? " is-low" : ""}`}>{data ? data.low.total.toLocaleString("en-PH") : "…"}</span>

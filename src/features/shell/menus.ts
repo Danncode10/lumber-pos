@@ -83,6 +83,8 @@ export const LEVEL_OF: Record<string, Level> = {
   import: "admin",
   "activity-log": "admin",
   "connected-devices": "admin",
+  // Daily, monthly and yearly sales totals: the admin only (owner, 2026-12-18).
+  "sales-reports": "admin",
   "post-customer-balance": "admin",
   "post-supplier-balance": "admin",
   "forward-customer": "admin",

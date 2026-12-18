@@ -44,7 +44,6 @@ pub fn need(command: &str) -> Option<Need> {
         | "sale_checkout"
         | "sale_get"
         | "sales_list"
-        | "sales_summary"
         | "sales_entries"
         | "expense_categories"
         | "expense_add"
@@ -83,8 +82,6 @@ pub fn need(command: &str) -> Option<Need> {
         | "ledger_page"
         | "view_page"
         | "view_export"
-        | "view_item_insights"
-        | "view_purchase_insights"
         | "inventory_list_page"
         | "statement_compute"
         | "statement_history"
@@ -162,7 +159,11 @@ pub fn need(command: &str) -> Option<Need> {
         | "stock_check_decide" => AtLeast(E),
 
         // Staff, the activity log, beginning balances and inventory, price lists, Maintenance, import, export.
-        "users_list"
+        // Profit and sales totals (Sales Summary and Charts, the Insights tabs): the admin only (owner, 2026-12-18).
+        "sales_summary"
+        | "view_item_insights"
+        | "view_purchase_insights"
+        | "users_list"
         | "activity_page"
         | "activity_one"
         | "activity_export"

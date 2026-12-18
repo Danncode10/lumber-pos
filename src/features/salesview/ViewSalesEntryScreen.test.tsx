@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ViewSalesEntryScreen } from "./ViewSalesEntryScreen";
+import { UserContext } from "../auth/AuthGate";
 
 const NOBODY = { agent: "", encoder: "" };
 import { reportsApi, salesApi, type EntryPage, type EntryRow } from "../../lib/api";
@@ -64,6 +65,22 @@ describe("ViewSalesEntryScreen (View Customer Sales Entry)", () => {
     expect(screen.getByLabelText("Total Cost").textContent).toBe("₱797.05");
     expect(screen.getByLabelText("Total Profit").textContent).toBe("₱152.95");
     for (const name of ["Display by Description", "PRINT-Summary", "Exit", "Download sales CSV"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+  });
+
+  it("an encoder or cashier sees no profit: no Net, Cm, Tcm or Total Profit (owner, 2026-12-18)", async () => {
+    render(
+      <UserContext.Provider value={{ id: 2, username: "ena", staffName: "Sample Ena", level: "encoder" }}>
+        <ViewSalesEntryScreen store={null} onExit={() => {}} />
+      </UserContext.Provider>,
+    );
+    await screen.findByText("TEST GROUT");
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "Trandate", "Inv. no", "Customer", "Description", "Qty", "Unit Cost", "S-Price", "Cash", "Credit", "Freight", "Mode of Payment", "Ref No.",
+    ]);
+    const first = screen.getByText("TEST ADHESIVE").closest("tr")!;
+    expect(within(first).getAllByRole("cell")).toHaveLength(12);
+    expect(screen.queryByLabelText("Total Profit")).toBeNull();
+    expect(screen.getByLabelText("Total Cash").textContent).toBe("₱825.00");
   });
 
   it("Display by Description turns the sort on and off; a typed Trandate shows at once and greys Daily", async () => {

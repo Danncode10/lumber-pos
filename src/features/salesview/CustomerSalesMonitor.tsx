@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useIsAdmin } from "../auth/AuthGate";
 import type { StoreSettings } from "../../lib/api";
 import type { DateRange } from "../../lib/period";
 import { ViewSalesEntryScreen } from "./ViewSalesEntryScreen";
@@ -16,6 +17,8 @@ export function CustomerSalesMonitor({ store, onExit }: { store: StoreSettings |
   /** One period for every tab: Yearly 2025 on All Sales stays Yearly 2025 on By Item (the user, 2026-12-18). */
   const [range, setRange] = useState<DateRange | undefined>(undefined);
   const keep = { range, onRangeChange: setRange };
+  // Insights is about profit: the admin only (owner, 2026-12-18).
+  const isAdmin = useIsAdmin();
 
   const tabs = (
     <div className="segmented" role="tablist" aria-label="Customer Sales">
@@ -26,7 +29,9 @@ export function CustomerSalesMonitor({ store, onExit }: { store: StoreSettings |
           ["insights", "Insights"],
           ["customer", "By Customer"],
         ] as const
-      ).map(([id, label]) => (
+      )
+        .filter(([id]) => isAdmin || id !== "insights")
+        .map(([id, label]) => (
         <button key={id} type="button" role="tab" aria-selected={tab === id} className={`segmented__item${tab === id ? " is-on" : ""}`} onClick={() => setTab(id)}>
           {label}
         </button>

@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useIsAdmin } from "../auth/AuthGate";
+
+/** Columns and totals only the admin sees. */
+const PROFIT = /profit|margin/i;
 import { expensesApi, salesApi, viewsApi, type ItemInsights, type PurchaseInsights, type Sale, type StoreSettings, type ViewColKind, type ViewKind, type ViewPage, type ViewQuery, type ViewSort } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { dayRange, qty as showQty, today } from "../../lib/format";
@@ -334,8 +338,12 @@ export function ViewScreen({
 
   const tab = config.kinds.find((k) => k.kind === kind);
   const rangeText = from === to ? trandate(dayRange(from)[0]) : `${trandate(dayRange(from)[0])} to ${trandate(dayRange(to)[0])}`;
-  const cols = page?.columns ?? [];
-  const totals = page?.totals ?? [];
+  // Profit is for the admin only (owner, 2026-12-18): its column and total are left out for other levels.
+  const isAdmin = useIsAdmin();
+  const allCols = page?.columns ?? [];
+  const keepCol = allCols.map((c) => isAdmin || !PROFIT.test(c.label));
+  const cols = allCols.filter((_, j) => keepCol[j]);
+  const totals = (page?.totals ?? []).filter((t) => isAdmin || !PROFIT.test(t.label));
   const showDates = page?.dated !== false;
 
   const selectKind = (next: ViewKind) => {
@@ -376,7 +384,7 @@ export function ViewScreen({
                       Table
                     </button>
                   )}
-                  {config.insights && (
+                  {config.insights && isAdmin && (
                     <button type="button" role="tab" aria-selected={mode === "insights"} className={`segmented__item${mode === "insights" ? " is-on" : ""}`} onClick={() => setMode("insights")}>
                       Insights
                     </button>
@@ -539,7 +547,7 @@ export function ViewScreen({
                   {!loading &&
                     page?.rows.map((r, i) => (
                       <tr key={i} tabIndex={0} className={i === pick ? "is-pick" : undefined} aria-selected={i === pick} onClick={() => void openSlip(i)} onKeyDown={(e) => e.key === "Enter" && void openSlip(i)} title={r.link != null && config.onRow !== "pick" ? "Show the slip" : undefined}>
-                        {r.cells.map((v, j) => {
+                        {r.cells.filter((_, j) => keepCol[j] ?? true).map((v, j) => {
                           const colKind = cols[j]?.kind ?? "text";
                           const isNum = colKind === "cents" || colKind === "qty";
                           const zero = colKind === "cents" && Number(v) === 0;

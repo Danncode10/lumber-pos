@@ -410,7 +410,8 @@ owner if they want their panel instead.
   - [x] Tablet: Sell first (the cashier's main page); every item shows UM, Stock on Hand (low / out / NaN warning),
         Unit Price and Retail; **Stock** tab: count and edit Stock on Hand (cashiers too); **Receive** tab: a delivery
         from a supplier (cashiers too, + Add supplier) (owner, 2026-12-18)
-  - [ ] Admin only, on the PC and the tablet: profit, daily sales, adding a new employee
+  - [x] Admin only, on the PC and the tablet: profit, daily sales, adding a new employee (profit columns and totals,
+        Insights, Home's sales tiles, Sales Summary and Charts; the tablet shows neither). Encoders: everything else
   - [x] Home: a "Tablets can connect" switch, on by default (today it is off until the admin turns it on
         in Utility → Connected Devices)
 - [ ] 8.3 Payroll (after asking what they compute today; admin only)

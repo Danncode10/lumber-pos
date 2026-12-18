@@ -132,7 +132,7 @@ Issue** for all of them; blue total under the grid).
 | Print Inventory by Location | **Print Inventory by location**: **Stante Location** (or All locations), **Display**, **Reset**, the date → the items: Code, Description, Um, Qty (by description, more while scrolling). **Select all** (every item shown) or click one and **Add** (double-click / Enter also adds) → the list to print below; **Remove** takes the picked line out, **Cancel** empties it. **Print Short** / **Print Long** (short or long bond) ask "Print this Stante?", then print Stante, Date, Code, Description, Um, Qty. **Exit** |
 | Print Inv. Master List | **Print Inventory Master list**: the same screen with **Price** and **Total** (Qty × Price) columns and the grand **Total**; the print has them too |
 | Print Daily Expense | **Expense Header**: Date From / to (today), **Display**, **Display by Description**, **Display by Ref. no.**, **Select Description** → every expense: Date, Ref. no., Description Expense, Cash Out, Cash Return, Actual Exp, Name of Employee, Particulars; **Total Expense** (Actual Exp). Click a line, then **Edit** (Expense Details: type the **Cash Return**, **Update**) or **Delete** (asks first). **Print** = their Summary of Daily Expense (Ref. No., Actual Exp., Expense Heading, Particular, Received by, Totals, Prepared by). **Download CSV**, **Exit** |
-| Sales Summary and Charts | **Reports**: daily, monthly, yearly totals, charts, Print / Save as PDF |
+| Sales Summary and Charts | Admin only (owner, 2026-12-18). **Reports**: daily, monthly, yearly totals, charts, Print / Save as PDF |
 
 #### Utility
 

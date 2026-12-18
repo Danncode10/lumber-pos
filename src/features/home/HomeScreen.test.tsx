@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { HomeScreen } from "./HomeScreen";
+import { UserContext } from "../auth/AuthGate";
 import { expensesApi, productsApi, chargesApi, viewsApi, lanApi, type LanStatus, type Product } from "../../lib/api";
 
 const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
@@ -62,6 +63,18 @@ describe("HomeScreen", () => {
     expect((await screen.findByRole("note")).textContent).toContain("12 items have Stock on Hand NaN (not counted yet)");
     fireEvent.click(screen.getByRole("button", { name: "Open Product Entry" }));
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: "product-entry" }));
+  });
+
+  it("a cashier or encoder doesn't see today's sales (owner, 2026-12-18)", async () => {
+    render(
+      <UserContext.Provider value={{ id: 2, username: "ana", staffName: "Sample Ana", level: "cashier" }}>
+        <HomeScreen store={null} onPick={() => {}} />
+      </UserContext.Provider>,
+    );
+    await screen.findByText("Expenses today");
+    expect(screen.queryByText("Sales today")).toBeNull();
+    expect(screen.queryByText("Sales minus expenses")).toBeNull();
+    expect(screen.getAllByText("Low on stock").length).toBeGreaterThan(0);
   });
 
   it("Daily work comes first, Check Issue last", async () => {

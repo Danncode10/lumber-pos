@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useIsAdmin } from "../auth/AuthGate";
 import { pricesApi, type PriceField, type PriceHistory, type Product } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -46,6 +47,8 @@ export function fitTicks(lo: number, hi: number): number[] {
  * underneath, "before" at the left edge and "now" at the right. Dots: each sale at its price.
  */
 function PriceChart({ history, now }: { history: PriceHistory; now: number }) {
+  // The profit shading and words are for the admin only (owner, 2026-12-18); both prices stay.
+  const isAdmin = useIsAdmin();
   const series = (f: PriceField): [number, number][] => history.changes.filter((c) => c.field === f).map((c) => [c.atMs, c.newCents]);
   const cash = series("cash");
   const cost = series("cost");
@@ -111,7 +114,7 @@ function PriceChart({ history, now }: { history: PriceHistory; now: number }) {
           ) : null,
         )}
         {rows.map((r, j) =>
-          r.cash !== null && r.cost !== null ? (
+          isAdmin && r.cash !== null && r.cost !== null ? (
             <rect
               key={j}
               className={r.cash >= r.cost ? "pricechart__profit" : "pricechart__loss"}
@@ -141,7 +144,7 @@ function PriceChart({ history, now }: { history: PriceHistory; now: number }) {
                   {amount(r.cost)}
                 </text>
               )}
-              {r.cash !== null && r.cost !== null && roomy && Math.abs(y(r.cost) - y(r.cash)) > 34 && (
+              {isAdmin && r.cash !== null && r.cost !== null && roomy && Math.abs(y(r.cost) - y(r.cash)) > 34 && (
                 <text className="pricechart__margin" x={mid} y={(y(r.cash) + y(r.cost)) / 2 + 4} textAnchor="middle">
                   {`profit ${amount(r.cash - r.cost)}${r.cash > 0 ? ` (${Math.round(((r.cash - r.cost) / r.cash) * 100)}%)` : ""}`}
                 </text>
@@ -151,14 +154,14 @@ function PriceChart({ history, now }: { history: PriceHistory; now: number }) {
         })}
         {history.sold.map((s, i) => (
           <circle key={i} className="pricechart__sold" cx={x(s.atMs)} cy={y(s.priceCents)} r={4}>
-            <title>{`${trandate(s.atMs)} · sold at ${amount(s.priceCents)}, profit ${amount(s.priceCents - s.costCents)}`}</title>
+            <title>{`${trandate(s.atMs)} · sold at ${amount(s.priceCents)}${isAdmin ? `, profit ${amount(s.priceCents - s.costCents)}` : ""}`}</title>
           </circle>
         ))}
       </svg>
       <figcaption className="pricechart__legend">
         <span className="pricechart__key pricechart__key--cash">Retail (Cash) Price</span>
         <span className="pricechart__key pricechart__key--cost">Unit Price (cost)</span>
-        <span className="pricechart__key pricechart__key--profit">Profit per piece</span>
+        {isAdmin && <span className="pricechart__key pricechart__key--profit">Profit per piece</span>}
         <span className="pricechart__key pricechart__key--sold">Sold at (each sale)</span>
         <span>Each step is one set of prices; the dates are when a price changed.</span>
       </figcaption>

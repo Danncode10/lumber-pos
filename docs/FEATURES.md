@@ -173,6 +173,10 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - Each level gets its own menus, like their three: a **Cashier** rings up sales, takes payments and enters papers;
   an **Encoder** also edits, deletes and enters returns; the **Admin** has everything. The program refuses an action
   above the staff's level even when asked another way ("Only encoders and the admin can do this. …").
+- **Profit and sales totals are the admin's only** (owner, 2026-12-18): Home's **Sales today** and **Sales minus
+  expenses**, Report → **Sales Summary and Charts**, the **Insights** tabs, and the profit columns (Net, Cm, Tcm,
+  Profit, Total Profit) and Price history's profit shading. Cashiers and encoders still see the invoices, Cash and
+  Credit, Unit Price (cost) and Retail. Cashiers may also count stock and receive deliveries (PC and tablet).
 - A **cashier's** override or discount in Customer Sales Entry needs a supervisor: at SAVE an encoder or the admin
   types their Username and Password (the Activity Log says who approved it).
 - **Encode by** in Customer Sales Entry (and on Purchase Entry's papers) is the logged-on staff, written by the
