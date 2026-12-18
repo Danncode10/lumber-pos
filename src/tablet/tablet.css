@@ -1103,6 +1103,10 @@ body .backdrop .dialog .qtybox__pricehead .btn--small {
   min-height: 0;
   font-size: var(--text-sm);
 }
+body .backdrop .dialog .qtybox__kindbtn {
+  min-height: 0;
+  min-width: var(--control-h);
+}
 body .backdrop .dialog .qtybox--simple .qtybox__total-row .input {
   min-height: 0;
   font-size: var(--text-lg);

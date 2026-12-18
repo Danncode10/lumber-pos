@@ -150,7 +150,8 @@ describe("QtyBox simple mode (tablet)", () => {
       />,
     );
     expect(screen.getByRole("button", { name: /More options/ }).getAttribute("aria-expanded")).toBe("true");
-    expect((screen.getByLabelText("Discount") as HTMLInputElement).value).toBe("5%");
+    expect(screen.getByRole("button", { name: "Percent" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByLabelText("Discount") as HTMLInputElement).value).toBe("5");
   });
 
   it("tapping the pencil opens More options and focuses Price", () => {

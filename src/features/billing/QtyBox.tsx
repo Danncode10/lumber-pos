@@ -55,7 +55,7 @@ type Props = {
 };
 
 const money = (cents: number) => (cents / 100).toFixed(2);
-const discText = (d: Discount | undefined) => (!d || d.kind === "none" ? "" : d.kind === "percent" ? `${d.value}%` : money(d.value));
+const discText = (d: Discount | undefined) => (!d || d.kind === "none" ? "" : d.kind === "percent" ? String(d.value) : money(d.value));
 
 /**
  * The old Qty box (Container2): Description, Qty, Select Price, Price, Total, Accept / Cancel.
@@ -79,6 +79,7 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
   const [priceText, setPriceText] = useState(money(start?.override?.cents ?? priceOf(product, start?.level ?? "retail")));
   const [reason, setReason] = useState(start?.override?.reason ?? "");
   const [belowOk, setBelowOk] = useState(start?.override?.belowCostOk ?? false);
+  const [discKind, setDiscKind] = useState<"amount" | "percent">(start?.discount?.kind === "percent" ? "percent" : "amount");
   const [discInput, setDiscInput] = useState(discText(start?.discount));
   const [costText, setCostText] = useState(money(start?.override?.newCostCents ?? product.costCents));
   const [newRetail, setNewRetail] = useState(allowNewRetail && (start?.override?.newRetail ?? false));
@@ -89,7 +90,7 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
     Boolean(start && (start.level !== "retail" || start.override != null || (start.discount != null && start.discount.kind !== "none"))),
   );
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setError(null), [qtyText, level, override, priceText, reason, belowOk, newRetail, discInput, costText, other, daysText]);
+  useEffect(() => setError(null), [qtyText, level, override, priceText, reason, belowOk, newRetail, discKind, discInput, costText, other, daysText]);
 
   useEffect(() => {
     let live = true;
@@ -117,7 +118,7 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
   const termsDays = other ? days : override ? null : (TERMS_OF[level]?.days ?? null);
   const price = typing ? (typed ?? 0) : listCents;
   const changed = typing && typed !== null && typed !== listCents;
-  const disc = parseDisc(discInput);
+  const disc = parseDisc(discInput, discKind === "percent");
   // With a New Retail Price the Unit Price (cost) can change too; the line is costed at it.
   const typedCost = toCents(costText);
   const newCost = override && newRetail && typedCost !== null && typedCost !== product.costCents ? typedCost : null;
@@ -171,7 +172,7 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
   const accept = async () => {
     if (busy) return;
     if (q === null) return fail("Type the Qty.");
-    if (disc === null) return fail("Discount: pesos (e.g. 50) or a whole percent (e.g. 5%).", true);
+    if (disc === null) return fail(discKind === "percent" ? "Discount: a whole percent from 1 to 100." : "Discount: pesos (e.g. 50) or a whole percent (e.g. 5%).", true);
     if (math.off > math.gross) return fail("The discount is more than the line.", true);
     const more = { discount: disc, belowCostOk: math.belowCost && belowOk, termsDays };
     if (other) {
@@ -220,16 +221,41 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
   const discountField = (
     <div className="field">
       <label htmlFor="qb-disc">Discount</label>
-      <input
-        id="qb-disc"
-        className="input num"
-        inputMode="decimal"
-        placeholder="50 or 5%"
-        title="Discount on this line: pesos (50) or percent (5%)"
-        value={discInput}
-        onFocus={(e) => e.target.select()}
-        onChange={(e) => setDiscInput(e.target.value)}
-      />
+      <div className="qtybox__disc">
+        <input
+          id="qb-disc"
+          className="input num"
+          inputMode={discKind === "percent" ? "numeric" : "decimal"}
+          placeholder={discKind === "percent" ? "e.g. 5" : "e.g. 50"}
+          title="Discount on this line: pesos (₱) or percent (%)"
+          value={discInput}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => setDiscInput(e.target.value)}
+        />
+        <div className="qtybox__disckind" role="group" aria-label="Discount unit">
+          <button
+            type="button"
+            className={`btn qtybox__kindbtn${discKind === "amount" ? " is-on" : ""}`}
+            aria-pressed={discKind === "amount"}
+            aria-label="Pesos"
+            onClick={() => setDiscKind("amount")}
+          >
+            ₱
+          </button>
+          <button
+            type="button"
+            className={`btn qtybox__kindbtn${discKind === "percent" ? " is-on" : ""}`}
+            aria-pressed={discKind === "percent"}
+            aria-label="Percent"
+            onClick={() => {
+              setDiscKind("percent");
+              setDiscInput((v) => v.replace(/%$/, ""));
+            }}
+          >
+            %
+          </button>
+        </div>
+      </div>
     </div>
   );
 

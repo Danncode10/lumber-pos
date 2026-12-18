@@ -2420,6 +2420,12 @@ dd.totals__grand {
 .qtybox__qtyunit { display: grid; grid-template-columns: 2fr 1fr; gap: var(--s-2); }
 .qtybox__qtyunit [readonly] { font-weight: 700; }
 
+/* Discount box with ₱ (default) / % toggle right beside it (Android decimal keypad has no %). */
+.qtybox__disc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2); align-items: stretch; }
+.qtybox__disckind { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface-2); }
+.qtybox__kindbtn { min-width: var(--control-h); height: auto; padding: 0 var(--s-3); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-muted); font-weight: 700; }
+.qtybox__kindbtn.is-on { background: var(--accent); color: var(--accent-text); }
+
 .qtybox__prices {
   display: grid;
   gap: var(--s-2);
