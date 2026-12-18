@@ -108,6 +108,10 @@ pub fn need(command: &str) -> Option<Need> {
         // Open a CSV just saved, or show it in Downloads (only .csv / .zip files right in Downloads).
         | "file_open"
         | "file_show"
+        // Fixing an item on a saved invoice (Qty, or take it off) on the PC or a tablet (owner, 2026-12-18).
+        // Deleting a whole invoice stays with encoders.
+        | "sale_edit_line"
+        | "sale_edit_delete_line"
         // Counting stock: a cashier types the count on the PC or a tablet to keep up with the shop (owner, 2026-12-18).
         | "stock_change" => AtLeast(C),
 
@@ -123,8 +127,6 @@ pub fn need(command: &str) -> Option<Need> {
         | "setup_list_save"
         | "setup_list_hide"
         | "booklets_save"
-        | "sale_edit_line"
-        | "sale_edit_delete_line"
         | "sale_edit_delete_all"
         | "sale_edit_header"
         // SALES AGENT (8.4): set in Edit Delete Sales Entry; the names for View Customer Sales-Agent.

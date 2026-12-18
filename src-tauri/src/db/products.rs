@@ -133,7 +133,8 @@ const MATCHES: &str = "(?2 OR active = 1)
     AND (sku LIKE ?1 ESCAPE '\\' OR name LIKE ?1 ESCAPE '\\' OR category LIKE ?1 ESCAPE '\\'
          OR location LIKE ?1 ESCAPE '\\')
     AND (?3 IS NULL OR category = ?3 COLLATE NOCASE)
-    AND (?6 = 0 OR active = 0)";
+    AND (?6 = 0 OR active = 0)
+    AND (?7 = 0 OR (stock_counted = 0 AND active = 1))";
 
 /// Products whose code, name, category or Stante contains the search text (any case), by name,
 /// optionally in one category, one page at a time.
@@ -161,7 +162,8 @@ pub fn page(db: &Db, q: &ProductQuery) -> AppResult<ProductPage> {
             category,
             limit,
             offset,
-            q.only_inactive
+            q.only_inactive,
+            q.only_not_counted
         ],
         |r| r.get(0),
     )?;
@@ -176,7 +178,8 @@ pub fn page(db: &Db, q: &ProductQuery) -> AppResult<ProductPage> {
             category,
             limit,
             offset,
-            q.only_inactive
+            q.only_inactive,
+            q.only_not_counted
         ],
         row_to_product,
     )?;

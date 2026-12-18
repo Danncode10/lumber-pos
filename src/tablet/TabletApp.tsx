@@ -3,7 +3,9 @@ import type { AppError } from "../lib/errors";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { LogoBadge } from "../components/Logo";
 import { TABLET_LOGGED_OFF, tabletApi, type Me } from "./api";
+import { InvoicesTab } from "./InvoicesTab";
 import { ReceiveTab } from "./ReceiveTab";
+import { TabletGuide } from "./TabletGuide";
 import { SellTab } from "./SellTab";
 import { StockTab } from "./StockTab";
 
@@ -96,19 +98,60 @@ function TabletLogOn({ onDone }: { onDone: (m: Me) => void }) {
   );
 }
 
-type Tab = "sell" | "stock" | "receive";
+type Tab = "sell" | "invoices" | "todo" | "stock" | "receive";
 
 const TABS: { id: Tab; label: string; icon: string; hint: string }[] = [
   { id: "sell", label: "Sell", icon: "🛒", hint: "Customer Sales Entry" },
+  { id: "invoices", label: "Invoices", icon: "🧾", hint: "Fix a saved invoice" },
+  { id: "todo", label: "To do", icon: "✅", hint: "What to count, what is low on stock" },
   { id: "stock", label: "Stock", icon: "📦", hint: "Stock on Hand, count, movement" },
   { id: "receive", label: "Receive", icon: "🚚", hint: "Delivery from a supplier" },
 ];
+
+/**
+ * The screen keyboard (Android) must never hide what is typed in: while a box that opens it has focus, the bottom
+ * tabs and the invoice bar step aside and the box scrolls to the middle of what is left of the screen.
+ */
+function useKeyboardRoom() {
+  useEffect(() => {
+    const types = (el: EventTarget | null): el is HTMLElement =>
+      (el instanceof HTMLInputElement && el.inputMode !== "none" && !el.readOnly && !["checkbox", "radio", "button", "submit"].includes(el.type)) ||
+      el instanceof HTMLTextAreaElement ||
+      el instanceof HTMLSelectElement;
+    let timer = 0;
+    const onIn = (e: FocusEvent) => {
+      if (!types(e.target)) return;
+      const box = e.target;
+      document.body.classList.add("kb-open");
+      window.clearTimeout(timer);
+      // After the keyboard has opened and the page has shrunk.
+      timer = window.setTimeout(() => box.scrollIntoView?.({ block: "center", behavior: "smooth" }), 350);
+    };
+    const onOut = () => {
+      window.clearTimeout(timer);
+      // Moving from one box to the next keeps the keyboard open.
+      timer = window.setTimeout(() => {
+        if (!types(document.activeElement)) document.body.classList.remove("kb-open");
+      }, 100);
+    };
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    return () => {
+      document.removeEventListener("focusin", onIn);
+      document.removeEventListener("focusout", onOut);
+      window.clearTimeout(timer);
+      document.body.classList.remove("kb-open");
+    };
+  }, []);
+}
 
 const LEVEL_WORDS: Record<string, string> = { cashier: "Cashier", encoder: "Encoder", admin: "Admin" };
 
 /** After log on: Sell first (the cashier's main page), then Stock and Receive, switched at the bottom. */
 function TabletShell({ me, onLogOff }: { me: Me; onLogOff: () => void }) {
   const [tab, setTab] = useState<Tab>("sell");
+  const [guide, setGuide] = useState(false);
+  useKeyboardRoom();
   return (
     <main className="tapp">
       <header className="ttop">
@@ -119,13 +162,18 @@ function TabletShell({ me, onLogOff }: { me: Me; onLogOff: () => void }) {
             {me.user.staffName} · {LEVEL_WORDS[me.user.level] ?? me.user.level}
           </span>
         </div>
+        <button type="button" className="tbtn tbtn--ghost tbtn--round" aria-label="Guide" title="How to use the tablet" onClick={() => setGuide(true)}>
+          ?
+        </button>
         <button type="button" className="tbtn tbtn--ghost" onClick={onLogOff}>
           Log off
         </button>
       </header>
       <div className="tapp__body">
         {tab === "sell" && <SellTab encoder={me.user.username} />}
-        {tab === "stock" && <StockTab />}
+        {tab === "invoices" && <InvoicesTab />}
+        {tab === "todo" && <StockTab key="todo" todo />}
+        {tab === "stock" && <StockTab key="stock" />}
         {tab === "receive" && <ReceiveTab />}
       </div>
       <nav className="tnav" aria-label="Tabs">
@@ -138,6 +186,7 @@ function TabletShell({ me, onLogOff }: { me: Me; onLogOff: () => void }) {
           </button>
         ))}
       </nav>
+      {guide && <TabletGuide level={me.user.level} onClose={() => setGuide(false)} />}
     </main>
   );
 }

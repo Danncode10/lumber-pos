@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, type ReactNode } from "react";
 import type { CartLine, InvType, PaymentMethod, Product, Quote } from "../lib/api";
 import type { AppError } from "../lib/errors";
 import { PAYMENT_LABELS, peso, qty as showQty } from "../lib/format";
@@ -335,7 +335,8 @@ export function SellTab({ encoder }: { encoder: string }) {
       {picking && (
         <QtySheet
           key={picking.product.id}
-          product={picking.product}
+          item={picking.product}
+          badge={<StockBadge p={picking.product} />}
           start={picking.qty}
           editing={picking.editing}
           onAdd={(q) => (put(picking.product, q), setPicking(null))}
@@ -387,7 +388,27 @@ const PAD = ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫"];
  * The Qty window (like the PC's item window): the item, its Stock on Hand and Retail, a **Qty** box and a separate
  * **Unit** box, a number pad, the Amount, and **Add to invoice** (or **Update** / **Remove** for a line already on it).
  */
-function QtySheet({ product, start, editing, onAdd, onRemove, onClose }: { product: Product; start: number; editing: boolean; onAdd: (q: number) => void; onRemove: () => void; onClose: () => void }) {
+export function QtySheet({
+  item: product,
+  badge,
+  start,
+  editing,
+  busy = false,
+  error = null,
+  onAdd,
+  onRemove,
+  onClose,
+}: {
+  item: { name: string; sku: string; unit: string; priceCents: number };
+  badge?: ReactNode;
+  start: number;
+  editing: boolean;
+  busy?: boolean;
+  error?: AppError | null;
+  onAdd: (q: number) => void;
+  onRemove: () => void;
+  onClose: () => void;
+}) {
   const [text, setText] = useState(showQty(start).replace(/,/g, ""));
   const [fresh, setFresh] = useState(true);
   const n = Number(text);
@@ -415,13 +436,13 @@ function QtySheet({ product, start, editing, onAdd, onRemove, onClose }: { produ
               {product.sku} · Retail {peso(product.priceCents)} per {product.unit}
             </span>
           </div>
-          <StockBadge p={product} />
+          {badge}
         </div>
         <div className="tqtysheet__boxes">
           <label className="tfield">
             <span>Qty</span>
             <input
-              inputMode="decimal"
+              inputMode="none"
               autoFocus
               value={text}
               aria-label="Qty"
@@ -445,9 +466,10 @@ function QtySheet({ product, start, editing, onAdd, onRemove, onClose }: { produ
           <span>Amount</span>
           <strong>{ok ? peso(Math.round(n * product.priceCents)) : "—"}</strong>
         </p>
+        {error && <ErrorBanner error={error} />}
         <div className="tactions">
           {editing ? (
-            <button type="button" className="tbtn tbtn--ghost tbtn--danger" onClick={onRemove}>
+            <button type="button" className="tbtn tbtn--ghost tbtn--danger" disabled={busy} onClick={onRemove}>
               Remove
             </button>
           ) : (
@@ -455,8 +477,8 @@ function QtySheet({ product, start, editing, onAdd, onRemove, onClose }: { produ
               Cancel
             </button>
           )}
-          <button type="submit" className="tbtn tbtn--primary tbtn--wide" disabled={!ok}>
-            {editing ? "Update" : "Add to invoice"}
+          <button type="submit" className="tbtn tbtn--primary tbtn--wide" disabled={!ok || busy}>
+            {busy ? "Saving…" : editing ? "Update" : "Add to invoice"}
           </button>
         </div>
       </form>

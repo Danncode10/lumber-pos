@@ -78,6 +78,9 @@ pub struct ProductQuery {
     /// Only this category (any case). `None` = all.
     #[serde(default)]
     pub category: Option<String>,
+    /// Only items shown for sale whose Stock on Hand is NaN (not counted yet): the tablet's To do → Count.
+    #[serde(default)]
+    pub only_not_counted: bool,
     #[serde(default)]
     pub offset: i64,
     #[serde(default)]

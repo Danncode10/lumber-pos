@@ -31,6 +31,29 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Tablet: Invoices (fix a saved one), To do, Guide, no keyboard over the pad
+
+**What staff see:** the tablet's bottom bar is now **Sell · Invoices · To do · Stock · Receive**, with a **?** (Guide) at
+the top. **Invoices** lists the saved invoices of the last 60 days, newest first (INV REF NO, time, customer, CASH/CHARGE,
+who encoded it, total), or opens one by its INV REF NO; tap an item to change its **Qty** (the same Qty window, Unit beside
+it) → "SAMPLE CEMENT 40KG: Qty 12 → 10 bag. Stock updated.", or **Remove** → "Take it off the invoice?" → **Yes, take it
+off**. **To do** shows two boxes, "**7** to count" (Stock on Hand NaN) and "**1** low on stock", each listing its items;
+tap one to type the count. **Stock** gains **To count**. The **?** opens Lesson 11 (The tablet), the same file as the PC's
+Guide. The Qty window no longer opens the Android keyboard (its own pad types the number); when another box opens the
+keyboard, the bottom bars step aside, windows sit above the keyboard and the box scrolls into view.
+**Rules:** a cashier may now change the Qty of an item or take one off a saved invoice (`sale_edit_line`,
+`sale_edit_delete_line`, PC and tablet); deleting a whole invoice and changing its header stay encoder+. Every change
+writes "Invoice item changed / deleted" with the tablet's staff, old → new.
+**Why this way:** the user (2026-12-18): cashiers should edit previous transactions on the web, see what to count and what
+is low; "a pop up [keyboard] also shows … that's confusing"; a guide for every role on the web and in the Guide.
+**Where in the code:** `src/tablet/InvoicesTab.tsx`, `src/tablet/StockTab.tsx` (`todo`), `src/tablet/TabletGuide.tsx`,
+`TabletApp.tsx` (`useKeyboardRoom`), `tablet.html` (`interactive-widget=resizes-content`), `commands/sale_edit.rs`
+(`edit_line_as`, `delete_line_as`), `lan/http.rs` (`/api/invoices`, `/api/invoice`, `/api/invoice/line[/delete]`,
+`/api/tocount`), `ProductQuery::only_not_counted`, `docs/guide/lesson-11-tablet.md`.
+**Tests:** tablet server test (fix a line, stock back, logged as the tablet's staff); TabletApp tests (Invoices, To do,
+Guide).
+**Commits:** feat/tablet-cashier-qty-unit.
+
 ## 2026-12-18 · Tablet Sell = Customer Sales Entry (Qty window, past customers)
 
 **What staff see:** on the tablet, tapping an item opens a **Qty window**: the item, its Stock on Hand and Retail, a

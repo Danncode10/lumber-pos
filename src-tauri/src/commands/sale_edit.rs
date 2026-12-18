@@ -1,9 +1,10 @@
 //! Transaction → Edit/Delete Cust. Sales Entry. Thin wrappers.
 
-use super::auth::{Session, note, note_change, note_new_customer};
+use super::auth::{Session, note, note_by, note_change, note_new_customer};
 use crate::db::Db;
 use crate::db::activity::{Thing, look, newest_customer};
 use crate::db::sale_edit::{self, EditInvoice, HeaderInput};
+use crate::db::users::User;
 use crate::domain::money::Cents;
 use crate::error::AppResult;
 use tauri::State;
@@ -21,16 +22,32 @@ pub async fn sale_edit_line(
     qty: f64,
     price_cents: Cents,
 ) -> AppResult<EditInvoice> {
-    let before = look(&db, Thing::SaleLine(line_id));
-    let out = sale_edit::update_line(&db, line_id, qty, price_cents);
-    note_change(
-        &db,
-        &session,
-        &out,
-        "Invoice item changed",
-        &before,
-        Thing::SaleLine(line_id),
-    );
+    edit_line_as(&db, session.user().as_ref(), line_id, qty, price_cents)
+}
+
+/// Update an item of a saved invoice for `who` (the PC's staff or a tablet's), with its Activity Log line.
+pub fn edit_line_as(
+    db: &Db,
+    who: Option<&User>,
+    line_id: i64,
+    qty: f64,
+    price_cents: Cents,
+) -> AppResult<EditInvoice> {
+    let before = look(db, Thing::SaleLine(line_id));
+    let out = sale_edit::update_line(db, line_id, qty, price_cents);
+    if out.is_ok()
+        && let Some(said) = before.changed(&look(db, Thing::SaleLine(line_id)))
+    {
+        note_by(db, who, &out, "Invoice item changed", |_| said);
+    }
+    out
+}
+
+/// Delete an item of a saved invoice for `who`, with its Activity Log line.
+pub fn delete_line_as(db: &Db, who: Option<&User>, line_id: i64) -> AppResult<EditInvoice> {
+    let before = look(db, Thing::SaleLine(line_id));
+    let out = sale_edit::delete_line(db, line_id);
+    note_by(db, who, &out, "Invoice item deleted", |_| before.gone());
     out
 }
 
@@ -40,12 +57,7 @@ pub async fn sale_edit_delete_line(
     session: State<'_, Session>,
     line_id: i64,
 ) -> AppResult<EditInvoice> {
-    let before = look(&db, Thing::SaleLine(line_id));
-    let out = sale_edit::delete_line(&db, line_id);
-    note(&db, &session, &out, "Invoice item deleted", |_| {
-        before.gone()
-    });
-    out
+    delete_line_as(&db, session.user().as_ref(), line_id)
 }
 
 #[tauri::command]

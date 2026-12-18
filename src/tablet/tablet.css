@@ -232,7 +232,7 @@ body {
 }
 .tnav {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   border-top: 1px solid var(--border);
   background: var(--surface);
   padding-bottom: env(safe-area-inset-bottom);
@@ -619,7 +619,99 @@ body {
   display: grid;
   place-items: center;
   padding: var(--s-4);
+  overflow: auto;
+  overscroll-behavior: contain;
   background: var(--backdrop);
+}
+/* The screen keyboard is open: windows sit at the top (above it) and scroll; the bottom bars step aside. */
+.kb-open .tbackdrop {
+  place-items: start center;
+}
+.kb-open .tnav,
+.kb-open .tcartbar {
+  display: none;
+}
+.tdialog,
+.tpanel.tdialog {
+  max-height: calc(100dvh - 2 * var(--s-4));
+  overflow: auto;
+}
+
+/* The tablet's Guide (Lesson 11, the same file as the PC's Guide). */
+.tguide {
+  width: min(44rem, 100%);
+  height: min(56rem, calc(100dvh - 2 * var(--s-4)));
+  box-shadow: var(--shadow-lg);
+}
+.tguide__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  line-height: 1.55;
+}
+.tguide__body table {
+  border-collapse: collapse;
+}
+.tguide__body th,
+.tguide__body td {
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+/* Invoices and To do */
+.tinvfind {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: var(--s-3);
+}
+.tsection {
+  margin: var(--s-2) 0 0;
+  font-size: var(--text-md);
+}
+.tinv__total {
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+.ttodo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+}
+.ttodo__card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: var(--s-4);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ttodo__card strong {
+  color: var(--warn);
+  font-size: var(--text-2xl);
+  font-variant-numeric: tabular-nums;
+}
+.ttodo__card--low strong {
+  color: var(--danger);
+}
+.ttodo__card span {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+.ttodo__card small {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.ttodo__card.is-on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 .tdialog {
   width: min(28rem, 100%);
@@ -827,6 +919,12 @@ body {
 }
 
 @media (max-width: 600px) {
+  .ttodo {
+    grid-template-columns: 1fr;
+  }
+  .tnav button {
+    font-size: var(--text-xs);
+  }
   .tsell,
   .tstockpage {
     padding: var(--s-3);

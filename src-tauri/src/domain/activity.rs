@@ -493,6 +493,9 @@ mod tests {
                     "record(",
                     "record_said(",
                     "checkout_as(",
+                    // Shared with the tablet; both write their line with note_by.
+                    "edit_line_as(",
+                    "delete_line_as(",
                 ]
                 .iter()
                 .any(|w| part.contains(w));

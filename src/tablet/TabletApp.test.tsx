@@ -148,6 +148,66 @@ describe("cashier tablet (8.2)", () => {
     });
   });
 
+  it("a cashier fixes the Qty of an item on a saved invoice", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    const inv = (qty: number) => ({
+      saleId: 9,
+      invRef: "T-501",
+      soldAt: Date.UTC(2026, 11, 18, 2),
+      customer: "SAMPLE BUILDER",
+      address: "",
+      invType: "CHARGE",
+      terms: "30_DAYS",
+      encodedBy: "ana",
+      agent: "",
+      discountCents: 0,
+      totalCents: qty * 26_500,
+      lines: [{ id: 77, productId: 1, sku: "CEM-1", name: "SAMPLE CEMENT 40KG", unit: "bag", qty, priceCents: 26_500, discountCents: 0, amountCents: qty * 26_500 }],
+    });
+    routes["GET /api/invoices"] = () => ({
+      status: 200,
+      json: { items: [{ id: 9, invRef: "T-501", createdAt: Date.UTC(2026, 11, 18, 2), customer: "SAMPLE BUILDER", invType: "CHARGE", encodedBy: "ana", totals: { totalCents: 318_000 } }], total: 1 },
+    });
+    routes["GET /api/invoice"] = () => ({ status: 200, json: inv(12) });
+    routes["POST /api/invoice/line"] = () => ({ status: 200, json: inv(10) });
+    render(<TabletApp />);
+    fireEvent.click(await screen.findByRole("button", { name: "Invoices" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Invoice T-501" }));
+    const sheet = await screen.findByRole("dialog", { name: "INV REF NO T-501" });
+    fireEvent.click(within(sheet).getByRole("row", { name: "Fix SAMPLE CEMENT 40KG" }));
+    const qty = screen.getByRole("dialog", { name: "Qty of SAMPLE CEMENT 40KG" });
+    expect((within(qty).getByLabelText("Unit") as HTMLInputElement).value).toBe("bag");
+    fireEvent.click(within(qty).getByRole("button", { name: "Delete one" }));
+    fireEvent.click(within(qty).getByRole("button", { name: "Delete one" }));
+    fireEvent.click(within(qty).getByRole("button", { name: "1" }));
+    fireEvent.click(within(qty).getByRole("button", { name: "0" }));
+    fireEvent.click(within(qty).getByRole("button", { name: "Update" }));
+    expect(await within(sheet).findByText(/Qty 12 → 10 bag/)).toBeTruthy();
+    expect(calls.find((c) => c.path === "/api/invoice/line")!.body).toEqual({ lineId: 77, qty: 10, priceCents: 26_500 });
+  });
+
+  it("To do shows how many to count and how many are low", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    routes["GET /api/low"] = () => ({ status: 200, json: { items: [nails], total: 1, notCounted: 7 } });
+    routes["GET /api/tocount"] = () => ({ status: 200, json: { items: [{ ...coupling, stockCounted: false }], total: 7 } });
+    render(<TabletApp />);
+    fireEvent.click(await screen.findByRole("button", { name: "To do" }));
+    expect(await screen.findByRole("radio", { name: /7\s*to count/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /1\s*low on stock/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Stock of TEST COUPLING 1" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: /low on stock/ }));
+    expect(await screen.findByRole("button", { name: "Stock of TEST NAILS" })).toBeTruthy();
+  });
+
+  it("the ? opens the tablet guide", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    render(<TabletApp />);
+    fireEvent.click(await screen.findByRole("button", { name: "Guide" }));
+    const guide = screen.getByRole("dialog", { name: "Guide" });
+    expect(within(guide).getByText("Lesson 11: The tablet")).toBeTruthy();
+    expect(within(guide).getByText(/logged on as a cashier/)).toBeTruthy();
+  });
+
   it("a CASH sale paid by GCash needs its REF NO.", async () => {
     routes["GET /api/me"] = () => ({ status: 200, json: me });
     render(<TabletApp />);

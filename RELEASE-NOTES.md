@@ -1,4 +1,6 @@
 New
+• Tablet: Invoices tab to fix a saved invoice (change a Qty or take an item off), and To do: what to count and what is low on stock.
+• Tablet: a ? Guide for every level; the same lesson is in the Guide on the PC (Lesson 11: The tablet).
 • Tablet: a new look with three tabs. Sell shows each item's UM, Stock on Hand (red when low), Unit Price and Retail. Stock lets staff count and fix Stock on Hand and see Stock Movement. Receive logs a delivery from a supplier.
 • Cashiers can count stock and receive deliveries, on the PC and the tablet.
 • Home: a Tablets switch, on every time the program starts. Tablets connect by scanning the QR code with their camera: no address to type.
@@ -11,3 +13,6 @@ Improved
 • Profit and sales totals are now for the admin only. Cashiers and encoders don't see Sales today, Sales Summary and Charts, Insights or the profit columns.
 • Home: Daily work comes first, in big buttons (Customer Sales Entry in blue). Check Issue moved to the bottom.
 • Connected Devices: a bigger QR code, and a tip to "Add to Home screen" so the tablet opens Big A POS with one tap.
+
+Fixed
+• Tablet: the screen keyboard no longer pops up over the Qty number pad, or hides the box you type in.

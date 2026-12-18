@@ -2,7 +2,7 @@
  * The tablet's only door to the store PC (8.2): plain `fetch` to the PC's tablet server (`src-tauri/src/lan`).
  * Same shapes as the PC's `src/lib/api.ts`; the session is an HttpOnly cookie the browser keeps.
  */
-import type { CartLine, CheckoutInput, Customer, LowStock, PartyRow, Product, ProductPage, Purchase, PurchaseInput, Quote, Sale, StockLedger, User } from "../lib/api";
+import type { CartLine, CheckoutInput, Customer, EditInvoice, SalePage, LowStock, PartyRow, Product, ProductPage, Purchase, PurchaseInput, Quote, Sale, StockLedger, User } from "../lib/api";
 import { toAppError, type AppError } from "../lib/errors";
 
 export type Me = { user: User; storeName: string };
@@ -40,6 +40,16 @@ export const tabletApi = {
   logOn: (username: string, password: string) => call<Me>("/api/logon", { method: "POST", body: { username, password } }),
   logOff: () => call<void>("/api/logoff", { method: "POST" }),
   products: (search: string, offset = 0) => call<ProductPage>(`/api/products${q(search, offset)}`),
+  /** To do → Count these: items shown for sale whose Stock on Hand is NaN (not counted yet). */
+  toCount: (search: string, offset = 0) => call<ProductPage>(`/api/tocount${q(search, offset)}`),
+  /** Invoices: the saved invoices of the last 60 days, newest first. */
+  invoices: (offset = 0) => call<SalePage>(`/api/invoices${q("", offset)}`),
+  /** One saved invoice by its INV REF NO, to fix it. */
+  invoice: (invRef: string) => call<EditInvoice>(`/api/invoice?inv=${encodeURIComponent(invRef)}`),
+  /** Fix the Qty of an item on a saved invoice (stock follows). */
+  editLine: (lineId: number, qty: number, priceCents: number) => call<EditInvoice>("/api/invoice/line", { method: "POST", body: { lineId, qty, priceCents } }),
+  /** Take an item off a saved invoice (its Qty goes back to stock). */
+  deleteLine: (lineId: number) => call<EditInvoice>("/api/invoice/line/delete", { method: "POST", body: { lineId } }),
   customers: (search: string) => call<Customer[]>(`/api/customers${q(search)}`),
   /** CUSTOMER picker: who bought most recently first (30 at a time), or the ones matching the search. */
   pastCustomers: (search: string, offset = 0) => call<PastCustomer[]>(`/api/customers/past${q(search, offset)}`),

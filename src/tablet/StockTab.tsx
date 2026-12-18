@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Product, StockLedger } from "../lib/api";
 import type { AppError } from "../lib/errors";
 import { qty, stockText } from "../lib/format";
@@ -11,49 +11,89 @@ import { ItemFacts, ListState, MoreOnScroll, SearchBox, StockBadge, useItems } f
  * up with the shop. Tap an item: its facts, the count box, and its Stock Movement of the last 90 days. A count is
  * saved like Product Entry → Edit → Stock on Hand (a stock line and an Activity Log line with old → new).
  */
-export function StockTab() {
+type Show = "all" | "low" | "count";
+
+/**
+ * `todo` = the To do tab (owner, 2026-12-18): what to count (NaN, not counted yet) and what is low on stock, each
+ * with how many, so staff see the work at a glance. Otherwise the Stock tab: All items / Low on stock / To count.
+ */
+export function StockTab({ todo = false }: { todo?: boolean }) {
   const [search, setSearch] = useState("");
-  const [lowOnly, setLowOnly] = useState(false);
-  const list = useItems(search);
+  const [show, setShow] = useState<Show>(todo ? "count" : "all");
+  const list = useItems(search, show === "count" ? "count" : "all");
   const [low, setLow] = useState<Product[] | null>(null);
+  const [lowTotal, setLowTotal] = useState<number | null>(null);
+  const [notCounted, setNotCounted] = useState<number | null>(null);
   const [lowError, setLowError] = useState<AppError | null>(null);
   const [open, setOpen] = useState<Product | null>(null);
 
-  const loadLow = () => {
+  const loadLow = useCallback(() => {
     setLowError(null);
     tabletApi
       .low()
-      .then((l) => setLow(l.items))
+      .then((l) => (setLow(l.items), setLowTotal(l.total), setNotCounted(l.notCounted)))
       .catch((e: AppError) => setLowError(e));
-  };
+  }, []);
   useEffect(() => {
-    if (lowOnly) loadLow();
-  }, [lowOnly]);
+    if (todo || show === "low") loadLow();
+  }, [todo, show, loadLow]);
 
+  const lowOnly = show === "low";
   const shown = lowOnly ? low : list.items;
   const changed = (p: Product) => {
     list.replace(p);
     setLow((old) => old?.map((x) => (x.id === p.id ? p : x)) ?? old);
     setOpen(p);
+    if (todo) loadLow();
   };
+  const choices: { id: Show; label: string }[] = todo
+    ? [
+        { id: "count", label: `Count these${notCounted === null ? "" : ` (${notCounted.toLocaleString("en-PH")})`}` },
+        { id: "low", label: `Low on stock${lowTotal === null ? "" : ` (${lowTotal.toLocaleString("en-PH")})`}` },
+      ]
+    : [
+        { id: "all", label: "All items" },
+        { id: "low", label: "Low on stock" },
+        { id: "count", label: "To count" },
+      ];
 
   return (
     <div className="tstockpage">
-      <div className="tstockpage__bar">
-        <SearchBox value={search} onChange={(v) => (setSearch(v), setLowOnly(false))} label="Search stock" />
-        <div className="tseg tseg--small" role="radiogroup" aria-label="Show">
-          <button type="button" role="radio" aria-checked={!lowOnly} className={!lowOnly ? "is-on" : ""} onClick={() => setLowOnly(false)}>
-            All items
+      {todo && (
+        <div className="ttodo" role="radiogroup" aria-label="To do">
+          <button type="button" role="radio" aria-checked={show === "count"} className={`ttodo__card${show === "count" ? " is-on" : ""}`} onClick={() => setShow("count")}>
+            <strong>{notCounted === null ? "…" : notCounted.toLocaleString("en-PH")}</strong>
+            <span>to count</span>
+            <small>Stock on Hand is NaN: count them on the shelf and type the count.</small>
           </button>
-          <button type="button" role="radio" aria-checked={lowOnly} className={lowOnly ? "is-on" : ""} onClick={() => setLowOnly(true)}>
-            Low on stock
+          <button type="button" role="radio" aria-checked={show === "low"} className={`ttodo__card ttodo__card--low${show === "low" ? " is-on" : ""}`} onClick={() => setShow("low")}>
+            <strong>{lowTotal === null ? "…" : lowTotal.toLocaleString("en-PH")}</strong>
+            <span>low on stock</span>
+            <small>At or below their warn level: tell the owner what to order.</small>
           </button>
         </div>
+      )}
+      <div className="tstockpage__bar">
+        <SearchBox value={search} onChange={(v) => (setSearch(v), lowOnly && setShow(todo ? "count" : "all"))} label="Search stock" />
+        {!todo && (
+          <div className="tseg tseg--small" role="radiogroup" aria-label="Show">
+            {choices.map((c) => (
+              <button key={c.id} type="button" role="radio" aria-checked={show === c.id} className={show === c.id ? "is-on" : ""} onClick={() => setShow(c.id)}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {lowOnly ? (
         <ListState items={low} error={lowError} onRetry={loadLow} empty="Nothing is low on stock." />
       ) : (
-        <ListState items={list.items} error={list.error} onRetry={list.reload} empty="No item matches. Try fewer letters or the item code." />
+        <ListState
+          items={list.items}
+          error={list.error}
+          onRetry={list.reload}
+          empty={show === "count" ? (search ? "No item to count matches." : "Every item is counted. Nothing to do here.") : "No item matches. Try fewer letters or the item code."}
+        />
       )}
       <ul className="tlist tlist--grid">
         {shown?.map((p) => (

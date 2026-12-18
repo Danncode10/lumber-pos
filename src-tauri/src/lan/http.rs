@@ -6,8 +6,10 @@ use crate::commands::auth::note_by;
 use crate::commands::catalog::stock_change_as;
 use crate::commands::parties::party_add_as;
 use crate::commands::purchases::purchase_save_as;
+use crate::commands::sale_edit::{delete_line_as, edit_line_as};
 use crate::commands::sales::checkout_as;
 use crate::db::products::StockReason;
+use crate::db::sale_edit::{self, EditInvoice};
 use crate::db::sales::{self, CartLine, CheckoutInput};
 use crate::db::users::{self, User};
 use crate::db::{Db, customers, parties, products, purchases, settings, stock};
@@ -73,6 +75,11 @@ pub(super) fn routes<R: Runtime>(app: AppHandle<R>) -> Router {
         .route("/api/checkout", post(checkout::<R>))
         .route("/api/stock", post(count_stock::<R>))
         .route("/api/low", get(low_stock::<R>))
+        .route("/api/tocount", get(to_count::<R>))
+        .route("/api/invoices", get(recent_invoices::<R>))
+        .route("/api/invoice", get(open_invoice::<R>))
+        .route("/api/invoice/line", post(edit_invoice_line::<R>))
+        .route("/api/invoice/line/delete", post(delete_invoice_line::<R>))
         .route("/api/moves", get(item_moves::<R>))
         .route(
             "/api/suppliers",
@@ -382,6 +389,103 @@ async fn count_stock<R: Runtime>(
     )?))
 }
 
+/// To do → Count these: items shown for sale whose Stock on Hand is NaN (not counted yet), 50 at a time.
+async fn to_count<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Query(f): Query<Find>,
+) -> ApiResult<products::ProductPage> {
+    staff(&app, &headers, "products_list")?;
+    let q = ProductQuery {
+        query: f.q,
+        offset: f.offset,
+        limit: PAGE_ROWS,
+        only_not_counted: true,
+        ..ProductQuery::default()
+    };
+    Ok(Json(products::page(&app.state::<Db>(), &q)?))
+}
+
+/// Days of invoices the tablet's Invoices tab lists (older ones: type the INV REF NO).
+const INVOICE_DAYS: i64 = 60;
+
+/// Invoices tab: the saved invoices of the last 60 days, newest first, 30 at a time.
+async fn recent_invoices<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Query(f): Query<Find>,
+) -> ApiResult<sales::SalePage> {
+    staff(&app, &headers, "sale_edit_find")?;
+    const DAY_MS: i64 = 24 * 60 * 60 * 1000;
+    let now = crate::db::now_ms();
+    Ok(Json(sales::page(
+        &app.state::<Db>(),
+        now - INVOICE_DAYS * DAY_MS,
+        now + DAY_MS,
+        f.offset,
+        30,
+    )?))
+}
+
+#[derive(Deserialize)]
+struct InvRef {
+    inv: String,
+}
+
+/// Open one invoice by its INV REF NO (its items, Qty, Unit, S-Price, Amount) to fix it.
+async fn open_invoice<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Query(i): Query<InvRef>,
+) -> ApiResult<EditInvoice> {
+    staff(&app, &headers, "sale_edit_find")?;
+    Ok(Json(sale_edit::find(&app.state::<Db>(), &i.inv)?))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LineEdit {
+    line_id: i64,
+    qty: f64,
+    price_cents: i64,
+}
+
+/// Fix the Qty of an item on a saved invoice (stock follows, like Edit/Delete Cust. Sales Entry).
+async fn edit_invoice_line<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Json(l): Json<LineEdit>,
+) -> ApiResult<EditInvoice> {
+    let user = staff(&app, &headers, "sale_edit_line")?;
+    Ok(Json(edit_line_as(
+        &app.state::<Db>(),
+        Some(&user),
+        l.line_id,
+        l.qty,
+        l.price_cents,
+    )?))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct LineId {
+    line_id: i64,
+}
+
+/// Take an item off a saved invoice (its Qty goes back to stock).
+async fn delete_invoice_line<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Json(l): Json<LineId>,
+) -> ApiResult<EditInvoice> {
+    let user = staff(&app, &headers, "sale_edit_delete_line")?;
+    Ok(Json(delete_line_as(
+        &app.state::<Db>(),
+        Some(&user),
+        l.line_id,
+    )?))
+}
+
 /// Stock tab → Low on stock: the items at or below their warn level.
 async fn low_stock<R: Runtime>(
     State(app): State<AppHandle<R>>,
@@ -621,6 +725,50 @@ mod tests {
         assert_eq!(
             by, "ana/ana",
             "Encode by and Sales Agent are the tablet's staff, not what it sent"
+        );
+
+        // A cashier fixes a saved invoice on the tablet: the Qty of an item, stock follows (owner, 2026-12-18).
+        let list = call(port, "GET", "/api/invoices", Some(&cookie), None);
+        assert_eq!(list.status, 200, "{}", list.body);
+        assert!(list.body.contains(r#""invRef":"T-9""#), "{}", list.body);
+        let inv = call(port, "GET", "/api/invoice?inv=T-9", Some(&cookie), None);
+        assert_eq!(inv.status, 200, "{}", inv.body);
+        let line_id: i64 = db
+            .conn()
+            .query_row(
+                "SELECT si.id FROM sale_items si JOIN sales s ON s.id = si.sale_id WHERE s.inv_ref = 'T-9'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let fixed = call(
+            port,
+            "POST",
+            "/api/invoice/line",
+            Some(&cookie),
+            Some(&format!(
+                r#"{{"lineId":{line_id},"qty":1,"priceCents":{}}}"#,
+                cement.price_cents
+            )),
+        );
+        assert_eq!(fixed.status, 200, "{}", fixed.body);
+        assert_eq!(
+            products::get(&db, cement.id).unwrap().stock,
+            49.0,
+            "1 back to stock"
+        );
+        let fixed_by: String = db
+            .conn()
+            .query_row(
+                "SELECT username FROM activity WHERE action = 'Invoice item changed' ORDER BY id DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(fixed_by, "ana");
+        assert_eq!(
+            call(port, "GET", "/api/tocount", Some(&cookie), None).status,
+            200
         );
 
         // A cashier's discount needs a supervisor there too.

@@ -57,7 +57,8 @@ export function ItemFacts({ p }: { p: Product }) {
 }
 
 /** Search box and the item list, 50 at a time, more as you scroll (RULES §10). */
-export function useItems(search: string) {
+/** `count` = only the items not counted yet (NaN), for To do. */
+export function useItems(search: string, source: "all" | "count" = "all") {
   const [items, setItems] = useState<Product[] | null>(null);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<AppError | null>(null);
@@ -68,7 +69,7 @@ export function useItems(search: string) {
     const id = ++req.current;
     if (from > 0) setMore(true);
     try {
-      const page = await tabletApi.products(text.trim(), from);
+      const page = source === "count" ? await tabletApi.toCount(text.trim(), from) : await tabletApi.products(text.trim(), from);
       if (id !== req.current) return;
       setItems((old) => (from === 0 ? page.items : [...(old ?? []), ...page.items]));
       setTotal(page.total);
@@ -78,7 +79,7 @@ export function useItems(search: string) {
     } finally {
       if (id === req.current) setMore(false);
     }
-  }, []);
+  }, [source]);
 
   useEffect(() => {
     const t = setTimeout(() => void load(search, 0), 200);
