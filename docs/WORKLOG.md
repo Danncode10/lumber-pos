@@ -31,6 +31,29 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Tablet: encoders add and edit items; what is only on the PC; icons
+
+**What staff see:** the tablet's tabs and buttons use line icons (no emoji). An **encoder** or the **admin** sees a note
+under the top bar: what the tablet has and what stays on the PC (encoder: "Product Entry in full, Edit/Delete papers and
+returns, payments, invoices older than 60 days, and the reports"; admin: "Profit and sales totals, staff and levels,
+Settings…"), hidden with **OK** on that tablet. They also get **Stock → New item** and **Edit item** (in an item's
+window): Description, Category, Item Code (the next free one suggested), Um, Stante, Unit Price (cost), Retail Price,
+Credit Price, Warn at, and Stock on Hand now for a new item. Lumber stays on the PC. **Invoices** says it fixes the last
+60 days; an older one (typed by INV REF NO) answers "INV REF NO 123 is older than 60 days. Fix it on the PC: Transaction
+→ Edit/Delete Cust. Sales Entry." A cashier sees none of the item buttons and no note.
+**Example:** Eli (encoder) → Stock → New item → SAMPLE ELBOW 1/2, PLUMBING (code PLU-7 filled in), pc, Retail 45 → Add
+item; the Activity Log says "Item added" by eli.
+**Rules:** `/api/item` needs `product_save` (encoder+); `/api/invoice` and the line edits refuse invoices older than 60
+days (also when called directly).
+**Why this way:** the user (2026-12-18): no emoji, encoders add products and do all a cashier does, invoices older than 60
+days on the PC, and tell encoders and the admin that their tablet is limited.
+**Where in the code:** `src/tablet/ItemForm.tsx`, `StockTab.tsx` (`canEditItems`), `TabletApp.tsx` (`MoreOnPc`, icons),
+`components/Icon.tsx`, `commands/catalog.rs` (`product_save_as`), `lan/http.rs` (`/api/item`, `/api/item/lists`,
+`/api/item/code`, `recent_enough`), `docs/guide/lesson-11-tablet.md` (levels table, section 6).
+**Tests:** tablet server test (old invoice refused, cashier can't add an item); TabletApp tests (encoder New item,
+cashier sees none).
+**Commits:** feat/tablet-cashier-qty-unit.
+
 ## 2026-12-18 · Tablet: Invoices (fix a saved one), To do, Guide, no keyboard over the pad
 
 **What staff see:** the tablet's bottom bar is now **Sell · Invoices · To do · Stock · Receive**, with a **?** (Guide) at

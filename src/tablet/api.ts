@@ -2,7 +2,7 @@
  * The tablet's only door to the store PC (8.2): plain `fetch` to the PC's tablet server (`src-tauri/src/lan`).
  * Same shapes as the PC's `src/lib/api.ts`; the session is an HttpOnly cookie the browser keeps.
  */
-import type { CartLine, CheckoutInput, Customer, EditInvoice, SalePage, LowStock, PartyRow, Product, ProductPage, Purchase, PurchaseInput, Quote, Sale, StockLedger, User } from "../lib/api";
+import type { CartLine, CheckoutInput, Customer, EditInvoice, ProductInput, SalePage, LowStock, PartyRow, Product, ProductPage, Purchase, PurchaseInput, Quote, Sale, StockLedger, User } from "../lib/api";
 import { toAppError, type AppError } from "../lib/errors";
 
 export type Me = { user: User; storeName: string };
@@ -42,6 +42,12 @@ export const tabletApi = {
   products: (search: string, offset = 0) => call<ProductPage>(`/api/products${q(search, offset)}`),
   /** To do → Count these: items shown for sale whose Stock on Hand is NaN (not counted yet). */
   toCount: (search: string, offset = 0) => call<ProductPage>(`/api/tocount${q(search, offset)}`),
+  /** + New item / Edit item (encoders and the admin): saved like Product Entry. */
+  saveItem: (input: ProductInput) => call<Product>("/api/item", { method: "POST", body: input }),
+  /** The item form's Category and Um choices. */
+  itemLists: () => call<{ categories: string[]; units: [string, boolean][] }>("/api/item/lists"),
+  /** The next free Item Code of a category. */
+  itemCode: (category: string) => call<string>(`/api/item/code?category=${encodeURIComponent(category)}`),
   /** Invoices: the saved invoices of the last 60 days, newest first. */
   invoices: (offset = 0) => call<SalePage>(`/api/invoices${q("", offset)}`),
   /** One saved invoice by its INV REF NO, to fix it. */

@@ -216,7 +216,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   on). **Devices that have logged on** lists every tablet or phone used, now or before: Device, Address, Staff, Log ons
   (how many times), First, Last; newest first, at most 100. Phones work the same way as tablets.
 - On the tablet: **User Validation** (Username, Password, OK), then **Sell · Invoices · To do · Stock · Receive** at the
-  bottom and a **?** (Guide) at the top (owner and user, 2026-12-18; light look, built for an 11" tablet held either
+  bottom and **Guide** at the top (owner and user, 2026-12-18; light look, built for an 11" tablet held either
   way and for phones):
   - **Sell** (first, the cashier's main page) = Customer Sales Entry: search; every item shows Description, Code, Stante,
     **UM**, **Unit Price**, **Retail Price**, **Credit Price** (when set) and **Stock on Hand** (red "Low · warn at 5" or
@@ -237,7 +237,13 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   - **Receive**: a delivery from a supplier like Purchase Entry: SUPPLIER (or **+ Add supplier**), INV REF NO, CASH /
     CHARGE with TERMS in days, then each item's Qty, Unit, Unit Price and Retail (filled from the item); SAVE adds the
     stock at once. Cashiers may receive.
-  - **?**: Lesson 11 (The tablet) of the staff guide, the same file the PC's Guide shows.
+  - **Guide** (top bar): Lesson 11 (The tablet) of the staff guide, the same file the PC's Guide shows.
+  - **Encoders and the admin** also get **New item** (Stock) and **Edit item** (in an item's window; not lumber), saved
+    like Product Entry (Description, Category, Item Code suggested, Um, Stante, Unit Price, Retail Price, Credit Price,
+    Warn at, Stock on Hand for a new item), and a note at the top saying what is only on the PC (OK hides it).
+  - **Invoices older than 60 days** are fixed on the PC only: "INV REF NO 123 is older than 60 days. Fix it on the
+    PC: Transaction → Edit/Delete Cust. Sales Entry."
+  - Line icons (no emoji) on the tabs and buttons.
   - The screen keyboard never hides what is typed: while it is open the bottom bars step aside, windows sit above it
     and the box scrolls into view.
 - The PC saves it like Customer Sales Entry: prices from the database, stock down at once, Encode by = the tablet's

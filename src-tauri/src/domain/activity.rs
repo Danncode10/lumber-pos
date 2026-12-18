@@ -496,6 +496,7 @@ mod tests {
                     // Shared with the tablet; both write their line with note_by.
                     "edit_line_as(",
                     "delete_line_as(",
+                    "product_save_as(",
                 ]
                 .iter()
                 .any(|w| part.contains(w));

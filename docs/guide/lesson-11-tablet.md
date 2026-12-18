@@ -6,11 +6,13 @@ The example in this lesson: **Ana** (cashier) sells **12 bags of SAMPLE CEMENT 4
 
 **Everyone can use the tablet.** What each level sees:
 
-| Level | On the tablet |
-|---|---|
-| Cashier | Sell, Invoices (fix the Qty or take an item off), To do, Stock (count), Receive |
-| Encoder | The same as a cashier |
-| Admin | The same; profit and sales totals stay on the PC |
+| Level | On the tablet | Only on the PC |
+|---|---|---|
+| Cashier | Sell, Invoices (fix the Qty or take an item off), To do, Stock (count), Receive | |
+| Encoder | Everything a cashier does, plus **New item** and **Edit item** (Stock) | Product Entry in full, Edit/Delete papers and returns, payments, invoices older than 60 days, reports |
+| Admin | The same as an encoder | Profit and sales totals, staff and levels, Settings, and the rest of the program |
+
+The tablet has the daily work. An encoder or the admin sees a short note at the top saying what is only on the PC; tap **OK** to hide it.
 
 ## 1. Connect the tablet
 
@@ -25,7 +27,7 @@ The example in this lesson: **Ana** (cashier) sells **12 bags of SAMPLE CEMENT 4
 
 - **Next time:** in Chrome, tap **⋮ → Add to Home screen**. Then the **Big A POS** icon opens it.
 - **"Can't reach the PC"?** The PC must be on, with the program open and **Tablets** on, and the tablet on the shop's Wi-Fi.
-- **Guide:** the **?** at the top of the tablet opens this lesson.
+- **Guide:** the **Guide** button at the top of the tablet opens this lesson.
 
 ## 2. Sell (the cashier's main page)
 
@@ -59,7 +61,7 @@ SAMPLE BUILDERS only took **10 bags**, not 12.
 **You should see:** *"SAMPLE CEMENT 40KG: Qty 12 → 10 bag. Stock updated."* The 2 extra bags go back into Stock on Hand, and the Activity Log keeps who changed it.
 
 - **The customer didn't take it at all?** Tap the item, then **Remove**, then **Yes, take it off**. Its Qty goes back to stock.
-- **The list shows the last 60 days.** An older invoice: type its INV REF NO.
+- **Only the last 60 days.** The tablet lists and fixes invoices of the last 60 days. An older one is fixed on the PC: **Transaction → Edit/Delete Cust. Sales Entry** (encoder or admin). The tablet says so if you type its INV REF NO.
 - **Deleting a whole invoice** stays on the PC (Edit/Delete Cust. Sales Entry, encoder or admin).
 
 ## 4. To do: what to count, what is low
@@ -80,6 +82,22 @@ Two boxes at the top say how many items wait for you.
 - **Stock:** every item with its Stock on Hand. **All items**, **Low on stock** or **To count**. Tap an item to type a new count and to see its **Stock Movement** of the last 90 days.
 - **Receive:** a delivery from a supplier. Pick the **SUPPLIER** (or **+ Add supplier**), type the **INV REF NO**, tap the items, type each **Qty**, **Unit Price** and **Retail**, then **SAVE**. The stock goes up at once.
 
-## 6. Log off
+## 6. Add or change an item (encoder, admin)
+
+**Where:** the tablet's **Stock** tab, **New item**
+
+A new item arrived that isn't in the list yet: **SAMPLE ELBOW 1/2**.
+
+1. Tap **New item**.
+2. Type the **Description**, pick the **Category** (the next free **Item Code** fills in by itself), the **Um** and the **Stante**.
+3. Type the **Unit Price** (cost) and the **Retail Price** with VAT, as on the shelf. **Credit Price** and **Warn at** can wait (Warn at stays NaN).
+4. Type the **Stock on Hand now** if you know it, then tap **Add item**.
+
+**You should see:** the item in the list with its Stock on Hand, ready to sell on the tablet and the PC.
+
+- **Change an item:** tap it in **Stock**, then **Edit item**. To change its Stock on Hand use **Save count** instead.
+- **Lumber** (priced by board foot) is added and changed on the PC.
+
+## 7. Log off
 
 Tap **Log off** at the top right before you hand the tablet to someone else. The next person logs on with their own name, so the PC knows who did what.

@@ -70,6 +70,9 @@ export function InvoicesTab() {
       </form>
       {findError && <ErrorBanner error={findError} />}
       <h2 className="tsection">Invoices of the last 60 days</h2>
+      <p className="tmuted tnote">
+        The tablet fixes invoices of the last 60 days. An older one is fixed on the PC: Transaction → Edit/Delete Cust. Sales Entry (encoder or admin).
+      </p>
       {error && <ErrorBanner error={error} onRetry={() => load(0)} />}
       {!withInvRef && !error && <p className="tmuted tcenter">Loading invoices…</p>}
       {withInvRef?.length === 0 && <p className="tmuted tcenter">No invoices in the last 60 days.</p>}

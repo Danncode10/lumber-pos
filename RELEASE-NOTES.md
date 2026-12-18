@@ -1,4 +1,5 @@
 New
+• Tablet: encoders and the admin can add a new item and edit an item (Stock → New item), and see a note on what stays on the PC. Invoices older than 60 days are fixed on the PC.
 • Tablet: Invoices tab to fix a saved invoice (change a Qty or take an item off), and To do: what to count and what is low on stock.
 • Tablet: a ? Guide for every level; the same lesson is in the Guide on the PC (Lesson 11: The tablet).
 • Tablet: a new look with three tabs. Sell shows each item's UM, Stock on Hand (red when low), Unit Price and Retail. Stock lets staff count and fix Stock on Hand and see Stock Movement. Receive logs a delivery from a supplier.
@@ -8,6 +9,7 @@ New
 • The printed slip has the columns Qty, Unit, Articles, Unit price and Amount.
 
 Improved
+• Tablet: clear line icons on the tabs and buttons.
 • Tablet Sell works like Customer Sales Entry: a Qty window with separate Qty and Unit boxes and a number pad, the same invoice columns and fields, and Past customers (newest buyer first) when you tap CUSTOMER.
 • Download CSV and Export all data show a Saving… window, then Open and Show in folder.
 • Profit and sales totals are now for the admin only. Cashiers and encoders don't see Sales today, Sales Summary and Charts, Insights or the profit columns.

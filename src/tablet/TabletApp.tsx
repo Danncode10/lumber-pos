@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { AppError } from "../lib/errors";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { Icon, type IconName } from "../components/Icon";
 import { LogoBadge } from "../components/Logo";
 import { TABLET_LOGGED_OFF, tabletApi, type Me } from "./api";
 import { InvoicesTab } from "./InvoicesTab";
@@ -100,13 +101,54 @@ function TabletLogOn({ onDone }: { onDone: (m: Me) => void }) {
 
 type Tab = "sell" | "invoices" | "todo" | "stock" | "receive";
 
-const TABS: { id: Tab; label: string; icon: string; hint: string }[] = [
-  { id: "sell", label: "Sell", icon: "🛒", hint: "Customer Sales Entry" },
-  { id: "invoices", label: "Invoices", icon: "🧾", hint: "Fix a saved invoice" },
-  { id: "todo", label: "To do", icon: "✅", hint: "What to count, what is low on stock" },
-  { id: "stock", label: "Stock", icon: "📦", hint: "Stock on Hand, count, movement" },
-  { id: "receive", label: "Receive", icon: "🚚", hint: "Delivery from a supplier" },
+const TABS: { id: Tab; label: string; icon: IconName; hint: string }[] = [
+  { id: "sell", label: "Sell", icon: "cart", hint: "Customer Sales Entry" },
+  { id: "invoices", label: "Invoices", icon: "receipt", hint: "Fix a saved invoice" },
+  { id: "todo", label: "To do", icon: "listcheck", hint: "What to count, what is low on stock" },
+  { id: "stock", label: "Stock", icon: "box", hint: "Stock on Hand, count, movement" },
+  { id: "receive", label: "Receive", icon: "truck", hint: "Delivery from a supplier" },
 ];
+
+/** Encoders and the admin: the tablet has the daily work; the rest of their level is on the PC (the user, 2026-12-18). */
+const MORE_ON_PC: Record<string, string> = {
+  encoder:
+    "You are an encoder: here you can also add and edit items (Stock → New item). The rest of your work is on the PC: Product Entry in full, Edit/Delete papers and returns, payments, invoices older than 60 days, and the reports.",
+  admin:
+    "You are the admin: the tablet has the daily work. Profit and sales totals, staff and levels, Settings, prices in bulk and everything else are on the PC.",
+};
+
+function MoreOnPc({ level }: { level: string }) {
+  const key = `tablet-more-on-pc-${level}`;
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(key) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const text = MORE_ON_PC[level];
+  if (!text || hidden) return <div />;
+  return (
+    <div className="tmore" role="note">
+      <Icon name="info" />
+      <p>{text}</p>
+      <button
+        type="button"
+        className="tbtn tbtn--ghost tbtn--small"
+        onClick={() => {
+          setHidden(true);
+          try {
+            localStorage.setItem(key, "1");
+          } catch {
+            /* private mode: hidden until the page reloads */
+          }
+        }}
+      >
+        OK
+      </button>
+    </div>
+  );
+}
 
 /**
  * The screen keyboard (Android) must never hide what is typed in: while a box that opens it has focus, the bottom
@@ -162,25 +204,26 @@ function TabletShell({ me, onLogOff }: { me: Me; onLogOff: () => void }) {
             {me.user.staffName} · {LEVEL_WORDS[me.user.level] ?? me.user.level}
           </span>
         </div>
-        <button type="button" className="tbtn tbtn--ghost tbtn--round" aria-label="Guide" title="How to use the tablet" onClick={() => setGuide(true)}>
-          ?
+        <button type="button" className="tbtn tbtn--ghost tbtn--icon" aria-label="Guide" title="How to use the tablet" onClick={() => setGuide(true)}>
+          <Icon name="help" /> <span className="ttop__label">Guide</span>
         </button>
-        <button type="button" className="tbtn tbtn--ghost" onClick={onLogOff}>
-          Log off
+        <button type="button" className="tbtn tbtn--ghost tbtn--icon" onClick={onLogOff}>
+          <Icon name="logout" /> Log off
         </button>
       </header>
+      <MoreOnPc level={me.user.level} />
       <div className="tapp__body">
         {tab === "sell" && <SellTab encoder={me.user.username} />}
         {tab === "invoices" && <InvoicesTab />}
         {tab === "todo" && <StockTab key="todo" todo />}
-        {tab === "stock" && <StockTab key="stock" />}
+        {tab === "stock" && <StockTab key="stock" canEditItems={me.user.level !== "cashier"} />}
         {tab === "receive" && <ReceiveTab />}
       </div>
       <nav className="tnav" aria-label="Tabs">
         {TABS.map((t) => (
           <button key={t.id} type="button" className={tab === t.id ? "is-on" : ""} aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)} title={t.hint}>
-            <span className="tnav__icon" aria-hidden="true">
-              {t.icon}
+            <span className="tnav__icon">
+              <Icon name={t.icon} size={24} />
             </span>
             {t.label}
           </button>

@@ -3,7 +3,9 @@ import type { Product, StockLedger } from "../lib/api";
 import type { AppError } from "../lib/errors";
 import { qty, stockText } from "../lib/format";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { Icon } from "../components/Icon";
 import { tabletApi } from "./api";
+import { ItemForm } from "./ItemForm";
 import { ItemFacts, ListState, MoreOnScroll, SearchBox, StockBadge, useItems } from "./items";
 
 /**
@@ -17,7 +19,7 @@ type Show = "all" | "low" | "count";
  * `todo` = the To do tab (owner, 2026-12-18): what to count (NaN, not counted yet) and what is low on stock, each
  * with how many, so staff see the work at a glance. Otherwise the Stock tab: All items / Low on stock / To count.
  */
-export function StockTab({ todo = false }: { todo?: boolean }) {
+export function StockTab({ todo = false, canEditItems = false }: { todo?: boolean; canEditItems?: boolean }) {
   const [search, setSearch] = useState("");
   const [show, setShow] = useState<Show>(todo ? "count" : "all");
   const list = useItems(search, show === "count" ? "count" : "all");
@@ -26,6 +28,8 @@ export function StockTab({ todo = false }: { todo?: boolean }) {
   const [notCounted, setNotCounted] = useState<number | null>(null);
   const [lowError, setLowError] = useState<AppError | null>(null);
   const [open, setOpen] = useState<Product | null>(null);
+  /** The item form: `null` = + New item, a product = Edit item. */
+  const [editing, setEditing] = useState<Product | null | undefined>(undefined);
 
   const loadLow = useCallback(() => {
     setLowError(null);
@@ -75,6 +79,11 @@ export function StockTab({ todo = false }: { todo?: boolean }) {
       )}
       <div className="tstockpage__bar">
         <SearchBox value={search} onChange={(v) => (setSearch(v), lowOnly && setShow(todo ? "count" : "all"))} label="Search stock" />
+        {canEditItems && !todo && (
+          <button type="button" className="tbtn tbtn--primary tbtn--icon" onClick={() => setEditing(null)}>
+            <Icon name="plus" /> New item
+          </button>
+        )}
         {!todo && (
           <div className="tseg tseg--small" role="radiogroup" aria-label="Show">
             {choices.map((c) => (
@@ -118,12 +127,28 @@ export function StockTab({ todo = false }: { todo?: boolean }) {
         ))}
       </ul>
       {!lowOnly && list.items && <MoreOnScroll shown={list.items.length} total={list.total} busy={list.more} onMore={list.next} />}
-      {open && <CountSheet item={open} onSaved={changed} onClose={() => setOpen(null)} />}
+      {open && editing === undefined && (
+        <CountSheet item={open} onSaved={changed} onClose={() => setOpen(null)} onEdit={canEditItems && !open.lumber ? () => setEditing(open) : undefined} />
+      )}
+      {editing !== undefined && (
+        <ItemForm
+          item={editing}
+          onSaved={(p) => {
+            setEditing(undefined);
+            if (editing) changed(p);
+            else {
+              list.reload();
+              setOpen(p);
+            }
+          }}
+          onClose={() => setEditing(undefined)}
+        />
+      )}
     </div>
   );
 }
 
-function CountSheet({ item, onSaved, onClose }: { item: Product; onSaved: (p: Product) => void; onClose: () => void }) {
+function CountSheet({ item, onSaved, onClose, onEdit }: { item: Product; onSaved: (p: Product) => void; onClose: () => void; onEdit?: (() => void) | undefined }) {
   const [text, setText] = useState(item.stockCounted ? qty(item.stock) : "");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -174,9 +199,16 @@ function CountSheet({ item, onSaved, onClose }: { item: Product; onSaved: (p: Pr
               {item.location ? ` · Stante ${item.location}` : ""}
             </span>
           </div>
-          <button type="button" className="tbtn tbtn--ghost" onClick={onClose} aria-label="Close">
-            Close
-          </button>
+          <div className="tactions">
+            {onEdit && (
+              <button type="button" className="tbtn tbtn--ghost tbtn--icon" onClick={onEdit}>
+                <Icon name="pencil" /> Edit item
+              </button>
+            )}
+            <button type="button" className="tbtn tbtn--ghost" onClick={onClose} aria-label="Close">
+              Close
+            </button>
+          </div>
         </div>
         <div className="tsheet__now">
           <StockBadge p={item} />

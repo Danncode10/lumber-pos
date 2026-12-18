@@ -1,6 +1,6 @@
 //! Products and stock commands. Thin wrappers over `db::products`.
 
-use super::auth::{Session, note, note_by, note_change};
+use super::auth::{Session, note, note_by};
 use crate::db::Db;
 use crate::db::activity::{Thing, look};
 use crate::db::categories;
@@ -35,14 +35,23 @@ pub async fn product_save(
     session: State<'_, Session>,
     input: ProductInput,
 ) -> AppResult<Product> {
-    let before = input.id.map(|id| look(&db, Thing::Item(id)));
-    let out = products::save_by(&db, &input, &session.require()?.username);
+    product_save_as(&db, &session.require()?, input)
+}
+
+/// Add or change an item for `user` (the PC's staff or a tablet's), with its Activity Log line.
+pub fn product_save_as(db: &Db, user: &User, input: ProductInput) -> AppResult<Product> {
+    let before = input.id.map(|id| look(db, Thing::Item(id)));
+    let out = products::save_by(db, &input, &user.username);
     match (&before, input.id) {
         (Some(b), Some(id)) => {
-            note_change(&db, &session, &out, "Item changed", b, Thing::Item(id));
+            if out.is_ok()
+                && let Some(said) = b.changed(&look(db, Thing::Item(id)))
+            {
+                note_by(db, Some(user), &out, "Item changed", |_| said);
+            }
         }
-        _ => note(&db, &session, &out, "Item added", |p| {
-            look(&db, Thing::Item(p.id)).added()
+        _ => note_by(db, Some(user), &out, "Item added", |p: &Product| {
+            look(db, Thing::Item(p.id)).added()
         }),
     }
     out

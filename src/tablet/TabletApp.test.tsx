@@ -214,6 +214,36 @@ describe("cashier tablet (8.2)", () => {
     expect(screen.queryByRole("row", { name: "Change TEST COUPLING 1" })).toBeNull();
   });
 
+  it("an encoder adds a new item on the tablet, and is told the rest is on the PC", async () => {
+    const enc = { ...me, user: { ...me.user, username: "eli", staffName: "Sample Eli", level: "encoder" } };
+    routes["GET /api/me"] = () => ({ status: 200, json: enc });
+    routes["GET /api/item/lists"] = () => ({ status: 200, json: { categories: ["PLUMBING"], units: [["pc", false], ["kg", true]] } });
+    routes["GET /api/item/code"] = () => ({ status: 200, json: "PLU-7" });
+    routes["POST /api/item"] = (b) => ({ status: 200, json: { ...coupling, id: 9, name: (b as { name: string }).name, sku: "PLU-7" } });
+    render(<TabletApp />);
+    expect(await screen.findByText(/You are an encoder/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Stock" }));
+    fireEvent.click(await screen.findByRole("button", { name: "New item" }));
+    const form = screen.getByRole("dialog", { name: "New item" });
+    fireEvent.change(within(form).getByLabelText("Description"), { target: { value: "sample elbow 1/2" } });
+    await within(form).findByRole("option", { name: "PLUMBING" });
+    fireEvent.change(within(form).getByLabelText("Category"), { target: { value: "PLUMBING" } });
+    await vi.waitFor(() => expect((within(form).getByLabelText("Item Code") as HTMLInputElement).value).toBe("PLU-7"));
+    fireEvent.change(within(form).getByLabelText("Retail Price"), { target: { value: "45" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Add item" }));
+    await vi.waitFor(() => expect(calls.some((c) => c.path === "/api/item")).toBe(true));
+    expect(calls.find((c) => c.path === "/api/item")!.body).toMatchObject({ id: null, name: "SAMPLE ELBOW 1/2", sku: "PLU-7", category: "PLUMBING", priceCents: 4_500, reorderLevel: null });
+  });
+
+  it("a cashier sees no New item", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    render(<TabletApp />);
+    fireEvent.click(await screen.findByRole("button", { name: "Stock" }));
+    await screen.findByRole("button", { name: "Stock of TEST COUPLING 1" });
+    expect(screen.queryByRole("button", { name: "New item" })).toBeNull();
+    expect(screen.queryByText(/You are an/)).toBeNull();
+  });
+
   it("the ? opens the tablet guide", async () => {
     routes["GET /api/me"] = () => ({ status: 200, json: me });
     render(<TabletApp />);

@@ -3,7 +3,7 @@
 
 use super::{Lan, net};
 use crate::commands::auth::note_by;
-use crate::commands::catalog::stock_change_as;
+use crate::commands::catalog::{product_save_as, stock_change_as};
 use crate::commands::parties::party_add_as;
 use crate::commands::purchases::purchase_save_as;
 use crate::commands::sale_edit::{delete_line_as, edit_line_as};
@@ -15,7 +15,7 @@ use crate::db::users::{self, User};
 use crate::db::{Db, customers, parties, products, purchases, settings, stock};
 use crate::domain::access;
 use crate::domain::parties::Party;
-use crate::domain::products::ProductQuery;
+use crate::domain::products::{ProductInput, ProductQuery, UNITS};
 use crate::domain::purchase::PurchaseInput;
 use crate::domain::sale::Discount;
 use crate::error::{AppError, AppResult};
@@ -76,6 +76,9 @@ pub(super) fn routes<R: Runtime>(app: AppHandle<R>) -> Router {
         .route("/api/stock", post(count_stock::<R>))
         .route("/api/low", get(low_stock::<R>))
         .route("/api/tocount", get(to_count::<R>))
+        .route("/api/item", post(save_item::<R>))
+        .route("/api/item/lists", get(item_lists::<R>))
+        .route("/api/item/code", get(item_code::<R>))
         .route("/api/invoices", get(recent_invoices::<R>))
         .route("/api/invoice", get(open_invoice::<R>))
         .route("/api/invoice/line", post(edit_invoice_line::<R>))
@@ -406,8 +409,35 @@ async fn to_count<R: Runtime>(
     Ok(Json(products::page(&app.state::<Db>(), &q)?))
 }
 
-/// Days of invoices the tablet's Invoices tab lists (older ones: type the INV REF NO).
+/// Days back the tablet lists and fixes invoices; older ones are fixed on the PC (Edit/Delete Cust. Sales Entry).
 const INVOICE_DAYS: i64 = 60;
+const DAY_MS: i64 = 24 * 60 * 60 * 1000;
+
+/// An invoice older than [`INVOICE_DAYS`] is fixed on the PC only.
+fn recent_enough(inv: &EditInvoice) -> AppResult<()> {
+    if inv.sold_at < crate::db::now_ms() - INVOICE_DAYS * DAY_MS {
+        return Err(AppError::invalid(format!(
+            "INV REF NO {} is older than {INVOICE_DAYS} days. Fix it on the PC: Transaction → Edit/Delete Cust. Sales Entry.",
+            inv.inv_ref
+        )));
+    }
+    Ok(())
+}
+
+/// The saved invoice an item line belongs to.
+fn invoice_of_line(db: &Db, line_id: i64) -> AppResult<EditInvoice> {
+    let inv_ref: Option<String> = db
+        .conn()
+        .query_row(
+            "SELECT s.inv_ref FROM sale_items si JOIN sales s ON s.id = si.sale_id WHERE si.id = ?1",
+            [line_id],
+            |r| r.get(0),
+        )
+        .ok();
+    let inv_ref =
+        inv_ref.ok_or_else(|| AppError::not_found("That item is no longer on the invoice."))?;
+    sale_edit::find(db, &inv_ref)
+}
 
 /// Invoices tab: the saved invoices of the last 60 days, newest first, 30 at a time.
 async fn recent_invoices<R: Runtime>(
@@ -416,7 +446,6 @@ async fn recent_invoices<R: Runtime>(
     Query(f): Query<Find>,
 ) -> ApiResult<sales::SalePage> {
     staff(&app, &headers, "sale_edit_find")?;
-    const DAY_MS: i64 = 24 * 60 * 60 * 1000;
     let now = crate::db::now_ms();
     Ok(Json(sales::page(
         &app.state::<Db>(),
@@ -439,7 +468,9 @@ async fn open_invoice<R: Runtime>(
     Query(i): Query<InvRef>,
 ) -> ApiResult<EditInvoice> {
     staff(&app, &headers, "sale_edit_find")?;
-    Ok(Json(sale_edit::find(&app.state::<Db>(), &i.inv)?))
+    let inv = sale_edit::find(&app.state::<Db>(), &i.inv)?;
+    recent_enough(&inv)?;
+    Ok(Json(inv))
 }
 
 #[derive(Deserialize)]
@@ -457,6 +488,7 @@ async fn edit_invoice_line<R: Runtime>(
     Json(l): Json<LineEdit>,
 ) -> ApiResult<EditInvoice> {
     let user = staff(&app, &headers, "sale_edit_line")?;
+    recent_enough(&invoice_of_line(&app.state::<Db>(), l.line_id)?)?;
     Ok(Json(edit_line_as(
         &app.state::<Db>(),
         Some(&user),
@@ -479,10 +511,59 @@ async fn delete_invoice_line<R: Runtime>(
     Json(l): Json<LineId>,
 ) -> ApiResult<EditInvoice> {
     let user = staff(&app, &headers, "sale_edit_delete_line")?;
+    recent_enough(&invoice_of_line(&app.state::<Db>(), l.line_id)?)?;
     Ok(Json(delete_line_as(
         &app.state::<Db>(),
         Some(&user),
         l.line_id,
+    )?))
+}
+
+/// Stock → **+ New item** / **Edit item** (encoders and the admin): saved like Product Entry on the PC.
+async fn save_item<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Json(input): Json<ProductInput>,
+) -> ApiResult<products::Product> {
+    let user = staff(&app, &headers, "product_save")?;
+    Ok(Json(product_save_as(&app.state::<Db>(), &user, input)?))
+}
+
+#[derive(Serialize)]
+struct ItemLists {
+    categories: Vec<String>,
+    /// Unit and whether it allows fractions (kg, m…).
+    units: Vec<(&'static str, bool)>,
+}
+
+/// The item form's Category and Unit choices.
+async fn item_lists<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+) -> ApiResult<ItemLists> {
+    staff(&app, &headers, "categories_list")?;
+    Ok(Json(ItemLists {
+        categories: crate::db::categories::list(&app.state::<Db>())?,
+        units: UNITS.to_vec(),
+    }))
+}
+
+#[derive(Deserialize)]
+struct CategoryOf {
+    #[serde(default)]
+    category: String,
+}
+
+/// The next free Item Code for a category (like Product Entry suggests it).
+async fn item_code<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Query(c): Query<CategoryOf>,
+) -> ApiResult<String> {
+    staff(&app, &headers, "product_suggest_sku")?;
+    Ok(Json(products::suggest_sku(
+        &app.state::<Db>(),
+        &c.category,
     )?))
 }
 
@@ -768,6 +849,44 @@ mod tests {
         assert_eq!(fixed_by, "ana");
         assert_eq!(
             call(port, "GET", "/api/tocount", Some(&cookie), None).status,
+            200
+        );
+        // Older than 60 days: fixed on the PC only.
+        db.conn()
+            .execute(
+                "UPDATE sales SET created_at = created_at - 61 * 86400000 WHERE inv_ref = 'T-9'",
+                [],
+            )
+            .unwrap();
+        let old_inv = call(port, "GET", "/api/invoice?inv=T-9", Some(&cookie), None);
+        assert_eq!(old_inv.status, 400, "{}", old_inv.body);
+        assert!(
+            old_inv.body.contains("older than 60 days"),
+            "{}",
+            old_inv.body
+        );
+        let old_fix = call(
+            port,
+            "POST",
+            "/api/invoice/line",
+            Some(&cookie),
+            Some(&format!(r#"{{"lineId":{line_id},"qty":1,"priceCents":1}}"#)),
+        );
+        assert_eq!(old_fix.status, 400, "{}", old_fix.body);
+        // A cashier can't add an item (encoders and the admin can).
+        assert_eq!(
+            call(
+                port,
+                "POST",
+                "/api/item",
+                Some(&cookie),
+                Some(r#"{"id":null,"sku":"NEW-1","name":"NEW ITEM","category":"","unit":"pc","priceCents":100}"#),
+            )
+            .status,
+            403
+        );
+        assert_eq!(
+            call(port, "GET", "/api/item/lists", Some(&cookie), None).status,
             200
         );
 

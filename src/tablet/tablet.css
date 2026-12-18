@@ -197,7 +197,7 @@ body {
 /* ── Frame: top bar, the tab's page, tabs at the bottom ──────────── */
 .tapp {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto 1fr auto;
   height: 100dvh;
 }
 .ttop {
@@ -253,10 +253,6 @@ body {
 .tnav button.is-on {
   border-top-color: var(--accent);
   color: var(--accent);
-}
-.tnav__icon {
-  font-size: 22px;
-  line-height: 1;
 }
 
 /* ── Search and the item list ────────────────────────────────────── */
@@ -723,6 +719,48 @@ body {
 .tdialog ul {
   margin: 0;
   padding-left: var(--s-4);
+}
+
+/* Icon + word buttons, the encoder / admin note */
+.tbtn--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.tnav__icon {
+  display: grid;
+  place-items: center;
+  height: 26px;
+}
+.tmore {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.tmore p {
+  flex: 1;
+  margin: 0;
+}
+.tmore svg {
+  flex: none;
+  color: var(--accent);
+}
+.tnote {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.titemform {
+  width: min(40rem, 100%);
+}
+@media (max-width: 600px) {
+  .ttop__label {
+    display: none;
+  }
 }
 
 /* ── Customer Sales Entry fields on the tablet (same words and order as the PC) ── */
