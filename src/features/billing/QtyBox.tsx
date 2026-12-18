@@ -56,6 +56,7 @@ type Props = {
 
 const money = (cents: number) => (cents / 100).toFixed(2);
 const discText = (d: Discount | undefined) => (!d || d.kind === "none" ? "" : d.kind === "percent" ? String(d.value) : money(d.value));
+const REASON_EXAMPLES = ["New price", "Suki", "Damaged", "Bulk order"] as const;
 
 /**
  * The old Qty box (Container2): Description, Qty, Select Price, Price, Total, Accept / Cancel.
@@ -403,7 +404,7 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
         <span>Override</span>
         <span className="muted">type the price</span>
       </label>
-      {changed && !other && allowNewRetail && (
+      {!simple && changed && !other && allowNewRetail && (
         <div className="qtybox__kind" role="radiogroup" aria-label="What is this price?">
           <label className="check">
             <input type="radio" name="qb-kind" checked={!newRetail} onChange={() => setNewRetail(false)} />
@@ -422,10 +423,10 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
           {newRetail && <small>Saved in Product Entry and Price history when you SAVE. Old sales keep their price.</small>}
         </div>
       )}
-      {changed && !other && !newRetail && (
+      {!simple && changed && !other && !newRetail && (
         <label className="dialog__field qtybox__reason">
           Reason for the new price
-          <input className="input" value={reason} maxLength={80} placeholder="suki, damaged, bulk order…" onChange={(e) => setReason(e.target.value)} />
+          <input className="input" value={reason} maxLength={80} placeholder="e.g. new price, suki, damaged, bulk order" onChange={(e) => setReason(e.target.value)} />
         </label>
       )}
       {termsDays !== null && (
@@ -593,6 +594,54 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
           </button>
           {showMore && (
             <div className="qtybox__extra">
+              {changed && !other && (
+                <div className="qtybox__override">
+                  {!newRetail && (
+                    <div className="field">
+                      <label htmlFor="qb-reason">Reason for the new price</label>
+                      <input
+                        id="qb-reason"
+                        className="input"
+                        value={reason}
+                        maxLength={80}
+                        placeholder="e.g. new price, suki, damaged, bulk order"
+                        onChange={(e) => setReason(e.target.value)}
+                      />
+                      <div className="qtybox__chips" aria-label="Quick reasons">
+                        {REASON_EXAMPLES.map((ex) => (
+                          <button
+                            key={ex}
+                            type="button"
+                            className={`btn btn--small qtybox__chip${reason.trim().toLowerCase() === ex.toLowerCase() ? " is-on" : ""}`}
+                            onClick={() => setReason(ex)}
+                          >
+                            {ex}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {allowNewRetail && (
+                    <div className="qtybox__kind" role="radiogroup" aria-label="What is this price?">
+                      <label className="check">
+                        <input type="radio" name="qb-kind" checked={!newRetail} onChange={() => setNewRetail(false)} />
+                        <span>Only this invoice (special price, discount)</span>
+                      </label>
+                      <label className="check">
+                        <input type="radio" name="qb-kind" checked={newRetail} onChange={() => setNewRetail(true)} />
+                        <span>New Retail Price of this item</span>
+                      </label>
+                      {newRetail && (
+                        <label className="dialog__field qtybox__reason">
+                          New Unit Price (cost)
+                          <input className="input num" inputMode="decimal" value={costText} onFocus={(e) => e.target.select()} onChange={(e) => setCostText(e.target.value)} />
+                        </label>
+                      )}
+                      {newRetail && <small>Saved in Product Entry and Price history when you SAVE. Old sales keep their price.</small>}
+                    </div>
+                  )}
+                </div>
+              )}
               {discountField}
               {selectPriceFieldset}
               <button

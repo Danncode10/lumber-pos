@@ -73,7 +73,7 @@ body {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.tapp input,
+.tapp input:where(:not([type="radio"]):not([type="checkbox"])),
 .tapp select,
 .tlogon input {
   box-sizing: border-box;
@@ -1106,6 +1106,10 @@ body .backdrop .dialog .qtybox__pricehead .btn--small {
 body .backdrop .dialog .qtybox__kindbtn {
   min-height: 0;
   min-width: var(--control-h);
+}
+body .backdrop .dialog .qtybox__chip {
+  min-height: var(--control-h);
+  font-size: var(--text-sm);
 }
 body .backdrop .dialog .qtybox--simple .qtybox__total-row .input {
   min-height: 0;
