@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { StoreSettings } from "../../lib/api";
+import type { DateRange } from "../../lib/period";
 import { ViewSalesEntryScreen } from "./ViewSalesEntryScreen";
 import { ViewScreen } from "../views/ViewScreen";
 import { VIEWS } from "../views/configs";
@@ -12,6 +13,9 @@ type Tab = "all" | "item" | "insights" | "customer";
  */
 export function CustomerSalesMonitor({ store, onExit }: { store: StoreSettings | null; onExit: () => void }) {
   const [tab, setTab] = useState<Tab>("all");
+  /** One period for every tab: Yearly 2025 on All Sales stays Yearly 2025 on By Item (the user, 2026-12-18). */
+  const [range, setRange] = useState<DateRange | undefined>(undefined);
+  const keep = { range, onRangeChange: setRange };
 
   const tabs = (
     <div className="segmented" role="tablist" aria-label="Customer Sales">
@@ -31,7 +35,7 @@ export function CustomerSalesMonitor({ store, onExit }: { store: StoreSettings |
   );
 
   if (tab === "all") {
-    return <ViewSalesEntryScreen store={store} onExit={onExit} showPeople topTabs={tabs} />;
+    return <ViewSalesEntryScreen store={store} onExit={onExit} showPeople topTabs={tabs} {...keep} />;
   }
   if (tab === "item" || tab === "insights") {
     return (
@@ -44,8 +48,9 @@ export function CustomerSalesMonitor({ store, onExit }: { store: StoreSettings |
         onModeChange={(next) => setTab(next === "insights" ? "insights" : "item")}
         hideModeSwitch
         topTabs={tabs}
+        {...keep}
       />
     );
   }
-  return <ViewScreen key="hist-cust" config={VIEWS.historyCustomer} store={store} onExit={onExit} topTabs={tabs} />;
+  return <ViewScreen key="hist-cust" config={VIEWS.historyCustomer} store={store} onExit={onExit} topTabs={tabs} {...keep} />;
 }

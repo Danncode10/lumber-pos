@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { NOBODY, reportsApi, salesApi, type EntryPage, type People, type Period, type Sale, type StoreSettings, type Who } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { PAYMENT_LABELS, dayRange, qty as showQty, today } from "../../lib/format";
-import { daysIn, isoDay, todayPick, type PeriodPick } from "../../lib/period";
+import { daysIn, isoDay, todayPick, type DateRange, type PeriodPick } from "../../lib/period";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { PeriodPicker } from "../../components/PeriodPicker";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
@@ -41,21 +41,33 @@ function Names({ staff, all }: { staff: string[]; all: string[] }) {
   );
 }
 
-type Props = { store: StoreSettings | null; onExit: () => void; byAgent?: boolean; showPeople?: boolean; topTabs?: ReactNode };
+type Props = {
+  store: StoreSettings | null;
+  onExit: () => void;
+  byAgent?: boolean;
+  showPeople?: boolean;
+  topTabs?: ReactNode;
+  /** The period to start on (another tab's), and where to report changes so the next tab keeps it. */
+  range?: DateRange | undefined;
+  onRangeChange?: (r: DateRange) => void;
+};
 
 /**
  * Monitoring → Customer Sales (and View Customer Sales-Agent when `byAgent` is true): modern card layout
  * with 4 summary totals up top, aligned Period + Trandate + optional instant Sales Agent / Encoder filter bar,
  * dense clickable sales table (click any row for its slip), and CSV / Print / Exit in the footer.
  */
-export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeople = false, topTabs }: Props) {
-  const [periodPick, setPeriodPick] = useState<PeriodPick>(() => todayPick());
-  const [from, setFrom] = useState(today());
-  const [to, setTo] = useState(today());
+export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeople = false, topTabs, range: startRange, onRangeChange }: Props) {
+  const [periodPick, setPeriodPick] = useState<PeriodPick>(() => startRange?.pick ?? todayPick());
+  const [from, setFrom] = useState(startRange?.from ?? today());
+  const [to, setTo] = useState(startRange?.to ?? today());
   const [byDescription, setByDescription] = useState(false);
   /** False once Trandate from / to were typed: Daily / Monthly / Yearly are greyed. */
-  const [periodOn, setPeriodOn] = useState(true);
-  const [shown, setShown] = useState<{ from: string; to: string; byDescription: boolean; who: Who }>({ from: today(), to: today(), byDescription: false, who: NOBODY });
+  const [periodOn, setPeriodOn] = useState(startRange?.periodOn ?? true);
+  const [shown, setShown] = useState<{ from: string; to: string; byDescription: boolean; who: Who }>({ from, to, byDescription: false, who: NOBODY });
+  const rangeChanged = useRef(onRangeChange);
+  rangeChanged.current = onRangeChange;
+  useEffect(() => rangeChanged.current?.({ pick: periodPick, from, to, periodOn }), [periodPick, from, to, periodOn]);
   /** View Customer Sales-Agent: the names in SALES AGENT / ENCODER and what is picked there. */
   const [people, setPeople] = useState<People | null>(null);
   const [agent, setAgent] = useState("");

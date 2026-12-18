@@ -3,6 +3,9 @@ import type { Period, ReportRange } from "./api";
 
 export type PeriodPick = { period: Period; year: number; month: number; day: number }; // month 0–11
 
+/** Daily / Monthly / Yearly and the Trandate a screen shows; kept when a screen switches tabs. `periodOn` false: dates were typed. */
+export type DateRange = { pick: PeriodPick; from: string; to: string; periodOn: boolean };
+
 const pad = (n: number) => String(n).padStart(2, "0");
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 

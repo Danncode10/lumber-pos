@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { expensesApi, salesApi, viewsApi, type ItemInsights, type PurchaseInsights, type Sale, type StoreSettings, type ViewColKind, type ViewKind, type ViewPage, type ViewQuery, type ViewSort } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { dayRange, qty as showQty, today } from "../../lib/format";
-import { daysIn, isoDay, todayPick, type PeriodPick } from "../../lib/period";
+import { daysIn, isoDay, todayPick, type DateRange, type PeriodPick } from "../../lib/period";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
 import { PeriodPicker } from "../../components/PeriodPicker";
@@ -130,6 +130,8 @@ export function ViewScreen({
   onModeChange,
   hideModeSwitch = false,
   topTabs,
+  range: startRange,
+  onRangeChange,
 }: {
   config: ViewConfig;
   store: StoreSettings | null;
@@ -138,16 +140,25 @@ export function ViewScreen({
   onModeChange?: (next: "table" | "insights") => void;
   hideModeSwitch?: boolean;
   topTabs?: ReactNode;
+  /** The period to start on (another tab's), and where to report changes so the next tab keeps it. */
+  range?: DateRange | undefined;
+  onRangeChange?: (r: DateRange) => void;
 }) {
   const [kind, setKind] = useState<ViewKind>(config.kinds[0]!.kind);
   const [sort, setSort] = useState<ViewSort>(config.sorts[0]!.sort);
-  const [from, setFrom] = useState(config.start === "today" ? today() : monthStart());
-  const [to, setTo] = useState(config.ahead ? daysFromToday(config.ahead) : today());
-  const [periodPick, setPeriodPick] = useState<PeriodPick>(() => ({
-    ...todayPick(),
-    period: config.start === "today" ? "day" : "month",
-  }));
-  const [periodOn, setPeriodOn] = useState(!config.ahead);
+  const [from, setFrom] = useState(startRange?.from ?? (config.start === "today" ? today() : monthStart()));
+  const [to, setTo] = useState(startRange?.to ?? (config.ahead ? daysFromToday(config.ahead) : today()));
+  const [periodPick, setPeriodPick] = useState<PeriodPick>(
+    () =>
+      startRange?.pick ?? {
+        ...todayPick(),
+        period: config.start === "today" ? "day" : "month",
+      },
+  );
+  const [periodOn, setPeriodOn] = useState(startRange?.periodOn ?? !config.ahead);
+  const rangeChanged = useRef(onRangeChange);
+  rangeChanged.current = onRangeChange;
+  useEffect(() => rangeChanged.current?.({ pick: periodPick, from, to, periodOn }), [periodPick, from, to, periodOn]);
   const [localMode, setLocalMode] = useState<"table" | "insights">(controlledMode ?? "table");
   const mode = controlledMode ?? localMode;
   const setMode = (next: "table" | "insights") => {
