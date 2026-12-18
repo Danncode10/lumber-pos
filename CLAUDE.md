@@ -38,6 +38,14 @@ Point of sale for Philippine lumber and hardware stores. Rules on top of `docs/R
   as they are for now; they are corrected in the real cleanup (PLAN.md → Phase 2), never guessed. It must look like the finished store data: the owner judges the app on it.
   The cleaning script (`old-system/tools/`) is what later turns the full copy from the store into their real
   `app.db`, so every rule goes into that script, never a one-off edit. Private: never in git, tests or docs.
+- **"Run the dev app": ask which database first (the user, 2026-12-18).** Two dev databases, each in its own data folder:
+  - **test** = the developmental database we build and explore features on:
+    `pnpm tauri dev --config '{"identifier":"com.dann.lumberpos.dev"}'`
+  - **real** (the user says "correct data" or "real data") = the newest store export cleaned by `/store-data`
+    (`old-system/store-release/app.db`, copied as `developmental_database.db` into the `com.dann.lumberpos.real`
+    folder): `pnpm tauri dev --config '{"identifier":"com.dann.lumberpos.real"}'`. Only for checking the cleaning and
+    what the company will see: never load sample data, test or try features on it.
+  Never plain `pnpm dev` (it shares the installed app's folder).
 - **Everything copied from the store is organized, loaded and shown (owner's rule, 2026-12-06).**
   `old-system/DATA-INVENTORY.md` lists every table we copied: what it is, rows, years, and **IN APP** (loaded into
   the developmental database, which screen shows it) or **NOT YET**. Update it after every copy and every rebuild.
