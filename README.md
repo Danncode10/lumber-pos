@@ -1,17 +1,17 @@
 <p align="center"><img src="assets/logo-badge.svg" width="140" alt="Big A Lumber and Hardware logo"></p>
 
-# Lumber POS
+# Big A POS
 
 <!-- download:start -->
-## Download Lumber POS
+## Download Big A POS
 
 | Your computer | Download |
 |---|---|
-| **Windows 10 / 11** (almost every PC) | [Lumber POS for Windows](https://github.com/Danncode10/lumber-pos/releases/latest/download/lumber-pos-windows-x64-setup.exe) |
-| Windows 10, 32-bit (old PCs only) | [Lumber POS for Windows 32-bit](https://github.com/Danncode10/lumber-pos/releases/latest/download/lumber-pos-windows-x86-setup.exe) |
-| **Mac** (Apple Silicon and Intel, macOS 10.15+) | [Lumber POS for Mac](https://github.com/Danncode10/lumber-pos/releases/latest/download/lumber-pos-mac.dmg) |
-| **Linux** (most distributions, updates itself) | [Lumber POS AppImage](https://github.com/Danncode10/lumber-pos/releases/latest/download/lumber-pos-linux.AppImage) |
-| Linux Debian / Ubuntu package (no self-update) | [Lumber POS .deb](https://github.com/Danncode10/lumber-pos/releases/latest/download/lumber-pos-linux.deb) |
+| **Windows 10 / 11** (almost every PC) | [Big A POS for Windows](https://github.com/Danncode10/lumber-pos/releases/latest/download/lumber-pos-windows-x64-setup.exe) |
+| Windows 10, 32-bit (old PCs only) | [Big A POS for Windows 32-bit](https://github.com/Danncode10/lumber-pos/releases/latest/download/lumber-pos-windows-x86-setup.exe) |
+| **Mac** (Apple Silicon and Intel, macOS 10.15+) | [Big A POS for Mac](https://github.com/Danncode10/lumber-pos/releases/latest/download/lumber-pos-mac.dmg) |
+| **Linux** (most distributions, updates itself) | [Big A POS AppImage](https://github.com/Danncode10/lumber-pos/releases/latest/download/lumber-pos-linux.AppImage) |
+| Linux Debian / Ubuntu package (no self-update) | [Big A POS .deb](https://github.com/Danncode10/lumber-pos/releases/latest/download/lumber-pos-linux.deb) |
 
 Not sure which Windows? Settings → System → About → "System type". Choose 32-bit only if it says "32-bit operating system".
 

@@ -1,4 +1,4 @@
-# Finding your way around Lumber POS
+# Finding your way around Big A POS
 
 How to get to every screen. Part 1 is for the people using the app at the store, part 2 for developers.
 The menus use the old back-office program's words and order, so staff find things where they always were.

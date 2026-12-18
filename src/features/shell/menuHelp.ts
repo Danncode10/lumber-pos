@@ -282,10 +282,10 @@ export const MENU_HELP: Record<string, MenuHelp> = {
   },
   about: {
     title: "Version & software updates",
-    text: "Check which version of Lumber POS you are running and download updates.",
+    text: "Check which version of Big A POS you are running and download updates.",
   },
   exit: {
-    title: "Close Lumber POS (F12)",
+    title: "Close Big A POS (F12)",
     text: "Safely close the program (asks first so you don't lose unsaved work).",
   },
 };

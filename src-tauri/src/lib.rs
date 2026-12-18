@@ -93,7 +93,7 @@ pub fn run() {
             }
             log::info!(
                 "{} {} started",
-                app.package_info().name,
+                commands::app::APP_NAME,
                 app.package_info().version
             );
             Ok(())

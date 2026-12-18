@@ -68,7 +68,7 @@ pub fn info_text(
 ) -> String {
     let (date, time) = local_date_time(now_ms, tz_offset_min);
     let mut s = format!(
-        "Lumber POS data export\nApp version: {app_version}\nDatabase version: v{schema}\nMade: {date} {time}\nOS: {}\n\nTables (rows):\n",
+        "Big A POS data export\nApp version: {app_version}\nDatabase version: v{schema}\nMade: {date} {time}\nOS: {}\n\nTables (rows):\n",
         std::env::consts::OS
     );
     for (name, rows) in tables {

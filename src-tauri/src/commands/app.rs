@@ -16,11 +16,15 @@ pub struct AppInfo {
     pub data_dir: String,
 }
 
+/// The name staff see (window, header, status bar, About, updates). The installer, program file and data folder
+/// keep the original product name "Lumber POS": changing those through an auto-update would install a second copy.
+pub const APP_NAME: &str = "Big A POS";
+
 #[tauri::command]
 pub async fn app_info(app: AppHandle) -> AppResult<AppInfo> {
     let pkg = app.package_info();
     Ok(AppInfo {
-        name: pkg.name.clone(),
+        name: APP_NAME.to_string(),
         version: pkg.version.to_string(),
         log_dir: app.path().app_log_dir()?.display().to_string(),
         data_dir: app.path().app_data_dir()?.display().to_string(),

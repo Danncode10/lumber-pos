@@ -83,7 +83,7 @@ export async function webGuideHtml(chapters: Chapter[]): Promise<string> {
   );
   const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
   const body = renderToStaticMarkup(<GuidePage chapters={chapters} image={(src) => inside.get(src)} />);
-  return `<!doctype html>\n<html lang="en" data-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lumber POS Guide</title><style>${appCss()}${PAGE_CSS}</style></head><body>${body}</body></html>`;
+  return `<!doctype html>\n<html lang="en" data-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Big A POS Guide</title><style>${appCss()}${PAGE_CSS}</style></head><body>${body}</body></html>`;
 }
 
 export async function openGuideInWeb(chapters: Chapter[]): Promise<void> {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The program is now called **Big A POS** on screen (window title, header, status bar, About, updates and the Guide)
 - Product Entry shows **Warn at** (when to warn of low stock) for every item. An item whose level was never set shows **NaN**; Edit and type a number to start the warning (0 = never). Items from the old system start at NaN.
 - Monitoring → Customer Sales keeps Daily / Monthly / Yearly (and typed dates) when you switch between All Sales, By Item, Insights and By Customer
 - Guide: Lesson 10, Monitoring (tracing stock in Stock Movement, Customer/Supplier AR Ledger, Customer Sales & Shop Insights, Supplier Purchases & Purchase Insights, Paid & Unpaid with Bills Due & Checks Issued, and Returns & Transfers)

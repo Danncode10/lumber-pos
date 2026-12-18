@@ -12,7 +12,7 @@ pub async fn guide_open_in_web(app: AppHandle, html: String) -> AppResult<()> {
         .app_cache_dir()
         .map_err(|_| AppError::invalid("Couldn't find a folder for the guide."))?;
     std::fs::create_dir_all(&dir)?;
-    let path = dir.join("Lumber POS Guide.html");
+    let path = dir.join("Big A POS Guide.html");
     std::fs::write(&path, html)?;
     app.opener()
         .open_path(path.to_string_lossy(), None::<&str>)
