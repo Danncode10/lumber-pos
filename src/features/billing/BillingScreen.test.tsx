@@ -426,7 +426,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     ]);
   });
 
-  it("a cashier's discount needs a supervisor's log on at SAVE (8.1)", async () => {
+  it("a cashier saves a discounted invoice directly without a supervisor popup", async () => {
     sales.checkout.mockResolvedValue(saved());
     const cashier = { id: 2, username: "ana", staffName: "Sample Ana", level: "cashier" as const };
     render(
@@ -442,12 +442,10 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-301" } });
     fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
     const yes = await screen.findByRole("button", { name: "Yes" });
-    expect(yes).toHaveProperty("disabled", true);
-    fireEvent.change(screen.getByLabelText("Supervisor Username"), { target: { value: "boss" } });
-    fireEvent.change(screen.getByLabelText("Supervisor Password"), { target: { value: "1234" } });
+    expect(screen.queryByLabelText("Supervisor Username")).toBeNull();
+    expect(yes).toHaveProperty("disabled", false);
     fireEvent.click(yes);
     await waitFor(() => expect(sales.checkout).toHaveBeenCalled());
-    expect(sales.checkout.mock.calls[0]![0].supervisor).toEqual({ username: "boss", password: "1234" });
   });
 
   it("a discount typed below the Unit Price (cost) asks for the tick; Esc puts a cell back; Back to list price undoes it", async () => {

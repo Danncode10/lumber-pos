@@ -45,9 +45,9 @@ It works like **Customer Sales Entry** on the PC, with the same words.
 **You should see:** *"Saved INV REF NO …"* and an empty invoice for the next customer. The stock goes down at once.
 
 - **More options (Discount, Select Price, Price history):** tap **More options** in the Qty window to open **Discount**, **Select Price** (Retail Price, Terms 30 Days, Terms 60 Days, Other terms, Override) and **Price history**. Tap **More options** again to hide them (what you typed stays, and the button shows a short summary). It opens by itself when you edit a line that already has a discount, override or terms price.
-- **Change the price:** tap the **pencil (Change)** beside **Price** (or type a new price). **More options** opens so you can say why (suki, damaged, bulk order) or check **Price history**.
-- **Discount on one item:** tap **More options**, then type in **Discount** (50 for ₱50, or 5%). **Discount on the whole invoice:** the button under the items.
-- **A cashier's price change or discount** needs an encoder or the admin: at SAVE they type their **Username** and **Password** in the **Supervisor** box. The Activity Log says who approved it.
+- **Change the price:** tap the **pencil (Change)** beside **Price** (or type a new price). **More options · Override** opens right below with **Reason for the new price** (plus quick chips like **New price**, **Suki**, **Damaged**, **Bulk order**) and **Price history**.
+- **Discount on one item:** tap **More options**, type in **Discount** and pick **₱** (default) or **%**. **Discount on the whole invoice:** the blue **Discount on the whole invoice** button right above TOTAL DUE.
+- **No supervisor password needed:** cashiers save price changes and discounts directly; everything is recorded in the Activity Log under their name.
 - **Terms prices:** tap **More options**, then pick **Terms 30 Days** or **Terms 60 Days** and the invoice turns CHARGE by itself. Encoders and the admin can change those prices with their pencil.
 - **TERMS of any length:** in **TERMS** pick **Other days or due date…**, then type the **Days to pay** (40) or pick the **Due date**. The due date shows under it.
 

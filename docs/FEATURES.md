@@ -225,8 +225,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
     simple mode): **Qty** (starts at 1, selected, with **− / +**) and **Unit** side by side, **Price** with its **Change** pencil,
     **Total**, full-width **Accept** and **Cancel**, and **More options** (reveals Discount, Select Price — Retail,
     Terms 30 / 60 Days, Other terms, Override with reason — and Price history; opens by itself when needed). The
-    invoice reads **Qty | Unit | Sdesc | Uprc | Tamount | Discount**, a whole-invoice Discount, a
-    cashier's override or discount approved by a Supervisor log on at SAVE; TOTAL DUE priced by the PC, then INV TYPE, INV REF NO, TERMS, P. O.
+    invoice reads **Qty | Unit | Sdesc | Uprc | Tamount | Discount**, a blue **Discount on the whole invoice** button above TOTAL DUE; cashiers save overrides and discounts directly (recorded in the Activity Log under their name); TOTAL DUE priced by the PC, then INV TYPE, INV REF NO, TERMS, P. O.
     Number, **CUSTOMER** (tap → **Past customers**, newest buyer first, search, "+ New customer" opens **Add a customer**: Company, Address, Contact no., Add customer or Just the name; picking one fills the
     ADDRESS), ADDRESS, Encode by, MODE OF PAYMENT and REF NO. (required for GCash, MariBank, bank transfer, cheque).
     SAVE → "Are you sure all details are correct and final?" → Yes. Upright or on a phone, the invoice opens from the

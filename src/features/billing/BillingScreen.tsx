@@ -133,9 +133,6 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
 
   const [qtyFor, setQtyFor] = useState<{ product: Product; edit?: number } | null>(null);
   const [asking, setAsking] = useState<"save" | "close" | null>(null);
-  /** A cashier's override or discount (8.1): the supervisor (encoder or admin) types their log on at SAVE. */
-  const [supUser, setSupUser] = useState("");
-  const [supPass, setSupPass] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<AppError | null>(null);
   const [sale, setSale] = useState<Sale | null>(null);
@@ -149,9 +146,6 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   /** Discount on the whole invoice (Discount under TOTAL DUE; owner's request) and its box. */
   const [invDisc, setInvDisc] = useState<InvoiceDiscount | undefined>(undefined);
   const [invDiscOpen, setInvDiscOpen] = useState(false);
-  const needsSupervisor =
-    encoder?.level === "cashier" &&
-    ((invDisc?.discount.kind ?? "none") !== "none" || lines.some((l) => l.adjust != null && (l.adjust.overrideCents != null || (l.adjust.discount?.kind ?? "none") !== "none")));
   const hasLines = lines.length > 0;
   /** An earlier Date: prices are the ones on that day (from Price history); null = today's prices. */
   const pricesAt = date === today() ? null : new Date(`${date}T12:00:00`).getTime();
@@ -377,8 +371,6 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   };
 
   const save = async () => {
-    const approval = needsSupervisor ? { supervisor: { username: supUser.trim(), password: supPass } } : {};
-    setSupPass("");
     setAsking(null);
     setSaving(true);
     setSaveError(null);
@@ -401,7 +393,6 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
           encodedBy: "",
           soldAt: date === today() ? null : new Date(`${date}T12:00:00`).getTime(),
         },
-        ...approval,
       });
       setSale(done);
     } catch (e) {
@@ -919,25 +910,11 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
               INV REF NO {invRef.trim()} is not in any invoice booklet (Setup → Invoice Control). Check the number.
             </p>
           )}
-          {needsSupervisor && (
-            <fieldset className="billing__supervisor">
-              <legend>Supervisor</legend>
-              <p className="muted">This invoice has an override or a discount: an encoder or the admin types their Username and Password.</p>
-              <label className="field--inline">
-                <span className="label">Username</span>
-                <input className="input" aria-label="Supervisor Username" value={supUser} onChange={(e) => setSupUser(e.target.value)} autoComplete="off" autoFocus />
-              </label>
-              <label className="field--inline">
-                <span className="label">Password</span>
-                <input className="input" type="password" aria-label="Supervisor Password" value={supPass} onChange={(e) => setSupPass(e.target.value)} autoComplete="off" />
-              </label>
-            </fieldset>
-          )}
           <div className="dialog__actions">
             <button className="btn" onClick={() => setAsking(null)}>
               No
             </button>
-            <button className="btn btn--primary" onClick={() => void save()} autoFocus={!needsSupervisor} disabled={needsSupervisor && (!supUser.trim() || !supPass)}>
+            <button className="btn btn--primary" onClick={() => void save()} autoFocus>
               Yes
             </button>
           </div>

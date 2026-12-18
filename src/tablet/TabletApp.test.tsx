@@ -263,7 +263,7 @@ describe("cashier tablet (8.2)", () => {
     expect(within(guide).getByText(/logged on as a cashier/)).toBeTruthy();
   });
 
-  it("a cashier's override and invoice discount need a supervisor's log on, as on the PC", async () => {
+  it("a cashier saves an override and whole-invoice discount without a supervisor popup", async () => {
     routes["GET /api/me"] = () => ({ status: 200, json: me });
     render(<TabletApp />);
     fireEvent.click(await screen.findByRole("button", { name: /TEST COUPLING 1/ }));
@@ -279,15 +279,13 @@ describe("cashier tablet (8.2)", () => {
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-504" } });
     fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
     const ask = screen.getByRole("dialog", { name: "Billing" });
-    expect(within(ask).getByRole("button", { name: "Yes" })).toHaveProperty("disabled", true);
-    fireEvent.change(within(ask).getByLabelText("Supervisor Username"), { target: { value: "eli" } });
-    fireEvent.change(within(ask).getByLabelText("Supervisor Password"), { target: { value: "5678" } });
+    expect(within(ask).queryByLabelText("Supervisor Username")).toBeNull();
+    expect(within(ask).getByRole("button", { name: "Yes" })).toHaveProperty("disabled", false);
     fireEvent.click(within(ask).getByRole("button", { name: "Yes" }));
     await vi.waitFor(() => expect(calls.some((c) => c.path === "/api/checkout")).toBe(true));
     expect(calls.find((c) => c.path === "/api/checkout")!.body).toMatchObject({
       lines: [{ productId: 1, qty: 1, level: "retail", adjust: { overrideCents: 2_200, reason: "suki", discount: { kind: "percent", value: 5 } } }],
       discount: { kind: "amount", value: 1_000 },
-      supervisor: { username: "eli", password: "5678" },
     });
     expect(calls.some((c) => c.path === "/api/cmd/cart_quote")).toBe(true);
   });

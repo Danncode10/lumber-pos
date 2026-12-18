@@ -1068,7 +1068,7 @@ mod tests {
             200
         );
 
-        // A cashier's discount needs a supervisor there too.
+        // A cashier saves a discounted invoice directly (no supervisor popup; recorded under their name).
         let disc = SALE
             .replace(
                 r#""kind":"none","value":0"#,
@@ -1077,7 +1077,7 @@ mod tests {
             .replace("T-9", "T-10");
         assert_eq!(
             call(port, "POST", "/api/checkout", Some(&cookie), Some(&disc)).status,
-            403
+            200
         );
 
         // A cashier counts stock and logs a delivery from a supplier on the tablet (owner, 2026-12-18).

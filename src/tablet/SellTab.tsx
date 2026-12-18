@@ -54,16 +54,9 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
   /** Discount on the whole invoice (the PC's Discount under TOTAL DUE). */
   const [invDisc, setInvDisc] = useState<InvoiceDiscount | undefined>(undefined);
   const [invDiscOpen, setInvDiscOpen] = useState(false);
-  /** A cashier's override or discount: an encoder or the admin types their log on at SAVE (as on the PC). */
-  const [supUser, setSupUser] = useState("");
-  const [supPass, setSupPass] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
   const [done, setDone] = useState<string | null>(null);
-
-  const needsSupervisor =
-    level === "cashier" &&
-    ((invDisc?.discount.kind ?? "none") !== "none" || lines.some((l) => l.adjust != null && (l.adjust.overrideCents != null || (l.adjust.discount?.kind ?? "none") !== "none")));
 
   // A "yes, below cost" for the invoice discount was for the lines it was given on: ask again after a change.
   useEffect(() => setInvDisc((d) => (d?.belowCostOk ? { ...d, belowCostOk: false } : d)), [lines]);
@@ -176,8 +169,6 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
   const clearAll = () => {
     setLines([]);
     setInvDisc(undefined);
-    setSupUser("");
-    setSupPass("");
     setInvRef("");
     setCustomer(WALK_IN);
     setAddress("");
@@ -189,8 +180,6 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
   };
 
   const save = async () => {
-    const approval = needsSupervisor ? { supervisor: { username: supUser.trim(), password: supPass } } : {};
-    setSupPass("");
     setBusy(true);
     setError(null);
     try {
@@ -198,7 +187,6 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
         lines: lines.map(toCart),
         discount: invDisc?.discount ?? NO_DISC,
         discountBelowCostOk: invDisc?.belowCostOk ?? false,
-        ...approval,
         payment: { method: invType === "CASH" ? mop : "Charge", tenderedCents: 0, reference: invType === "CASH" && mop !== "Cash" ? refNo.trim() : "" },
         customer: isWalkIn ? WALK_IN : customer.trim(),
         withVat: true,
@@ -536,25 +524,11 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
               {invType === "CHARGE" ? ` · ${customer.trim()} · ${terms}` : ` · ${PAYMENT_LABELS[mop]}${refNo.trim() ? ` ${refNo.trim()}` : ""}`}
               {invDiscCents > 0 && ` · Subtotal ${peso(subtotal)} less Discount ${peso(invDiscCents)}`} · TOTAL DUE {peso(total)}
             </p>
-            {needsSupervisor && (
-              <fieldset className="tform tsupervisor">
-                <legend>Supervisor</legend>
-                <p className="tmuted">This invoice has an override or a discount: an encoder or the admin types their Username and Password.</p>
-                <label className="tfield">
-                  <span>Username</span>
-                  <input aria-label="Supervisor Username" value={supUser} autoComplete="off" autoCapitalize="none" onChange={(e) => setSupUser(e.target.value)} />
-                </label>
-                <label className="tfield">
-                  <span>Password</span>
-                  <input aria-label="Supervisor Password" type="password" value={supPass} autoComplete="off" onChange={(e) => setSupPass(e.target.value)} />
-                </label>
-              </fieldset>
-            )}
             <div className="tactions">
               <button type="button" className="tbtn tbtn--ghost" disabled={busy} onClick={() => setAsking(false)}>
                 No
               </button>
-              <button type="button" className="tbtn tbtn--primary tbtn--wide" disabled={busy || (needsSupervisor && (!supUser.trim() || !supPass))} onClick={() => void save()}>
+              <button type="button" className="tbtn tbtn--primary tbtn--wide" disabled={busy} onClick={() => void save()}>
                 {busy ? "Saving…" : "Yes"}
               </button>
             </div>

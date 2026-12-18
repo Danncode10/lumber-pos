@@ -4,12 +4,9 @@ use super::auth::{Session, note_by, note_new_customer};
 use crate::db::Db;
 use crate::db::activity::{Thing, look, newest_customer};
 use crate::db::sales::{self, CartLine, CheckoutInput, Quote, Sale, Summary};
-use crate::db::users;
 use crate::db::users::User;
 use crate::domain::money::pesos;
 use crate::domain::sale::Discount;
-use crate::domain::users::Level;
-use crate::error::AppError;
 use crate::error::AppResult;
 use tauri::State;
 
@@ -50,37 +47,14 @@ pub async fn sale_checkout(
 /// Save a sale for `user`, from the PC or a tablet (8.2): the same rules either way.
 pub fn checkout_as(db: &Db, user: &User, mut input: CheckoutInput) -> AppResult<Sale> {
     // Encode by is whoever is logged on (8.1), never what the screen sends.
-    // A cashier's override or discount needs an encoder or the admin (their supervisor log on, 8.1).
-    let approved_by = if user.level == Level::Cashier && input.needs_supervisor() {
-        let ok = input
-            .supervisor
-            .as_ref()
-            .and_then(|a| users::log_on(db, &a.username, &a.password).ok())
-            .filter(|s| s.level >= Level::Encoder);
-        match ok {
-            Some(s) => Some(s.username),
-            None => {
-                return Err(AppError::Denied(
-                    "Override and discount need a supervisor: an encoder or the admin types their Username and \
-                     Password."
-                        .into(),
-                ));
-            }
-        }
-    } else {
-        None
-    };
+    // Small shop (the user, 2026-12-18): cashiers save overrides and discounts directly without a supervisor log on;
+    // every price change, reason and discount is recorded in the Activity Log under their name.
     if let Some(inv) = input.invoice.as_mut() {
         inv.encoded_by = user.username.clone();
     }
     let newest = newest_customer(db);
     let out = sales::checkout(db, &input);
     note_new_customer(db, Some(user), &out, newest);
-    if let Some(by) = approved_by {
-        note_by(db, Some(user), &out, "Override / discount approved", |s| {
-            format!("{} · approved by {by}", s.inv_ref)
-        });
-    }
     note_by(db, Some(user), &out, "Sale saved", |s| {
         let text = format!(
             "{} {} · {} · ₱{}",
