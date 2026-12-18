@@ -48,7 +48,12 @@ describe("cashier tablet (8.2)", () => {
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     const item = await screen.findByRole("button", { name: /TEST COUPLING 1/ });
     fireEvent.click(item);
-    fireEvent.click(item);
+    // The Qty window: Qty and Unit are separate boxes; the pad types the Qty.
+    const qty = screen.getByRole("dialog", { name: "Qty of TEST COUPLING 1" });
+    expect((within(qty).getByLabelText("Unit") as HTMLInputElement).value).toBe("pc");
+    fireEvent.click(within(qty).getByRole("button", { name: "2" }));
+    expect((within(qty).getByLabelText("Qty") as HTMLInputElement).value).toBe("2");
+    fireEvent.click(within(qty).getByRole("button", { name: "Add to invoice" }));
     expect(await screen.findByLabelText("TOTAL DUE")).toBeTruthy();
     await vi.waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱50.00"));
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-501" } });
@@ -110,6 +115,7 @@ describe("cashier tablet (8.2)", () => {
     routes["GET /api/me"] = () => ({ status: 200, json: me });
     render(<TabletApp />);
     fireEvent.click(await screen.findByRole("button", { name: /TEST COUPLING 1/ }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Qty of TEST COUPLING 1" })).getByRole("button", { name: "Add to invoice" }));
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-502" } });
     fireEvent.click(screen.getByRole("radio", { name: "CHARGE" }));
     expect(screen.getByText("A CHARGE invoice needs the CUSTOMER.")).toBeTruthy();

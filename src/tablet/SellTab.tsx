@@ -28,6 +28,8 @@ export function SellTab() {
   const [invRef, setInvRef] = useState("");
   const [asking, setAsking] = useState(false);
   const [showInvoice, setShowInvoice] = useState(false);
+  /** The Qty window: an item from the list (new line) or a line already on the invoice (change it). */
+  const [picking, setPicking] = useState<{ product: Product; qty: number; editing: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -61,15 +63,15 @@ export function SellTab() {
   }, [customer, invType]);
 
   const inCart = (id: number) => lines.find((l) => l.product.id === id)?.qty ?? 0;
-  const add = (p: Product) => {
+  /** Tap an item: the Qty window opens (Qty 1, or what is already on the invoice). */
+  const pick = (p: Product) => {
     setDone(null);
-    setLines((ls) => {
-      const i = ls.findIndex((l) => l.product.id === p.id);
-      if (i < 0) return [...ls, { product: p, qty: 1 }];
-      return ls.map((l, k) => (k === i ? { ...l, qty: l.qty + 1 } : l));
-    });
+    const on = lines.find((l) => l.product.id === p.id);
+    setPicking({ product: p, qty: on?.qty ?? 1, editing: !!on });
   };
-  const setQty = (id: number, q: number) => setLines((ls) => (q <= 0 ? ls.filter((l) => l.product.id !== id) : ls.map((l) => (l.product.id === id ? { ...l, qty: q } : l))));
+  const put = (p: Product, q: number) =>
+    setLines((ls) => (ls.some((l) => l.product.id === p.id) ? ls.map((l) => (l.product.id === p.id ? { ...l, qty: q } : l)) : [...ls, { product: p, qty: q }]));
+  const remove = (id: number) => setLines((ls) => ls.filter((l) => l.product.id !== id));
 
   const missing =
     lines.length === 0 ? "Tap an item to add it." : !invRef.trim() ? "Type the INV REF NO (the number on the paper invoice)." : invType === "CHARGE" && !customer.trim() ? "A CHARGE invoice needs the CUSTOMER." : invType === "CHARGE" && !terms ? "Pick the TERMS." : null;
@@ -122,7 +124,7 @@ export function SellTab() {
             const n = inCart(p.id);
             return (
               <li key={p.id}>
-                <button type="button" className={`titem${n > 0 ? " is-picked" : ""}`} onClick={() => add(p)} aria-label={`Add ${p.name}`}>
+                <button type="button" className={`titem${n > 0 ? " is-picked" : ""}`} onClick={() => pick(p)} aria-label={`Add ${p.name}`}>
                   <span className="titem__main">
                     <strong className="titem__name">{p.name}</strong>
                     <span className="titem__code">
@@ -133,9 +135,11 @@ export function SellTab() {
                   </span>
                   <span className="titem__side">
                     <StockBadge p={p} />
-                    <span className="titem__add" aria-hidden="true">
-                      {n > 0 ? `${showQty(n)} on invoice` : "+ Add"}
-                    </span>
+                    {n > 0 && (
+                      <span className="titem__add" aria-hidden="true">
+                        {showQty(n)} {p.unit} on invoice
+                      </span>
+                    )}
                   </span>
                 </button>
               </li>
@@ -153,12 +157,12 @@ export function SellTab() {
           </button>
         </div>
         {count === 0 ? (
-          <p className="tmuted">Tap an item to add it. It comes in with Qty 1; change the Qty here.</p>
+          <p className="tmuted">Tap an item, type the Qty, then Add to invoice.</p>
         ) : (
-          <table className="tlines">
+          <table className="tlines tlines--invoice">
             <thead>
               <tr>
-                <th>Qty</th>
+                <th className="num">Qty</th>
                 <th>Unit</th>
                 <th>Description</th>
                 <th className="num">Amount</th>
@@ -168,31 +172,12 @@ export function SellTab() {
               {lines.map((l) => {
                 const q = priced(l.product.id);
                 return (
-                  <tr key={l.product.id}>
-                    <td>
-                      <span className="tqty">
-                        <button type="button" className="tbtn tbtn--round" aria-label={`Less ${l.product.name}`} onClick={() => setQty(l.product.id, l.qty - 1)}>
-                          −
-                        </button>
-                        <input
-                          inputMode="decimal"
-                          aria-label={`Qty of ${l.product.name}`}
-                          value={showQty(l.qty)}
-                          onFocus={(e) => e.target.select()}
-                          onChange={(e) => {
-                            const n = Number(e.target.value);
-                            if (Number.isFinite(n) && n >= 0) setQty(l.product.id, n);
-                          }}
-                        />
-                        <button type="button" className="tbtn tbtn--round" aria-label={`More ${l.product.name}`} onClick={() => setQty(l.product.id, l.qty + 1)}>
-                          +
-                        </button>
-                      </span>
-                    </td>
+                  <tr key={l.product.id} onClick={() => setPicking({ product: l.product, qty: l.qty, editing: true })} aria-label={`Change ${l.product.name}`}>
+                    <td className="num tlines__qty">{showQty(l.qty)}</td>
                     <td className="tlines__unit">{l.product.unit}</td>
                     <td>
                       {l.product.name}
-                      <small>{q ? `${peso(q.priceCents)} each` : "…"}</small>
+                      <small>{q ? `${peso(q.priceCents)} each · tap to change` : "…"}</small>
                     </td>
                     <td className="num tlines__amt">{q ? peso(q.lineTotalCents) : "…"}</td>
                   </tr>
@@ -267,6 +252,18 @@ export function SellTab() {
         </button>
       )}
 
+      {picking && (
+        <QtySheet
+          key={picking.product.id}
+          product={picking.product}
+          start={picking.qty}
+          editing={picking.editing}
+          onAdd={(q) => (put(picking.product, q), setPicking(null))}
+          onRemove={() => (remove(picking.product.id), setPicking(null))}
+          onClose={() => setPicking(null)}
+        />
+      )}
+
       {asking && (
         <div className="tbackdrop" role="dialog" aria-modal="true" aria-label="Billing">
           <div className="tpanel tdialog">
@@ -287,6 +284,89 @@ export function SellTab() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+const PAD = ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫"];
+
+/**
+ * The Qty window (like the PC's item window): the item, its Stock on Hand and Retail, a **Qty** box and a separate
+ * **Unit** box, a number pad, the Amount, and **Add to invoice** (or **Update** / **Remove** for a line already on it).
+ */
+function QtySheet({ product, start, editing, onAdd, onRemove, onClose }: { product: Product; start: number; editing: boolean; onAdd: (q: number) => void; onRemove: () => void; onClose: () => void }) {
+  const [text, setText] = useState(showQty(start).replace(/,/g, ""));
+  const [fresh, setFresh] = useState(true);
+  const n = Number(text);
+  const ok = text !== "" && Number.isFinite(n) && n > 0;
+  const press = (k: string) => {
+    if (k === "⌫") return (setText((t) => t.slice(0, -1)), setFresh(false));
+    if (k === "." && text.includes(".") && !fresh) return;
+    setText((t) => (fresh ? (k === "." ? "0." : k) : t === "0" && k !== "." ? k : t + k));
+    setFresh(false);
+  };
+  return (
+    <div className="tbackdrop" role="dialog" aria-modal="true" aria-label={`Qty of ${product.name}`} onClick={onClose}>
+      <form
+        className="tpanel tqtysheet"
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ok) onAdd(n);
+        }}
+      >
+        <div className="tpanel__head">
+          <div>
+            <h2>{product.name}</h2>
+            <span className="titem__code">
+              {product.sku} · Retail {peso(product.priceCents)} per {product.unit}
+            </span>
+          </div>
+          <StockBadge p={product} />
+        </div>
+        <div className="tqtysheet__boxes">
+          <label className="tfield">
+            <span>Qty</span>
+            <input
+              inputMode="decimal"
+              autoFocus
+              value={text}
+              aria-label="Qty"
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => (setText(e.target.value.replace(/[^0-9.]/g, "")), setFresh(false))}
+            />
+          </label>
+          <label className="tfield">
+            <span>Unit</span>
+            <input value={product.unit} readOnly tabIndex={-1} aria-label="Unit" />
+          </label>
+        </div>
+        <div className="tpad" aria-label="Number pad">
+          {PAD.map((k) => (
+            <button key={k} type="button" className="tbtn" onClick={() => press(k)} aria-label={k === "⌫" ? "Delete one" : k}>
+              {k}
+            </button>
+          ))}
+        </div>
+        <p className="ttotal">
+          <span>Amount</span>
+          <strong>{ok ? peso(Math.round(n * product.priceCents)) : "—"}</strong>
+        </p>
+        <div className="tactions">
+          {editing ? (
+            <button type="button" className="tbtn tbtn--ghost tbtn--danger" onClick={onRemove}>
+              Remove
+            </button>
+          ) : (
+            <button type="button" className="tbtn tbtn--ghost" onClick={onClose}>
+              Cancel
+            </button>
+          )}
+          <button type="submit" className="tbtn tbtn--primary tbtn--wide" disabled={!ok}>
+            {editing ? "Update" : "Add to invoice"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

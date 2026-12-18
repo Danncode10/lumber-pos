@@ -633,6 +633,86 @@ body {
   padding-left: var(--s-4);
 }
 
+/* ── The Qty window: Qty and Unit side by side, a big number pad, Add to invoice ── */
+.tbtn--danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.tqtysheet {
+  width: min(30rem, 100%);
+  max-height: calc(100dvh - 2 * var(--s-4));
+  overflow: auto;
+  box-shadow: var(--shadow-lg);
+}
+.tqtysheet__boxes {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--s-3);
+}
+.tapp .tqtysheet__boxes input {
+  min-height: 64px;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.tapp .tqtysheet__boxes input[readonly] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.tpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-2);
+}
+.tpad .tbtn {
+  min-height: 60px;
+  font-size: var(--text-xl);
+}
+.tlines--invoice tbody tr {
+  cursor: pointer;
+}
+.tlines--invoice tbody tr:active {
+  background: var(--surface-2);
+}
+.tlines__qty {
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+/* Landscape (short screen): the pad beside the boxes, so the whole window fits without scrolling. */
+@media (orientation: landscape) and (max-height: 760px) and (min-width: 700px) {
+  .tqtysheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "head head"
+      "boxes pad"
+      "total pad"
+      "actions pad";
+    align-content: start;
+    width: min(46rem, 100%);
+  }
+  .tqtysheet > .tpanel__head {
+    grid-area: head;
+  }
+  .tqtysheet > .tqtysheet__boxes {
+    grid-area: boxes;
+  }
+  .tqtysheet > .tpad {
+    grid-area: pad;
+  }
+  .tqtysheet > .ttotal {
+    grid-area: total;
+  }
+  .tqtysheet > .tactions {
+    grid-area: actions;
+  }
+  .tpad .tbtn {
+    min-height: 56px;
+  }
+}
+
 /* ── Portrait tablet and phones: one column; the invoice opens from the bar at the bottom ── */
 @media (max-width: 1000px) {
   .tsell {
