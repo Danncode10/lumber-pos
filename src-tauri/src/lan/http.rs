@@ -68,6 +68,7 @@ pub(super) fn routes<R: Runtime>(app: AppHandle<R>) -> Router {
         .route("/api/logoff", post(log_off::<R>))
         .route("/api/products", get(find_products::<R>))
         .route("/api/customers", get(find_customers::<R>))
+        .route("/api/customers/past", get(past_customers::<R>))
         .route("/api/quote", post(quote::<R>))
         .route("/api/checkout", post(checkout::<R>))
         .route("/api/stock", post(count_stock::<R>))
@@ -303,6 +304,21 @@ async fn find_customers<R: Runtime>(
 ) -> ApiResult<Vec<customers::Customer>> {
     staff(&app, &headers, "customers_search")?;
     Ok(Json(customers::search(&app.state::<Db>(), &f.q, 20)?))
+}
+
+/// The CUSTOMER picker: who bought most recently first, 30 at a time, or the ones matching `q`.
+async fn past_customers<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Query(f): Query<Find>,
+) -> ApiResult<Vec<customers::PastCustomer>> {
+    staff(&app, &headers, "customers_search")?;
+    Ok(Json(customers::past(
+        &app.state::<Db>(),
+        &f.q,
+        30,
+        f.offset,
+    )?))
 }
 
 #[derive(Deserialize)]

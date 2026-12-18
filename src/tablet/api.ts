@@ -6,6 +6,7 @@ import type { CartLine, CheckoutInput, Customer, LowStock, PartyRow, Product, Pr
 import { toAppError, type AppError } from "../lib/errors";
 
 export type Me = { user: User; storeName: string };
+export type PastCustomer = { name: string; address: string; lastSaleMs: number | null };
 
 /** Fired when the PC says the tablet isn't logged on any more (disconnected, staff removed, PC restarted). */
 export const TABLET_LOGGED_OFF = "tablet:logged-off";
@@ -40,6 +41,8 @@ export const tabletApi = {
   logOff: () => call<void>("/api/logoff", { method: "POST" }),
   products: (search: string, offset = 0) => call<ProductPage>(`/api/products${q(search, offset)}`),
   customers: (search: string) => call<Customer[]>(`/api/customers${q(search)}`),
+  /** CUSTOMER picker: who bought most recently first (30 at a time), or the ones matching the search. */
+  pastCustomers: (search: string, offset = 0) => call<PastCustomer[]>(`/api/customers/past${q(search, offset)}`),
   quote: (lines: CartLine[]) => call<Quote>("/api/quote", { method: "POST", body: { lines } }),
   checkout: (input: CheckoutInput) => call<Sale>("/api/checkout", { method: "POST", body: input }),
   /** Stock tab: type what is on the shelf (a count). */

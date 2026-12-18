@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tablet Sell matches Customer Sales Entry: Qty window (Qty and Unit separate, number pad), Qty | Unit | Sdesc | Uprc | Tamount, INV TYPE … REF NO., and a Past customers list
 - Every Download CSV and Export all data opens a window: Saving… with a moving bar, then the file's name with **Open** (in Excel) and **Show in folder**
 - Setup menu: removed Update Description (it was never built)
 - Profit and sales totals are for the admin only: cashiers and encoders no longer see Home's Sales today, Sales Summary and Charts, the Insights tabs, or the profit columns

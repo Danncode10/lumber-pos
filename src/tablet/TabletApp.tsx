@@ -124,7 +124,7 @@ function TabletShell({ me, onLogOff }: { me: Me; onLogOff: () => void }) {
         </button>
       </header>
       <div className="tapp__body">
-        {tab === "sell" && <SellTab />}
+        {tab === "sell" && <SellTab encoder={me.user.username} />}
         {tab === "stock" && <StockTab />}
         {tab === "receive" && <ReceiveTab />}
       </div>

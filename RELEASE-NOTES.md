@@ -6,6 +6,7 @@ New
 • The printed slip has the columns Qty, Unit, Articles, Unit price and Amount.
 
 Improved
+• Tablet Sell works like Customer Sales Entry: a Qty window with separate Qty and Unit boxes and a number pad, the same invoice columns and fields, and Past customers (newest buyer first) when you tap CUSTOMER.
 • Download CSV and Export all data show a Saving… window, then Open and Show in folder.
 • Profit and sales totals are now for the admin only. Cashiers and encoders don't see Sales today, Sales Summary and Charts, Insights or the profit columns.
 • Home: Daily work comes first, in big buttons (Customer Sales Entry in blue). Check Issue moved to the bottom.

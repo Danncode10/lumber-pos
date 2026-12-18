@@ -4,7 +4,7 @@ import { TabletApp } from "./TabletApp";
 
 // Made-up store data (never real store data).
 const me = { user: { id: 2, username: "ana", staffName: "Sample Ana", level: "cashier" }, storeName: "Sample Store" };
-const coupling = { id: 1, sku: "PLU-1", name: "TEST COUPLING 1", unit: "pc", priceCents: 2_500, costCents: 1_800, stock: 10, stockCounted: true, active: true, lowStock: false, reorderSet: true, reorderLevel: 2, location: "" };
+const coupling = { id: 1, sku: "PLU-1", name: "TEST COUPLING 1", unit: "pc", priceCents: 2_500, costCents: 1_800, stock: 10, stockCounted: true, active: true, lowStock: false, reorderSet: true, reorderLevel: 2, location: "", levels: { creditCents: 0, priceACents: 0, priceBCents: 0 } };
 const nails = { ...coupling, id: 2, sku: "NAI-2", name: "TEST NAILS", unit: "kg", stock: 1, lowStock: true, reorderLevel: 5 };
 const quote = {
   lines: [{ productId: 1, sku: "PLU-1", name: "TEST COUPLING 1", unit: "pc", qty: 2, priceCents: 2_500, listPriceCents: 2_500, discountCents: 0, lineTotalCents: 5_000 }],
@@ -23,6 +23,13 @@ beforeEach(() => {
     "GET /api/products": () => ({ status: 200, json: { items: [coupling, nails], total: 2 } }),
     "POST /api/quote": () => ({ status: 200, json: quote }),
     "POST /api/checkout": () => ({ status: 200, json: { invRef: "T-501", totals: { totalCents: 5_000 } } }),
+    "GET /api/customers/past": () => ({
+      status: 200,
+      json: [
+        { name: "SAMPLE BUILDER", address: "Sample St.", lastSaleMs: Date.UTC(2026, 11, 17) },
+        { name: "SAMPLE NEVER", address: "", lastSaleMs: null },
+      ],
+    }),
   };
   vi.stubGlobal(
     "fetch",
@@ -120,5 +127,36 @@ describe("cashier tablet (8.2)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "CHARGE" }));
     expect(screen.getByText("A CHARGE invoice needs the CUSTOMER.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "SAVE" })).toHaveProperty("disabled", true);
+
+    // CUSTOMER: the past customers, newest buyer first; picking one fills the ADDRESS.
+    fireEvent.click(screen.getByRole("button", { name: /CUSTOMER/ }));
+    const picker = screen.getByRole("dialog", { name: "Past customers" });
+    expect(await within(picker).findByText("SAMPLE BUILDER")).toBeTruthy();
+    expect(within(picker).getByText(/Last bought/)).toBeTruthy();
+    expect(within(picker).getByText("No invoice yet")).toBeTruthy();
+    fireEvent.click(within(picker).getByText("SAMPLE BUILDER"));
+    expect((screen.getByLabelText("ADDRESS") as HTMLInputElement).value).toBe("Sample St.");
+    fireEvent.change(screen.getByLabelText("TERMS"), { target: { value: "30_DAYS" } });
+    expect(screen.getByLabelText("Encode by:")).toHaveProperty("value", "ana");
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Billing" })).getByRole("button", { name: "Yes" }));
+    await vi.waitFor(() => expect(calls.some((c) => c.path === "/api/checkout")).toBe(true));
+    expect(calls.find((c) => c.path === "/api/checkout")!.body).toMatchObject({
+      customer: "SAMPLE BUILDER",
+      payment: { method: "Charge" },
+      invoice: { invRef: "T-502", invType: "CHARGE", terms: "30_DAYS", address: "Sample St." },
+    });
+  });
+
+  it("a CASH sale paid by GCash needs its REF NO.", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    render(<TabletApp />);
+    fireEvent.click(await screen.findByRole("button", { name: /TEST COUPLING 1/ }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Qty of TEST COUPLING 1" })).getByRole("button", { name: "Add to invoice" }));
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-503" } });
+    fireEvent.change(screen.getByLabelText("MODE OF PAYMENT"), { target: { value: "GCash" } });
+    expect(screen.getByText("Type the REF NO. of the GCash payment.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("REF NO."), { target: { value: "GC-1" } });
+    expect(screen.getByRole("button", { name: "SAVE" })).toHaveProperty("disabled", false);
   });
 });

@@ -31,6 +31,29 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Tablet Sell = Customer Sales Entry (Qty window, past customers)
+
+**What staff see:** on the tablet, tapping an item opens a **Qty window**: the item, its Stock on Hand and Retail, a
+**Qty** box (starts at 1) and a separate **Unit** box (pc, bag, kg…), a big number pad, the Amount and **Add to invoice**
+(tapping a line on the invoice opens it again with **Update** / **Remove**). The invoice reads **Qty | Unit | Sdesc |
+Uprc | Tamount**, then TOTAL DUE and the PC's fields in the PC's order: **INV TYPE** (CASH paid now / CHARGE pay later),
+**INV REF NO**, **TERMS**, **P. O. Number**, **CUSTOMER**, **ADDRESS**, **Encode by:**, **MODE OF PAYMENT** (Cash, GCash,
+MariBank, Bank transfer, Cheque) and **REF NO.** Tapping CUSTOMER opens **Past customers**: who bought most recently first
+(with address and "Last bought 18 Dec 2026"), 30 at a time with Show more, a name search, and "+ New customer: NAME" for one
+not in the list. Picking one fills the ADDRESS. Items also show **Credit Price** when the item has one.
+**Example:** tap PORTLAND CEMENT 40KG → type 12 → Add to invoice: 12 · bag · ₱265.00 · ₱3,180.00. CHARGE → CUSTOMER → JUAN
+DELA CRUZ CONSTRUCTION (Last bought today) → ADDRESS "Purok 3, Poblacion" → TERMS 30_DAYS → SAVE.
+**Rules / messages:** the PC's: "A CHARGE invoice needs the CUSTOMER.", "Pick the TERMS.", "Type the REF NO. of the GCash
+payment." / "Type the cheque number in REF NO."; CASH keeps "Cash / Walk-in" unless a customer is picked.
+**Why this way:** the user: the tablet was "so hard to use as a cashier"; Qty and Unit must be separate; "look at Customer
+Sales Entry and apply it in web"; cashiers must see their past customers. Fits portrait and landscape (the pad moves beside
+the boxes on a short landscape screen).
+**Where in the code:** `src/tablet/SellTab.tsx` (`QtySheet`, `CustomerPicker`), `src/tablet/tablet.css`,
+`db::customers::past`, tablet route `GET /api/customers/past` (`lan/http.rs`).
+**Tests:** `past_customers_newest_buyer_first_then_the_rest_a_to_z`; TabletApp tests (Qty window, past customers fill
+the address and save as CHARGE, GCash needs REF NO.).
+**Commits:** feat/tablet-cashier-qty-unit.
+
 ## 2026-12-18 · Saving a file: one window with Saving…, Open and Show in folder
 
 **What staff see:** pressing Download CSV (Activity Log, View Customer Sales Entry, Monitoring and Report views, Stock

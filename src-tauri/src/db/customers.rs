@@ -88,6 +88,50 @@ pub fn search(db: &Db, query: &str, limit: i64) -> AppResult<Vec<Customer>> {
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
+/// A customer in the tablet's **Past customers** list: their name, address and when they last bought.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PastCustomer {
+    pub name: String,
+    pub address: String,
+    /// Their newest invoice (ms); `None` = in the list but never on an invoice yet.
+    pub last_sale_ms: Option<i64>,
+}
+
+/// The customers who bought most recently first (then the ones never on an invoice, A to Z), matching
+/// `query` in the name when it isn't blank; one page of `limit` from `offset`.
+pub fn past(db: &Db, query: &str, limit: i64, offset: i64) -> AppResult<Vec<PastCustomer>> {
+    let conn = db.conn();
+    let q = query.split_whitespace().collect::<Vec<_>>().join(" ");
+    let pattern = format!(
+        "%{}%",
+        q.replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_")
+    );
+    let limit = if limit <= 0 {
+        DEFAULT_LIMIT
+    } else {
+        limit.min(MAX_LIMIT)
+    };
+    let mut stmt = conn.prepare(
+        "SELECT c.name, c.address,
+                (SELECT MAX(s.created_at) FROM sales s WHERE s.customer_id = c.id) AS last
+         FROM customers c
+         WHERE c.active = 1 AND c.name LIKE ?1 ESCAPE '\\'
+         ORDER BY last IS NULL, last DESC, c.name COLLATE NOCASE, c.id
+         LIMIT ?2 OFFSET ?3",
+    )?;
+    let rows = stmt.query_map(params![pattern, limit, offset.max(0)], |r| {
+        Ok(PastCustomer {
+            name: r.get(0)?,
+            address: r.get(1)?,
+            last_sale_ms: r.get(2)?,
+        })
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,6 +256,39 @@ mod tests {
         assert!(search(&db, "new", 10).unwrap().is_empty());
         // Selling to them again keeps the same record.
         assert_eq!(ensure(&db.conn(), "new customer", "", 0).unwrap().0, id);
+    }
+
+    #[test]
+    fn past_customers_newest_buyer_first_then_the_rest_a_to_z() {
+        let db = Db::in_memory().unwrap();
+        let p = products::save(&db, &cement()).unwrap();
+        db.conn()
+            .execute_batch(
+                "INSERT INTO customers (code, name, address, active, created_at) VALUES ('90', 'ZENY NEVER', '', 1, 0), ('91', 'ABE NEVER', '', 1, 0), ('92', 'HIDDEN ONE', '', 0, 0);",
+            )
+            .unwrap();
+        save_invoice(&db, p.id, "1", InvType::Charge, "MARIA OLD", "").unwrap();
+        save_invoice(&db, p.id, "2", InvType::Charge, "JUAN NEW", "").unwrap();
+        db.conn()
+            .execute(
+                "UPDATE sales SET created_at = created_at - 86400000 WHERE inv_ref = '1'",
+                [],
+            )
+            .unwrap();
+        let names = |q: &str| -> Vec<String> {
+            past(&db, q, 20, 0)
+                .unwrap()
+                .into_iter()
+                .map(|c| c.name)
+                .collect()
+        };
+        assert_eq!(
+            names(""),
+            ["JUAN NEW", "MARIA OLD", "ABE NEVER", "ZENY NEVER"]
+        );
+        assert_eq!(names("ne"), ["JUAN NEW", "ABE NEVER", "ZENY NEVER"]);
+        assert!(past(&db, "", 20, 0).unwrap()[0].last_sale_ms.is_some());
+        assert_eq!(past(&db, "", 2, 2).unwrap()[0].name, "ABE NEVER");
     }
 
     #[test]

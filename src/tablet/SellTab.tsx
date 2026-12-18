@@ -1,30 +1,39 @@
 import { useEffect, useState } from "react";
-import type { CartLine, InvType, Product, Quote } from "../lib/api";
+import { useCallback, useRef } from "react";
+import type { CartLine, InvType, PaymentMethod, Product, Quote } from "../lib/api";
 import type { AppError } from "../lib/errors";
-import { peso, qty as showQty } from "../lib/format";
+import { PAYMENT_LABELS, peso, qty as showQty } from "../lib/format";
 import { CHARGE_TERMS } from "../lib/terms";
 import { ErrorBanner } from "../components/ErrorBanner";
-import { tabletApi } from "./api";
+import { tabletApi, type PastCustomer } from "./api";
 import { ItemFacts, ListState, MoreOnScroll, SearchBox, StockBadge, useItems } from "./items";
 
 const WALK_IN = "Cash / Walk-in";
+/** The same MODE OF PAYMENT choices as Customer Sales Entry on the PC. */
+const MODES_OF_PAYMENT: PaymentMethod[] = ["Cash", "GCash", "MariBank", "BankTransfer", "Cheque"];
 
 type Line = { product: Product; qty: number };
 
 /**
- * Sell (the cashier's main page): find an item, tap it, and it goes on the invoice with Qty 1. Every item shows its
- * UM, Stock on Hand (red when low or out, NaN when not counted), Unit Price and Retail. The PC prices and saves it
- * like Customer Sales Entry (same rules, stock down at once, Encode by = who is logged on).
+ * Sell (the cashier's main page) = Customer Sales Entry on the PC, same words and order: find an item (UM, Stock on
+ * Hand, Unit Price, Retail Price, Credit Price), tap it, type the Qty (its Unit beside it), Add to invoice. The
+ * invoice reads Qty | Unit | Sdesc | Uprc | Tamount, then TOTAL DUE, INV TYPE, INV REF NO, TERMS, P. O. Number,
+ * CUSTOMER (Past customers, newest buyer first), ADDRESS, Encode by, MODE OF PAYMENT and REF NO. The PC prices and
+ * saves it (same rules, stock down at once).
  */
-export function SellTab() {
+export function SellTab({ encoder }: { encoder: string }) {
   const [search, setSearch] = useState("");
   const list = useItems(search);
   const [lines, setLines] = useState<Line[]>([]);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [invType, setInvType] = useState<InvType>("CASH");
   const [terms, setTerms] = useState("");
-  const [customer, setCustomer] = useState("");
-  const [names, setNames] = useState<string[]>([]);
+  const [customer, setCustomer] = useState(WALK_IN);
+  const [address, setAddress] = useState("");
+  const [poNumber, setPoNumber] = useState("");
+  const [mop, setMop] = useState<PaymentMethod>("Cash");
+  const [refNo, setRefNo] = useState("");
+  const [choosingCustomer, setChoosingCustomer] = useState(false);
   const [invRef, setInvRef] = useState("");
   const [asking, setAsking] = useState(false);
   const [showInvoice, setShowInvoice] = useState(false);
@@ -51,16 +60,6 @@ export function SellTab() {
     };
   }, [lines]);
 
-  useEffect(() => {
-    if (invType !== "CHARGE" || customer.trim().length < 2) return;
-    const t = setTimeout(() => {
-      tabletApi
-        .customers(customer.trim())
-        .then((cs) => setNames(cs.map((c) => c.name)))
-        .catch(() => setNames([]));
-    }, 250);
-    return () => clearTimeout(t);
-  }, [customer, invType]);
 
   const inCart = (id: number) => lines.find((l) => l.product.id === id)?.qty ?? 0;
   /** Tap an item: the Qty window opens (Qty 1, or what is already on the invoice). */
@@ -73,8 +72,37 @@ export function SellTab() {
     setLines((ls) => (ls.some((l) => l.product.id === p.id) ? ls.map((l) => (l.product.id === p.id ? { ...l, qty: q } : l)) : [...ls, { product: p, qty: q }]));
   const remove = (id: number) => setLines((ls) => ls.filter((l) => l.product.id !== id));
 
+  const isWalkIn = !customer.trim() || customer.trim() === WALK_IN;
   const missing =
-    lines.length === 0 ? "Tap an item to add it." : !invRef.trim() ? "Type the INV REF NO (the number on the paper invoice)." : invType === "CHARGE" && !customer.trim() ? "A CHARGE invoice needs the CUSTOMER." : invType === "CHARGE" && !terms ? "Pick the TERMS." : null;
+    lines.length === 0
+      ? "Tap an item to add it."
+      : !invRef.trim()
+        ? "Type the INV REF NO (the number on the paper invoice)."
+        : invType === "CHARGE" && isWalkIn
+          ? "A CHARGE invoice needs the CUSTOMER."
+          : invType === "CHARGE" && !terms
+            ? "Pick the TERMS."
+            : invType === "CASH" && mop !== "Cash" && !refNo.trim()
+              ? mop === "Cheque"
+                ? "Type the cheque number in REF NO."
+                : `Type the REF NO. of the ${PAYMENT_LABELS[mop]} payment.`
+              : null;
+  const changeInvType = (t: InvType) => {
+    setInvType(t);
+    if (t === "CHARGE" && isWalkIn) setCustomer("");
+    if (t === "CASH" && !customer.trim()) setCustomer(WALK_IN);
+  };
+  const clearAll = () => {
+    setLines([]);
+    setInvRef("");
+    setCustomer(WALK_IN);
+    setAddress("");
+    setPoNumber("");
+    setInvType("CASH");
+    setTerms("");
+    setMop("Cash");
+    setRefNo("");
+  };
 
   const save = async () => {
     setBusy(true);
@@ -83,17 +111,13 @@ export function SellTab() {
       const sale = await tabletApi.checkout({
         lines: lines.map((l) => ({ productId: l.product.id, qty: l.qty })),
         discount: { kind: "none", value: 0 },
-        payment: { method: invType === "CASH" ? "Cash" : "Charge", tenderedCents: 0, reference: "" },
-        customer: invType === "CASH" ? WALK_IN : customer.trim(),
+        payment: { method: invType === "CASH" ? mop : "Charge", tenderedCents: 0, reference: invType === "CASH" && mop !== "Cash" ? refNo.trim() : "" },
+        customer: isWalkIn ? WALK_IN : customer.trim(),
         withVat: true,
-        invoice: { invRef: invRef.trim(), invType, terms: invType === "CASH" ? "CASH" : terms, poNumber: "", address: "", encodedBy: "", soldAt: null },
+        invoice: { invRef: invRef.trim(), invType, terms: invType === "CASH" ? "CASH" : terms, poNumber: poNumber.trim(), address: address.trim(), encodedBy: "", soldAt: null },
       });
       setDone(`Saved INV REF NO ${sale.invRef} · ${peso(sale.totals.totalCents)}`);
-      setLines([]);
-      setInvRef("");
-      setCustomer("");
-      setInvType("CASH");
-      setTerms("");
+      clearAll();
       setAsking(false);
       setShowInvoice(false);
       list.reload();
@@ -164,8 +188,9 @@ export function SellTab() {
               <tr>
                 <th className="num">Qty</th>
                 <th>Unit</th>
-                <th>Description</th>
-                <th className="num">Amount</th>
+                <th>Sdesc</th>
+                <th className="num">Uprc</th>
+                <th className="num">Tamount</th>
               </tr>
             </thead>
             <tbody>
@@ -177,8 +202,9 @@ export function SellTab() {
                     <td className="tlines__unit">{l.product.unit}</td>
                     <td>
                       {l.product.name}
-                      <small>{q ? `${peso(q.priceCents)} each · tap to change` : "…"}</small>
+                      <small>tap to change or remove</small>
                     </td>
+                    <td className="num">{q ? peso(q.priceCents) : "…"}</td>
                     <td className="num tlines__amt">{q ? peso(q.lineTotalCents) : "…"}</td>
                   </tr>
                 );
@@ -193,46 +219,100 @@ export function SellTab() {
         </p>
 
         <div className="tform">
-          <div className="tseg" role="radiogroup" aria-label="INV TYPE">
-            {(["CASH", "CHARGE"] as const).map((t) => (
-              <button key={t} type="button" role="radio" aria-checked={invType === t} className={invType === t ? "is-on" : ""} onClick={() => setInvType(t)}>
-                {t}
-              </button>
-            ))}
+          <div className="tfield">
+            <span>INV TYPE</span>
+            <div className="tseg" role="radiogroup" aria-label="INV TYPE">
+              {(["CASH", "CHARGE"] as const).map((t) => (
+                <button key={t} type="button" role="radio" aria-checked={invType === t} aria-label={t} className={invType === t ? "is-on" : ""} onClick={() => changeInvType(t)}>
+                  {t}
+                  <small>{t === "CASH" ? "paid now" : "pay later"}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="tform__two">
+            <label className="tfield">
+              <span>INV REF NO</span>
+              <input inputMode="numeric" value={invRef} maxLength={20} onChange={(e) => setInvRef(e.target.value)} placeholder="Number on the paper invoice" />
+            </label>
+            <label className="tfield">
+              <span>TERMS</span>
+              <select value={invType === "CASH" ? "CASH" : terms} disabled={invType === "CASH"} onChange={(e) => setTerms(e.target.value)}>
+                {invType === "CASH" ? (
+                  <option value="CASH">CASH</option>
+                ) : (
+                  <>
+                    <option value="">Pick the terms</option>
+                    {CHARGE_TERMS.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </>
+                )}
+              </select>
+            </label>
           </div>
           <label className="tfield">
-            <span>INV REF NO</span>
-            <input inputMode="numeric" value={invRef} onChange={(e) => setInvRef(e.target.value)} placeholder="Number on the paper invoice" />
+            <span>P. O. Number</span>
+            <input value={poNumber} maxLength={30} onChange={(e) => setPoNumber(e.target.value)} />
           </label>
-          {invType === "CHARGE" && (
-            <>
-              <label className="tfield">
-                <span>CUSTOMER</span>
-                <input list="tab-customers" value={customer} onChange={(e) => setCustomer(e.target.value)} placeholder="Type 2 letters to find" />
-                <datalist id="tab-customers">
-                  {names.map((n) => (
-                    <option key={n} value={n} />
-                  ))}
-                </datalist>
-              </label>
-              <label className="tfield">
-                <span>TERMS</span>
-                <select value={terms} onChange={(e) => setTerms(e.target.value)}>
-                  <option value="">Pick the terms</option>
-                  {CHARGE_TERMS.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
+          <div className="tfield">
+            <span id="tab-customer-label">CUSTOMER</span>
+            <button type="button" className="tpickbox" aria-labelledby="tab-customer-label" aria-describedby="tab-customer-now" onClick={() => setChoosingCustomer(true)}>
+              <span id="tab-customer-now" className={isWalkIn && invType === "CHARGE" ? "tmuted" : ""}>
+                {customer.trim() || "Tap to pick a past customer"}
+              </span>
+              <span className="tpickbox__go">Past customers ›</span>
+            </button>
+          </div>
+          <label className="tfield">
+            <span>ADDRESS</span>
+            <input value={address} maxLength={120} onChange={(e) => setAddress(e.target.value)} />
+          </label>
+          <label className="tfield">
+            <span>Encode by:</span>
+            <input value={encoder} readOnly tabIndex={-1} />
+          </label>
+          <div className="tform__two">
+            <label className="tfield">
+              <span>MODE OF PAYMENT</span>
+              <select
+                value={invType === "CASH" ? mop : ""}
+                disabled={invType === "CHARGE"}
+                onChange={(e) => {
+                  const m = e.target.value as PaymentMethod;
+                  setMop(m);
+                  if (m === "Cash") setRefNo("");
+                }}
+              >
+                {invType === "CHARGE" ? (
+                  <option value="">Paid later (CHARGE)</option>
+                ) : (
+                  MODES_OF_PAYMENT.map((m) => (
+                    <option key={m} value={m}>
+                      {PAYMENT_LABELS[m]}
                     </option>
-                  ))}
-                </select>
-              </label>
-            </>
-          )}
+                  ))
+                )}
+              </select>
+            </label>
+            <label className="tfield">
+              <span>{mop === "Cheque" ? "REF NO. (Cheque no.)" : "REF NO."}</span>
+              <input
+                value={refNo}
+                maxLength={60}
+                disabled={invType === "CHARGE" || mop === "Cash"}
+                placeholder={invType === "CASH" && mop !== "Cash" ? "Required" : undefined}
+                onChange={(e) => setRefNo(e.target.value)}
+              />
+            </label>
+          </div>
         </div>
         {error && <ErrorBanner error={error} />}
         {missing && count > 0 && <p className="tmuted">{missing}</p>}
         <div className="tactions">
-          <button type="button" className="tbtn tbtn--ghost" disabled={count === 0 || busy} onClick={() => setLines([])}>
+          <button type="button" className="tbtn tbtn--ghost" disabled={busy} onClick={clearAll}>
             Clear
           </button>
           <button type="button" className="tbtn tbtn--primary tbtn--wide" disabled={missing !== null || busy} onClick={() => setAsking(true)}>
@@ -264,6 +344,19 @@ export function SellTab() {
         />
       )}
 
+      {choosingCustomer && (
+        <CustomerPicker
+          walkIn={invType === "CASH"}
+          onPick={(c) => {
+            setCustomer(c.name);
+            if (c.address) setAddress(c.address);
+            else if (c.name === WALK_IN) setAddress("");
+            setChoosingCustomer(false);
+          }}
+          onClose={() => setChoosingCustomer(false)}
+        />
+      )}
+
       {asking && (
         <div className="tbackdrop" role="dialog" aria-modal="true" aria-label="Billing">
           <div className="tpanel tdialog">
@@ -271,7 +364,7 @@ export function SellTab() {
             <p>Are you sure all details are correct and final?</p>
             <p className="tmuted">
               INV REF NO {invRef.trim()} · {invType}
-              {invType === "CHARGE" ? ` · ${customer.trim()} · ${terms}` : ""} · TOTAL DUE {peso(total)}
+              {invType === "CHARGE" ? ` · ${customer.trim()} · ${terms}` : ` · ${PAYMENT_LABELS[mop]}${refNo.trim() ? ` ${refNo.trim()}` : ""}`} · TOTAL DUE {peso(total)}
             </p>
             <div className="tactions">
               <button type="button" className="tbtn tbtn--ghost" disabled={busy} onClick={() => setAsking(false)}>
@@ -367,6 +460,104 @@ function QtySheet({ product, start, editing, onAdd, onRemove, onClose }: { produ
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+const lastBought = (ms: number | null) =>
+  ms === null ? "No invoice yet" : `Last bought ${new Date(ms).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" })}`;
+
+/**
+ * CUSTOMER: the store's past customers, who bought most recently first, 30 at a time (more as you scroll);
+ * typing finds them by name. A name that isn't there yet can be used as is (it is added on SAVE, like the PC).
+ */
+function CustomerPicker({ walkIn, onPick, onClose }: { walkIn: boolean; onPick: (c: { name: string; address: string }) => void; onClose: () => void }) {
+  const [search, setSearch] = useState("");
+  const [rows, setRows] = useState<PastCustomer[] | null>(null);
+  const [end, setEnd] = useState(false);
+  const [more, setMore] = useState(false);
+  const [error, setError] = useState<AppError | null>(null);
+  const req = useRef(0);
+
+  const load = useCallback((text: string) => {
+    const n = ++req.current;
+    setError(null);
+    tabletApi
+      .pastCustomers(text.trim())
+      .then((r) => {
+        if (n !== req.current) return;
+        setRows(r);
+        setEnd(r.length < 30);
+      })
+      .catch((e: AppError) => n === req.current && setError(e));
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(() => load(search), search ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [search, load]);
+  const next = () => {
+    if (!rows || end || more) return;
+    setMore(true);
+    tabletApi
+      .pastCustomers(search.trim(), rows.length)
+      .then((r) => {
+        setRows((old) => [...(old ?? []), ...r]);
+        setEnd(r.length < 30);
+      })
+      .catch((e: AppError) => setError(e))
+      .finally(() => setMore(false));
+  };
+  const typed = search.trim().replace(/\s+/g, " ").toUpperCase();
+  const known = !!rows?.some((c) => c.name.trim().toUpperCase() === typed);
+
+  return (
+    <div className="tbackdrop" role="dialog" aria-modal="true" aria-label="Past customers" onClick={onClose}>
+      <div className="tpanel tpicker" onClick={(e) => e.stopPropagation()}>
+        <div className="tpanel__head">
+          <h2>Past customers</h2>
+          <button type="button" className="tbtn tbtn--ghost" onClick={onClose}>
+            Close
+          </button>
+        </div>
+        <SearchBox value={search} onChange={setSearch} label="Search customers" placeholder="Type a name to find" />
+        <ul className="tpicker__list">
+          {walkIn && !typed && (
+            <li>
+              <button type="button" className="tpicker__row" onClick={() => onPick({ name: WALK_IN, address: "" })}>
+                <strong>{WALK_IN}</strong>
+                <span className="tmuted">No name (CASH only)</span>
+              </button>
+            </li>
+          )}
+          {typed && !known && (
+            <li>
+              <button type="button" className="tpicker__row tpicker__row--new" onClick={() => onPick({ name: typed, address: "" })}>
+                <strong>+ New customer: {typed}</strong>
+                <span className="tmuted">Added to the list when you SAVE</span>
+              </button>
+            </li>
+          )}
+          {rows?.map((c) => (
+            <li key={c.name}>
+              <button type="button" className="tpicker__row" onClick={() => onPick(c)}>
+                <strong>{c.name}</strong>
+                <span className="tmuted">
+                  {c.address ? `${c.address} · ` : ""}
+                  {lastBought(c.lastSaleMs)}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {error && <ErrorBanner error={error} onRetry={() => load(search)} />}
+        {!rows && !error && <p className="tmuted tcenter">Loading customers…</p>}
+        {rows?.length === 0 && !typed && <p className="tmuted tcenter">No customers yet.</p>}
+        {rows && !end && (
+          <button type="button" className="tbtn" disabled={more} onClick={next}>
+            {more ? "Loading…" : "Show more customers"}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

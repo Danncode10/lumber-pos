@@ -43,9 +43,15 @@ export function ItemFacts({ p }: { p: Product }) {
         <dd>{peso(p.costCents)}</dd>
       </div>
       <div>
-        <dt>Retail</dt>
+        <dt>Retail Price</dt>
         <dd className="tfacts__retail">{peso(p.priceCents)}</dd>
       </div>
+      {p.levels.creditCents > 0 && (
+        <div>
+          <dt>Credit Price</dt>
+          <dd>{peso(p.levels.creditCents)}</dd>
+        </div>
+      )}
     </dl>
   );
 }
@@ -117,10 +123,10 @@ export function MoreOnScroll({ shown, total, busy, onMore }: { shown: number; to
 }
 
 /** A search box with a clear button, big enough for thumbs. */
-export function SearchBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+export function SearchBox({ value, onChange, label, placeholder = "Search item code or description" }: { value: string; onChange: (v: string) => void; label: string; placeholder?: string }) {
   return (
     <div className="tsearch">
-      <input type="search" inputMode="search" enterKeyHint="search" placeholder="Search item code or description" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
+      <input type="search" inputMode="search" enterKeyHint="search" placeholder={placeholder} aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} />
       {value && (
         <button type="button" className="tsearch__clear" aria-label="Clear search" onClick={() => onChange("")}>
           ×
