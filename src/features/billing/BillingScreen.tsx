@@ -653,6 +653,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
               <thead>
                 <tr>
                   <th className="num">Qty</th>
+                  <th>Unit</th>
                   <th>Sdesc</th>
                   <th className="num">Uprc</th>
                   <th className="num">Tamount</th>
@@ -665,6 +666,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                     <td className="num">
                       <CellInput value={showQty(l.qty)} label={`Qty of ${l.product.name}`} onFocus={() => setLineSel(i)} onCommit={(t) => typeQty(i, t)} />
                     </td>
+                    <td>{l.product.unit}</td>
                     <td>
                       {l.product.name}
                       {l.level !== "retail" && <small className="muted"> · {l.level === "terms30" ? "Terms 30 Days" : l.level === "terms60" ? "Terms 60 Days" : "Whole Sale"}</small>}

@@ -93,7 +93,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     await screen.findByText("TEST COUPLING 1");
     const headers = screen.getAllByRole("columnheader").map((h) => h.textContent);
     expect(headers.slice(0, 9)).toEqual(["Decription", "Um", "Code", "Stock on Hand", "Unit Price", "Retail Price", "Credit Price", "Freight", "Stante"]);
-    expect(headers.slice(9)).toEqual(["Qty", "Sdesc", "Uprc", "Tamount", "Discount"]);
+    expect(headers.slice(9)).toEqual(["Qty", "Unit", "Sdesc", "Uprc", "Tamount", "Discount"]);
     const row = screen.getByText("TEST COUPLING 1").closest("tr")!;
     expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["TEST COUPLING 1", "PC", "TST001", "12", "₱7.00", "₱25.00", "₱27.50", "₱0.00", "FRONT001"]);
     for (const name of ["REFRESH", "REMOVE DETAIL", "SAVE", "CLOSE", "Adjust Retail Price"]) expect(screen.getByRole("button", { name })).toBeTruthy();
@@ -134,7 +134,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     await addLine("3", /Terms 30 Days/);
     await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱82.50"));
     expect(sales.quote).toHaveBeenLastCalledWith([{ productId: 1, qty: 3, level: "terms30" }], { kind: "none", value: 0 }, true, false);
-    expect(cellsOf(firstLine())).toEqual(["3", "TEST COUPLING 1 · Terms 30 Days", "₱27.50", "₱82.50", "₱0.00"]);
+    expect(cellsOf(firstLine())).toEqual(["3", "pc", "TEST COUPLING 1 · Terms 30 Days", "₱27.50", "₱82.50", "₱0.00"]);
     expect(document.activeElement).toBe(screen.getByLabelText("Search Stock Description"));
   });
 
@@ -415,7 +415,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱42.00"));
     typeCell("Discount of TEST COUPLING 1", "10%");
     await waitFor(() => expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("₱37.80"));
-    expect(cellsOf(firstLine())).toEqual(["2", "TEST COUPLING 1", "₱21.00", "₱37.80", "10%"]);
+    expect(cellsOf(firstLine())).toEqual(["2", "pc", "TEST COUPLING 1", "₱21.00", "₱37.80", "10%"]);
 
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-300" } });
     fireEvent.click(screen.getByRole("button", { name: "SAVE" }));

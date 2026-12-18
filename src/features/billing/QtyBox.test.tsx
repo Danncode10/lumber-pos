@@ -19,6 +19,12 @@ describe("QtyBox terms prices", () => {
     vi.mocked(itemTermsApi.list).mockResolvedValue([]);
   });
 
+  it("Qty starts at 1, and the item's Unit is its own box beside it", () => {
+    render(<QtyBox product={cement} date="2026-12-16" mayEditPrices onAccept={() => {}} onCancel={() => {}} />);
+    expect((screen.getByLabelText("Qty") as HTMLInputElement).value).toBe("1");
+    expect((screen.getByLabelText("Unit") as HTMLInputElement).value).toBe(cement.unit);
+  });
+
   it("Other terms: days and due date follow each other; Accept remembers the price and sends the days", async () => {
     vi.mocked(itemTermsApi.save).mockResolvedValue([{ days: 12, priceCents: 27_500 }]);
     const onAccept = vi.fn();

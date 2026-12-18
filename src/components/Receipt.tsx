@@ -30,17 +30,30 @@ export function Receipt({ sale, store }: { sale: Sale; store: StoreSettings | nu
       </div>
 
       <table className="receipt__items">
+        <thead>
+          <tr>
+            <th className="num">Qty</th>
+            <th>Unit</th>
+            <th>Articles</th>
+            <th className="num">Unit price</th>
+            <th className="num">Amount</th>
+          </tr>
+        </thead>
         <tbody>
           {sale.items.map((it, i) => (
             <tr key={i}>
+              <td className="num">{qty(it.qty)}</td>
+              <td>{it.unit}</td>
               <td>
                 {it.name}
-                <br />
-                <small>
-                  {qty(it.qty)} {it.unit} × {peso(it.priceCents)}
-                  {it.discountCents > 0 && <> · less {peso(it.discountCents)}</>}
-                </small>
+                {it.discountCents > 0 && (
+                  <small>
+                    <br />
+                    less {peso(it.discountCents)}
+                  </small>
+                )}
               </td>
+              <td className="num">{peso(it.priceCents)}</td>
               <td className="num">{peso(it.lineTotalCents)}</td>
             </tr>
           ))}

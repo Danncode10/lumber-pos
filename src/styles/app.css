@@ -1964,6 +1964,22 @@ dd.totals__grand {
   color: var(--ink-muted);
 }
 
+/* QTY | UNIT | ARTICLES | UNIT PRICE | AMOUNT, like their delivery receipt. */
+.receipt__items th {
+  font-size: 0.85em;
+  font-weight: 700;
+  text-align: left;
+  padding: 2px 4px 2px 0;
+  border-bottom: 1px solid currentColor;
+}
+.receipt__items th.num,
+.receipt__items td.num {
+  text-align: right;
+}
+.receipt__items td {
+  padding-right: 4px;
+}
+
 .receipt__totals {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -2261,6 +2277,9 @@ dd.totals__grand {
 }
 
 .qtybox__left { display: grid; gap: var(--s-3); align-content: start; }
+/* Qty and Unit side by side, two boxes (like QTY | UNIT on their delivery receipt). */
+.qtybox__qtyunit { display: grid; grid-template-columns: 2fr 1fr; gap: var(--s-2); }
+.qtybox__qtyunit [readonly] { font-weight: 700; }
 
 .qtybox__prices {
   display: grid;

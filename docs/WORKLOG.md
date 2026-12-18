@@ -31,6 +31,20 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Unit next to Qty in Customer Sales Entry
+
+**What staff see:** Transaction → Customer Sales Entry: Customer Query Details has **Qty | Unit | Sdesc | Uprc | Tamount | Discount**.
+Picking an item opens its window with **Qty 1** already typed and selected, and a separate **Unit** box beside it (KG, PC, BOX…, filled in, not typed).
+The printed slip has separate columns **Qty | Unit | Articles | Unit price | Amount**, like their delivery receipt.
+**How it works:** 1 KG of twisted nail at ₱100.00: pick it, press Enter (Qty 1), the line shows 1 · KG · NAIL TWISTED NAIL · ₱100.00.
+Typing replaces the 1 (it is selected). The slip prints 1 | KG | NAIL TWISTED NAIL | ₱100.00 | ₱100.00.
+**Why this way:** the owner's staff write QTY and UNIT on every delivery receipt; most lines are one of something.
+**Where in the code:** `src/features/billing/BillingScreen.tsx` (Unit column), `QtyBox.tsx` (`qtybox__qtyunit`, starts at 1), `src/components/Receipt.tsx` (slip columns), `app.css`.
+**Tests:** BillingScreen column test; QtyBox "Qty starts at 1, and the item's Unit is its own box beside it".
+**Commits:** feat/qty-unit-on-sales.
+**Guide:** TODO line "Transaction → Customer Sales Entry · Unit column".
+**Open:** none.
+
 ## 2026-12-18 · Warn at: low-stock warning, NaN until set (Setup → Product Entry)
 
 **What staff see:** Product Entry has a new last column, **Warn at**, and the picked item shows it under Stock on Hand.

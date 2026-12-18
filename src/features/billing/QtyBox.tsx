@@ -62,7 +62,8 @@ const discText = (d: Discount | undefined) => (!d || d.kind === "none" ? "" : d.
  * Unit Price (cost) asks for a tick. The database checks it all again on SAVE.
  */
 export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPrices = false, onPriceSaved, onAccept, onCancel }: Props) {
-  const [qtyText, setQtyText] = useState(start ? String(start.qty) : "");
+  // Most sales are one of something (their delivery receipts): Qty starts at 1, selected, so typing replaces it.
+  const [qtyText, setQtyText] = useState(start ? String(start.qty) : "1");
   const [level, setLevel] = useState<PriceLevel>(start?.level ?? "retail");
   /** Other terms: any number of days (or a due date) at a typed price. */
   const [other, setOther] = useState(otherDays(start?.override?.reason) !== "");
@@ -229,16 +230,23 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
               Stock on Hand is NaN. {NOT_COUNTED_HINT} You can still sell it.
             </p>
           )}
-          <div className="field">
-            <label htmlFor="qb-qty">Qty</label>
-            <input
-              id="qb-qty"
-              className="input num"
-              inputMode="decimal"
-              autoFocus
-              value={qtyText}
-              onChange={(e) => setQtyText(e.target.value)}
-            />
+          <div className="qtybox__qtyunit">
+            <div className="field">
+              <label htmlFor="qb-qty">Qty</label>
+              <input
+                id="qb-qty"
+                className="input num"
+                inputMode="decimal"
+                autoFocus
+                value={qtyText}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setQtyText(e.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="qb-unit">Unit</label>
+              <input id="qb-unit" className="input" value={product.unit} readOnly tabIndex={-1} title="The item's Um, from Product Entry" />
+            </div>
           </div>
           <div className="field">
             <label htmlFor="qb-price">Price</label>
