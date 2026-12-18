@@ -8,7 +8,7 @@ vi.mock("../../lib/api", () => ({ itemTermsApi: { list: vi.fn(), save: vi.fn(), 
 const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
 const cement: Product = {
   id: 1, sku: "TST001", name: "TEST CEMENT", category: "Cement", unit: "bag", priceCents: 26_500, priceHasVat: true, typedPriceCents: 26_500, costCents: 24_000,
-  stock: 12, reorderLevel: 0, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true,
+  stock: 12, reorderLevel: 0, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true, reorderSet: true,
 };
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const none = { discount: { kind: "none", value: 0 }, belowCostOk: false };

@@ -22,9 +22,9 @@ const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
 const coupling: Product = {
   id: 1, sku: "TST001", name: "TEST COUPLING 1", category: "Plumbing", unit: "pc", priceCents: 2_500, priceHasVat: true,
   typedPriceCents: 2_500, costCents: 700, stock: 12, reorderLevel: 0, lumber: null, active: true, lowStock: false,
-  levels: { creditCents: 2_750, priceACents: 2_600, priceBCents: 0 }, typedLevels: NO_LEVELS, location: "FRONT001", stockCounted: true,
+  levels: { creditCents: 2_750, priceACents: 2_600, priceBCents: 0 }, typedLevels: NO_LEVELS, location: "FRONT001", stockCounted: true, reorderSet: true,
 };
-const elbow: Product = { ...coupling, id: 2, sku: "TST002", name: "TEST ELBOW 1", priceCents: 1_800, levels: NO_LEVELS, location: "", stockCounted: true };
+const elbow: Product = { ...coupling, id: 2, sku: "TST002", name: "TEST ELBOW 1", priceCents: 1_800, levels: NO_LEVELS, location: "", stockCounted: true, reorderSet: true };
 
 const PRICE = { retail: (p: Product) => p.priceCents, terms30: (p: Product) => p.levels.creditCents, terms60: (p: Product) => p.levels.priceACents, wholesale: () => 0 };
 

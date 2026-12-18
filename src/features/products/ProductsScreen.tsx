@@ -16,7 +16,10 @@ const PAGE = 50;
 const cell = (cents: number) => (cents > 0 ? peso(cents).replace("₱", "") : "");
 
 const money = (cents: number) => (cents > 0 ? peso(cents) : "");
-const COLUMNS = 7;
+const COLUMNS = 8;
+/** "Warn when stock is at or below": NaN = not set yet (imported items), 0 = never warns. */
+const warnText = (p: Product) => (p.reorderSet ? String(Number(p.reorderLevel.toFixed(3))) : "NaN");
+const NOT_SET_HINT = "Warn level not set yet: Edit and type when to warn (0 = never).";
 
 /** One line of the picked item; "Not set" instead of an empty space. */
 function Fact({ label, value }: { label: string; value: string }) {
@@ -196,6 +199,7 @@ export function ProductsScreen({ startNew = false, onExit }: Props = {}) {
                     <th className="num">Cash Price</th>
                     <th>Stante</th>
                     <th className="num">Stock on Hand</th>
+                    <th className="num" title="Warn when stock is at or below">Warn at</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -245,6 +249,9 @@ export function ProductsScreen({ startNew = false, onExit }: Props = {}) {
                       >
                         {stockText(i)}
                       </td>
+                      <td className={`num${i.reorderSet ? "" : " is-nan"}`} title={i.reorderSet ? undefined : NOT_SET_HINT}>
+                        {warnText(i)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -284,9 +291,16 @@ export function ProductsScreen({ startNew = false, onExit }: Props = {}) {
                       {stockText(p)} {p.stockCounted && p.unit}
                     </dd>
                   </div>
+                  <div>
+                    <dt>Warn at</dt>
+                    <dd className={p.reorderSet ? undefined : "is-nan"}>
+                      {warnText(p)} {p.reorderSet && p.unit}
+                    </dd>
+                  </div>
                 </dl>
                 {!p.stockCounted && <p className="muted item__note">NaN = not counted yet. Count it in the shop, then Edit and type the number.</p>}
                 {p.stockCounted && p.lowStock && p.active && <p className="muted item__note">Low on stock: reorder.</p>}
+                {!p.reorderSet && <p className="muted item__note">Warn at NaN = not set yet. Edit and type when to warn (0 = never).</p>}
                 <div className="item__actions">
                   <button type="button" className="btn btn--primary" onClick={() => setEditing(p)} disabled={busy}>
                     Edit

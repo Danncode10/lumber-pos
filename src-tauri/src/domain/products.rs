@@ -133,8 +133,9 @@ pub struct ProductInput {
     pub price_includes_vat: bool,
     #[serde(default)]
     pub cost_cents: Cents,
+    /// "Warn when stock is at or below". `None` = NaN: not set yet (no warning until staff type it).
     #[serde(default)]
-    pub reorder_level: f64,
+    pub reorder_level: Option<f64>,
     /// Stock on hand when the product is first added. Ignored when editing (use Receive stock).
     #[serde(default)]
     pub initial_stock: f64,
@@ -201,7 +202,8 @@ pub struct CleanProduct {
     /// How the owner typed it, so the edit window shows it back the same way.
     pub price_has_vat: bool,
     pub cost_cents: Cents,
-    pub reorder_level: f64,
+    /// `None` = NaN: not set yet.
+    pub reorder_level: Option<f64>,
     pub initial_stock: f64,
     /// Price per board foot VAT included.
     pub lumber: Option<LumberSpec>,
@@ -300,7 +302,10 @@ pub fn validate(input: &ProductInput) -> AppResult<CleanProduct> {
         price_cents,
         price_has_vat: vat,
         cost_cents: input.cost_cents,
-        reorder_level: check_level(input.reorder_level, "Reorder level")?,
+        reorder_level: input
+            .reorder_level
+            .map(|v| check_level(v, "Warn when stock is at or below"))
+            .transpose()?,
         initial_stock: check_level(input.initial_stock, "Starting stock")?,
         lumber,
         levels,
@@ -321,7 +326,7 @@ mod tests {
             unit: "sack".into(),
             price_cents: 26_500,
             cost_cents: 24_000,
-            reorder_level: 20.0,
+            reorder_level: Some(20.0),
             initial_stock: 100.0,
             stock_count: None,
             lumber: None,

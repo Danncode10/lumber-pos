@@ -15,7 +15,7 @@ const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
 // Made-up item (never real store data).
 const cement: Product = {
   id: 1, sku: "CEM-40", name: "TEST CEMENT", category: "Cement", unit: "BAG", priceCents: 26_500, priceHasVat: true, typedPriceCents: 26_500,
-  costCents: 24_000, stock: 5, reorderLevel: 0, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true,
+  costCents: 24_000, stock: 5, reorderLevel: 0, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true, reorderSet: true,
 };
 
 async function add(qty: string) {

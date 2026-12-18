@@ -28,6 +28,8 @@ pub struct Product {
     pub cost_cents: Cents,
     pub stock: f64,
     pub reorder_level: f64,
+    /// False = NaN: the warn level was never set (imported items); no warning until staff type one.
+    pub reorder_set: bool,
     pub lumber: Option<LumberSpec>,
     pub active: bool,
     pub low_stock: bool,
@@ -44,7 +46,7 @@ pub struct Product {
 
 pub(crate) const COLS: &str = "id, sku, name, category, unit, price_cents, cost_cents, stock, reorder_level, \
      lumber_thickness_in, lumber_width_in, lumber_length_ft, lumber_rate_cents, active, price_has_vat, \
-     location, credit_cents, price_a_cents, price_b_cents, stock_counted";
+     location, credit_cents, price_a_cents, price_b_cents, stock_counted, reorder_set";
 
 pub(crate) fn row_to_product(row: &Row) -> rusqlite::Result<Product> {
     let stock: f64 = row.get(7)?;
@@ -68,6 +70,7 @@ pub(crate) fn row_to_product(row: &Row) -> rusqlite::Result<Product> {
     let price_cents: Cents = row.get(5)?;
     let price_has_vat = row.get::<_, i64>(14)? != 0;
     let stock_counted = row.get::<_, i64>(19)? != 0;
+    let reorder_set = row.get::<_, i64>(20)? != 0;
     let typed = |cents: Cents| {
         if price_has_vat {
             cents
@@ -93,9 +96,10 @@ pub(crate) fn row_to_product(row: &Row) -> rusqlite::Result<Product> {
         cost_cents: row.get(6)?,
         stock,
         reorder_level,
+        reorder_set,
         lumber,
         active: row.get::<_, i64>(13)? != 0,
-        low_stock: stock_counted && is_low(stock, reorder_level),
+        low_stock: stock_counted && reorder_set && is_low(stock, reorder_level),
         levels,
         typed_levels: levels.map(typed),
         location: row.get(15)?,
@@ -223,9 +227,8 @@ pub struct LowStock {
 }
 
 pub const LOW_STOCK_ROWS: i64 = 100;
-/// A NaN item (not counted yet) is never "low": its stock is unknown.
-const LOW_WHERE: &str =
-    "active = 1 AND stock_counted = 1 AND reorder_level > 0 AND stock <= reorder_level";
+/// A NaN item (not counted yet) is never "low": its stock is unknown. Nor is one whose warn level is NaN (not set).
+const LOW_WHERE: &str = "active = 1 AND stock_counted = 1 AND reorder_set = 1 AND reorder_level > 0 AND stock <= reorder_level";
 
 pub fn low_stock(db: &Db) -> AppResult<LowStock> {
     let conn = db.conn();
@@ -315,9 +318,9 @@ pub fn save_by(db: &Db, input: &ProductInput, who: &str) -> AppResult<Product> {
                 "UPDATE products SET sku=?1, name=?2, category=?3, unit=?4, price_cents=?5, cost_cents=?6,
                    reorder_level=?7, lumber_thickness_in=?8, lumber_width_in=?9, lumber_length_ft=?10,
                    lumber_rate_cents=?11, updated_at=?12, price_has_vat=?14, location=?15, credit_cents=?16,
-                   price_a_cents=?17, price_b_cents=?18 WHERE id=?13",
-                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.reorder_level, t, w, l, r, now, id, p.price_has_vat,
-                    p.location, p.levels.credit_cents, p.levels.price_a_cents, p.levels.price_b_cents],
+                   price_a_cents=?17, price_b_cents=?18, reorder_set=?19 WHERE id=?13",
+                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.reorder_level.unwrap_or(0.0), t, w, l, r, now, id, p.price_has_vat,
+                    p.location, p.levels.credit_cents, p.levels.price_a_cents, p.levels.price_b_cents, p.reorder_level.is_some()],
             )?;
             if changed == 0 {
                 return Err(AppError::not_found("That product no longer exists."));
@@ -340,10 +343,10 @@ pub fn save_by(db: &Db, input: &ProductInput, who: &str) -> AppResult<Product> {
             tx.execute(
                 "INSERT INTO products (sku, name, category, unit, price_cents, cost_cents, stock, reorder_level,
                    lumber_thickness_in, lumber_width_in, lumber_length_ft, lumber_rate_cents, created_at, updated_at, price_has_vat,
-                   location, credit_cents, price_a_cents, price_b_cents)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13, ?14, ?15, ?16, ?17, ?18)",
-                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.initial_stock, p.reorder_level, t, w, l, r, now, p.price_has_vat,
-                    p.location, p.levels.credit_cents, p.levels.price_a_cents, p.levels.price_b_cents],
+                   location, credit_cents, price_a_cents, price_b_cents, reorder_set)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
+                params![p.sku, p.name, p.category, p.unit, p.price_cents, p.cost_cents, p.initial_stock, p.reorder_level.unwrap_or(0.0), t, w, l, r, now, p.price_has_vat,
+                    p.location, p.levels.credit_cents, p.levels.price_a_cents, p.levels.price_b_cents, p.reorder_level.is_some()],
             )?;
             let id = tx.last_insert_rowid();
             super::prices::record(&tx, id, &prices::starting(&new_prices), "New item")?;
@@ -594,7 +597,7 @@ pub(crate) mod tests {
             unit: "sack".into(),
             price_cents: 26_500,
             cost_cents: 24_000,
-            reorder_level: 10.0,
+            reorder_level: Some(10.0),
             initial_stock: 50.0,
             stock_count: None,
             price_includes_vat: true,
@@ -884,6 +887,41 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_warn_level_never_set_is_nan_and_never_low_until_typed() {
+        let db = Db::in_memory().unwrap();
+        let mut nan = cement();
+        nan.reorder_level = None;
+        nan.initial_stock = 1.0;
+        let p = save(&db, &nan).unwrap();
+        assert!(!p.reorder_set, "a blank box keeps the warn level NaN");
+        assert!(!p.low_stock);
+        assert_eq!(low_stock(&db).unwrap().total, 0);
+        let typed = save(
+            &db,
+            &ProductInput {
+                id: Some(p.id),
+                reorder_level: Some(5.0),
+                ..nan.clone()
+            },
+        )
+        .unwrap();
+        assert!(typed.reorder_set && typed.low_stock);
+        assert_eq!(low_stock(&db).unwrap().total, 1);
+        let blank_again = save(
+            &db,
+            &ProductInput {
+                id: Some(p.id),
+                ..nan
+            },
+        )
+        .unwrap();
+        assert!(
+            !blank_again.reorder_set,
+            "emptying the box makes it NaN again"
+        );
+    }
+
+    #[test]
     fn low_stock_and_hidden_products() {
         let db = Db::in_memory().unwrap();
         let p = save(&db, &cement()).unwrap();
@@ -894,7 +932,7 @@ pub(crate) mod tests {
         let mut none = cement();
         none.sku = "CMT-0".into();
         none.name = "TEST NO WARNING".into();
-        none.reorder_level = 0.0;
+        none.reorder_level = Some(0.0);
         none.initial_stock = 0.0;
         let n = save(&db, &none).unwrap();
         assert!(!n.low_stock);

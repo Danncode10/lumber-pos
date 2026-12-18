@@ -56,8 +56,8 @@ pub fn import(db: &Db, plan: &ImportPlan) -> AppResult<ImportSummary> {
         let mut insert = tx.prepare(
             "INSERT INTO products (sku, name, category, unit, price_cents, cost_cents, stock, active,
                created_at, updated_at, price_has_vat, location, credit_cents, price_a_cents, price_b_cents,
-               stock_counted)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, 1, ?10, ?11, ?12, ?13, ?14)",
+               stock_counted, reorder_set)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, 1, ?10, ?11, ?12, ?13, ?14, 0)",
         )?;
         for p in &plan.products {
             let category = categories::ensure(&tx, &p.category)?;

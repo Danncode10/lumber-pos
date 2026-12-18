@@ -762,7 +762,7 @@ pub fn item_insights(
                     COALESCE(SUM(i.line_total_cents - i.sale_discount_cents - CAST(ROUND(i.cost_cents * i.qty) AS INTEGER)), 0) AS prof,
                     COALESCE(pr.stock, 0),
                     COALESCE(pr.stock_counted, 0),
-                    COALESCE(pr.reorder_level, 0)
+                    CASE WHEN pr.reorder_set = 1 THEN pr.reorder_level ELSE 0 END
                FROM sale_items i
                JOIN sales s ON s.id = i.sale_id
           LEFT JOIN products pr ON pr.id = i.product_id
@@ -805,7 +805,7 @@ pub fn item_insights(
                     COALESCE(SUM(i.amount_cents), 0) AS spend,
                     COALESCE(pr.stock, 0),
                     COALESCE(pr.stock_counted, 0),
-                    COALESCE(pr.reorder_level, 0)
+                    CASE WHEN pr.reorder_set = 1 THEN pr.reorder_level ELSE 0 END
                FROM purchase_items i
                JOIN purchases p ON p.id = i.purchase_id
           LEFT JOIN products pr ON pr.id = i.product_id
@@ -1033,7 +1033,7 @@ pub fn purchase_insights(
                     COALESCE(SUM(i.amount_cents), 0) AS spend,
                     COALESCE(pr.stock, 0),
                     COALESCE(pr.stock_counted, 0),
-                    COALESCE(pr.reorder_level, 0)
+                    CASE WHEN pr.reorder_set = 1 THEN pr.reorder_level ELSE 0 END
                FROM purchase_items i
                JOIN purchases p ON p.id = i.purchase_id
           LEFT JOIN products pr ON pr.id = i.product_id

@@ -469,6 +469,8 @@ const MIGRATIONS: &[&str] = &[
     ) WITHOUT ROWID;",
     // v34: what clicking a line of the Activity Log shows: every box before and after, and the items (JSON, '' = none).
     "ALTER TABLE activity ADD COLUMN sheet TEXT NOT NULL DEFAULT '';",
+    // v35: "Warn when stock is at or below" can be NaN (not set yet), like Stock on Hand: 0 = staff still have to type it.
+    "ALTER TABLE products ADD COLUMN reorder_set INTEGER NOT NULL DEFAULT 1;",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

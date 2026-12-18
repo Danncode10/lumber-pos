@@ -17,7 +17,7 @@ const products = vi.mocked(productsApi);
 
 const nails: Product = {
   id: 3, sku: "NAI-2", name: "Common nails 2in", category: "Nails", unit: "kg", priceCents: 9_000, priceHasVat: true,
-  typedPriceCents: 9_000, costCents: 7_000, stock: 2, reorderLevel: 10, lumber: null, active: true, lowStock: true, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true
+  typedPriceCents: 9_000, costCents: 7_000, stock: 2, reorderLevel: 10, lumber: null, active: true, lowStock: true, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true, reorderSet: true
 };
 
 describe("HomeScreen", () => {

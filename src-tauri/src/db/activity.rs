@@ -289,7 +289,7 @@ impl Thing {
                         unit AS 'Um', price_cents AS '₱Cash Price', cost_cents AS '₱Unit Price',
                         credit_cents AS '₱Credit', price_a_cents AS '₱Price A', price_b_cents AS '₱Price B',
                         CASE WHEN stock_counted = 1 THEN stock ELSE 'NaN' END AS 'Stock on Hand',
-                        reorder_level AS 'Reorder level', location AS 'Stante Location'
+                        CASE WHEN reorder_set = 1 THEN reorder_level ELSE 'NaN' END AS 'Warn when stock is at or below', location AS 'Stante Location'
                    FROM products WHERE id = ?1"
                     .into(),
                 vec![id],

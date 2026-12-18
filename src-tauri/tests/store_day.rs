@@ -22,7 +22,7 @@ fn item(
         unit: unit.into(),
         price_cents,
         cost_cents: price_cents.max(100) * 78 / 100,
-        reorder_level: 10.0,
+        reorder_level: Some(10.0),
         initial_stock: 200.0,
         stock_count: None,
         price_includes_vat: true,

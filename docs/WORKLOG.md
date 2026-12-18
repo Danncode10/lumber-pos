@@ -31,6 +31,38 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Warn at: low-stock warning, NaN until set (Setup → Product Entry)
+
+**What staff see:** Product Entry has a new last column, **Warn at**, and the picked item shows it under Stock on Hand.
+An item whose warn level was never set shows a red **NaN** ("Warn at NaN = not set yet. Edit and type when to warn (0 = never).").
+In the Edit window the box **Warn when stock is at or below** starts empty for those items.
+**How it works:** a cement bag with Warn at 10 and 12 in stock is fine; after selling 3 (9 left) it shows red and Home lists it under
+items to reorder. With Warn at NaN it is never listed, whatever the stock. Empty box = NaN, 0 = never warn, any other number = warn.
+**Rules and checks:** "Type a number (0 or more), or leave it empty." for anything else. The Activity Log shows the box as
+"Warn when stock is at or below", old → new, with NaN for not set.
+**Why this way:** the owner wants staff to set each level themselves instead of a guessed 2-week level; NaN follows the same idea as
+Stock on Hand NaN (not counted yet) so the screens read the same way. A flag column, not a magic number, so 0 still means "never".
+**Where in the code:** migration v35 `products.reorder_set`; `domain::products::ProductInput.reorder_level: Option<f64>`;
+`db::products` (`reorder_set`, `LOW_WHERE`), `db::legacy` (imports start NaN), `db::views` (Insights treat NaN as no level),
+`db::activity`; `src/features/products/ProductsScreen.tsx`, `ProductForm.tsx`. The cleaning script sets every item NaN.
+**Tests:** `a_warn_level_never_set_is_nan_and_never_low_until_typed` (db); ProductsScreen "a warn level never set shows NaN…".
+**Commits:** feat/warn-low-stock-nan.
+**Guide:** TODO line "Setup → Product Entry · new column Warn at".
+**Open:** none.
+
+## 2026-12-18 · Customer Sales keeps the period across tabs (Monitoring → Customer Sales)
+
+**What staff see:** pick Yearly 2025 on All Sales, then By Item, Insights or By Customer: they show Yearly 2025 too (typed Trandate
+dates carry over the same way). Before, each tab went back to its own default (today, or this month).
+**How it works:** the screen keeps one period for its four tabs; each tab starts on it and reports changes back.
+**Why this way:** the user switches tabs to look at the same year from another side; losing the choice was a bug.
+**Where in the code:** `src/features/salesview/CustomerSalesMonitor.tsx`, `ViewSalesEntryScreen.tsx`, `views/ViewScreen.tsx`
+(`range` / `onRangeChange`), `src/lib/period.ts` (`DateRange`).
+**Tests:** `CustomerSalesMonitor.test.tsx` "keeps the picked period when switching tabs".
+**Commits:** fix/customer-sales-keep-period.
+**Guide:** TODO line "Monitoring → Customer Sales · Daily / Monthly / Yearly … stay the same".
+**Open:** none.
+
 ## 2026-12-17 · Staff Guide Lesson 10: Monitoring
 
 **What staff see:** **Guide → Lesson 10: Monitoring** walks through all 6 unified Monitoring screens with 7 annotated screenshots, answering *"Where did my cement go?"* (**Stock Movement**) and *"Who still owes me?"* (**Paid & Unpaid** and **AR Ledger**), plus **Customer Sales** (with **Insights**), **Supplier Purchases** (with **Insights**), and **Returns & Transfers**. Also updated two Expense guide references from the removed `View Expense by Description` to **Report → Print Daily Expense** (**Select Description**).

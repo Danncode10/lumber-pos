@@ -13,7 +13,7 @@ const cats = vi.mocked(categoriesApi);
 
 const item = (id: number): Product => ({
   id, sku: `ITM-${id}`, name: `Item ${id}`, category: "Tools", unit: "pc", priceCents: 10_000, priceHasVat: true,
-  typedPriceCents: 10_000, costCents: 0, stock: 5, reorderLevel: 0, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true
+  typedPriceCents: 10_000, costCents: 0, stock: 5, reorderLevel: 0, lumber: null, active: true, lowStock: false, levels: NO_LEVELS, typedLevels: NO_LEVELS, location: "", stockCounted: true, reorderSet: true
 });
 
 describe("ProductsScreen", () => {
@@ -36,9 +36,9 @@ describe("ProductsScreen", () => {
     const grid = screen.getByRole("table", { name: "Items" });
     const row = await within(grid).findByRole("row", { name: /ITM-1/ });
     expect(within(grid).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
-      "Stock Code", "Description", "UM", "Unit Price", "Cash Price", "Stante", "Stock on Hand",
+      "Stock Code", "Description", "UM", "Unit Price", "Cash Price", "Stante", "Stock on Hand", "Warn at",
     ]);
-    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["ITM-1", "Item 1", "pc", "70.00", "100.00", "FRONT003", "5"]);
+    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["ITM-1", "Item 1", "pc", "70.00", "100.00", "FRONT003", "5", "0"]);
     const panel = screen.getByRole("complementary", { name: "Picked item" });
     expect(panel.textContent).toContain("Click an item in the list");
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Add New", "Exit"]);
@@ -47,11 +47,22 @@ describe("ProductsScreen", () => {
     expect(within(panel).getByRole("heading", { name: "Item 1" })).toBeTruthy();
     const facts = within(panel).getAllByRole("term").map((t) => `${t.textContent}: ${t.nextElementSibling?.textContent?.trim()}`);
     expect(facts).toEqual([
-      "Cash Price: ₱100.00", "Stock on Hand: 5 pc", "Unit Price: ₱70.00", "Credit: ₱27.50", "Price A: Not set", "Price B: Not set", "Um: pc", "Stante Location: FRONT003",
+      "Cash Price: ₱100.00", "Stock on Hand: 5 pc", "Warn at: 0 pc", "Unit Price: ₱70.00", "Credit: ₱27.50", "Price A: Not set", "Price B: Not set", "Um: pc", "Stante Location: FRONT003",
     ]);
     const buttons = within(panel).getAllByRole("button") as HTMLButtonElement[];
     expect(buttons.map((b) => b.textContent)).toEqual(["Edit", "Add stock", "Price history", "Delete"]);
     expect(buttons.some((b) => b.disabled)).toBe(false);
+  });
+
+  it("a warn level never set shows NaN in the list and the picked item", async () => {
+    products.list.mockResolvedValue({ items: [{ ...item(1), reorderSet: false }, { ...item(2), reorderLevel: 4 }], total: 2 });
+    render(<ProductsScreen onExit={() => {}} />);
+    const grid = screen.getByRole("table", { name: "Items" });
+    const nan = await within(grid).findByRole("row", { name: /ITM-1/ });
+    expect(within(nan).getAllByRole("cell").at(-1)?.textContent).toBe("NaN");
+    expect(within(within(grid).getByRole("row", { name: /ITM-2/ })).getAllByRole("cell").at(-1)?.textContent).toBe("4");
+    fireEvent.click(nan);
+    await screen.findByText(/Warn at NaN = not set yet/);
   });
 
   it("the Category filter and Enter in Find narrow it down to one item", async () => {

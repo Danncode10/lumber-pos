@@ -91,6 +91,8 @@ export type Product = {
   costCents: number;
   stock: number;
   reorderLevel: number;
+  /** False = NaN: "Warn when stock is at or below" was never set (imported items); no warning until it is typed. */
+  reorderSet: boolean;
   lumber: LumberSpec | null;
   active: boolean;
   lowStock: boolean;
@@ -117,7 +119,8 @@ export type ProductInput = {
   priceCents: number;
   priceIncludesVat: boolean;
   costCents: number;
-  reorderLevel: number;
+  /** "Warn when stock is at or below"; null = NaN (not set yet, no warning). 0 = never warn. */
+  reorderLevel: number | null;
   initialStock: number;
   /** Editing only: the stock on hand typed in the edit window (saved as a count). null = unchanged. */
   stockCount: number | null;

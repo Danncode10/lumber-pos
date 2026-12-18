@@ -14,7 +14,7 @@ const NEW_CATEGORY = "__new__";
 const isLumberCategory = (category: string) => /\blumber\b/i.test(category);
 
 /** The boxes that can be wrong, top to bottom, with their ids: Save puts the cursor in the first one. */
-const BOXES = { category: "p-cat", sku: "p-sku", name: "p-name", unit: "p-unit", price: "p-price", credit: "p-credit", priceA: "p-pa", priceB: "p-pb", cost: "p-cost", stock: "p-stock" } as const;
+const BOXES = { category: "p-cat", sku: "p-sku", name: "p-name", unit: "p-unit", price: "p-price", credit: "p-credit", priceA: "p-pa", priceB: "p-pb", cost: "p-cost", stock: "p-stock", reorder: "p-reorder" } as const;
 type Box = keyof typeof BOXES;
 
 type Props = {
@@ -48,7 +48,8 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
     // The store is VAT-registered: a new item always starts ticked, whatever the last one was (the user, 2026-12-15).
     priceHasVat: product?.priceHasVat ?? true,
     cost: money(product?.costCents ?? 0),
-    reorder: product ? String(product.reorderLevel) : "",
+    // NaN (not set yet): the box starts empty, and stays NaN until a number is typed.
+    reorder: product?.reorderSet ? String(product.reorderLevel) : "",
     // NaN (not counted yet): the box starts empty, so only a typed count is saved.
     stock: product ? (product.stockCounted ? String(Number(product.stock.toFixed(3))) : "") : "",
     isLumber: product?.lumber != null,
@@ -205,7 +206,7 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
       priceCents: toCents(f.price) ?? -1,
       priceIncludesVat: f.priceHasVat,
       costCents: toCents(f.cost) ?? 0,
-      reorderLevel: Number(f.reorder) || 0,
+      reorderLevel: f.reorder.trim() === "" ? null : Number(f.reorder),
       initialStock: editing ? 0 : stockNumber || 0,
       // Editing: only send the stock when it changed, so a plain edit never logs a count.
       stockCount: editing && (product.stockCounted ? stockNumber !== product.stock : f.stock.trim() !== "") ? stockNumber : null,
@@ -226,6 +227,7 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
       ...(input.levels.priceACents < 0 && { priceA: orEmpty("Price A") }),
       ...(input.levels.priceBCents < 0 && { priceB: orEmpty("Price B") }),
       ...(input.costCents <= 0 && { cost: "Type the Unit Price: what one costs the store." }),
+      ...(input.reorderLevel !== null && (!Number.isFinite(input.reorderLevel) || input.reorderLevel < 0) && { reorder: "Type a number (0 or more), or leave it empty." }),
       ...(!stillNaN && (stockText.trim() === "" || !Number.isFinite(stockNumber) || stockNumber < 0) && { stock: "Type the stock on hand (0 or more)." }),
     };
     setWrong(found);
@@ -438,10 +440,14 @@ export function ProductForm({ product, units, startName = "", note, onSaved, onC
           >
             <input {...says("stock")} className="input" inputMode="decimal" value={f.stock} onChange={set("stock")} placeholder={editing && !product.stockCounted ? "NaN: type the count" : "0"} />
           </Field>
-          <div className="field">
-            <label htmlFor="p-reorder">Warn when stock is at or below</label>
-            <input id="p-reorder" className="input" inputMode="decimal" value={f.reorder} onChange={set("reorder")} placeholder="0 = no warning" />
-          </div>
+          <Field
+            id={BOXES.reorder}
+            label={`Warn when stock is at or below${um ? ` (${um})` : ""}`}
+            error={wrong.reorder}
+            hint={f.reorder.trim() === "" ? "Empty = NaN: not set yet, no warning. Type 0 to never warn." : "Home lists it under Low on stock when it gets this low."}
+          >
+            <input {...says("reorder")} className="input" inputMode="decimal" value={f.reorder} onChange={set("reorder")} placeholder="NaN: type a number" />
+          </Field>
         </div>
         {editing && (
           <p className="form__hint">
