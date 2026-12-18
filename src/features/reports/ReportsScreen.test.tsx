@@ -76,7 +76,7 @@ describe("ReportsScreen", () => {
     render(<ReportsScreen store={null} />);
     await screen.findByText("Average sale");
     fireEvent.click(screen.getByRole("button", { name: "Download sales CSV" }));
-    expect(await screen.findByText("/Users/me/Downloads/sales-2026-12-03.csv")).toBeTruthy();
+    expect(await screen.findByText("sales-2026-12-03.csv")).toBeTruthy();
     expect(reports.exportCsv.mock.calls[0]?.[1]).toBe("sales");
     expect(reports.exportCsv.mock.calls[0]?.[2]).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });

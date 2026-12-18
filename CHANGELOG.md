@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Every Download CSV and Export all data opens a window: Saving… with a moving bar, then the file's name with **Open** (in Excel) and **Show in folder**
+- Setup menu: removed Update Description (it was never built)
 - Profit and sales totals are for the admin only: cashiers and encoders no longer see Home's Sales today, Sales Summary and Charts, the Insights tabs, or the profit columns
 - Tablet: a new look with three tabs: **Sell** (each item shows UM, Stock on Hand with a low-stock warning, Unit Price and Retail), **Stock** (count and edit Stock on Hand, see Stock Movement) and **Receive** (a delivery from a supplier). Cashiers may count stock and receive deliveries
 - Home puts **Daily work** first, in big buttons (Customer Sales Entry stands out); today's totals and Utang follow, and Check Issue moves to the bottom

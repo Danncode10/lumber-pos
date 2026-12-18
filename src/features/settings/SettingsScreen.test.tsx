@@ -50,7 +50,8 @@ describe("SettingsScreen export all data", () => {
     fireEvent.click(screen.getByRole("button", { name: "Export all data" }));
     expect(await screen.findByText("Couldn't write the file.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect((await screen.findByText(/Saved 12 tables/)).textContent).toContain("4,321 rows) to /Downloads/lumber-pos-data-2026-12-04-1530.zip");
+    expect(await screen.findByText("lumber-pos-data-2026-12-04-1530.zip")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show in folder" })).toBeTruthy();
   });
 });
 
@@ -69,7 +70,7 @@ describe("SettingsScreen send data to developer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send data to developer" }));
     expect(await screen.findByText(/Type the developer's email/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect((await screen.findByText(/Saved 12 tables/)).textContent).toContain("The email to dev@example.com is open: attach that file");
+    expect(await screen.findByText(/The email to the developer is open/)).toBeTruthy();
     expect(exp.allData).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { devApi, exportApi, storeApi, type ExportSummary, type StoreSettings } from "../../lib/api";
+import { devApi, exportApi, storeApi, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { useSaveFile } from "../../components/SaveFileDialog";
 import { LogoBadge } from "../../components/Logo";
 import { LegacyImport } from "./LegacyImport";
 import { StockCheck } from "./StockCheck";
@@ -128,21 +129,16 @@ export function SettingsScreen({ store, onSaved, focusImport = false, admin = tr
 
 /** For support: everything in one .zip in Downloads, to send to the developer when something looks wrong. */
 function ExportAllData() {
-  const [busy, setBusy] = useState<"export" | "send" | null>(null);
-  const [done, setDone] = useState<(ExportSummary & { email?: string }) | null>(null);
-  const [error, setError] = useState<{ error: AppError; retry: () => void } | null>(null);
-  const run = async (what: "export" | "send") => {
-    setBusy(what);
-    setError(null);
-    setDone(null);
-    try {
-      setDone(what === "send" ? await exportApi.sendToDeveloper() : await exportApi.allData());
-    } catch (e) {
-      setError({ error: e as AppError, retry: () => void run(what) });
-    } finally {
-      setBusy(null);
-    }
-  };
+  const saveFile = useSaveFile();
+  const run = (what: "export" | "send") =>
+    saveFile.save({
+      title: what === "send" ? "Send data to developer" : "Export all data",
+      save: async () => {
+        const done = what === "send" ? await exportApi.sendToDeveloper() : await exportApi.allData();
+        return done.path;
+      },
+      note: what === "send" ? "The email to the developer is open: drag this file into it and press Send." : "Everything is in this one .zip. Give it only to the developer.",
+    });
   return (
     <div className="panel-box">
       <h2 className="panel-box__title">Export all data</h2>
@@ -153,20 +149,14 @@ function ExportAllData() {
         into the email and press Send.
       </p>
       <div className="row row--wrap">
-        <button type="button" className="btn btn--primary" onClick={() => void run("send")} disabled={busy !== null}>
-          {busy === "send" ? "Saving…" : "Send data to developer"}
+        <button type="button" className="btn btn--primary" onClick={() => run("send")} disabled={saveFile.saving}>
+          Send data to developer
         </button>
-        <button type="button" className="btn" onClick={() => void run("export")} disabled={busy !== null}>
-          {busy === "export" ? "Saving…" : "Export all data"}
+        <button type="button" className="btn" onClick={() => run("export")} disabled={saveFile.saving}>
+          Export all data
         </button>
       </div>
-      {error && <ErrorBanner error={error.error} onRetry={error.retry} />}
-      {done && (
-        <p className="banner banner--ok" role="status">
-          Saved {done.tables} tables ({done.rows.toLocaleString("en-PH")} rows) to {done.path}
-          {done.email ? `. The email to ${done.email} is open: attach that file and press Send.` : ""}
-        </p>
-      )}
+      {saveFile.dialog}
     </div>
   );
 }

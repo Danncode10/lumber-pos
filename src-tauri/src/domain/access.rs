@@ -105,6 +105,9 @@ pub fn need(command: &str) -> Option<Need> {
         | "paper_balance"
         | "paper_last_ref"
         | "purchase_edit_find"
+        // Open a CSV just saved, or show it in Downloads (only .csv / .zip files right in Downloads).
+        | "file_open"
+        | "file_show"
         // Counting stock: a cashier types the count on the PC or a tablet to keep up with the shop (owner, 2026-12-18).
         | "stock_change" => AtLeast(C),
 

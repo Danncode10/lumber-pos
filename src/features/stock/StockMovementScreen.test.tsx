@@ -159,7 +159,7 @@ describe("StockMovementScreen (Monitoring → Stock Movement)", () => {
 
     stock.exportCsv.mockResolvedValue("/Downloads/stock-movement-TOO-0001.csv");
     fireEvent.click(screen.getByRole("button", { name: "Download CSV" }));
-    expect(await screen.findByText("Saved to /Downloads/stock-movement-TOO-0001.csv")).toBeTruthy();
+    expect(await screen.findByText("stock-movement-TOO-0001.csv")).toBeTruthy();
     expect(stock.exportCsv).toHaveBeenCalledWith(1, 0, expect.any(Number), expect.any(Number));
   });
 

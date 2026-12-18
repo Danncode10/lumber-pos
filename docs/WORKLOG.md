@@ -31,6 +31,21 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Saving a file: one window with Saving…, Open and Show in folder
+
+**What staff see:** pressing Download CSV (Activity Log, View Customer Sales Entry, Monitoring and Report views, Stock
+Movement, Sales Summary and Charts) or Export all data / Send data to developer opens a window at once: "Saving… a big list
+can take a moment" with a moving bar, then "✓ Saved in Downloads", the file's name (e.g. `stock-movement-TOO-0001.csv`),
+and **Open** (CSV only: opens it in Excel or the computer's sheet program), **Show in folder**, **Close**. An error shows its
+message with **Try again**. Setup → Update Description (never built, "Soon") is gone from the menu.
+**Rules:** Open / Show in folder only work for a `.csv` or `.zip` right in Downloads (`file_open`, `file_show`), so they
+can't open anything else; a file moved away says "The file isn't in Downloads any more: save it again."
+**Why this way:** a big export looked frozen ("Saving…" on a button), and staff didn't know where the file went.
+**Where in the code:** `src/components/SaveFileDialog.tsx` (`useSaveFile`), `filesApi` in `src/lib/api.ts`,
+`commands/export.rs` (`file_open`, `file_show`, `is_saved_export`), each screen's `exportCsv`.
+**Tests:** `only_csv_and_zip_files_right_in_downloads_can_be_opened`; the screens' download tests.
+**Commits:** feat/save-file-window.
+
 ## 2026-12-18 · Profit and sales totals: the admin only (PLAN 8.5)
 
 **What staff see:** logged on as a cashier or encoder: Home shows **Expenses today** and **Low on stock** but not

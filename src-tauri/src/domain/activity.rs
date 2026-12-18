@@ -451,6 +451,8 @@ mod tests {
             "setup_list",
             "stock_ledger",
             "stock_ledger_export",
+            "file_open",
+            "file_show",
             "stock_check_list",
             "store_get",
             "transfer_next_ref",

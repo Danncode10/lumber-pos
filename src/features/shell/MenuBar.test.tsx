@@ -44,8 +44,8 @@ describe("MenuBar", () => {
   it("shows items not built yet as Soon and does not pick them", () => {
     const onPick = vi.fn();
     render(<MenuBar current={null} onPick={onPick} />);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Setup" }));
-    const ledger = screen.getByRole("menuitem", { name: /Update Description/ }) as HTMLButtonElement;
+    fireEvent.click(screen.getByRole("menuitem", { name: "Utility" }));
+    const ledger = screen.getByRole("menuitem", { name: /Forward Balance - Customer/ }) as HTMLButtonElement;
     expect(ledger.disabled).toBe(true);
     expect(ledger.textContent).toContain("Soon");
     fireEvent.click(ledger);

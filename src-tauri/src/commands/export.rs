@@ -7,7 +7,8 @@ use crate::db::{Db, now_ms};
 use crate::domain::export::{developer_mail, zip_name};
 use crate::error::{AppError, AppResult};
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use std::path::{Path, PathBuf};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 /// Save every table and a copy of the database in one `.zip` in Downloads (for the developer).
@@ -82,4 +83,93 @@ pub async fn send_to_developer(
         summary,
         email: store.developer_email,
     })
+}
+
+/// A file a screen just saved, only if it is a `.csv` or `.zip` right in Downloads (the only files this program
+/// saves), so these two commands can't open anything else.
+fn saved_file(app: &AppHandle, path: &str) -> AppResult<PathBuf> {
+    let downloads = app
+        .path()
+        .download_dir()
+        .map_err(|_| AppError::invalid("Couldn't find your Downloads folder."))?;
+    let file = PathBuf::from(path);
+    if !is_saved_export(&downloads, &file) {
+        return Err(AppError::invalid(
+            "That file isn't one this program saved in Downloads.",
+        ));
+    }
+    if !file.exists() {
+        return Err(AppError::invalid(
+            "The file isn't in Downloads any more: save it again.",
+        ));
+    }
+    Ok(file)
+}
+
+/// `file` is a `.csv` or `.zip` directly inside `downloads` (no `..`, no other folder).
+fn is_saved_export(downloads: &Path, file: &Path) -> bool {
+    let ext_ok = file
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("csv") || e.eq_ignore_ascii_case("zip"));
+    let plain = file
+        .components()
+        .all(|c| !matches!(c, std::path::Component::ParentDir));
+    ext_ok && plain && file.parent() == Some(downloads)
+}
+
+/// The saved window's **Open**: the CSV in the computer's program for it (Excel, Numbers, LibreOffice).
+#[tauri::command]
+pub async fn file_open(app: AppHandle, path: String) -> AppResult<()> {
+    let file = saved_file(&app, &path)?;
+    app.opener()
+        .open_path(file.to_string_lossy(), None::<&str>)
+        .map_err(|e| {
+            log::warn!("could not open the saved file: {e}");
+            AppError::invalid("No program opened it. Use Show in folder and open it from there.")
+        })
+}
+
+/// The saved window's **Show in folder**: Downloads with the file picked.
+#[tauri::command]
+pub async fn file_show(app: AppHandle, path: String) -> AppResult<()> {
+    let file = saved_file(&app, &path)?;
+    app.opener().reveal_item_in_dir(&file).map_err(|e| {
+        log::warn!("could not show the saved file: {e}");
+        AppError::invalid(
+            "Couldn't open the Downloads folder. Open it yourself: the file is there.",
+        )
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_saved_export;
+    use std::path::Path;
+
+    #[test]
+    fn only_csv_and_zip_files_right_in_downloads_can_be_opened() {
+        let dl = Path::new("/home/ana/Downloads");
+        assert!(is_saved_export(
+            dl,
+            Path::new("/home/ana/Downloads/Sales 2026.csv")
+        ));
+        assert!(is_saved_export(
+            dl,
+            Path::new("/home/ana/Downloads/big-a-data.ZIP")
+        ));
+        assert!(!is_saved_export(
+            dl,
+            Path::new("/home/ana/Downloads/run.exe")
+        ));
+        assert!(!is_saved_export(
+            dl,
+            Path::new("/home/ana/Downloads/sub/a.csv")
+        ));
+        assert!(!is_saved_export(
+            dl,
+            Path::new("/home/ana/Downloads/../a.csv")
+        ));
+        assert!(!is_saved_export(dl, Path::new("/etc/a.csv")));
+    }
 }

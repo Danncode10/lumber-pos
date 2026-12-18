@@ -154,6 +154,8 @@ pub fn run() {
             commands::guide::guide_open_in_web,
             commands::export::export_all_data,
             commands::export::send_to_developer,
+            commands::export::file_open,
+            commands::export::file_show,
             commands::prices::price_history,
             commands::prices::products_similar,
             commands::prices::products_prices_at,

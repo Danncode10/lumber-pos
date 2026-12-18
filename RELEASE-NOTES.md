@@ -6,6 +6,7 @@ New
 • The printed slip has the columns Qty, Unit, Articles, Unit price and Amount.
 
 Improved
+• Download CSV and Export all data show a Saving… window, then Open and Show in folder.
 • Profit and sales totals are now for the admin only. Cashiers and encoders don't see Sales today, Sales Summary and Charts, Insights or the profit columns.
 • Home: Daily work comes first, in big buttons (Customer Sales Entry in blue). Check Issue moved to the bottom.
 • Connected Devices: a bigger QR code, and a tip to "Add to Home screen" so the tablet opens Big A POS with one tap.

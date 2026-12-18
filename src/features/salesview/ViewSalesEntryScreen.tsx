@@ -5,6 +5,7 @@ import type { AppError } from "../../lib/errors";
 import { PAYMENT_LABELS, dayRange, qty as showQty, today } from "../../lib/format";
 import { daysIn, isoDay, todayPick, type DateRange, type PeriodPick } from "../../lib/period";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { useSaveFile } from "../../components/SaveFileDialog";
 import { PeriodPicker } from "../../components/PeriodPicker";
 import { ReceiptDialog } from "../sales/ReceiptDialog";
 import { amount } from "../billing/format";
@@ -85,11 +86,10 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeopl
   }, [byAgent, showPeople]);
   const [page, setPage] = useState<EntryPage | null>(null);
   const [error, setError] = useState<AppError | null>(null);
+  const saveFile = useSaveFile();
   const [loading, setLoading] = useState(false);
   const [pick, setPick] = useState<number | null>(null);
   const [slip, setSlip] = useState<Sale | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   /** Next page loading (infinite scroll). */
   const [moreBusy, setMoreBusy] = useState(false);
   /** Counts loads: an answer for an older Trandate (‹ › clicked quickly) is dropped. */
@@ -155,14 +155,12 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeopl
     setTo(t);
     setPeriodOn(false);
     if (bad(f, t)) return;
-    setSaved(null);
     setShown((s) => ({ ...s, from: f, to: t, byDescription }));
   };
 
   const toggleByDescription = () => {
     const desc = !byDescription;
     setByDescription(desc);
-    setSaved(null);
     setShown((s) => ({ ...s, byDescription: desc }));
   };
 
@@ -172,24 +170,18 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeopl
     setPeriodOn(true);
     setFrom(f);
     setTo(t);
-    setSaved(null);
     setShown((s) => ({ ...s, from: f, to: t, byDescription }));
   };
 
-  const exportCsv = async () => {
+  const exportCsv = () => {
     const [start, end] = range(shown.from, shown.to);
     const days = Math.round((end - start) / DAY_MS);
     const period: Period = days <= 1 ? "day" : days <= 31 ? "month" : "year";
     const label = shown.from === shown.to ? shown.from : `${shown.from.replaceAll("-", "")}-${shown.to.replaceAll("-", "")}`;
-    setBusy(true);
-    try {
-      setSaved(await reportsApi.exportCsv({ period, fromMs: start, toMs: end, tzOffsetMin: -new Date(start).getTimezoneOffset() }, "salesEntry", label));
-      setError(null);
-    } catch (e) {
-      setError(e as AppError);
-    } finally {
-      setBusy(false);
-    }
+    saveFile.save({
+      title: "Download sales CSV",
+      save: () => reportsApi.exportCsv({ period, fromMs: start, toMs: end, tzOffsetMin: -new Date(start).getTimezoneOffset() }, "salesEntry", label),
+    });
   };
 
   const openSlip = async (i: number) => {
@@ -335,11 +327,7 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeopl
           )}
 
           {badRange && <p className="field__error">Check the Trandate: "to" must be on or after "from", at most one year.</p>}
-          {saved && (
-            <p className="muted pay__note" role="status">
-              Saved to {saved}
-            </p>
-          )}
+          {saveFile.dialog}
           {error && <ErrorBanner error={error} onRetry={load} />}
 
           <div className="work__list work__list--dense salesview__list" ref={gridBox}>
@@ -431,8 +419,8 @@ export function ViewSalesEntryScreen({ store, onExit, byAgent = false, showPeopl
               <span className="muted pay__note">Click any row to view its slip. Hover Unit Cost, S-Price, Net, Cm or Tcm for what each means.</span>
               <span className="salesview__spacer" />
               {!byAgent && (
-                <button type="button" className="btn" onClick={() => void exportCsv()} disabled={busy || !page || page.totalRows === 0}>
-                  {busy ? "Saving…" : "Download sales CSV"}
+                <button type="button" className="btn" onClick={() => void exportCsv()} disabled={saveFile.saving || !page || page.totalRows === 0}>
+                  Download sales CSV
                 </button>
               )}
               <button type="button" className="btn btn--primary" onClick={() => window.print()} disabled={!page}>

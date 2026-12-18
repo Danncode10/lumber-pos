@@ -90,6 +90,7 @@ describe("Activity Log", () => {
     render(<ActivityLogScreen store={null} onExit={() => {}} />);
     await screen.findByText("Password changed");
     fireEvent.click(screen.getByRole("button", { name: "Download CSV" }));
-    expect(await screen.findByText("Saved to /Downloads/activity-log.csv")).toBeTruthy();
+    expect(await screen.findByText("activity-log.csv")).toBeTruthy();
+    expect(screen.getByText("✓ Saved in Downloads")).toBeTruthy();
   });
 });

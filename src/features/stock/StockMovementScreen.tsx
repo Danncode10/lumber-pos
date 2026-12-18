@@ -3,6 +3,7 @@ import { productsApi, stockApi, type Product, type StockLedger, type StoreSettin
 import type { AppError } from "../../lib/errors";
 import { NOT_COUNTED_HINT, dayRange, qty as showQty, stockText, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { useSaveFile } from "../../components/SaveFileDialog";
 import { PriceHistoryDialog } from "../products/PriceHistoryDialog";
 import { amount } from "../billing/format";
 import { trandate } from "../salesview/ViewSalesEntryScreen";
@@ -79,8 +80,7 @@ export function StockMovementScreen({ store, productId = null, deleted = false, 
   const [ledger, setLedger] = useState<StockLedger | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState<string | null>(null);
+  const saveFile = useSaveFile();
   /** Table (newest line on top, Beg. Bal at the bottom) or Graph (Avail Bal. over time). */
   const [view, setView] = useState<"table" | "graph">("table");
   /** Price history open on top (the user's request, 2026-12-16). */
@@ -128,7 +128,6 @@ export function StockMovementScreen({ store, productId = null, deleted = false, 
   const display = (p: Product | null = pick, range = { from, to }) => {
     const id = p?.id ?? shown?.productId;
     if (id === undefined || !range.to || (range.from !== "" && range.to < range.from)) return;
-    setSaved(null);
     setShown({ productId: id, ...range });
   };
 
@@ -176,18 +175,10 @@ export function StockMovementScreen({ store, productId = null, deleted = false, 
     }
   };
 
-  const exportCsv = async () => {
+  const exportCsv = () => {
     if (!shown) return;
     const [start, end] = rangeOf(shown.from, shown.to);
-    setBusy(true);
-    try {
-      setSaved(await stockApi.exportCsv(shown.productId, start, end, -new Date(end - 1).getTimezoneOffset()));
-      setError(null);
-    } catch (e) {
-      setError(e as AppError);
-    } finally {
-      setBusy(false);
-    }
+    saveFile.save({ title: "Download CSV · Stock Movement", save: () => stockApi.exportCsv(shown.productId, start, end, -new Date(end - 1).getTimezoneOffset()) });
   };
 
   const item = ledger?.item ?? null;
@@ -409,17 +400,13 @@ export function StockMovementScreen({ store, productId = null, deleted = false, 
       </div>
 
       <div className="stockmove__bottom">
-        {saved && (
-          <p className="muted" role="status">
-            Saved to {saved}
-          </p>
-        )}
+        {saveFile.dialog}
         <span className="salesview__spacer" />
         <button type="button" className="btn" onClick={() => window.print()} disabled={!ledger}>
           PRINT STOCK MOVEMENT
         </button>
-        <button type="button" className="btn" onClick={() => void exportCsv()} disabled={!ledger || busy}>
-          {busy ? "Saving…" : "Download CSV"}
+        <button type="button" className="btn" onClick={() => void exportCsv()} disabled={!ledger || saveFile.saving}>
+          Download CSV
         </button>
         <button type="button" className="btn" onClick={onExit}>
           Exit

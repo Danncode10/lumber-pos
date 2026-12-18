@@ -8,6 +8,7 @@ import type { AppError } from "../../lib/errors";
 import { PAYMENT_LABELS, dateTime, peso, qty } from "../../lib/format";
 import { periodLabel, periodTitle, toRange, todayPick, type PeriodPick } from "../../lib/period";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { useSaveFile } from "../../components/SaveFileDialog";
 import { Icon } from "../../components/Icon";
 import { Pager } from "../../components/Pager";
 import { PeriodPicker } from "../../components/PeriodPicker";
@@ -28,11 +29,11 @@ export function TransactionsScreen({ store, start }: { store: StoreSettings | nu
   const [sales, setSales] = useState<SalePage | null>(null);
   const [expenses, setExpenses] = useState<ExpensePage | null>(null);
   const [error, setError] = useState<AppError | null>(null);
+  const saveFile = useSaveFile();
   const [open, setOpen] = useState<Sale | null>(null);
   const [adding, setAdding] = useState<false | "expense" | "purchase">(start?.add ?? false);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState<string | null>(null);
   /** "Expense saved…" after Add expense, so the owner sees where it went. */
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -61,7 +62,6 @@ export function TransactionsScreen({ store, start }: { store: StoreSettings | nu
   useEffect(() => {
     setOffset(0);
     setDeleting(null);
-    setSaved(null);
   }, [range, view]);
 
   const expenseSaved = (e: Expense) => {
@@ -97,16 +97,8 @@ export function TransactionsScreen({ store, start }: { store: StoreSettings | nu
     }
   };
 
-  const exportCsv = async () => {
-    setBusy(true);
-    setSaved(null);
-    try {
-      setSaved(await reportsApi.exportCsv(range, view, periodLabel(pick)));
-    } catch (e) {
-      setError(e as AppError);
-    } finally {
-      setBusy(false);
-    }
+  const exportCsv = () => {
+    saveFile.save({ title: "Download CSV", save: () => reportsApi.exportCsv(range, view, periodLabel(pick)) });
   };
 
   const list = view === "sales" ? sales : expenses;
@@ -141,11 +133,7 @@ export function TransactionsScreen({ store, start }: { store: StoreSettings | nu
           {notice}
         </p>
       )}
-      {saved && (
-        <p className="banner banner--ok" role="status">
-          Saved to your Downloads folder: <span className="selectable">{saved}</span>
-        </p>
-      )}
+      {saveFile.dialog}
 
       {flow && (
         <div className="tiles">

@@ -1059,6 +1059,14 @@ export const exportApi = {
     call<ExportSummary & { email: string }>("send_to_developer", { tzOffsetMin: -new Date().getTimezoneOffset() }),
 };
 
+// ── A file just saved in Downloads (the saved window's Open / Show in folder) ──
+export const filesApi = {
+  /** Open a saved .csv in the computer's program for it (Excel…). Only .csv / .zip files right in Downloads. */
+  open: (path: string) => call<void>("file_open", { path }),
+  /** Show Downloads with the saved file picked. */
+  show: (path: string) => call<void>("file_show", { path }),
+};
+
 // ── Guide (top bar) ─────────────────────────────────────────────────────────
 export const guideApi = {
   /** Open in web: keep the page in the cache folder and show it in the web browser. */

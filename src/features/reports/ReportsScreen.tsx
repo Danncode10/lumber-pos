@@ -3,6 +3,7 @@ import { productsApi, reportsApi, type ExportKind, type LowStock, type Report, t
 import type { AppError } from "../../lib/errors";
 import { PAYMENT_LABELS, peso, qty } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { useSaveFile } from "../../components/SaveFileDialog";
 import { Icon } from "../../components/Icon";
 import { BarChart, BarList } from "./charts";
 import { bucketName, bucketTitle, periodLabel, periodTitle, toRange, todayPick, type PeriodPick } from "../../lib/period";
@@ -21,8 +22,7 @@ export function ReportsScreen({ store }: { store: StoreSettings | null }) {
   const [report, setReport] = useState<Report | null>(null);
   const [low, setLow] = useState<LowStock>({ items: [], total: 0, notCounted: 0 });
   const [error, setError] = useState<AppError | null>(null);
-  const [exporting, setExporting] = useState<ExportKind | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
+  const saveFile = useSaveFile();
 
   const range = useMemo(() => toRange(pick), [pick]);
 
@@ -40,21 +40,11 @@ export function ReportsScreen({ store }: { store: StoreSettings | null }) {
 
   useEffect(() => {
     void load();
-    setSaved(null);
   }, [load]);
 
 
-  const exportCsv = async (kind: ExportKind) => {
-    setExporting(kind);
-    setSaved(null);
-    setError(null);
-    try {
-      setSaved(await reportsApi.exportCsv(range, kind, periodLabel(pick)));
-    } catch (e) {
-      setError(e as AppError);
-    } finally {
-      setExporting(null);
-    }
+  const exportCsv = (kind: ExportKind) => {
+    saveFile.save({ title: kind === "items" ? "Download items CSV" : "Download sales CSV", save: () => reportsApi.exportCsv(range, kind, periodLabel(pick)) });
   };
 
   const printReport = () => {
@@ -70,7 +60,7 @@ export function ReportsScreen({ store }: { store: StoreSettings | null }) {
 
   const s = report?.summary;
   const hasSales = (s?.count ?? 0) > 0;
-  const busy = exporting !== null;
+  const busy = saveFile.saving;
 
   return (
     <section className="page report" aria-labelledby="reports-title">
@@ -86,21 +76,17 @@ export function ReportsScreen({ store }: { store: StoreSettings | null }) {
 
       <PeriodPicker pick={pick} onPick={setPick} idPrefix="r">
         <button type="button" className="btn" disabled={busy || !hasSales} onClick={() => void exportCsv("sales")}>
-          {exporting === "sales" ? "Saving…" : "Download sales CSV"}
+          Download sales CSV
         </button>
         <button type="button" className="btn" disabled={busy || !hasSales} onClick={() => void exportCsv("items")}>
-          {exporting === "items" ? "Saving…" : "Download items CSV"}
+          Download items CSV
         </button>
         <button type="button" className="btn btn--primary" disabled={!report} onClick={printReport}>
           Print / Save as PDF
         </button>
       </PeriodPicker>
 
-      {saved && (
-        <p className="banner banner--ok no-print" role="status">
-          Saved to your Downloads folder: <span className="selectable">{saved}</span>
-        </p>
-      )}
+      {saveFile.dialog}
       {error && <ErrorBanner error={error} onRetry={report ? undefined : load} />}
       {!report && !error && (
         <p className="muted" role="status">

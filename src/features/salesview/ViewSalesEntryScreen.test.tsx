@@ -140,7 +140,8 @@ describe("ViewSalesEntryScreen (View Customer Sales Entry)", () => {
     render(<ViewSalesEntryScreen store={null} onExit={() => {}} />);
     await screen.findByText("TEST GROUT");
     fireEvent.click(screen.getByRole("button", { name: "Download sales CSV" }));
-    expect(await screen.findByText(/Saved to/)).toBeTruthy();
+    expect(await screen.findByText(/Saved in Downloads/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open" })).toBeTruthy();
     expect(reports.exportCsv).toHaveBeenCalledWith(expect.objectContaining({ period: "day" }), "salesEntry", expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
   });
 

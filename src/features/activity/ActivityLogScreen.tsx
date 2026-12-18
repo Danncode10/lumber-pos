@@ -3,6 +3,7 @@ import { activityApi, type ActivityPage, type ActivityQuery, type ActivityRow, t
 import type { AppError } from "../../lib/errors";
 import { dateTime, dayRange, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { useSaveFile } from "../../components/SaveFileDialog";
 import { Pager } from "../../components/Pager";
 import { ActivityDialog } from "./ActivityDialog";
 import { PrintList, type PrintJob } from "../../components/PrintList";
@@ -57,8 +58,8 @@ export function ActivityLogScreen({ store, onExit }: { store: StoreSettings | nu
   const [offset, setOffset] = useState(0);
   const [page, setPage] = useState<ActivityPage | null>(null);
   const [error, setError] = useState<AppError | null>(null);
+  const saveFile = useSaveFile();
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState("");
   const [job, setJob] = useState<PrintJob | null>(null);
   const endPrint = useCallback(() => setJob(null), []);
   const [open, setOpen] = useState<ActivityRow | null>(null);
@@ -93,14 +94,12 @@ export function ActivityLogScreen({ store, onExit }: { store: StoreSettings | nu
   const ask = (change: () => void) => {
     change();
     setOffset(0);
-    setSaved("");
   };
   const filtered = find.trim() !== "" || userId !== null || work !== null;
   const rangeText = period === "dates" ? `${from} to ${to}` : PERIODS.find((p) => p.value === period)!.label;
 
   const attempt = async (run: () => Promise<void>) => {
     setBusy(true);
-    setSaved("");
     try {
       await run();
       setError(null);
@@ -110,11 +109,10 @@ export function ActivityLogScreen({ store, onExit }: { store: StoreSettings | nu
       setBusy(false);
     }
   };
-  const exportCsv = () =>
-    attempt(async () => {
-      const label = period === "dates" ? `${from.replaceAll("-", "")}-${to.replaceAll("-", "")}` : today();
-      setSaved(`Saved to ${await activityApi.exportCsv(query(), -new Date().getTimezoneOffset(), label)}`);
-    });
+  const exportCsv = () => {
+    const label = period === "dates" ? `${from.replaceAll("-", "")}-${to.replaceAll("-", "")}` : today();
+    saveFile.save({ title: "Download CSV · Activity Log", save: () => activityApi.exportCsv(query(), -new Date().getTimezoneOffset(), label) });
+  };
   const print = () =>
     attempt(async () => {
       const rows: ActivityRow[] = [];
@@ -186,11 +184,7 @@ export function ActivityLogScreen({ store, onExit }: { store: StoreSettings | nu
               {page && !bad && <Pager offset={offset} limit={PAGE} total={page.total} onPage={setOffset} label="Activity pages" />}
             </div>
             {bad && <p className="is-low">The second date must be the same day or later.</p>}
-            {saved && (
-              <p className="muted" role="status">
-                {saved}
-              </p>
-            )}
+            {saveFile.dialog}
             {error && <ErrorBanner error={error} onRetry={() => void load()} />}
             <div className="work__list work__list--full activity__list">
               <table className="table table--click" aria-label="Activities">

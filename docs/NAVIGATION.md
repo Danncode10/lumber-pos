@@ -85,7 +85,6 @@ Issue** for all of them; blue total under the grid).
 | Bank Name - Customer | **Customer Bank Name Entry**: customers' banks with the **Starting Check Account No.**; works the same |
 | Setup Location | **Setup Location** in three parts: **Stante Location** (the shelf list), **Category**, and **Unit Measurement** (the fixed Um list, view only). **Add New** at the top of each; point at a row and click its pencil to rename or delete it. Items move to the new name by themselves |
 | Invoice Control | **Invoice Control**, like the old one: Control No., Start, End → **Go** lists the booklets of 50 (No of Booklet) → click one and **Remove** it if you don't want it → **Save**; Cancel, Exit. Ours also lists the saved booklets. Customer Sales Entry's save dialog then names the booklet of the INV REF NO |
-| Update Description | Soon |
 | Expense Description | **Expense Header**: the list of expense descriptions; **Add New**, the pencil on a row (a small window: Save, Cancel, **Remove**), Find, Exit |
 
 #### Transaction

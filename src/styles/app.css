@@ -876,6 +876,27 @@ select.input {
   animation: slide 1.2s var(--ease) infinite;
 }
 
+/* The saved window (every Download CSV / Export all data). */
+.savefile {
+  display: grid;
+  gap: var(--s-2);
+}
+.savefile p {
+  margin: 0;
+}
+.savefile__ok {
+  color: var(--ok);
+  font-weight: 700;
+}
+.savefile__name {
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  word-break: break-all;
+}
+
 @keyframes fade {
   from {
     opacity: 0;

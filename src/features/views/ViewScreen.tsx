@@ -8,6 +8,7 @@ import type { AppError } from "../../lib/errors";
 import { dayRange, qty as showQty, today } from "../../lib/format";
 import { daysIn, isoDay, todayPick, type DateRange, type PeriodPick } from "../../lib/period";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { useSaveFile } from "../../components/SaveFileDialog";
 import { Modal } from "../../components/Modal";
 import { PeriodPicker } from "../../components/PeriodPicker";
 import { PrintList, type PrintJob } from "../../components/PrintList";
@@ -178,7 +179,6 @@ export function ViewScreen({
   const [loading, setLoading] = useState(false);
   const [moreBusy, setMoreBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [slip, setSlip] = useState<Sale | null>(null);
   const [pick, setPick] = useState<number | null>(null);
@@ -201,7 +201,6 @@ export function ViewScreen({
     setPeriodOn(true);
     setFrom(f);
     setTo(t);
-    setSaved(null);
   };
 
   const load = useCallback(async () => {
@@ -265,17 +264,9 @@ export function ViewScreen({
     return () => watch.disconnect();
   }, [loadMore]);
 
-  const exportCsv = async () => {
+  const exportCsv = () => {
     const label = from === to ? from : `${from.replaceAll("-", "")}-${to.replaceAll("-", "")}`;
-    setBusy(true);
-    try {
-      setSaved(await viewsApi.exportCsv(query(), -new Date(dayRange(from)[0]).getTimezoneOffset(), label));
-      setError(null);
-    } catch (e) {
-      setError(e as AppError);
-    } finally {
-      setBusy(false);
-    }
+    saveFile.save({ title: `Download CSV · ${config.title}`, save: () => viewsApi.exportCsv(query(), -new Date(dayRange(from)[0]).getTimezoneOffset(), label) });
   };
 
   const printLines = async () => {
@@ -340,6 +331,7 @@ export function ViewScreen({
   const rangeText = from === to ? trandate(dayRange(from)[0]) : `${trandate(dayRange(from)[0])} to ${trandate(dayRange(to)[0])}`;
   // Profit is for the admin only (owner, 2026-12-18): its column and total are left out for other levels.
   const isAdmin = useIsAdmin();
+  const saveFile = useSaveFile();
   const allCols = page?.columns ?? [];
   const keepCol = allCols.map((c) => isAdmin || !PROFIT.test(c.label));
   const cols = allCols.filter((_, j) => keepCol[j]);
@@ -425,7 +417,6 @@ export function ViewScreen({
                 onChange={(e) => {
                   setFrom(e.target.value);
                   setPeriodOn(false);
-                  setSaved(null);
                 }}
               />
               <span className="muted">to</span>
@@ -437,7 +428,6 @@ export function ViewScreen({
                 onChange={(e) => {
                   setTo(e.target.value);
                   setPeriodOn(false);
-                  setSaved(null);
                 }}
               />
             </fieldset>
@@ -473,11 +463,7 @@ export function ViewScreen({
           </div>
 
           {bad && <p className="field__error">Check the dates: "to" must be on or after "from".</p>}
-          {saved && (
-            <p className="muted pay__note" role="status">
-              Saved to {saved}
-            </p>
-          )}
+          {saveFile.dialog}
           {error && <ErrorBanner error={error} onRetry={() => void (mode === "insights" ? loadInsights() : load())} />}
 
           {mode === "insights" && config.insights ? (
