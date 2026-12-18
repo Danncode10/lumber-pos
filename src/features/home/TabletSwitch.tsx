@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { lanApi, type LanStatus } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
+import { QrCode } from "../../components/QrCode";
 import { useUser } from "../auth/AuthGate";
 
 /**
- * Home → Tablets (owner, 2026-12-18): turn tablets on or off right from Home (on by default), see the address to type
- * on a tablet or phone, and open Utility → Connected Devices. Only the admin may switch it; others see whether it is on.
+ * Home → Tablets (owner, 2026-12-18): a toggle to let tablets connect (on at every start), a QR code to scan with the
+ * tablet's camera (nobody has to type or remember numbers), the address under it, and a link to Connected Devices.
+ * Only the admin may switch it; others see whether it is on.
  */
 export function TabletSwitch({ onOpenDevices }: { onOpenDevices: (() => void) | null }) {
   const level = useUser()?.level;
@@ -42,24 +44,25 @@ export function TabletSwitch({ onOpenDevices }: { onOpenDevices: (() => void) | 
 
   const on = status?.enabled ?? false;
   const online = status?.devices.filter((d) => d.online).length ?? 0;
+  const address = on && status?.running ? status.address : null;
 
   return (
     <div className="home__tablets" aria-label="Tablets">
-      <div className="home__tablets-row">
-        <span className="label">Tablets</span>
-        <button
-          type="button"
+      <label className="toggle" title={isAdmin ? undefined : "Only the admin can turn tablets on or off"}>
+        <span className="toggle__text">Tablets</span>
+        <input
+          type="checkbox"
           role="switch"
-          aria-checked={on}
+          className="toggle__input"
           aria-label="Let tablets connect"
-          className={`btn${on ? " btn--primary" : ""}`}
+          checked={on}
           disabled={!status || busy || !isAdmin}
-          title={isAdmin ? (on ? "Turn off: tablets can't connect" : "Turn on: tablets on the shop Wi-Fi can connect") : "Only the admin can turn tablets on or off"}
-          onClick={() => void flip()}
-        >
-          {!status ? "…" : busy ? "Wait…" : on ? "On" : "Off"}
-        </button>
-      </div>
+          onChange={() => void flip()}
+        />
+        <span className="toggle__track" aria-hidden="true">
+          <span className="toggle__thumb" />
+        </span>
+      </label>
       {error ? (
         <p className="field__error">
           {error.message}{" "}
@@ -67,11 +70,16 @@ export function TabletSwitch({ onOpenDevices }: { onOpenDevices: (() => void) | 
             Try again
           </button>
         </p>
-      ) : on && status?.running && status.address ? (
-        <p className="home__tablets-note">
-          On a tablet, open <strong className="home__tablets-address">{status.address}</strong>
-          {online > 0 && ` · ${online} connected`}
-        </p>
+      ) : address ? (
+        <>
+          <QrCode text={address} size={112} label={`Scan to open ${address} on a tablet`} />
+          <p className="home__tablets-note">
+            Scan with the tablet's camera
+            <br />
+            <span className="home__tablets-address">{address}</span>
+            {online > 0 && ` · ${online} connected`}
+          </p>
+        </>
       ) : on && status?.problem ? (
         <p className="field__error">{status.problem}</p>
       ) : (

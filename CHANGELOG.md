@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Home has a **Tablets On / Off** switch with the address to open on a tablet and a Connected Devices link; tablets are on every time the app starts (the admin can turn them off until it closes)
+- Home has a **Tablets** toggle switch and a QR code to scan with the tablet's camera (no address to type), plus a Connected Devices link; tablets are on every time the app starts (the admin can turn them off until it closes)
 - Qty and Unit are separate, like the delivery receipt: a **Unit** column in Customer Sales Entry, a Unit box beside Qty in the item window (Qty starts at 1), and Qty | Unit | Articles | Unit price | Amount on the printed slip
 - The program is now called **Big A POS** on screen (window title, header, status bar, About, updates and the Guide)
 - Product Entry shows **Warn at** (when to warn of low stock) for every item. An item whose level was never set shows **NaN**; Edit and type a number to start the warning (0 = never). Items from the old system start at NaN.

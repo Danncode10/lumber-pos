@@ -202,8 +202,8 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   its two lines, Total Credit 1,230.00.
 
 ## Tablets on the shop Wi-Fi (8.2; Utility → Connected Devices)
-- **On at every start** (owner, 2026-12-18): tablets can connect as soon as the app opens. **Home** shows a **Tablets On / Off**
-  switch (admin only; others see it), the address to open on a tablet, and a **Connected Devices** link. Off lasts until the app is closed.
+- **On at every start** (owner, 2026-12-18): tablets can connect as soon as the app opens. **Home** shows a **Tablets** toggle
+  switch (admin only; others see it), a **QR code** to scan with the tablet's camera (no numbers to remember), the address under it, and a **Connected Devices** link. Off lasts until the app is closed.
 - The admin clicks **Let tablets connect** (Port 8787, can be changed while off). The screen shows the address to
   open on a tablet, e.g. `http://192.168.1.20:8787`, and the devices: Device (from its browser, e.g. "Android tablet ·
   Chrome"), Address, Staff, Connected, Last seen, Status (**Online** / **Away** after 45 seconds), **Disconnect**.

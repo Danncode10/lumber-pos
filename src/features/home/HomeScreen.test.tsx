@@ -37,9 +37,10 @@ describe("HomeScreen", () => {
     render(<HomeScreen store={null} onPick={() => {}} />);
     const sw = await screen.findByRole("switch", { name: "Let tablets connect" });
     await screen.findByText("http://192.168.1.5:8787");
-    expect(sw.getAttribute("aria-checked")).toBe("true");
+    screen.getByRole("img", { name: "Scan to open http://192.168.1.5:8787 on a tablet" });
+    expect((sw as HTMLInputElement).checked).toBe(true);
     fireEvent.click(sw);
-    await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("false"));
+    await waitFor(() => expect((sw as HTMLInputElement).checked).toBe(false));
     expect(vi.mocked(lanApi.set)).toHaveBeenCalledWith(false, 8787);
     screen.getByText("Tablets can't connect.");
   });

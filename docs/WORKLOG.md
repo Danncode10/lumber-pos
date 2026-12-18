@@ -33,13 +33,17 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ## 2026-12-18 · Tablets switch on Home, on at every start (PLAN 8.5)
 
-**What staff see:** Home's banner, top right: **Tablets [On]**, "On a tablet, open http://192.168.1.20:8787 · 2 connected", and a
-**Connected Devices** link. The admin clicks On/Off; others see it greyed ("Only the admin can turn tablets on or off").
+**What staff see:** Home's banner, top right: a **Tablets** toggle switch (green = on), a QR code, "Scan with the tablet's camera"
+with the address under it (http://192.168.1.20:8787 · 2 connected), and a **Connected Devices** link. Utility → Connected Devices
+shows a bigger QR code and a step: after it opens, **Add to Home screen**, so next time staff tap the Big A POS icon.
+The admin flips the toggle; others see it greyed ("Only the admin can turn tablets on or off").
 **How it works:** each start saves the switch as on (same port) and starts the tablet server; Off stops it and logs every tablet off,
 until the app is closed and opened again. Off shows "Tablets can't connect."; a busy port shows its problem.
-**Why this way:** the owner wants tablets ready without anyone remembering to turn them on.
+**Why this way:** the owner wants tablets ready without anyone remembering to turn them on; staff aren't techy and numbers are
+hard to remember, so the camera reads the address (QR code) instead of anyone typing it.
 **Where in the code:** `db::settings::lan_on_at_start` (called in `lib.rs` setup), `LanSettings::default` (on), `lan::apply`;
-`src/features/home/TabletSwitch.tsx`, `HomeScreen.tsx`, `app.css` (`home__tablets`).
+`src/features/home/TabletSwitch.tsx`, `HomeScreen.tsx`, `src/components/QrCode.tsx` (qrcode-generator, drawn as SVG),
+`ConnectedDevicesScreen.tsx`, `app.css` (`home__tablets`, `toggle`, `qr`).
 **Tests:** `tablets_start_on_and_every_start_turns_them_back_on` (db); lan test; HomeScreen "Tablets: on with the address…".
 **Commits:** feat/qty-unit-on-sales.
 **Guide:** TODO line "Home · Tablets switch".

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { lanApi, type DeviceUse, type LanStatus } from "../../lib/api";
+import { QrCode } from "../../components/QrCode";
 import type { AppError } from "../../lib/errors";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Modal } from "../../components/Modal";
@@ -97,7 +98,8 @@ export function ConnectedDevicesScreen({ onExit }: { onExit: () => void }) {
               <li>
                 Here, press <strong>Let tablets connect</strong>. An address shows below.
               </li>
-              <li>On the tablet or phone, open Chrome or Safari and type that address.</li>
+              <li>On the tablet or phone, open the Camera and point it at the square code below, then tap the link (or type the address in Chrome or Safari).</li>
+              <li>Once it opens, use the browser's <strong>Add to Home screen</strong>: next time, just tap the Big A POS icon.</li>
               <li>Log on with a staff's Username and Password (Setup → Employee).</li>
               <li>Keep this PC on and this program open while tablets are used.</li>
             </ol>
@@ -130,7 +132,8 @@ export function ConnectedDevicesScreen({ onExit }: { onExit: () => void }) {
               <div className="devices__how">
                 {status.address ? (
                   <>
-                    <p>Type this address on the tablet or phone, all of it:</p>
+                    <p>Scan this with the tablet's camera, or type the address, all of it:</p>
+                    <QrCode text={status.address} size={200} label={`Scan to open ${status.address} on a tablet`} />
                     <p className="devices__address" aria-label="Tablet address">
                       {status.address}
                     </p>
