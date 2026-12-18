@@ -30,10 +30,11 @@ Click **Home** in that line (or the logo) to go back.
 
 ### Home
 
-The app opens on **Home**: today's sales, expenses, sales minus expenses, how many items are low on stock,
-their **Check Issue** panel (checks given to suppliers with a Check Date in the next 30 days; **Display all Check
-Issue** for all of them; blue total under the grid), **Daily work** buttons (Customer Sales Entry, Purchase Entry, Expense Entry, Product Entry,
-Customer Sales, Sales Summary and Charts) and the list of items to reorder.
+The app opens on **Home**, top to bottom: the **Tablets** toggle and QR code (top right of the banner), big **Daily work**
+buttons (Customer Sales Entry in blue, Purchase Entry, Expense Entry, Product Entry, Customer Sales, Sales Summary and Charts),
+today's sales, expenses, sales minus expenses, how many items are low on stock, Utang to collect, the list of items to reorder,
+and last their **Check Issue** panel (checks given to suppliers with a Check Date in the next 30 days; **Display all Check
+Issue** for all of them; blue total under the grid).
 
 ### Common tasks
 

@@ -31,6 +31,16 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Home: Daily work first and big, Check Issue last
+
+**What staff see:** Home, under the banner: **Daily work** in big buttons (Customer Sales Entry in blue, the others white), then
+today's totals (Sales, Expenses, Sales minus expenses, Low on stock), Utang to collect, the low stock list, and **Check Issue** last.
+**Why this way:** the owner wants the screens staff open all day to be the first thing they see.
+**Where in the code:** `src/features/home/HomeScreen.tsx` (order), `app.css` (`quick--big`, `home__title--big`).
+**Tests:** HomeScreen "Daily work comes first, Check Issue last".
+**Commits:** feat/home-daily-work-first.
+**Open:** none.
+
 ## 2026-12-18 · Tablets switch on Home, on at every start (PLAN 8.5)
 
 **What staff see:** Home's banner, top right: a **Tablets** toggle switch (green = on), a QR code, "Scan with the tablet's camera"

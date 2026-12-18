@@ -75,6 +75,27 @@ export function HomeScreen({ store, onPick }: { store: StoreSettings | null; onP
         </div>
       )}
 
+      <h2 className="home__title home__title--big">Daily work</h2>
+      <div className="quick quick--big" aria-label="Daily work">
+        {QUICK.map(({ itemId, icon }) => {
+          const found = menuOf(itemId);
+          if (!found) return null;
+          return (
+            <button key={itemId} type="button" className="quick__item" onClick={() => onPick(found.item)}>
+              <span className="quick__icon">
+                <Icon name={icon} size={30} />
+              </span>
+              <span className="quick__text">
+                <strong>{found.item.label}</strong>
+                <small>
+                  {found.menu.label} menu{found.item.hint ? ` · ${found.item.hint}` : ""}
+                </small>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="tiles" aria-live="polite">
         <div className="tile">
           <span className="tile__label">Sales today</span>
@@ -100,30 +121,6 @@ export function HomeScreen({ store, onPick }: { store: StoreSettings | null; onP
 
       <h2 className="home__title">Utang to collect</h2>
       <UtangPanel onSeeAll={() => onPick(menuOf("charges")!.item)} />
-
-      <h2 className="home__title">Check Issue</h2>
-      <CheckIssuePanel />
-
-      <h2 className="home__title">Daily work</h2>
-      <div className="quick">
-        {QUICK.map(({ itemId, icon }) => {
-          const found = menuOf(itemId);
-          if (!found) return null;
-          return (
-            <button key={itemId} type="button" className="quick__item" onClick={() => onPick(found.item)}>
-              <span className="quick__icon">
-                <Icon name={icon} size={22} />
-              </span>
-              <span className="quick__text">
-                <strong>{found.item.label}</strong>
-                <small>
-                  {found.menu.label} menu{found.item.hint ? ` · ${found.item.hint}` : ""}
-                </small>
-              </span>
-            </button>
-          );
-        })}
-      </div>
 
       {data && data.low.total > 0 && (
         <>
@@ -156,6 +153,9 @@ export function HomeScreen({ store, onPick }: { store: StoreSettings | null; onP
           </div>
         </>
       )}
+      <h2 className="home__title">Check Issue</h2>
+      <CheckIssuePanel />
+
     </section>
   );
 }

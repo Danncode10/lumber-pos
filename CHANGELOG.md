@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home puts **Daily work** first, in big buttons (Customer Sales Entry stands out); today's totals and Utang follow, and Check Issue moves to the bottom
 - Home has a **Tablets** toggle switch and a QR code to scan with the tablet's camera (no address to type), plus a Connected Devices link; tablets are on every time the app starts (the admin can turn them off until it closes)
 - Qty and Unit are separate, like the delivery receipt: a **Unit** column in Customer Sales Entry, a Unit box beside Qty in the item window (Qty starts at 1), and Qty | Unit | Articles | Unit price | Amount on the printed slip
 - The program is now called **Big A POS** on screen (window title, header, status bar, About, updates and the Guide)

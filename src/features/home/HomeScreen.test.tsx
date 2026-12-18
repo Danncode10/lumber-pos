@@ -64,6 +64,14 @@ describe("HomeScreen", () => {
     expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: "product-entry" }));
   });
 
+  it("Daily work comes first, Check Issue last", async () => {
+    render(<HomeScreen store={null} onPick={() => {}} />);
+    await screen.findByText("₱1,250.00");
+    const titles = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent ?? "");
+    expect(titles[0]).toBe("Daily work");
+    expect(titles[titles.length - 1]).toBe("Check Issue");
+  });
+
   it("shows an error with Try again", async () => {
     expenses.cashFlow.mockRejectedValueOnce({ kind: "db", message: "Could not read the sales." });
     render(<HomeScreen store={null} onPick={() => {}} />);

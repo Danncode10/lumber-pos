@@ -1813,6 +1813,39 @@ dd.totals__grand {
   font-size: var(--text-xs);
 }
 
+/* Home → Daily work comes first and big (owner, 2026-12-18): the screens staff open all day. */
+.home__title--big {
+  font-size: var(--text-xl);
+}
+.quick--big {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+.quick--big .quick__item {
+  min-height: 96px;
+  padding: var(--s-5);
+  border-width: 2px;
+}
+.quick--big .quick__item:first-child {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.quick--big .quick__item:first-child .quick__icon {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--accent-text);
+}
+.quick--big .quick__item:first-child small {
+  color: inherit;
+  opacity: 0.85;
+}
+.quick--big .quick__icon {
+  width: 56px;
+  height: 56px;
+}
+.quick--big .quick__text strong {
+  font-size: var(--text-lg);
+}
+
 /* Settings → Import from old system */
 .import {
   display: grid;
