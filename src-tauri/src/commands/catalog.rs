@@ -1,10 +1,11 @@
 //! Products and stock commands. Thin wrappers over `db::products`.
 
-use super::auth::{Session, note, note_change};
+use super::auth::{Session, note, note_by, note_change};
 use crate::db::Db;
 use crate::db::activity::{Thing, look};
 use crate::db::categories;
 use crate::db::products::{self, Product, ProductPage, StockReason};
+use crate::db::users::User;
 use crate::domain::lumber::{self, LumberQuote, LumberSpec};
 use crate::domain::products::{
     PriceSplit, ProductInput, ProductQuery, UNITS, price_split, shelf_spec,
@@ -97,10 +98,22 @@ pub async fn stock_change(
     qty: f64,
     note: String,
 ) -> AppResult<Product> {
-    let before = look(&db, Thing::Item(id));
-    let out = products::change_stock_by(&db, id, reason, qty, &note, &session.require()?.username);
-    super::auth::note(&db, &session, &out, "Stock changed", |p: &Product| {
-        let now = look(&db, Thing::Item(id));
+    stock_change_as(&db, &session.require()?, id, reason, qty, &note)
+}
+
+/// Change an item's stock for `user`, from the PC or a tablet (the cashier counts on a tablet, owner 2026-12-18).
+pub fn stock_change_as(
+    db: &Db,
+    user: &User,
+    id: i64,
+    reason: StockReason,
+    qty: f64,
+    note: &str,
+) -> AppResult<Product> {
+    let before = look(db, Thing::Item(id));
+    let out = products::change_stock_by(db, id, reason, qty, note, &user.username);
+    note_by(db, Some(user), &out, "Stock changed", |p: &Product| {
+        let now = look(db, Thing::Item(id));
         let (old, new) = (before.field("Stock on Hand"), now.field("Stock on Hand"));
         let why = if note.is_empty() {
             String::new()

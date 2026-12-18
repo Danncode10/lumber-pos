@@ -3,12 +3,18 @@
 
 use super::{Lan, net};
 use crate::commands::auth::note_by;
+use crate::commands::catalog::stock_change_as;
+use crate::commands::parties::party_add_as;
+use crate::commands::purchases::purchase_save_as;
 use crate::commands::sales::checkout_as;
+use crate::db::products::StockReason;
 use crate::db::sales::{self, CartLine, CheckoutInput};
 use crate::db::users::{self, User};
-use crate::db::{Db, customers, products, settings};
+use crate::db::{Db, customers, parties, products, purchases, settings, stock};
 use crate::domain::access;
+use crate::domain::parties::Party;
 use crate::domain::products::ProductQuery;
+use crate::domain::purchase::PurchaseInput;
 use crate::domain::sale::Discount;
 use crate::error::{AppError, AppResult};
 use axum::extract::{ConnectInfo, Query, Request, State};
@@ -64,6 +70,14 @@ pub(super) fn routes<R: Runtime>(app: AppHandle<R>) -> Router {
         .route("/api/customers", get(find_customers::<R>))
         .route("/api/quote", post(quote::<R>))
         .route("/api/checkout", post(checkout::<R>))
+        .route("/api/stock", post(count_stock::<R>))
+        .route("/api/low", get(low_stock::<R>))
+        .route("/api/moves", get(item_moves::<R>))
+        .route(
+            "/api/suppliers",
+            get(find_suppliers::<R>).post(add_supplier::<R>),
+        )
+        .route("/api/purchase", post(save_purchase::<R>))
         .layer(middleware::from_fn(shop_only))
         .with_state(app)
 }
@@ -321,6 +335,118 @@ async fn checkout<R: Runtime>(
     Ok(Json(checkout_as(&app.state::<Db>(), &user, input)?))
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Count {
+    id: i64,
+    qty: f64,
+    #[serde(default)]
+    note: String,
+}
+
+/// Stock tab: type what is on the shelf (a count, like Product Entry → Edit → Stock on Hand).
+async fn count_stock<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Json(c): Json<Count>,
+) -> ApiResult<products::Product> {
+    let user = staff(&app, &headers, "stock_change")?;
+    let note = if c.note.trim().is_empty() {
+        "Counted on a tablet".to_string()
+    } else {
+        c.note.trim().to_string()
+    };
+    Ok(Json(stock_change_as(
+        &app.state::<Db>(),
+        &user,
+        c.id,
+        StockReason::Count,
+        c.qty,
+        &note,
+    )?))
+}
+
+/// Stock tab → Low on stock: the items at or below their warn level.
+async fn low_stock<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+) -> ApiResult<products::LowStock> {
+    staff(&app, &headers, "products_low_stock")?;
+    Ok(Json(products::low_stock(&app.state::<Db>())?))
+}
+
+#[derive(Deserialize)]
+struct Item {
+    id: i64,
+}
+
+/// How many days of Stock Movement a tablet shows for one item.
+const MOVE_DAYS: i64 = 90;
+
+/// Stock tab: the item's Stock Movement of the last 90 days.
+async fn item_moves<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Query(i): Query<Item>,
+) -> ApiResult<stock::StockLedger> {
+    staff(&app, &headers, "stock_ledger")?;
+    const DAY_MS: i64 = 24 * 60 * 60 * 1000;
+    let now = crate::db::now_ms();
+    let (from, to) = (now - MOVE_DAYS * DAY_MS, now + DAY_MS);
+    Ok(Json(stock::item_ledger(
+        &app.state::<Db>(),
+        i.id,
+        from,
+        to,
+    )?))
+}
+
+/// Receive tab: suppliers by name.
+async fn find_suppliers<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Query(f): Query<Find>,
+) -> ApiResult<parties::PartyPage> {
+    staff(&app, &headers, "parties_list")?;
+    Ok(Json(parties::list(
+        &app.state::<Db>(),
+        Party::Supplier,
+        &f.q,
+        0,
+        20,
+    )?))
+}
+
+#[derive(Deserialize)]
+struct NewSupplier {
+    name: String,
+}
+
+/// Receive tab: "+ Add supplier" when the one delivering isn't in the list yet.
+async fn add_supplier<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Json(n): Json<NewSupplier>,
+) -> ApiResult<parties::PartyRow> {
+    let user = staff(&app, &headers, "parties_save")?;
+    Ok(Json(party_add_as(
+        &app.state::<Db>(),
+        &user,
+        Party::Supplier,
+        &n.name,
+    )?))
+}
+
+/// Receive tab: a delivery from a supplier, saved like Purchase Entry (stock goes up at once).
+async fn save_purchase<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Json(input): Json<PurchaseInput>,
+) -> ApiResult<purchases::Purchase> {
+    let user = staff(&app, &headers, "purchase_save")?;
+    Ok(Json(purchase_save_as(&app.state::<Db>(), &user, input)?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -492,6 +618,61 @@ mod tests {
             call(port, "POST", "/api/checkout", Some(&cookie), Some(&disc)).status,
             403
         );
+
+        // A cashier counts stock and logs a delivery from a supplier on the tablet (owner, 2026-12-18).
+        let counted = call(
+            port,
+            "POST",
+            "/api/stock",
+            Some(&cookie),
+            Some(r#"{"id":1,"qty":40,"note":""}"#),
+        );
+        assert_eq!(counted.status, 200, "{}", counted.body);
+        assert_eq!(products::get(&db, cement.id).unwrap().stock, 40.0);
+        assert_eq!(
+            call(port, "GET", "/api/low", Some(&cookie), None).status,
+            200
+        );
+        let moves = call(port, "GET", "/api/moves?id=1", Some(&cookie), None);
+        assert_eq!(moves.status, 200, "{}", moves.body);
+        assert!(moves.body.contains(r#""balance":40.0"#), "{}", moves.body);
+        assert_eq!(
+            call(port, "GET", "/api/suppliers?q=", Some(&cookie), None).status,
+            200
+        );
+        let added = call(
+            port,
+            "POST",
+            "/api/suppliers",
+            Some(&cookie),
+            Some(r#"{"name":"Gen Supply"}"#),
+        );
+        assert_eq!(added.status, 200, "{}", added.body);
+        let got = call(
+            port,
+            "POST",
+            "/api/purchase",
+            Some(&cookie),
+            Some(
+                r#"{"lines":[{"productId":1,"qty":10,"costCents":20000,"retailCents":26000}],"invRef":"DR-1",
+                "invType":"CASH","supplier":"Gen Supply","encodedBy":"someone"}"#,
+            ),
+        );
+        assert_eq!(got.status, 200, "{}", got.body);
+        assert_eq!(
+            products::get(&db, cement.id).unwrap().stock,
+            50.0,
+            "the delivery adds to stock"
+        );
+        let by: String = db
+            .conn()
+            .query_row(
+                "SELECT encoded_by FROM purchases WHERE inv_ref = 'DR-1'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(by, "ana");
 
         let status = app.state::<Lan>().status(&db).unwrap();
         assert_eq!(status.devices.len(), 1);

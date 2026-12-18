@@ -1,40 +1,707 @@
-/* The cashier tablet (8.2): big touch targets; colors and sizes from tokens.css only. */
-.tab { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-size: var(--text-md); }
-.tab--center { align-items: center; justify-content: center; padding: var(--s-5); }
-.tab__card { display: flex; flex-direction: column; gap: var(--s-3); width: min(26rem, 100%); padding: var(--s-5); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
-.tab__card h1, .tab__card h2 { margin: 0; font-size: var(--text-lg); }
-.tab__brand { display: flex; align-items: center; gap: var(--s-3); }
-.tab__brand div { display: flex; flex-direction: column; }
-.tab__big { color: var(--brand-red); font-size: var(--text-xl); }
-.tab__field { display: flex; flex-direction: column; gap: var(--s-1); }
-.tab__field span { color: var(--text-muted); font-size: var(--text-sm); font-weight: 600; }
-.tab input, .tab select { min-height: 48px; padding: 0 var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface-2); color: var(--text); font-size: var(--text-md); }
-.tab__btn { min-height: 48px; min-width: 48px; padding: 0 var(--s-4); border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface-2); color: var(--text); font-size: var(--text-md); font-weight: 600; cursor: pointer; }
-.tab__btn:disabled { opacity: 0.5; cursor: default; }
-.tab__btn--primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.tab__top { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--surface); border-bottom: 1px solid var(--border); }
-.tab__top button { margin-left: auto; }
-.tab__body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 28rem); gap: var(--s-4); padding: var(--s-4); min-height: 0; }
-.tab__items, .tab__cart { display: flex; flex-direction: column; gap: var(--s-3); min-height: 0; }
-.tab__cart { padding: var(--s-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
-.tab__cart h2 { margin: 0; font-size: var(--text-lg); }
-.tab__search { width: 100%; }
-.tab__list, .tab__lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); overflow: auto; }
-.tab__list { max-height: calc(100vh - 11rem); }
-.tab__item { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 64px; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); text-align: left; font-size: var(--text-md); cursor: pointer; }
-.tab__item small, .tab__lname small { display: block; color: var(--text-muted); font-size: var(--text-sm); }
-.tab__price, .tab__amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tab__lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-2); }
-.tab__qty { display: inline-flex; align-items: center; gap: var(--s-1); }
-.tab__qty input { width: 4.5rem; text-align: center; }
-.tab__total { display: flex; justify-content: space-between; margin: 0; padding-top: var(--s-2); border-top: 1px solid var(--border); font-size: var(--text-lg); }
-.tab__form { display: flex; flex-direction: column; gap: var(--s-3); }
-.tab__toggle { display: flex; gap: var(--s-2); }
-.tab__toggle .tab__btn { flex: 1; }
-.tab__actions { display: flex; gap: var(--s-2); justify-content: flex-end; }
-.tab__done { margin: 0; color: var(--ok); font-weight: 600; }
-.tab__backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: var(--s-4); background: var(--backdrop); }
-@media (max-width: 760px) {
-  .tab__body { grid-template-columns: 1fr; }
-  .tab__list { max-height: 40vh; }
+/*
+ * The tablet (8.2): Sell, Stock, Receive. Built for the shop's 11" Android tablet (800 × 1280 in the browser,
+ * portrait or landscape) and phones. Big touch targets (48px+), light look, colors and sizes from tokens.css only.
+ */
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tmuted {
+  color: var(--text-muted);
+}
+.tcenter {
+  text-align: center;
+}
+
+/* ── Buttons, fields ─────────────────────────────────────────────── */
+.tbtn {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 var(--s-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: 600 var(--text-md) / 1 var(--font);
+  cursor: pointer;
+}
+.tbtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.tbtn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.tbtn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.tbtn--ghost {
+  background: transparent;
+}
+.tbtn--wide {
+  flex: 1;
+  font-size: var(--text-lg);
+}
+.tbtn--round {
+  padding: 0;
+  border-radius: 50%;
+  font-size: var(--text-xl);
+  line-height: 1;
+}
+.tbtn--small {
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  font-size: var(--text-sm);
+}
+
+.tfield {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+.tfield > span {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tapp input,
+.tapp select,
+.tlogon input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-lg) var(--font);
+}
+.tapp input:focus,
+.tapp select:focus,
+.tlogon input:focus {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+.tapp input[readonly] {
+  background: var(--surface-2);
+  font-weight: 700;
+}
+.tapp input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+/* Two or more choices side by side (CASH / CHARGE, All / Low). */
+.tseg {
+  display: flex;
+  padding: var(--s-1);
+  gap: var(--s-1);
+  border-radius: var(--radius);
+  background: var(--surface-3);
+}
+.tseg button {
+  flex: 1;
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: 700 var(--text-md) var(--font);
+  cursor: pointer;
+}
+.tseg button.is-on {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+.tseg--small button {
+  min-height: 40px;
+  font-size: var(--text-sm);
+}
+
+.tpanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.tpanel h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.tpanel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.tactions {
+  display: flex;
+  gap: var(--s-2);
+}
+.tdone {
+  margin: 0;
+  padding: var(--s-3);
+  border-radius: var(--radius);
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-weight: 700;
+}
+
+/* ── Log on ──────────────────────────────────────────────────────── */
+.tlogon {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--s-5);
+  box-sizing: border-box;
+  background: radial-gradient(circle at 20% 10%, var(--bg-glow-1), transparent 50%), var(--bg);
+}
+.tlogon__card {
+  width: min(26rem, 100%);
+  padding: var(--s-6) var(--s-5);
+  box-shadow: var(--shadow-lg);
+}
+.tlogon__card h1 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.tlogon__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.tlogon__brand div {
+  display: flex;
+  flex-direction: column;
+}
+.tlogon__big {
+  color: var(--brand-red);
+  font-size: var(--text-xl);
+}
+
+/* ── Frame: top bar, the tab's page, tabs at the bottom ──────────── */
+.tapp {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+}
+.ttop {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.ttop__store {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ttop__store strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ttop__store span {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.ttop .tbtn {
+  margin-left: auto;
+}
+.tapp__body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.tnav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tnav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 64px;
+  border: 0;
+  border-top: 3px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font: 700 var(--text-sm) var(--font);
+  cursor: pointer;
+}
+.tnav button.is-on {
+  border-top-color: var(--accent);
+  color: var(--accent);
+}
+.tnav__icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+/* ── Search and the item list ────────────────────────────────────── */
+.tsearch {
+  position: relative;
+}
+.tsearch input {
+  padding-right: 52px;
+  border-radius: 999px;
+  padding-left: var(--s-4);
+}
+.tsearch__clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 40px;
+  height: 40px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text-muted);
+  font-size: var(--text-xl);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tlist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.titem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.titem:active {
+  background: var(--surface-2);
+}
+.titem.is-picked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.titem__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.titem__name {
+  font-size: var(--text-lg);
+  line-height: 1.25;
+}
+.titem__code {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.titem__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s-2);
+}
+.titem__add {
+  padding: var(--s-1) var(--s-3);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.titem.is-picked .titem__add {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+/* UM · Unit Price · Retail */
+.tfacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  margin: var(--s-1) 0 0;
+}
+.tfacts div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-1);
+}
+.tfacts dt {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.tfacts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.tfacts__retail {
+  color: var(--accent);
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+/* Stock on Hand with its warning */
+.tstock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--radius);
+  background: var(--ok-bg);
+  color: var(--ok);
+  min-width: 5.5rem;
+}
+.tstock__num {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.tstock__num small {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.tstock__warn {
+  font-size: var(--text-xs);
+  font-weight: 800;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tstock--low,
+.tstock--out {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.tstock--nan {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+/* ── Sell / Receive: items, then the invoice beside them (landscape) or one tap away (portrait) ── */
+.tsell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem);
+  align-items: start;
+  gap: var(--s-4);
+  padding: var(--s-4);
+}
+.tsell__items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.tsell__items > .tsearch {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: var(--s-1) 0;
+  background: var(--bg);
+}
+.tsell__invoice {
+  position: sticky;
+  top: 0;
+  max-height: calc(100dvh - 160px);
+  overflow: auto;
+}
+.tsell__back,
+.tcartbar {
+  display: none;
+}
+
+.tlines {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.tlines th {
+  padding: var(--s-1) var(--s-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-align: left;
+  text-transform: uppercase;
+}
+.tlines td {
+  padding: var(--s-2);
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.tlines small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.tlines .num {
+  text-align: right;
+}
+.tlines__unit {
+  font-weight: 700;
+}
+.tlines__amt {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tqty {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+.tapp .tqty input {
+  width: 3.6rem;
+  min-height: 44px;
+  padding: 0;
+  text-align: center;
+  font-weight: 700;
+}
+.tqty .tbtn--round {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.ttotal {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  padding: var(--s-3) 0;
+  border-top: 2px solid var(--text);
+  font-weight: 700;
+}
+.ttotal strong {
+  font-size: var(--text-2xl);
+  font-variant-numeric: tabular-nums;
+}
+.tform {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+/* Receive: each item's Qty, Unit, Unit Price, Retail */
+.trecv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trecv li {
+  padding: var(--s-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.trecv__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+}
+.trecv__boxes {
+  display: grid;
+  grid-template-columns: 1fr 0.8fr 1.2fr 1.2fr;
+  gap: var(--s-2);
+}
+.trecv__boxes input {
+  min-height: 48px;
+  font-size: var(--text-md);
+}
+
+/* ── Stock ───────────────────────────────────────────────────────── */
+.tstockpage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  padding: var(--s-4);
+}
+.tstockpage__bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-3);
+  padding: var(--s-1) 0;
+  background: var(--bg);
+}
+.tlist--grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+}
+
+.tsheet {
+  width: min(40rem, 100%);
+  max-height: calc(100dvh - 2 * var(--s-4));
+  overflow: auto;
+}
+.tsheet__now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-3);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.tsheet__title {
+  margin: var(--s-2) 0 0;
+  font-size: var(--text-md);
+}
+.tcount {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: var(--s-2);
+}
+.tapp .tcount input {
+  min-height: 64px;
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  text-align: center;
+}
+.tcount__unit {
+  font-weight: 700;
+}
+.tcount .tbtn--round {
+  width: 56px;
+  height: 56px;
+}
+.tlines--moves td {
+  font-size: var(--text-sm);
+}
+
+/* ── Dialogs ─────────────────────────────────────────────────────── */
+.tbackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: var(--s-4);
+  background: var(--backdrop);
+}
+.tdialog {
+  width: min(28rem, 100%);
+  box-shadow: var(--shadow-lg);
+}
+.tdialog p {
+  margin: 0;
+}
+.tdialog ul {
+  margin: 0;
+  padding-left: var(--s-4);
+}
+
+/* ── Portrait tablet and phones: one column; the invoice opens from the bar at the bottom ── */
+@media (max-width: 1000px) {
+  .tsell {
+    grid-template-columns: 1fr;
+    padding-bottom: 88px;
+  }
+  .tsell__invoice {
+    display: none;
+    position: static;
+    max-height: none;
+  }
+  .tsell.is-invoice .tsell__items {
+    display: none;
+  }
+  .tsell.is-invoice .tsell__invoice {
+    display: flex;
+  }
+  .tsell__back {
+    display: inline-block;
+  }
+  .tcartbar {
+    position: fixed;
+    right: var(--s-4);
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: var(--s-4);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    min-height: 60px;
+    padding: 0 var(--s-5);
+    border: 0;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font: 700 var(--text-md) var(--font);
+    box-shadow: var(--shadow-lg);
+    cursor: pointer;
+  }
+  .tcartbar strong {
+    font-size: var(--text-xl);
+  }
+}
+
+@media (max-width: 600px) {
+  .tsell,
+  .tstockpage {
+    padding: var(--s-3);
+  }
+  .titem {
+    padding: var(--s-3);
+  }
+  .titem__name {
+    font-size: var(--text-md);
+  }
+  .tstock__num {
+    font-size: var(--text-lg);
+  }
+  .tstockpage__bar {
+    grid-template-columns: 1fr;
+  }
+  .tlist--grid {
+    grid-template-columns: 1fr;
+  }
+  .trecv__boxes {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ttop__store span {
+    font-size: var(--text-xs);
+  }
 }

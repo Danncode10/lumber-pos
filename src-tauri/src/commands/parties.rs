@@ -1,9 +1,10 @@
 //! Setup → Customer / Supplier. Thin wrappers over `db::parties`.
 
-use super::auth::{Session, note, note_change};
+use super::auth::{Session, note, note_by, note_change};
 use crate::db::Db;
 use crate::db::activity::{Thing, look};
 use crate::db::parties::{self, PartyPage, PartyRow};
+use crate::db::users::User;
 use crate::domain::parties::{Party, PartyInput};
 use crate::error::AppResult;
 use tauri::State;
@@ -47,6 +48,27 @@ pub async fn parties_save(
             look(&db, thing(r.id)).added()
         }),
     }
+    out
+}
+
+/// A new supplier or customer added by `user` on a tablet ("+ Add supplier" in the Receive tab, owner 2026-12-18).
+pub fn party_add_as(db: &Db, user: &User, party: Party, name: &str) -> AppResult<PartyRow> {
+    let input = PartyInput {
+        id: None,
+        code: String::new(),
+        name: name.to_string(),
+        address: String::new(),
+        contact: String::new(),
+        credit_limit_cents: 0,
+    };
+    let out = parties::save(db, party, &input);
+    let added = match party {
+        Party::Customer => "Customer added",
+        Party::Supplier => "Supplier added",
+    };
+    note_by(db, Some(user), &out, added, |r| {
+        look(db, Thing::Party(party, r.id)).added()
+    });
     out
 }
 

@@ -406,7 +406,10 @@ owner if they want their panel instead.
   - [x] Connected Devices: how to connect, and every device that has logged on (user, 2026-12-15)
   - [ ] Try it on a real Android tablet, a phone and the store's Windows PC
 - [ ] 8.5 What each level sees, on the PC and the tablet (owner interview, 2026-12-18)
-  - [ ] Tablet, every level: Stock Movement and Stock on Hand (how many of each item are left)
+  - [x] Tablet, every level: Stock Movement and Stock on Hand (how many of each item are left)
+  - [x] Tablet: Sell first (the cashier's main page); every item shows UM, Stock on Hand (low / out / NaN warning),
+        Unit Price and Retail; **Stock** tab: count and edit Stock on Hand (cashiers too); **Receive** tab: a delivery
+        from a supplier (cashiers too, + Add supplier) (owner, 2026-12-18)
   - [ ] Admin only, on the PC and the tablet: profit, daily sales, adding a new employee
   - [x] Home: a "Tablets can connect" switch, on by default (today it is off until the admin turns it on
         in Utility → Connected Devices)

@@ -107,12 +107,13 @@ pub fn need(command: &str) -> Option<Need> {
         | "papers_page"
         | "paper_balance"
         | "paper_last_ref"
-        | "purchase_edit_find" => AtLeast(C),
+        | "purchase_edit_find"
+        // Counting stock: a cashier types the count on the PC or a tablet to keep up with the shop (owner, 2026-12-18).
+        | "stock_change" => AtLeast(C),
 
         // Edit and delete papers, returns, items, prices and the setup lists (their second menu).
         "product_save"
         | "product_set_active"
-        | "stock_change"
         | "category_add"
         | "category_rename"
         | "category_remove"

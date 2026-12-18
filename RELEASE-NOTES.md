@@ -1,4 +1,6 @@
 New
+• Tablet: a new look with three tabs. Sell shows each item's UM, Stock on Hand (red when low), Unit Price and Retail. Stock lets staff count and fix Stock on Hand and see Stock Movement. Receive logs a delivery from a supplier.
+• Cashiers can count stock and receive deliveries, on the PC and the tablet.
 • Home: a Tablets switch, on every time the program starts. Tablets connect by scanning the QR code with their camera: no address to type.
 • Customer Sales Entry: Qty and Unit are separate, like the delivery receipt. The item window has its own Unit box, and Qty starts at 1.
 • The printed slip has the columns Qty, Unit, Articles, Unit price and Amount.

@@ -2,7 +2,7 @@
  * The tablet's only door to the store PC (8.2): plain `fetch` to the PC's tablet server (`src-tauri/src/lan`).
  * Same shapes as the PC's `src/lib/api.ts`; the session is an HttpOnly cookie the browser keeps.
  */
-import type { CartLine, CheckoutInput, Customer, ProductPage, Quote, Sale, User } from "../lib/api";
+import type { CartLine, CheckoutInput, Customer, LowStock, PartyRow, Product, ProductPage, Purchase, PurchaseInput, Quote, Sale, StockLedger, User } from "../lib/api";
 import { toAppError, type AppError } from "../lib/errors";
 
 export type Me = { user: User; storeName: string };
@@ -42,4 +42,13 @@ export const tabletApi = {
   customers: (search: string) => call<Customer[]>(`/api/customers${q(search)}`),
   quote: (lines: CartLine[]) => call<Quote>("/api/quote", { method: "POST", body: { lines } }),
   checkout: (input: CheckoutInput) => call<Sale>("/api/checkout", { method: "POST", body: input }),
+  /** Stock tab: type what is on the shelf (a count). */
+  count: (id: number, qty: number, note = "") => call<Product>("/api/stock", { method: "POST", body: { id, qty, note } }),
+  low: () => call<LowStock>("/api/low"),
+  /** The item's Stock Movement, last 90 days. */
+  moves: (id: number) => call<StockLedger>(`/api/moves?id=${id}`),
+  suppliers: (search: string) => call<{ items: PartyRow[]; total: number }>(`/api/suppliers${q(search)}`),
+  addSupplier: (name: string) => call<PartyRow>("/api/suppliers", { method: "POST", body: { name } }),
+  /** Receive tab: a delivery from a supplier (Purchase Entry); stock goes up at once. */
+  receive: (input: PurchaseInput) => call<Purchase>("/api/purchase", { method: "POST", body: input }),
 };

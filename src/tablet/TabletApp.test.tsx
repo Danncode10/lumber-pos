@@ -4,7 +4,8 @@ import { TabletApp } from "./TabletApp";
 
 // Made-up store data (never real store data).
 const me = { user: { id: 2, username: "ana", staffName: "Sample Ana", level: "cashier" }, storeName: "Sample Store" };
-const coupling = { id: 1, sku: "PLU-1", name: "TEST COUPLING 1", unit: "pc", priceCents: 2_500, stock: 10, stockCounted: true, active: true };
+const coupling = { id: 1, sku: "PLU-1", name: "TEST COUPLING 1", unit: "pc", priceCents: 2_500, costCents: 1_800, stock: 10, stockCounted: true, active: true, lowStock: false, reorderSet: true, reorderLevel: 2, location: "" };
+const nails = { ...coupling, id: 2, sku: "NAI-2", name: "TEST NAILS", unit: "kg", stock: 1, lowStock: true, reorderLevel: 5 };
 const quote = {
   lines: [{ productId: 1, sku: "PLU-1", name: "TEST COUPLING 1", unit: "pc", qty: 2, priceCents: 2_500, listPriceCents: 2_500, discountCents: 0, lineTotalCents: 5_000 }],
   totals: { subtotalCents: 5_000, totalCents: 5_000 },
@@ -19,7 +20,7 @@ beforeEach(() => {
   routes = {
     "GET /api/me": () => ({ status: 401, json: { kind: "logged_off", message: "Log on first." } }),
     "POST /api/logon": (b) => ((b as { password: string }).password === "1234" ? { status: 200, json: me } : { status: 400, json: { kind: "invalid", message: "Wrong Username or Password." } }),
-    "GET /api/products": () => ({ status: 200, json: { items: [coupling], total: 1 } }),
+    "GET /api/products": () => ({ status: 200, json: { items: [coupling, nails], total: 2 } }),
     "POST /api/quote": () => ({ status: 200, json: quote }),
     "POST /api/checkout": () => ({ status: 200, json: { invRef: "T-501", totals: { totalCents: 5_000 } } }),
   };
@@ -53,10 +54,56 @@ describe("cashier tablet (8.2)", () => {
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "T-501" } });
     fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Billing" })).getByRole("button", { name: "Yes" }));
-    expect(await screen.findByText("Saved INV REF NO T-501 · ₱50.00")).toBeTruthy();
+    expect(await screen.findByText(/Saved INV REF NO T-501 · ₱50.00/)).toBeTruthy();
     const saved = calls.find((c) => c.path === "/api/checkout")!.body as { lines: unknown; invoice: { invRef: string; invType: string } };
     expect(saved.lines).toEqual([{ productId: 1, qty: 2 }]);
     expect(saved.invoice).toMatchObject({ invRef: "T-501", invType: "CASH" });
+  });
+
+  it("every item shows UM, Unit Price, Retail and Stock on Hand, and warns when low", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    render(<TabletApp />);
+    const nail = await screen.findByRole("button", { name: /TEST NAILS/ });
+    expect(nail.textContent).toContain("kg");
+    expect(nail.textContent).toContain("₱18.00");
+    expect(nail.textContent).toContain("₱25.00");
+    expect(nail.textContent).toContain("Low · warn at 5");
+    expect(screen.getByRole("button", { name: /TEST COUPLING 1/ }).textContent).not.toContain("Low");
+  });
+
+  it("Stock: a cashier types a new count, and the PC saves it", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    routes["GET /api/moves"] = () => ({ status: 200, json: { item: {}, rows: [], totalRows: 0, closing: 10, difference: null } });
+    routes["POST /api/stock"] = (b) => ({ status: 200, json: { ...coupling, stock: (b as { qty: number }).qty } });
+    render(<TabletApp />);
+    fireEvent.click(await screen.findByRole("button", { name: "Stock" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stock of TEST COUPLING 1" }));
+    const sheet = screen.getByRole("dialog", { name: "Count TEST COUPLING 1" });
+    fireEvent.change(within(sheet).getByPlaceholderText("Type the count"), { target: { value: "7" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Save count" }));
+    expect(await within(sheet).findByText(/Stock on Hand 10 → 7 pc/)).toBeTruthy();
+    expect(calls.find((c) => c.path === "/api/stock")!.body).toEqual({ id: 1, qty: 7, note: "" });
+  });
+
+  it("Receive: a delivery from a supplier adds stock", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    routes["GET /api/suppliers"] = () => ({ status: 200, json: { items: [{ id: 3, name: "SAMPLE SUPPLY", code: "1" }], total: 1 } });
+    routes["POST /api/purchase"] = () => ({ status: 200, json: { invRef: "DR-7", supplier: "SAMPLE SUPPLY", items: [{}] } });
+    render(<TabletApp />);
+    fireEvent.click(await screen.findByRole("button", { name: "Receive" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Receive TEST COUPLING 1" }));
+    fireEvent.change(screen.getByLabelText("SUPPLIER"), { target: { value: "SAMPLE SUPPLY" } });
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "DR-7" } });
+    fireEvent.change(screen.getByLabelText("Qty of TEST COUPLING 1"), { target: { value: "12" } });
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "SAVE" })).toHaveProperty("disabled", false));
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Save delivery" })).getByRole("button", { name: "Yes" }));
+    expect(await screen.findByText(/Saved delivery DR-7 from SAMPLE SUPPLY/)).toBeTruthy();
+    expect(calls.find((c) => c.path === "/api/purchase")!.body).toMatchObject({
+      supplier: "SAMPLE SUPPLY",
+      invRef: "DR-7",
+      lines: [{ productId: 1, qty: 12, costCents: 1_800, retailCents: 2_500, freightCents: 0 }],
+    });
   });
 
   it("CHARGE needs the customer and terms before SAVE", async () => {

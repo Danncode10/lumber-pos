@@ -31,6 +31,33 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Tablet: Sell, Stock and Receive (PLAN 8.5)
+
+**What staff see:** on the tablet (scan the QR code on Home), after log on: a white screen with the store and who is
+logged on at the top, and three tabs at the bottom: **Sell**, **Stock**, **Receive**.
+- **Sell:** each item card shows the Description, Code and Stante, then **UM pc · Unit Price ₱52.00 · Retail ₱70.00**,
+  and on the right **Stock on Hand** in big numbers: green when fine, red "Low · warn at 5" or "Out of stock", amber
+  "Not counted (NaN)". Tap = Qty 1 on the invoice ("1 on invoice"). Landscape: the invoice is beside the list.
+  Upright or on a phone: a blue bar "2 items · ₱600.00 · Invoice ›" opens it.
+- **Stock:** All items / Low on stock. Tap an item: type what is on the shelf (− / +), Save count → "Saved: Stock on
+  Hand 10 → 7 pc", and its Stock Movement of the last 90 days (Date, What, In, Out, Bal.).
+- **Receive:** SUPPLIER (+ Add supplier "GEN SUPPLY" when new), INV REF NO, CASH / CHARGE (TERMS days), tap the items
+  that came: Qty, Unit, Unit Price, Retail (filled from the item); SAVE → "Saved delivery DR-7 from GEN SUPPLY · 2 items
+  added to stock".
+**Example:** Ana (cashier) counts 19MM WRENCH: Stock on Hand 2 → 7 pc; the Activity Log says "TOO25661 19MM ... · Stock on
+Hand 2 → 7 · Counted on a tablet". A delivery of 10 bags of cement at ₱240.00 adds 10 to Stock on Hand and shows in
+Stock Movement as Dlvry, Encode by ana.
+**Rules:** cashiers may now count stock (`stock_change`, on the PC too) and, as before, save deliveries and add
+suppliers. Every tablet action goes through the same access check and Activity Log as the PC.
+**Why this way:** the owner wants cashiers to see stock and keep it right while they work, and to log deliveries.
+**Where in the code:** `src/tablet/` (`TabletApp.tsx` frame, `SellTab.tsx`, `StockTab.tsx`, `ReceiveTab.tsx`, `items.tsx`,
+`tablet.css`); routes `/api/stock`, `/api/low`, `/api/moves`, `/api/suppliers` (GET, POST), `/api/purchase` in
+`src-tauri/src/lan/http.rs`; shared `stock_change_as`, `purchase_save_as`, `party_add_as`; `domain/access.rs`.
+**Tests:** `lan::http` tablet test (count, low, moves, + Add supplier, delivery); `TabletApp.test.tsx` (item facts and
+warning, count, receive).
+**Commits:** feat/tablet-cashier-stock-receive.
+**Open:** profit and daily sales for admin only (next).
+
 ## 2026-12-18 · Home: Daily work first and big, Check Issue last
 
 **What staff see:** Home, under the banner: **Daily work** in big buttons (Customer Sales Entry in blue, the others white), then

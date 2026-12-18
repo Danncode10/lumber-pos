@@ -211,9 +211,20 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - The screen always shows the steps to connect (same Wi-Fi, Let tablets connect, type the address, log on, keep the PC
   on). **Devices that have logged on** lists every tablet or phone used, now or before: Device, Address, Staff, Log ons
   (how many times), First, Last; newest first, at most 100. Phones work the same way as tablets.
-- On the tablet: **User Validation** (Username, Password, OK), then a touch screen: search items (Code, Description,
-  stock, Cash Price), tap to add, − / + or type the Qty, **TOTAL DUE** priced by the PC, **CASH** / **CHARGE**,
-  **INV REF NO**, CUSTOMER and TERMS for CHARGE, **SAVE** → "Are you sure all details are correct and final?" → Yes.
+- On the tablet: **User Validation** (Username, Password, OK), then three tabs at the bottom (owner, 2026-12-18; light
+  look for the shop, built for an 11" tablet held either way and for phones):
+  - **Sell** (first, the cashier's main page): search; every item shows Description, Code, Stante, **UM**, **Unit
+    Price**, **Retail** and **Stock on Hand** (red "Low · warn at 5" or "Out of stock", amber "Not counted (NaN)").
+    Tap to add (Qty 1); the invoice has **Qty | Unit | Description | Amount**, − / + or type the Qty, **TOTAL DUE**
+    priced by the PC, **CASH** / **CHARGE**, **INV REF NO**, CUSTOMER and TERMS for CHARGE, **SAVE** → "Are you sure
+    all details are correct and final?" → Yes. Turned upright or on a phone, the invoice opens from the blue bar at
+    the bottom ("2 items · ₱600.00 · Invoice ›").
+  - **Stock**: every item's Stock on Hand, **All items** / **Low on stock**; tap one to type a new count (− / +,
+    note optional, **Save count**) and see its **Stock Movement** of the last 90 days. Saved like Product Entry →
+    Edit → Stock on Hand (a Count line, an Activity Log line with old → new). Cashiers may count (owner, 2026-12-18).
+  - **Receive**: a delivery from a supplier like Purchase Entry: SUPPLIER (or **+ Add supplier**), INV REF NO, CASH /
+    CHARGE with TERMS in days, then each item's Qty, Unit, Unit Price and Retail (filled from the item); SAVE adds the
+    stock at once. Cashiers may receive.
 - The PC saves it like Customer Sales Entry: prices from the database, stock down at once, Encode by = the tablet's
   staff, a line in the Activity Log. A level that may not sell, a removed staff or a Disconnect sends the tablet back
   to its log on. Five wrong passwords from one tablet: "Too many wrong passwords: wait a minute, then try again."

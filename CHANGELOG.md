@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tablet: a new look with three tabs: **Sell** (each item shows UM, Stock on Hand with a low-stock warning, Unit Price and Retail), **Stock** (count and edit Stock on Hand, see Stock Movement) and **Receive** (a delivery from a supplier). Cashiers may count stock and receive deliveries
 - Home puts **Daily work** first, in big buttons (Customer Sales Entry stands out); today's totals and Utang follow, and Check Issue moves to the bottom
 - Home has a **Tablets** toggle switch and a QR code to scan with the tablet's camera (no address to type), plus a Connected Devices link; tablets are on every time the app starts (the admin can turn them off until it closes)
 - Qty and Unit are separate, like the delivery receipt: a **Unit** column in Customer Sales Entry, a Unit box beside Qty in the item window (Qty starts at 1), and Qty | Unit | Articles | Unit price | Amount on the printed slip
