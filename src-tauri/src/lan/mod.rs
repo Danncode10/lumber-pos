@@ -2,7 +2,7 @@
 //! the tablet page and a small API on the shop network. A tablet logs on with a staff's Username and Password and
 //! sells through the same checkout as the PC (stock goes down at once). Utility → Connected Devices lists them.
 //!
-//! Safety: off until the admin turns it on; only local-network addresses; every call checked against the staff's
+//! Safety: on at every start (owner, 2026-12-18), the admin can turn it off on Home or in Connected Devices; only local-network addresses; every call checked against the staff's
 //! level (`domain::access`), like the PC; a random token per device in an HttpOnly, SameSite=Strict cookie, kept in
 //! memory only (a restart logs every tablet off); wrong passwords from one address are slowed down.
 
@@ -305,7 +305,10 @@ mod tests {
         assert_eq!(lan.who(&db, &token).unwrap(), boss);
         let status = lan.status(&db).unwrap();
         assert_eq!(status.devices.len(), 1);
-        assert!(status.devices[0].online && !status.enabled);
+        assert!(
+            status.devices[0].online && status.enabled,
+            "tablets are on by default"
+        );
         assert!(lan.disconnect(status.devices[0].id));
         assert!(matches!(lan.who(&db, &token), Err(AppError::LoggedOff)));
     }

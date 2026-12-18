@@ -1658,6 +1658,40 @@ dd.totals__grand {
   box-shadow: var(--shadow-sm);
 }
 
+.home__tablets {
+  margin-left: auto;
+  display: grid;
+  gap: var(--s-1);
+  justify-items: end;
+  text-align: right;
+  max-width: 240px;
+}
+.home__tablets-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.home__tablets-note {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.home__tablets-address {
+  user-select: all;
+}
+.home__tablets-link {
+  padding-inline: 0;
+}
+@media (max-width: 720px) {
+  .home__hero {
+    flex-wrap: wrap;
+  }
+  .home__tablets {
+    margin-left: 0;
+    justify-items: start;
+    text-align: left;
+  }
+}
+
 .home__hero h1 {
   font-size: var(--text-2xl);
   letter-spacing: -0.02em;

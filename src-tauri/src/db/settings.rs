@@ -42,10 +42,12 @@ pub struct LanSettings {
 /// The port tablets use unless the admin picks another.
 pub const LAN_PORT: u16 = 8787;
 
+/// On by default (owner, 2026-12-18): tablets on the shop Wi-Fi can connect from the first start; the admin turns
+/// it off on Home or in Utility → Connected Devices.
 impl Default for LanSettings {
     fn default() -> Self {
         Self {
-            enabled: false,
+            enabled: true,
             port: LAN_PORT,
         }
     }
@@ -65,6 +67,19 @@ pub fn lan(db: &Db) -> AppResult<LanSettings> {
     Ok(raw
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default())
+}
+
+/// Every start turns tablets on, on the port the admin picked (owner, 2026-12-18): turning them off lasts until the
+/// app is closed.
+pub fn lan_on_at_start(db: &Db) -> AppResult<LanSettings> {
+    let saved = lan(db)?;
+    set_lan(
+        db,
+        LanSettings {
+            enabled: true,
+            ..saved
+        },
+    )
 }
 
 pub fn set_lan(db: &Db, lan: LanSettings) -> AppResult<LanSettings> {
@@ -100,10 +115,30 @@ mod tests {
     }
 
     #[test]
-    fn tablets_start_off_and_remember_the_switch() {
+    fn tablets_start_on_and_every_start_turns_them_back_on() {
         let db = Db::in_memory().unwrap();
         assert_eq!(lan(&db).unwrap(), LanSettings::default());
-        assert!(!lan(&db).unwrap().enabled);
+        assert!(lan(&db).unwrap().enabled);
+        set_lan(
+            &db,
+            LanSettings {
+                enabled: false,
+                port: 8801,
+            },
+        )
+        .unwrap();
+        assert!(
+            !lan(&db).unwrap().enabled,
+            "the admin's Off holds while the app runs"
+        );
+        assert_eq!(
+            lan_on_at_start(&db).unwrap(),
+            LanSettings {
+                enabled: true,
+                port: 8801
+            },
+            "the next start turns them on again, same port"
+        );
         set_lan(
             &db,
             LanSettings {

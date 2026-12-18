@@ -87,7 +87,11 @@ pub fn run() {
             let db = db::Db::open(&db::database_file(&dir)?)?;
             app.manage(db);
             app.manage(lan::Lan::default());
-            // Tablets on the shop Wi-Fi (8.2), if the admin turned them on.
+            // Tablets on the shop Wi-Fi (8.2): on at every start (owner, 2026-12-18); the admin may turn them off until
+            // the app is closed.
+            if let Err(e) = db::settings::lan_on_at_start(&app.state::<db::Db>()) {
+                log::warn!("tablet switch not saved: {e}");
+            }
             if let Err(e) = lan::apply(app.handle()) {
                 log::warn!("tablet server not started: {e}");
             }

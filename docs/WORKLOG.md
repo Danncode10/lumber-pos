@@ -31,6 +31,20 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Tablets switch on Home, on at every start (PLAN 8.5)
+
+**What staff see:** Home's banner, top right: **Tablets [On]**, "On a tablet, open http://192.168.1.20:8787 · 2 connected", and a
+**Connected Devices** link. The admin clicks On/Off; others see it greyed ("Only the admin can turn tablets on or off").
+**How it works:** each start saves the switch as on (same port) and starts the tablet server; Off stops it and logs every tablet off,
+until the app is closed and opened again. Off shows "Tablets can't connect."; a busy port shows its problem.
+**Why this way:** the owner wants tablets ready without anyone remembering to turn them on.
+**Where in the code:** `db::settings::lan_on_at_start` (called in `lib.rs` setup), `LanSettings::default` (on), `lan::apply`;
+`src/features/home/TabletSwitch.tsx`, `HomeScreen.tsx`, `app.css` (`home__tablets`).
+**Tests:** `tablets_start_on_and_every_start_turns_them_back_on` (db); lan test; HomeScreen "Tablets: on with the address…".
+**Commits:** feat/qty-unit-on-sales.
+**Guide:** TODO line "Home · Tablets switch".
+**Open:** none.
+
 ## 2026-12-18 · Unit next to Qty in Customer Sales Entry
 
 **What staff see:** Transaction → Customer Sales Entry: Customer Query Details has **Qty | Unit | Sdesc | Uprc | Tamount | Discount**.

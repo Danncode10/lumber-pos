@@ -9,6 +9,7 @@ import type { MenuItem } from "../shell/menus";
 import { menuOf } from "../shell/menus";
 import { CheckIssuePanel } from "./CheckIssuePanel";
 import { UtangPanel } from "./UtangPanel";
+import { TabletSwitch } from "./TabletSwitch";
 
 /** Big buttons for the daily work, in the old program's words (each is also in the menu). */
 const QUICK: { itemId: string; icon: IconName }[] = [
@@ -53,6 +54,7 @@ export function HomeScreen({ store, onPick }: { store: StoreSettings | null; onP
           <h1 id="home-title">{store?.storeName || "Big A Lumber and Hardware"}</h1>
           <p className="home__lead">Everything from the old menus is up top: Setup, Transaction, Monitoring, Report, Utility (Alt + the underlined letter).</p>
         </div>
+        <TabletSwitch onOpenDevices={menuOf("connected-devices") ? () => onPick(menuOf("connected-devices")!.item) : null} />
       </div>
 
       {error && <ErrorBanner error={error} onRetry={() => void load()} />}

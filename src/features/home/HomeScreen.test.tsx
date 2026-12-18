@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { HomeScreen } from "./HomeScreen";
-import { expensesApi, productsApi, chargesApi, viewsApi, type Product } from "../../lib/api";
+import { expensesApi, productsApi, chargesApi, viewsApi, lanApi, type LanStatus, type Product } from "../../lib/api";
 
 const NO_LEVELS = { creditCents: 0, priceACents: 0, priceBCents: 0 };
+const TABLETS_ON: LanStatus = { enabled: true, running: true, port: 8787, address: "http://192.168.1.5:8787", problem: null, devices: [] };
 
 vi.mock("../../lib/api", () => ({
   expensesApi: { cashFlow: vi.fn() },
   productsApi: { lowStock: vi.fn() },
   viewsApi: { page: vi.fn() },
   chargesApi: { page: vi.fn() },
+  lanApi: { status: vi.fn(), set: vi.fn() },
 }));
 
 const expenses = vi.mocked(expensesApi);
@@ -27,6 +29,19 @@ describe("HomeScreen", () => {
     products.lowStock.mockResolvedValue({ items: [nails], total: 1, notCounted: 0 });
     vi.mocked(viewsApi.page).mockResolvedValue({ columns: [], rows: [], totalRows: 0, totals: [], dated: true });
     vi.mocked(chargesApi.page).mockResolvedValue({ items: [], total: 0, balanceCents: 0 });
+    vi.mocked(lanApi.status).mockResolvedValue(TABLETS_ON);
+  });
+
+  it("Tablets: on with the address to open, and the admin can turn them off", async () => {
+    vi.mocked(lanApi.set).mockResolvedValue({ ...TABLETS_ON, enabled: false, running: false, address: null });
+    render(<HomeScreen store={null} onPick={() => {}} />);
+    const sw = await screen.findByRole("switch", { name: "Let tablets connect" });
+    await screen.findByText("http://192.168.1.5:8787");
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(sw);
+    await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("false"));
+    expect(vi.mocked(lanApi.set)).toHaveBeenCalledWith(false, 8787);
+    screen.getByText("Tablets can't connect.");
   });
 
   it("shows today's totals, the low stock list, and opens daily work", async () => {
