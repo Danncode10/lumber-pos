@@ -438,6 +438,7 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
             : {})}
           date={today()}
           mayEditPrices={level !== "cashier"}
+          simple
           onPriceSaved={(field, cents) => priceSaved(picking.product.id, field, cents)}
           onAccept={accept}
           onCancel={() => setPicking(null)}

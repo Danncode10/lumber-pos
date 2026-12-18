@@ -31,6 +31,33 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Tablet: simpler Qty window (More options)
+
+**What staff see:** tapping an item on the tablet's Sell tab now opens a short, one-column Qty window: **Qty**
+(selected) and **Unit** side by side, **Price** with its **Change** pencil, **Total**, a full-width **Accept** and
+**Cancel**, and a **More options** button. Everything fits above the Android number keyboard in portrait and
+landscape. Tapping **More options** reveals **Discount**, **Select Price** (Retail Price, Terms 30 / 60 Days, Other
+terms, Override with reason, New Retail Price) and **Price history**; tapping it again hides them while keeping what
+was typed (and summarizes active choices on the button, e.g. "More options · Discount 5% · Terms 30 Days"). The PC's
+Qty window stays unchanged.
+**How it works:** `QtyBox` takes an optional `simple` prop (default false on the PC, true in `SellTab`). **More
+options** opens by itself when editing a line that already has a discount, override, other terms or non-Retail level,
+when the **Change** pencil is tapped (focuses and selects Price), when a price is typed (revealing the Reason box), or
+when Accept hits an error in the hidden section (missing reason, invalid discount, terms error, below-cost check).
+Example: Ana taps SAMPLE CEMENT 40KG (₱265.00), types Qty 12, sees Total ₱3,180.00 and taps Accept — all above the
+keyboard. If she needs 5% off, she taps More options, types 5% in Discount, and taps Accept.
+**Rules and checks:** all existing `QtyBox` validation rules and messages are unchanged. Nothing in the hidden section
+autofocuses.
+**Why this way:** showing the full PC Qty window on a tablet was cluttered and buried Accept under the Android
+keyboard; keeping one shared `QtyBox` component with `simple` avoids duplicating pricing/terms logic.
+**Where in the code:** `src/features/billing/QtyBox.tsx` (`simple` prop), `src/tablet/SellTab.tsx`,
+`src/styles/app.css` (`.qtybox--simple`, `.qtybox__total-row`, `.qtybox__more`, `.qtybox__extra`),
+`src/tablet/tablet.css`.
+**Tests:** `src/features/billing/QtyBox.test.tsx` (simple mode hides/toggles extras, keeps values, summary text, auto-opens on start discount, pencil, typed price, and hidden validation error); `src/tablet/TabletApp.test.tsx` (More options reveals Price history); verified with headless Chrome screenshots at 800 × 1280 and 1280 × 800.
+**Commits:** feat/tablet-cashier-qty-unit.
+**Guide:** updated `docs/guide/lesson-11-tablet.md` section 2; added line to `docs/guide/TODO.md`.
+**Open:** test on the real tablet.
+
 ## 2026-12-18 · Tablet: add a new customer's info; More on the PC window at log on
 
 **What staff see:** Sell → CUSTOMER → type a new name → **+ New customer: NAME** opens **Add a customer** (like the

@@ -1003,11 +1003,29 @@ body .backdrop {
 body .backdrop .dialog {
   max-height: none;
 }
-body .backdrop .dialog input,
+body .backdrop .dialog:has(.qtybox--simple) {
+  gap: var(--s-3);
+  padding: var(--s-4);
+}
+body .backdrop .dialog input:not([type="radio"]):not([type="checkbox"]),
 body .backdrop .dialog select,
 body .backdrop .dialog .btn {
-  min-height: 44px;
+  min-height: var(--control-h);
   font-size: var(--text-md);
+}
+body .backdrop .dialog .qtybox__pricehead .btn--small {
+  min-height: 0;
+  font-size: var(--text-sm);
+}
+body .backdrop .dialog .qtybox--simple .qtybox__total-row .input {
+  min-height: 0;
+  font-size: var(--text-lg);
+}
+body .backdrop .dialog .qtybox__accept {
+  min-height: var(--control-h-lg);
+}
+body .backdrop .dialog .qtybox__choice {
+  min-height: var(--control-h);
 }
 @media (max-width: 900px) {
   body .backdrop .qtybox {

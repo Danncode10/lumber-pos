@@ -58,10 +58,12 @@ describe("cashier tablet (8.2)", () => {
     fireEvent.click(screen.getByRole("button", { name: "OK" }));
     const item = await screen.findByRole("button", { name: /TEST COUPLING 1/ });
     fireEvent.click(item);
-    // The PC's Qty box: Qty and Unit are separate boxes; Price has its pencil and Price history beside it.
+    // The PC's Qty box in simple tablet mode: Qty and Unit side by side, pencil beside Price; extras behind More options.
     const qty = screen.getByRole("dialog", { name: "TEST COUPLING 1" });
     expect((within(qty).getByLabelText("Unit") as HTMLInputElement).value).toBe("pc");
     expect(within(qty).getByRole("button", { name: "Change the price" })).toBeTruthy();
+    expect(within(qty).queryByRole("button", { name: /Price history/ })).toBeNull();
+    fireEvent.click(within(qty).getByRole("button", { name: /More options/ }));
     expect(within(qty).getByRole("button", { name: /Price history/ })).toBeTruthy();
     fireEvent.change(within(qty).getByLabelText("Qty"), { target: { value: "2" } });
     fireEvent.click(within(qty).getByRole("button", { name: "Accept" }));

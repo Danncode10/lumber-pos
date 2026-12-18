@@ -220,10 +220,11 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   way and for phones):
   - **Sell** (first, the cashier's main page) = Customer Sales Entry: search; every item shows Description, Code, Stante,
     **UM**, **Unit Price**, **Retail Price**, **Credit Price** (when set) and **Stock on Hand** (red "Low · warn at 5" or
-    "Out of stock", amber "Not counted (NaN)"). Tap an item → the **Qty window**: Qty (starts at 1) and the item's
-    **Unit** in separate boxes, a number pad (the Android keyboard stays closed), Amount, **Add to invoice**. The invoice
-    reads **Qty | Unit | Sdesc | Uprc | Tamount | Discount**; tapping an item opens the PC's own Qty window (Select
-    Price, Override with reason, Discount, pencil and Price history beside Price), a whole-invoice Discount, a
+    "Out of stock", amber "Not counted (NaN)"). Tap an item → a short **Qty window** (the PC's own Qty window in
+    simple mode): **Qty** (starts at 1, selected) and **Unit** side by side, **Price** with its **Change** pencil,
+    **Total**, full-width **Accept** and **Cancel**, and **More options** (reveals Discount, Select Price — Retail,
+    Terms 30 / 60 Days, Other terms, Override with reason — and Price history; opens by itself when needed). The
+    invoice reads **Qty | Unit | Sdesc | Uprc | Tamount | Discount**, a whole-invoice Discount, a
     cashier's override or discount approved by a Supervisor log on at SAVE; TOTAL DUE priced by the PC, then INV TYPE, INV REF NO, TERMS, P. O.
     Number, **CUSTOMER** (tap → **Past customers**, newest buyer first, search, "+ New customer" opens **Add a customer**: Company, Address, Contact no., Add customer or Just the name; picking one fills the
     ADDRESS), ADDRESS, Encode by, MODE OF PAYMENT and REF NO. (required for GCash, MariBank, bank transfer, cheque).

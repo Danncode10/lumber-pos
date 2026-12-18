@@ -92,3 +92,86 @@ describe("QtyBox terms prices", () => {
     expect(pricesApi.set).toHaveBeenCalledWith(1, "credit", 27_500);
   });
 });
+
+describe("QtyBox simple mode (tablet)", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(itemTermsApi.list).mockResolvedValue([]);
+  });
+
+  const cementWithTerms: Product = {
+    ...cement,
+    levels: { creditCents: 27_500, priceACents: 28_500, priceBCents: 0 },
+  };
+
+  it("hides Discount, Select Price and Price history until More options is tapped, and keeps values when closed", () => {
+    render(<QtyBox product={cementWithTerms} date="2026-12-16" simple onAccept={() => {}} onCancel={() => {}} />);
+    expect(screen.getByLabelText("Qty")).toBeTruthy();
+    expect(screen.getByLabelText("Unit")).toBeTruthy();
+    expect(screen.getByLabelText("Price")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Change the price" })).toBeTruthy();
+    expect(screen.getByLabelText("Total")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Accept" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+    expect(screen.queryByLabelText("Discount")).toBeNull();
+    expect(screen.queryByText("Select Price")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Price history/ })).toBeNull();
+
+    const moreBtn = screen.getByRole("button", { name: /More options/ });
+    expect(moreBtn.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(moreBtn);
+    expect(moreBtn.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByLabelText("Discount")).toBeTruthy();
+    expect(screen.getByText("Select Price")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Price history/ })).toBeTruthy();
+
+    type("Discount", "5%");
+    fireEvent.click(screen.getByRole("radio", { name: /Terms 30 Days/ }));
+    fireEvent.click(moreBtn);
+    expect(moreBtn.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByLabelText("Discount")).toBeNull();
+    expect(moreBtn.textContent).toContain("Discount 5%");
+    expect(moreBtn.textContent).toContain("Terms 30 Days");
+
+    // Reopening keeps what was typed.
+    fireEvent.click(moreBtn);
+    expect((screen.getByLabelText("Discount") as HTMLInputElement).value).toBe("5%");
+  });
+
+  it("opens More options by itself when editing a line that already has a discount", () => {
+    render(
+      <QtyBox
+        product={cement}
+        date="2026-12-16"
+        simple
+        start={{ qty: 2, level: "retail", discount: { kind: "percent", value: 5 } }}
+        onAccept={() => {}}
+        onCancel={() => {}}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /More options/ }).getAttribute("aria-expanded")).toBe("true");
+    expect((screen.getByLabelText("Discount") as HTMLInputElement).value).toBe("5%");
+  });
+
+  it("tapping the pencil opens More options and focuses Price", () => {
+    render(<QtyBox product={cement} date="2026-12-16" simple onAccept={() => {}} onCancel={() => {}} />);
+    expect(screen.queryByText("Select Price")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Change the price" }));
+    expect(screen.getByText("Select Price")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Price"));
+  });
+
+  it("typing a new price opens More options and shows Reason for the new price", async () => {
+    render(<QtyBox product={cement} date="2026-12-16" simple onAccept={() => {}} onCancel={() => {}} />);
+    expect(screen.queryByLabelText(/Reason for the new price/)).toBeNull();
+    type("Price", "250");
+    expect(screen.getByLabelText(/Reason for the new price/)).toBeTruthy();
+
+    // Closing More options and tapping Accept without a reason re-opens it with the error.
+    fireEvent.click(screen.getByRole("button", { name: /More options/ }));
+    expect(screen.queryByLabelText(/Reason for the new price/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Accept" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Say why the price was changed");
+    expect(screen.getByLabelText(/Reason for the new price/)).toBeTruthy();
+  });
+});
