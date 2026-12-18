@@ -12,7 +12,7 @@ The example in this lesson: **Ana** (cashier) sells **12 bags of SAMPLE CEMENT 4
 | Encoder | Everything a cashier does, plus **New item** and **Edit item** (Stock) | Product Entry in full, Edit/Delete papers and returns, payments, invoices older than 60 days, reports |
 | Admin | The same as an encoder | Profit and sales totals, staff and levels, Settings, and the rest of the program |
 
-The tablet has the daily work. An encoder or the admin sees a short note at the top saying what is only on the PC; tap **OK** to hide it.
+The tablet has the daily work. Right after an encoder or the admin logs on, a window (**More on the PC**) says what is only on the PC; tap **OK**. It shows again at the next log on.
 
 ## 1. Connect the tablet
 
@@ -51,9 +51,9 @@ It works like **Customer Sales Entry** on the PC, with the same words.
 - **Terms prices:** pick **Terms 30 Days** or **Terms 60 Days** and the invoice turns CHARGE by itself. Encoders and the admin can change those prices with their pencil.
 - **TERMS of any length:** in **TERMS** pick **Other days or due date…**, then type the **Days to pay** (40) or pick the **Due date**. The due date shows under it.
 
-- **CUSTOMER:** tap it to see **Past customers**, the one who bought most recently on top. Type a name to find one. Picking one fills the **ADDRESS**. Someone new: type the name and tap **+ New customer**.
+- **CUSTOMER:** tap it to see **Past customers**, the one who bought most recently on top. Type a name to find one. Picking one fills the **ADDRESS**. Someone new: type the name and tap **+ New customer**. The **Add a customer** window asks for their **Address** and **Contact no.** (both optional): tap **Add customer** to put them in the list now, or **Just the name** to add them when you SAVE.
 - **Paid by GCash, MariBank, bank transfer or cheque?** Pick it in **MODE OF PAYMENT** and type its **REF NO.**
-- **Tablet held upright?** The invoice is behind the blue bar at the bottom (**Invoice ›**). Tap **Back to items** to go back.
+- **Tablet held upright?** The invoice is behind the blue bar at the bottom (**Invoice ›**). Tap the blue **Back to items** at the top to go back.
 
 ## 3. Fix a saved invoice
 

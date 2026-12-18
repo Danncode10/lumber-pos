@@ -45,6 +45,12 @@ export function TabletApp() {
     <TabletShell
       me={me}
       onLogOff={() => {
+        // The next log on shows the "More on the PC" window again.
+        try {
+          sessionStorage.removeItem(`tablet-more-on-pc-${me.user.username}`);
+        } catch {
+          /* private mode */
+        }
         void tabletApi.logOff().finally(() => setMe(null));
       }}
     />
@@ -118,35 +124,42 @@ const MORE_ON_PC: Record<string, string> = {
     "You are the admin: the tablet has the daily work. Profit and sales totals, staff and levels, Settings, prices in bulk and everything else are on the PC.",
 };
 
-function MoreOnPc({ level }: { level: string }) {
-  const key = `tablet-more-on-pc-${level}`;
-  const [hidden, setHidden] = useState(() => {
+/**
+ * Encoders and the admin: right after they log on, a window says their level has more on the PC (the user,
+ * 2026-12-18). Once per log on (not again when the page reloads); the same words stay under **Guide**.
+ */
+function MoreOnPc({ level, username }: { level: string; username: string }) {
+  const key = `tablet-more-on-pc-${username}`;
+  const [shown, setShown] = useState(() => {
     try {
-      return localStorage.getItem(key) === "1";
+      return sessionStorage.getItem(key) === "1";
     } catch {
       return false;
     }
   });
   const text = MORE_ON_PC[level];
-  if (!text || hidden) return <div />;
+  if (!text || shown) return <div />;
+  const ok = () => {
+    setShown(true);
+    try {
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* private mode: shown again after a reload */
+    }
+  };
   return (
-    <div className="tmore" role="note">
-      <Icon name="info" />
-      <p>{text}</p>
-      <button
-        type="button"
-        className="tbtn tbtn--ghost tbtn--small"
-        onClick={() => {
-          setHidden(true);
-          try {
-            localStorage.setItem(key, "1");
-          } catch {
-            /* private mode: hidden until the page reloads */
-          }
-        }}
-      >
-        OK
-      </button>
+    <div className="tbackdrop" role="dialog" aria-modal="true" aria-label="More on the PC">
+      <div className="tpanel tdialog tmore">
+        <h2>
+          <Icon name="info" /> More for {level === "admin" ? "the admin" : "encoders"} on the PC
+        </h2>
+        <p>{text}</p>
+        <div className="tactions">
+          <button type="button" className="tbtn tbtn--primary tbtn--wide" autoFocus onClick={ok}>
+            OK
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -214,7 +227,7 @@ function TabletShell({ me, onLogOff }: { me: Me; onLogOff: () => void }) {
           <Icon name="logout" /> Log off
         </button>
       </header>
-      <MoreOnPc level={me.user.level} />
+      <MoreOnPc level={me.user.level} username={me.user.username} />
       <div className="tapp__body">
         {tab === "sell" && <SellTab encoder={me.user.username} level={me.user.level} />}
         {tab === "invoices" && <InvoicesTab />}

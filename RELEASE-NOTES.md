@@ -1,4 +1,6 @@
 New
+• Tablet: a new customer can be added with their address and contact no. right from the invoice.
+• Tablet: encoders and the admin see what more their level has on the PC right after logging on.
 • Tablet: selling works like Customer Sales Entry: Select Price, change the price with its reason, Price history, discount on one item or the whole invoice (a cashier's needs a supervisor), and a Discount column.
 • TERMS: pick any number of days or a due date (PC and tablet).
 • Tablet: encoders and the admin can add a new item and edit an item (Stock → New item), and see a note on what stays on the PC. Invoices older than 60 days are fixed on the PC.

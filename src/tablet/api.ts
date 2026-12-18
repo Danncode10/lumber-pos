@@ -61,6 +61,8 @@ export const tabletApi = {
   editLine: (lineId: number, qty: number, priceCents: number) => call<EditInvoice>("/api/invoice/line", { method: "POST", body: { lineId, qty, priceCents } }),
   /** Take an item off a saved invoice (its Qty goes back to stock). */
   deleteLine: (lineId: number) => call<EditInvoice>("/api/invoice/line/delete", { method: "POST", body: { lineId } }),
+  /** + New customer → Add a customer: Company, Address, Contact no. (Code given by itself). */
+  addCustomer: (name: string, address: string, contact: string) => call<PartyRow>("/api/customers/new", { method: "POST", body: { name, address, contact } }),
   customers: (search: string) => call<Customer[]>(`/api/customers${q(search)}`),
   /** CUSTOMER picker: who bought most recently first (30 at a time), or the ones matching the search. */
   pastCustomers: (search: string, offset = 0) => call<PastCustomer[]>(`/api/customers/past${q(search, offset)}`),

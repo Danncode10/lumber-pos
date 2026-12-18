@@ -53,12 +53,24 @@ pub async fn parties_save(
 
 /// A new supplier or customer added by `user` on a tablet ("+ Add supplier" in the Receive tab, owner 2026-12-18).
 pub fn party_add_as(db: &Db, user: &User, party: Party, name: &str) -> AppResult<PartyRow> {
+    party_new_as(db, user, party, name, "", "")
+}
+
+/// A new customer or supplier with its Address and Contact no. (the tablet's **Add a customer**), logged as added.
+pub fn party_new_as(
+    db: &Db,
+    user: &User,
+    party: Party,
+    name: &str,
+    address: &str,
+    contact: &str,
+) -> AppResult<PartyRow> {
     let input = PartyInput {
         id: None,
         code: String::new(),
         name: name.to_string(),
-        address: String::new(),
-        contact: String::new(),
+        address: address.to_string(),
+        contact: contact.to_string(),
         credit_limit_cents: 0,
     };
     let out = parties::save(db, party, &input);

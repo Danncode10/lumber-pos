@@ -242,8 +242,8 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
       <section className="tsell__invoice tpanel" aria-label="Invoice">
         <div className="tpanel__head">
           <h2>Invoice</h2>
-          <button type="button" className="tbtn tbtn--ghost tsell__back" onClick={() => setShowInvoice(false)}>
-            Back to items
+          <button type="button" className="tbtn tbtn--primary tsell__back" onClick={() => setShowInvoice(false)}>
+            <Icon name="back" size={22} /> Back to items
           </button>
         </div>
         {count === 0 ? (
@@ -666,6 +666,10 @@ function CustomerPicker({ walkIn, onPick, onClose }: { walkIn: boolean; onPick: 
   };
   const typed = search.trim().replace(/\s+/g, " ").toUpperCase();
   const known = !!rows?.some((c) => c.name.trim().toUpperCase() === typed);
+  /** + New customer: the Add a customer form (their Address and Contact no.), or just the name. */
+  const [adding, setAdding] = useState(false);
+
+  if (adding) return <AddCustomer name={typed} onAdded={onPick} onClose={() => setAdding(false)} />;
 
   return (
     <div className="tbackdrop" role="dialog" aria-modal="true" aria-label="Past customers" onClick={onClose}>
@@ -688,9 +692,9 @@ function CustomerPicker({ walkIn, onPick, onClose }: { walkIn: boolean; onPick: 
           )}
           {typed && !known && (
             <li>
-              <button type="button" className="tpicker__row tpicker__row--new" onClick={() => onPick({ name: typed, address: "" })}>
+              <button type="button" className="tpicker__row tpicker__row--new" onClick={() => setAdding(true)}>
                 <strong>+ New customer: {typed}</strong>
-                <span className="tmuted">Added to the list when you SAVE</span>
+                <span className="tmuted">Add their address and contact no., or just the name</span>
               </button>
             </li>
           )}
@@ -715,6 +719,72 @@ function CustomerPicker({ walkIn, onPick, onClose }: { walkIn: boolean; onPick: 
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * + New customer → **Add a customer** (like the PC's Add a customer window): Company, Address, Contact no. Add customer
+ * saves them in the list now (Activity Log: Customer added); **Just the name** keeps the old way (added on SAVE).
+ */
+function AddCustomer({ name: start, onAdded, onClose }: { name: string; onAdded: (c: { name: string; address: string }) => void; onClose: () => void }) {
+  const [name, setName] = useState(start);
+  const [address, setAddress] = useState("");
+  const [contact, setContact] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<AppError | null>(null);
+  const company = name.trim().replace(/\s+/g, " ").toUpperCase();
+  const add = () => {
+    if (!company) return;
+    setBusy(true);
+    setError(null);
+    tabletApi
+      .addCustomer(company, address.trim(), contact.trim())
+      .then((c) => onAdded({ name: c.name, address: c.address }))
+      .catch((e: AppError) => setError(e))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <div className="tbackdrop" role="dialog" aria-modal="true" aria-label="Add a customer" onClick={busy ? undefined : onClose}>
+      <form
+        className="tpanel tpicker titemform"
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={(e) => {
+          e.preventDefault();
+          add();
+        }}
+      >
+        <div className="tpanel__head">
+          <h2>Add a customer</h2>
+          <button type="button" className="tbtn tbtn--ghost" disabled={busy} onClick={onClose}>
+            Back
+          </button>
+        </div>
+        <div className="tform">
+          <label className="tfield">
+            <span>Company</span>
+            <input value={name} maxLength={120} autoCapitalize="characters" onChange={(e) => setName(e.target.value)} />
+          </label>
+          <label className="tfield">
+            <span>Address</span>
+            <input value={address} maxLength={200} placeholder="Optional" onChange={(e) => setAddress(e.target.value)} />
+          </label>
+          <label className="tfield">
+            <span>Contact no.</span>
+            <input value={contact} maxLength={60} inputMode="tel" placeholder="Optional" onChange={(e) => setContact(e.target.value)} />
+          </label>
+          <p className="tmuted">The Code is given by itself. Credit Limit is set on the PC (Setup → Customer).</p>
+        </div>
+        {error && <ErrorBanner error={error} />}
+        <div className="tactions">
+          <button type="button" className="tbtn tbtn--ghost" disabled={busy || !company} onClick={() => onAdded({ name: company, address: address.trim() })}>
+            Just the name
+          </button>
+          <button type="submit" className="tbtn tbtn--primary tbtn--wide" disabled={busy || !company}>
+            {busy ? "Adding…" : "Add customer"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

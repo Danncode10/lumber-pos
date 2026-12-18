@@ -732,22 +732,13 @@ body {
   place-items: center;
   height: 26px;
 }
-.tmore {
+.tmore h2 {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-2) var(--s-4);
-  border-bottom: 1px solid var(--border);
-  background: var(--accent-soft);
-  color: var(--text);
-  font-size: var(--text-sm);
-}
-.tmore p {
-  flex: 1;
+  gap: var(--s-2);
   margin: 0;
 }
-.tmore svg {
-  flex: none;
+.tmore h2 svg {
   color: var(--accent);
 }
 .tnote {
@@ -933,8 +924,15 @@ body {
   .tsell.is-invoice .tsell__invoice {
     display: flex;
   }
+  /* Upright tablet / phone: a big blue Back to items, easy to see and tap (the user, 2026-12-18). */
   .tsell__back {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: 52px;
+    padding-inline: var(--s-5);
+    font-size: var(--text-lg);
+    font-weight: 700;
   }
   .tcartbar {
     position: fixed;

@@ -224,8 +224,13 @@ describe("cashier tablet (8.2)", () => {
     routes["GET /api/item/lists"] = () => ({ status: 200, json: { categories: ["PLUMBING"], units: [["pc", false], ["kg", true]] } });
     routes["GET /api/item/code"] = () => ({ status: 200, json: "PLU-7" });
     routes["POST /api/item"] = (b) => ({ status: 200, json: { ...coupling, id: 9, name: (b as { name: string }).name, sku: "PLU-7" } });
+    sessionStorage.clear();
     render(<TabletApp />);
-    expect(await screen.findByText(/You are an encoder/)).toBeTruthy();
+    // Right after log on: a window says the encoder's level has more on the PC.
+    const more = await screen.findByRole("dialog", { name: "More on the PC" });
+    expect(within(more).getByText(/You are an encoder/)).toBeTruthy();
+    fireEvent.click(within(more).getByRole("button", { name: "OK" }));
+    expect(screen.queryByRole("dialog", { name: "More on the PC" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Stock" }));
     fireEvent.click(await screen.findByRole("button", { name: "New item" }));
     const form = screen.getByRole("dialog", { name: "New item" });
@@ -284,6 +289,24 @@ describe("cashier tablet (8.2)", () => {
       supervisor: { username: "eli", password: "5678" },
     });
     expect(calls.some((c) => c.path === "/api/cmd/cart_quote")).toBe(true);
+  });
+
+  it("+ New customer can add their address and contact no. first", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    routes["POST /api/customers/new"] = (b) => ({ status: 200, json: { id: 9, code: "C-9", name: (b as { name: string }).name, address: "Sample Road", contact: "0900" } });
+    render(<TabletApp />);
+    fireEvent.click(await screen.findByRole("button", { name: /TEST COUPLING 1/ }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "TEST COUPLING 1" })).getByRole("button", { name: "Accept" }));
+    fireEvent.click(screen.getByRole("radio", { name: "CHARGE" }));
+    fireEvent.click(screen.getByRole("button", { name: /CUSTOMER/ }));
+    fireEvent.change(await screen.findByLabelText("Search customers"), { target: { value: "sample new buyer" } });
+    fireEvent.click(await screen.findByRole("button", { name: /New customer: SAMPLE NEW BUYER/ }));
+    const form = screen.getByRole("dialog", { name: "Add a customer" });
+    fireEvent.change(within(form).getByLabelText("Address"), { target: { value: "Sample Road" } });
+    fireEvent.change(within(form).getByLabelText("Contact no."), { target: { value: "0900" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Add customer" }));
+    await vi.waitFor(() => expect((screen.getByLabelText("ADDRESS") as HTMLInputElement).value).toBe("Sample Road"));
+    expect(calls.find((c) => c.path === "/api/customers/new")!.body).toEqual({ name: "SAMPLE NEW BUYER", address: "Sample Road", contact: "0900" });
   });
 
   it("TERMS takes any number of days or a due date", async () => {

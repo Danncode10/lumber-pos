@@ -31,6 +31,23 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-18 · Tablet: add a new customer's info; More on the PC window at log on
+
+**What staff see:** Sell → CUSTOMER → type a new name → **+ New customer: NAME** opens **Add a customer** (like the
+PC's): Company, Address, Contact no. (optional). **Add customer** puts them in the customer list now and fills the
+ADDRESS; **Just the name** keeps the old way (added when the invoice is saved). An encoder or the admin sees a **More on
+the PC** window right after logging on (OK closes it; again at the next log on, not on a page reload).
+**Example:** Ana types "sample new buyer" → + New customer → Address Sample Road, Contact no. 0900 → Add customer →
+CUSTOMER SAMPLE NEW BUYER, ADDRESS Sample Road; Activity Log: "Customer added" by ana.
+**Rules:** `/api/customers/new` needs `parties_save` (as Receive's + Add supplier); the Code is given by itself;
+Credit Limit is set on the PC.
+**Why:** the user, 2026-12-18.
+**Where in the code:** `src/tablet/SellTab.tsx` (`AddCustomer`), `src/tablet/TabletApp.tsx` (`MoreOnPc`),
+`lan/http.rs` (`add_customer`), `commands/parties.rs` (`party_new_as`).
+**Tests:** tablet server test (customer added with address, logged under ana); TabletApp tests (Add a customer body,
+More on the PC window for an encoder).
+**Commits:** feat/tablet-cashier-qty-unit.
+
 ## 2026-12-18 · Tablet Sell uses the PC's Qty window; TERMS of any length; Price pencil
 
 **What staff see:** tapping an item on the tablet opens the **same Qty window as Customer Sales Entry on the PC**:

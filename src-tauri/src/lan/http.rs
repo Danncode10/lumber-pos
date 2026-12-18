@@ -5,7 +5,7 @@ use super::{Lan, net};
 use crate::commands::auth::note_by;
 use crate::commands::catalog::{product_save_as, stock_change_as};
 use crate::commands::item_terms::{item_terms_remove_as, item_terms_save_as};
-use crate::commands::parties::party_add_as;
+use crate::commands::parties::{party_add_as, party_new_as};
 use crate::commands::prices::product_set_price_as;
 use crate::commands::purchases::purchase_save_as;
 use crate::commands::sale_edit::{delete_line_as, edit_line_as};
@@ -73,6 +73,7 @@ pub(super) fn routes<R: Runtime>(app: AppHandle<R>) -> Router {
         .route("/api/products", get(find_products::<R>))
         .route("/api/customers", get(find_customers::<R>))
         .route("/api/customers/past", get(past_customers::<R>))
+        .route("/api/customers/new", post(add_customer::<R>))
         .route("/api/quote", post(quote::<R>))
         .route("/api/checkout", post(checkout::<R>))
         .route("/api/stock", post(count_stock::<R>))
@@ -723,6 +724,33 @@ async fn add_supplier<R: Runtime>(
     )?))
 }
 
+#[derive(Deserialize)]
+struct NewCustomer {
+    name: String,
+    #[serde(default)]
+    address: String,
+    #[serde(default)]
+    contact: String,
+}
+
+/// Sell → CUSTOMER → **+ New customer** → **Add a customer**: Company, Address, Contact no. (like the PC's Add a
+/// customer window); the Code is given by itself, Credit Limit is set on the PC.
+async fn add_customer<R: Runtime>(
+    State(app): State<AppHandle<R>>,
+    headers: HeaderMap,
+    Json(n): Json<NewCustomer>,
+) -> ApiResult<parties::PartyRow> {
+    let user = staff(&app, &headers, "parties_save")?;
+    Ok(Json(party_new_as(
+        &app.state::<Db>(),
+        &user,
+        Party::Customer,
+        &n.name,
+        &n.address,
+        &n.contact,
+    )?))
+}
+
 /// Receive tab: a delivery from a supplier, saved like Purchase Entry (stock goes up at once).
 async fn save_purchase<R: Runtime>(
     State(app): State<AppHandle<R>>,
@@ -958,6 +986,26 @@ mod tests {
             Some(&format!(r#"{{"lineId":{line_id},"qty":1,"priceCents":1}}"#)),
         );
         assert_eq!(old_fix.status, 400, "{}", old_fix.body);
+        // A new customer with its Address and Contact no., logged as added by ana.
+        let nc = call(
+            port,
+            "POST",
+            "/api/customers/new",
+            Some(&cookie),
+            Some(r#"{"name":"SAMPLE NEW BUYER","address":"Sample Road","contact":"0900"}"#),
+        );
+        assert_eq!(nc.status, 200, "{}", nc.body);
+        assert!(nc.body.contains("Sample Road"), "{}", nc.body);
+        let added: String = db
+            .conn()
+            .query_row(
+                "SELECT username FROM activity WHERE action = 'Customer added' ORDER BY id DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(added, "ana");
+
         // The PC's own commands, for the tablet's windows: same level rule, and changes are logged under ana.
         let q = call(
             port,

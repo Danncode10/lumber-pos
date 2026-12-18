@@ -26,6 +26,7 @@ const PATHS = {
   info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v6M12 7.5h.01",
   check: "M5 12.5l4.5 4.5L19 7",
   close: "M6 6l12 12M18 6 6 18",
+  back: "M15 18l-6-6 6-6",
   history: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
   logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
 } as const;

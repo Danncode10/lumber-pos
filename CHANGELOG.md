@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tablet: Add a customer (Company, Address, Contact no.) from + New customer; More on the PC window after an encoder or admin logs on
 - Tablet Sell uses Customer Sales Entry's Qty window (Select Price, Override, Discount, Price history), whole-invoice Discount and supervisor approval; TERMS of any days or a due date; pencil and Price history beside Price; P. O. Number placeholder
 - Tablet: encoders and the admin add and edit items; a note on what is only on the PC; invoices older than 60 days are fixed on the PC; line icons instead of emoji
 - Tablet: Clear on Sell and Receive asks "Are you sure?" (No, keep it / Yes, clear)

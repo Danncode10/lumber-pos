@@ -225,7 +225,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
     reads **Qty | Unit | Sdesc | Uprc | Tamount | Discount**; tapping an item opens the PC's own Qty window (Select
     Price, Override with reason, Discount, pencil and Price history beside Price), a whole-invoice Discount, a
     cashier's override or discount approved by a Supervisor log on at SAVE; TOTAL DUE priced by the PC, then INV TYPE, INV REF NO, TERMS, P. O.
-    Number, **CUSTOMER** (tap → **Past customers**, newest buyer first, search, "+ New customer"; picking one fills the
+    Number, **CUSTOMER** (tap → **Past customers**, newest buyer first, search, "+ New customer" opens **Add a customer**: Company, Address, Contact no., Add customer or Just the name; picking one fills the
     ADDRESS), ADDRESS, Encode by, MODE OF PAYMENT and REF NO. (required for GCash, MariBank, bank transfer, cheque).
     SAVE → "Are you sure all details are correct and final?" → Yes. Upright or on a phone, the invoice opens from the
     blue bar at the bottom ("2 items · ₱600.00 · Invoice ›").
@@ -242,7 +242,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   - **Guide** (top bar): Lesson 11 (The tablet) of the staff guide, the same file the PC's Guide shows.
   - **Encoders and the admin** also get **New item** (Stock) and **Edit item** (in an item's window; not lumber), saved
     like Product Entry (Description, Category, Item Code suggested, Um, Stante, Unit Price, Retail Price, Credit Price,
-    Warn at, Stock on Hand for a new item), and a note at the top saying what is only on the PC (OK hides it).
+    Warn at, Stock on Hand for a new item), and a **More on the PC** window right after they log on (once per log on) saying what is only on the PC.
   - **Invoices older than 60 days** are fixed on the PC only: "INV REF NO 123 is older than 60 days. Fix it on the
     PC: Transaction → Edit/Delete Cust. Sales Entry."
   - Line icons (no emoji) on the tabs and buttons.
