@@ -1128,10 +1128,33 @@ body .backdrop .dialog .qtybox__choice {
 }
 .tsubtotal {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s-3);
+  gap: var(--s-2) var(--s-3);
   color: var(--text-muted);
+}
+.tsubtotal__nums {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tsubtotal__disc {
+  color: var(--accent);
+  font-size: var(--text-sm);
+}
+.tdiscbtn {
+  min-height: var(--control-h);
+  padding: 0 var(--s-3);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.tdiscbtn.is-on {
+  background: var(--accent);
+  color: var(--accent-text);
 }
 .tlines__changed {
   color: var(--accent);

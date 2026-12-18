@@ -340,9 +340,17 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
 
         {count > 0 && (
           <div className="tsubtotal">
-            <span>Subtotal {peso(subtotal)}</span>
-            <button type="button" className="tbtn tbtn--ghost tbtn--small" onClick={() => setInvDiscOpen(true)}>
-              {invDiscCents > 0 ? `Discount ${peso(invDiscCents)}` : "Discount on the whole invoice"}
+            <div className="tsubtotal__nums">
+              <span>Subtotal {peso(subtotal)}</span>
+              {invDiscCents > 0 && <strong className="tsubtotal__disc">Invoice discount −{peso(invDiscCents)}</strong>}
+            </div>
+            <button
+              type="button"
+              className={`tbtn tbtn--icon tdiscbtn${invDiscCents > 0 ? " is-on" : ""}`}
+              onClick={() => setInvDiscOpen(true)}
+            >
+              <Icon name="tag" size={16} />
+              {invDiscCents > 0 ? "Change invoice discount" : "Discount on the whole invoice"}
             </button>
           </div>
         )}
