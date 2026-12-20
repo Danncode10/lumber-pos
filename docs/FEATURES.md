@@ -167,8 +167,9 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 - A missing bank can also be added while paying: see **+ Add new bank…** under Payment.
 
 ## Log on, staff and levels (8.1)
-- The program opens on their **Log on** window (BIG A, User Validation): Username, Password, **OK**, **Exit**, over a
-  photo of the shop at dusk with "Big A Lumber & Hardware · Point of Sale" (the tablet's log on has the same photo). A wrong
+- The program opens on their **Log on** window (BIG A, User Validation): Username, Password, **OK**, **Exit**, as a
+  glass card that pops up over a photo of the shop at dusk (the photo shows clear first, then dims; the tablet's log on
+  has the same photo and card). A wrong
   one says "Wrong Username or Password." The very first start asks for the administrator instead.
 - **Setup → Employee** (admin): their Username Entry: Username, Password, Confirm Password, Staff Name and **Level**
   (Admin, Encoder, Cashier); Retrieve by staff name; New, Save, Edit, Update, Remove, Cancel, Close.

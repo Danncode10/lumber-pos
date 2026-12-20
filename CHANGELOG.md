@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- A new look for the Log on window, on the PC and the tablet: a photo of the Big A shop at dusk behind the User Validation card
+- A new look for the Log on window, on the PC and the tablet: a photo of the Big A shop at dusk, then the User Validation card pops up over it as glass
 - INV REF NO takes letters as well as numbers (PC and tablet); a number already used is saved with the next free mark after it (19103dr, 19103dr/, 19103dr//, then more slashes), and the confirm window says so
 - INV REF NO is blank when the app opens; after an invoice is saved, the next one is filled in with the next number and the same mark (1234567dr// → 1234568dr//, or 1234568dr/// when that is used), on the PC and the tablet
 - Tablet Receive: tap SUPPLIER for a real list of suppliers (search, Show more, + Add supplier); the old suggestion list didn't show on phones and tablets

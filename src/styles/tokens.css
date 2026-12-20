@@ -100,12 +100,17 @@
   --dur: 140ms;
 
   /* Log on screen: the shop photo is darkened toward the card so the words stay readable (both looks) */
-  --logon-scrim-strong: rgba(6, 10, 22, 0.9);
-  --logon-scrim-soft: rgba(6, 10, 22, 0.25);
-  --logon-photo-text: #ffffff;
-  --logon-photo-muted: rgba(255, 255, 255, 0.78);
-  --logon-card: rgba(17, 26, 46, 0.82);
-  --logon-blur: 14px;
+  --logon-scrim-strong: rgba(6, 10, 22, 0.82);
+  --logon-scrim-soft: rgba(6, 10, 22, 0.35);
+  --logon-card: rgba(17, 26, 46, 0.52);
+  --logon-glass-hi: rgba(255, 255, 255, 0.12);
+  --logon-glass-edge: rgba(255, 255, 255, 0.18);
+  --logon-blur: 18px;
+  /* Its opening: the photo settles, waits, dims, and the card pops up */
+  --logon-settle: 2.6s;
+  --logon-wait: 1.1s;
+  --logon-dim: 0.9s;
+  --logon-pop: 0.7s;
 }
 
 /* Light look (Settings → Appearance: Light, or Same as computer on a light computer). */
@@ -115,7 +120,9 @@
   --bill-grid-pick: #1f4fb4;
   --bill-grid-pick-text: #ffffff;
   color-scheme: light;
-  --logon-card: rgba(255, 255, 255, 0.9);
+  --logon-card: rgba(255, 255, 255, 0.62);
+  --logon-glass-hi: rgba(255, 255, 255, 0.5);
+  --logon-glass-edge: rgba(255, 255, 255, 0.6);
   --bg: #f2f5fb;
   --surface: #ffffff;
   --surface-2: #eef2f9;

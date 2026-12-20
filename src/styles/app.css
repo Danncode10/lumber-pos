@@ -3336,28 +3336,34 @@ tr:hover .billgrid__edit, .billgrid__edit:focus-visible { opacity: 1; }
 }
 
 /* Log on (8.1): their small window in the middle of the screen. */
-/* Log on: the shop's photo fills the window, the store's name sits on it, the card on the right (centered when narrow). */
+/* Log on: the shop's photo shows clear and slowly settles, then dims while the glass card pops up in the middle. */
 .logon {
-  position: relative; display: grid; grid-template-columns: 1fr min(26rem, 100%); align-items: center; gap: var(--s-6);
-  min-height: 100vh; padding: var(--s-6) clamp(var(--s-5), 6vw, calc(var(--s-6) * 2)); box-sizing: border-box; isolation: isolate;
-  background:
-    linear-gradient(90deg, var(--logon-scrim-soft) 0%, var(--logon-scrim-soft) 35%, var(--logon-scrim-strong) 100%),
-    linear-gradient(0deg, var(--logon-scrim-strong) 0%, transparent 45%),
-    url("../assets/logon-shop.jpg") 30% center / cover no-repeat,
-    var(--bg);
+  position: relative; display: grid; place-items: center; min-height: 100vh; padding: var(--s-5);
+  box-sizing: border-box; overflow: hidden; isolation: isolate; background: var(--bg);
 }
-.logon__hero { align-self: end; display: flex; flex-direction: column; gap: var(--s-1); max-width: 34rem; color: var(--logon-photo-text); }
-.logon__hero strong { font-size: var(--text-2xl); line-height: 1.1; letter-spacing: 0.01em; }
-.logon__hero span { color: var(--logon-photo-muted); font-size: var(--text-md); }
+.logon__photo {
+  position: absolute; inset: 0; z-index: -1;
+  background: url("../assets/logon-shop.jpg") center 60% / cover no-repeat;
+  animation: logon-settle var(--logon-settle) ease-out both;
+}
+.logon__photo::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, var(--logon-scrim-soft) 0%, var(--logon-scrim-strong) 100%);
+  animation: logon-dim var(--logon-dim) ease-in-out var(--logon-wait) both;
+}
 .logon__card {
-  display: flex; flex-direction: column; gap: var(--s-3); width: 100%; box-sizing: border-box; padding: var(--s-6);
-  background: var(--logon-card); backdrop-filter: blur(var(--logon-blur)); -webkit-backdrop-filter: blur(var(--logon-blur));
-  border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; gap: var(--s-3); width: min(24rem, 100%); box-sizing: border-box; padding: var(--s-6);
+  background: linear-gradient(160deg, var(--logon-glass-hi), var(--logon-card));
+  backdrop-filter: blur(var(--logon-blur)) saturate(1.4); -webkit-backdrop-filter: blur(var(--logon-blur)) saturate(1.4);
+  border: 1px solid var(--logon-glass-edge); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+  animation: logon-pop var(--logon-pop) cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--logon-wait) both;
 }
 .logon__card .row .btn { flex: 1; }
-@media (max-width: 760px) {
-  .logon { grid-template-columns: 1fr; justify-items: center; background-position: center, center, 40% center, center; }
-  .logon__hero { display: none; }
+@keyframes logon-settle { from { transform: scale(1.12); } to { transform: scale(1); } }
+@keyframes logon-dim { from { opacity: 0; } to { opacity: 1; } }
+@keyframes logon-pop { from { opacity: 0; transform: translateY(24px) scale(0.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .logon__photo, .logon__photo::after, .logon__card { animation: none; }
 }
 .logon__brand { display: flex; align-items: center; gap: var(--s-3); }
 .logon__brand div { display: flex; flex-direction: column; }
