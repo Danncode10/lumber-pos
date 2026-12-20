@@ -121,6 +121,8 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
   const [invRef, setInvRef] = useState("");
   /** The typed INV REF NO is already used: the free marked versions of it (`19103*`, `19103dr//`). */
   const [refHelp, setRefHelp] = useState<RefHelp | null>(null);
+  /** Save found the INV REF NO already used: the free marked one it saves instead (`19103/`, `19103dr//`). */
+  const [saveAs, setSaveAs] = useState<string | null>(null);
   const [booklet, setBooklet] = useState<BookletOf | null>(null);
   const [terms, setTerms] = useState("CASH");
   const [poNumber, setPoNumber] = useState("");
@@ -412,7 +414,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
         customer: invType === "CASH" ? (customer.trim() || WALK_IN) : customer,
         withVat: true,
         invoice: {
-          invRef,
+          invRef: saveAs ?? invRef,
           invType,
           terms,
           poNumber,
@@ -453,6 +455,12 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
       return;
     }
     setAsking("save");
+    // A used INV REF NO gets the first free mark after it (their old way: 19103/, 19103//, 19103dr//).
+    setSaveAs(null);
+    invRefApi
+      .help(invRef)
+      .then((h) => setSaveAs(h.taken ? (h.free[0] ?? null) : null))
+      .catch(() => setSaveAs(null));
     // Which invoice booklet this number is in (Setup → Invoice Control); only shown, never blocks the sale.
     setBooklet(null);
     bookletsApi
@@ -803,7 +811,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
             {refHelp && (
               <div className="billing__wide billing__refhelp" role="status" aria-label="INV REF NO already used">
                 <span className="is-low">INV REF NO {invRef.trim()} is already used.</span>
-                {refHelp.free.length > 0 && <span className="muted"> Use one that is free:</span>}
+                {refHelp.free.length > 0 && <span className="muted"> SAVE will add a mark: {refHelp.free[0]}. Or pick one:</span>}
                 {refHelp.free.map((f) => (
                   <button key={f} type="button" className="btn btn--small" onClick={() => setInvRef(f)}>
                     {f}
@@ -944,6 +952,11 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
             {invType === "CASH" && ` · ${PAYMENT_LABELS[mop]}${mop !== "Cash" ? ` Ref No. ${refNo.trim()}` : ""}`}
             {invDiscCents > 0 && ` · Subtotal ${amount(subtotal)} less Discount ${amount(invDiscCents)}`} · TOTAL DUE {amount(total)}
           </p>
+          {saveAs && (
+            <p className="billing__askdate is-past" role="note">
+              INV REF NO {invRef.trim()} is already used: this invoice is saved as <strong>{saveAs}</strong>.
+            </p>
+          )}
           {booklet?.outside && (
             <p className="billing__askdate is-past" role="note">
               INV REF NO {invRef.trim()} is not in any invoice booklet (Setup → Invoice Control). Check the number.

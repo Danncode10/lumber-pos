@@ -50,7 +50,9 @@ steps with the profit per piece shaded and written between them → Enter → ba
 Details** (Qty, Sdesc, Uprc, Tamount, Disc); select one for **REMOVE DETAIL** or **Adjust Retail Price**.
 Quantities show as 2 or 0.5 (half and quarter quantities are allowed); money shows with ₱.
 **SAVE** asks "Are you sure all detail are correct and final", re-prices from the database in one
-transaction, refuses a blank or used INV REF NO, and prints the slip. CASH is paid in full and starts on
+transaction, refuses a blank INV REF NO, and prints the slip. INV REF NO takes letters too (ALEX 01); one already
+used is saved with the first free mark after it (19103/, 19103//, 19103///, 19103dr, 19103dr/, 19103dr//, then more
+slashes), and the "are you sure" window says so. CASH is paid in full and starts on
 "Cash / Walk-in", or type any customer name; CHARGE needs TERMS (the list, or **Other days or due date…**: any number of days or a picked due date) and a CUSTOMER and is owed. As you type
 in CUSTOMER, known customers are suggested and picking one fills ADDRESS if it is empty; any new customer
 (other than "Cash / Walk-in") is added to the list with its ADDRESS when the invoice is saved. Like the

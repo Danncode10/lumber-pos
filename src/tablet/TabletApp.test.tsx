@@ -124,6 +124,29 @@ describe("cashier tablet (8.2)", () => {
     });
   });
 
+  it("Sell: INV REF NO takes letters, fills the next number, and a used one is saved with a mark", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    routes["POST /api/cmd/inv_ref_next"] = () => ({ status: 200, json: "19104" });
+    routes["POST /api/cmd/inv_ref_help"] = (b) =>
+      (b as { typed: string }).typed === "ALEX 01" ? { status: 200, json: { taken: true, free: ["ALEX 01/", "ALEX 01//"] } } : { status: 200, json: { taken: false, free: [] } };
+    render(<TabletApp />);
+    fireEvent.click(await screen.findByRole("button", { name: /TEST COUPLING 1/ }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "TEST COUPLING 1" })).getByRole("button", { name: "Accept" }));
+    const ref = screen.getByLabelText("INV REF NO") as HTMLInputElement;
+    await vi.waitFor(() => expect(ref.value).toBe("19104"));
+    expect(ref.getAttribute("inputmode")).toBeNull();
+    fireEvent.change(ref, { target: { value: "ALEX 01" } });
+    const note = await screen.findByRole("status", { name: "INV REF NO already used" });
+    expect(note.textContent).toContain("SAVE will use ALEX 01/");
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "SAVE" })).toHaveProperty("disabled", false));
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    const ask = screen.getByRole("dialog", { name: "Billing" });
+    expect(ask.textContent).toContain("INV REF NO ALEX 01/ (ALEX 01 is already used)");
+    fireEvent.click(within(ask).getByRole("button", { name: "Yes" }));
+    await vi.waitFor(() => expect(calls.some((c) => c.path === "/api/checkout")).toBe(true));
+    expect((calls.find((c) => c.path === "/api/checkout")!.body as { invoice: { invRef: string } }).invoice.invRef).toBe("ALEX 01/");
+  });
+
   it("CHARGE needs the customer and terms before SAVE", async () => {
     routes["GET /api/me"] = () => ({ status: 200, json: me });
     render(<TabletApp />);

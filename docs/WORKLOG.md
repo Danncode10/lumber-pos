@@ -31,6 +31,20 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-20 · INV REF NO: letters, and a used number gets the next free mark
+
+**What staff see:** INV REF NO takes letters and numbers on the PC and the tablet (the tablet showed a numbers-only keypad before). Typing one that is already used shows "INV REF NO 19103 is already used. SAVE will add a mark: 19103/. Or pick one:" with other free ones. SAVE then saves it as 19103/, and the "Are you sure" window says "INV REF NO 19103 is already used: this invoice is saved as 19103/". The tablet also fills in the next number, like the PC.
+**How it works:** what the mark goes after: the leading number (19103dr// → 19103), or for one that starts with a letter the text without its end marks (ALEX 01// → ALEX 01). Marks in order: /, //, ///, dr, dr/, dr//, *, **, then ////, dr///, /////, dr//// … as long as the INV REF NO stays within 20 characters. Example: 500, 500/ … 500** all used → typing 500 saves 500////.
+**Rules and checks:** still never blank; two invoices still can't share one INV REF NO (the mark makes it different). If every mark is used the save is refused as before.
+**Why this way:** the store's data repeats numbers with marks (thousands of 19103*, 19103/, 19103//, 19103dr…), and the user asked that a used number simply gets a mark instead of staff having to invent one.
+**Where in the code:** `domain/inv_ref.rs` (`base`, `variants`) → `db/inv_ref.rs` (`help`, 6 free ones) → tablet `lan/http.rs` (`inv_ref_next`, `inv_ref_help` in `/api/cmd`) → `BillingScreen.tsx` (`saveAs`), `src/tablet/SellTab.tsx` (`saveRef`).
+**Tests:** `domain::inv_ref` (base, endless slashes), `db::inv_ref` (letters, more slashes), `BillingScreen.test.tsx` (SAVE uses ALEX 01/), `TabletApp.test.tsx` (letters keypad, next number, saved as ALEX 01/).
+**Commits:** feat/payment-per-invoice-amounts.
+**Guide:** line added to `docs/guide/TODO.md`.
+**Open:** none.
+
+---
+
 ## 2026-12-20 · Customer Sales Entry: next INV REF NO, used numbers, arrow keys in the Qty window
 
 **What staff see:** opening Transaction → Customer Sales Entry (and after each saved invoice) INV REF NO already holds the next number: if the last invoice was 19103, it shows 19104. Typing a number that is already on an invoice shows "INV REF NO 19103 is already used. Use one that is free:" with buttons such as `19103**`, `19103/`, `19103dr//`; one click puts it in the box. In the Qty window, **↓ / ↑** move between Qty, Price and Discount like Tab; **Enter** accepts. Asked for by the store.

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useCallback, useRef, type ReactNode } from "react";
-import { salesApi, type Discount, type InvType, type Level, type LineAdjust, type PaymentMethod, type PriceLevel, type Product, type Quote } from "../lib/api";
+import { invRefApi, salesApi, type RefHelp, type Discount, type InvType, type Level, type LineAdjust, type PaymentMethod, type PriceLevel, type Product, type Quote } from "../lib/api";
 import type { AppError } from "../lib/errors";
 import { PAYMENT_LABELS, peso, qty as showQty, today } from "../lib/format";
 import { daysTerms } from "../lib/terms";
@@ -46,6 +46,31 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
   const [refNo, setRefNo] = useState("");
   const [choosingCustomer, setChoosingCustomer] = useState(false);
   const [invRef, setInvRef] = useState("");
+  /** The typed INV REF NO is already used: the free marked versions (`19103/`, `19103dr//`); SAVE uses the first. */
+  const [refHelp, setRefHelp] = useState<RefHelp | null>(null);
+  /** Put the next INV REF NO in the box (one more than the last invoice saved), if nothing is typed yet. */
+  const fillNextRef = useCallback(() => {
+    invRefApi
+      .next()
+      .then((n) => setInvRef((cur) => (cur === "" ? n : cur)))
+      .catch(() => {});
+  }, []);
+  useEffect(fillNextRef, [fillNextRef]);
+  useEffect(() => {
+    let live = true;
+    const t = setTimeout(() => {
+      invRefApi
+        .help(invRef)
+        .then((h) => live && setRefHelp(h.taken ? h : null))
+        .catch(() => live && setRefHelp(null));
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [invRef]);
+  /** What SAVE writes: the typed INV REF NO, or its first free marked version when the typed one is used. */
+  const saveRef = refHelp?.free[0] ?? invRef.trim();
   const [asking, setAsking] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [showInvoice, setShowInvoice] = useState(false);
@@ -170,6 +195,7 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
     setLines([]);
     setInvDisc(undefined);
     setInvRef("");
+    fillNextRef();
     setCustomer(WALK_IN);
     setAddress("");
     setPoNumber("");
@@ -190,7 +216,7 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
         payment: { method: invType === "CASH" ? mop : "Charge", tenderedCents: 0, reference: invType === "CASH" && mop !== "Cash" ? refNo.trim() : "" },
         customer: isWalkIn ? WALK_IN : customer.trim(),
         withVat: true,
-        invoice: { invRef: invRef.trim(), invType, terms: invType === "CASH" ? "CASH" : terms, poNumber: poNumber.trim(), address: address.trim(), encodedBy: "", soldAt: null },
+        invoice: { invRef: saveRef, invType, terms: invType === "CASH" ? "CASH" : terms, poNumber: poNumber.trim(), address: address.trim(), encodedBy: "", soldAt: null },
       });
       setDone(`Saved INV REF NO ${sale.invRef} · ${peso(sale.totals.totalCents)}`);
       clearAll();
@@ -362,7 +388,18 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
           <div className="tform__two">
             <label className="tfield">
               <span>INV REF NO</span>
-              <input inputMode="numeric" value={invRef} maxLength={20} onChange={(e) => setInvRef(e.target.value)} placeholder="Number on the paper invoice" />
+              <input value={invRef} maxLength={20} autoCapitalize="characters" onChange={(e) => setInvRef(e.target.value)} placeholder="Number on the paper invoice" />
+              {refHelp && (
+                <span className="tnote" role="status" aria-label="INV REF NO already used">
+                  <span className="is-low">{invRef.trim()} is already used.</span>
+                  {refHelp.free.length > 0 && ` SAVE will use ${refHelp.free[0]}. Or tap one:`}
+                  {refHelp.free.slice(1).map((f) => (
+                    <button key={f} type="button" className="tbtn tbtn--small tbtn--ghost" onClick={() => setInvRef(f)}>
+                      {f}
+                    </button>
+                  ))}
+                </span>
+              )}
             </label>
             <div className="tfield">
               <span aria-hidden="true">TERMS</span>
@@ -520,7 +557,8 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
             <h2>Billing</h2>
             <p>Are you sure all details are correct and final?</p>
             <p className="tmuted">
-              INV REF NO {invRef.trim()} · {invType}
+              INV REF NO {saveRef}
+              {saveRef !== invRef.trim() && ` (${invRef.trim()} is already used)`} · {invType}
               {invType === "CHARGE" ? ` · ${customer.trim()} · ${terms}` : ` · ${PAYMENT_LABELS[mop]}${refNo.trim() ? ` ${refNo.trim()}` : ""}`}
               {invDiscCents > 0 && ` · Subtotal ${peso(subtotal)} less Discount ${peso(invDiscCents)}`} · TOTAL DUE {peso(total)}
             </p>

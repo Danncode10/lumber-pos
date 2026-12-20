@@ -103,8 +103,25 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     fireEvent.change(box, { target: { value: "19103" } });
     const note = await screen.findByRole("status", { name: "INV REF NO already used" });
     expect(note.textContent).toContain("19103 is already used");
+    expect(note.textContent).toContain("SAVE will add a mark: 19103**");
     fireEvent.click(within(note).getByRole("button", { name: "19103dr//" }));
     expect(box.value).toBe("19103dr//");
+  });
+
+  it("SAVE keeps a used INV REF NO by adding the first free mark after it", async () => {
+    vi.mocked(invRefApi).help.mockImplementation(async (typed: string) =>
+      typed === "ALEX 01" ? { taken: true, free: ["ALEX 01/", "ALEX 01//"] } : { taken: false, free: [] },
+    );
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    await screen.findByText("TEST COUPLING 1");
+    fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "ALEX 01" } });
+    await addLine("1");
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    const ask = await screen.findByRole("dialog", { name: "Billing" });
+    await waitFor(() => expect(ask.textContent).toContain("ALEX 01 is already used: this invoice is saved as ALEX 01/"));
+    fireEvent.click(within(ask).getByRole("button", { name: "Yes" }));
+    await waitFor(() => expect(sales.checkout).toHaveBeenCalled());
+    expect(sales.checkout.mock.calls[0]![0].invoice?.invRef).toBe("ALEX 01/");
   });
 
   it("has the old window's columns, fields and buttons", async () => {
