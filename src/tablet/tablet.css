@@ -172,10 +172,17 @@ body {
   min-height: 100dvh;
   padding: var(--s-5);
   box-sizing: border-box;
-  background: radial-gradient(circle at 20% 10%, var(--bg-glow-1), transparent 50%), var(--bg);
+  /* The shop's photo behind the card, darkened so the card stands out (like the PC's log on). */
+  background:
+    linear-gradient(0deg, var(--logon-scrim-strong) 0%, var(--logon-scrim-soft) 60%),
+    url("../assets/logon-shop.jpg") 40% center / cover no-repeat,
+    var(--bg);
 }
 .tlogon__card {
   width: min(26rem, 100%);
+  background: var(--logon-card);
+  backdrop-filter: blur(var(--logon-blur));
+  -webkit-backdrop-filter: blur(var(--logon-blur));
   padding: var(--s-6) var(--s-5);
   box-shadow: var(--shadow-lg);
 }

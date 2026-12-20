@@ -34,6 +34,10 @@ export function LogOnScreen({ setup, onDone }: { setup: boolean; onDone: (u: Use
 
   return (
     <main className="logon">
+      <div className="logon__hero" aria-hidden="true">
+        <strong>Big A Lumber &amp; Hardware</strong>
+        <span>Point of Sale · Sales, stock and payments in one place</span>
+      </div>
       <form
         className="logon__card"
         aria-labelledby="logon-title"

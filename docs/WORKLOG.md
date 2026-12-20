@@ -31,6 +31,20 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-20 · Log on: the shop's photo
+
+**What staff see:** the Log on window (PC) is a full-window photo of the Big A shop at dusk, with "Big A Lumber & Hardware · Point of Sale" at the bottom left and the same User Validation card (Username, Password, OK, Exit) on the right, frosted over the photo. Below 760 px wide, and on the tablet's log on, the card sits in the middle over the same photo. Asked for by the user: the store's log on should look professional.
+**How it works:** the user's photo of the shop front was redone in Google Flow (blue hour, lights on, motorcycle, wires and litter taken out, the sign kept as it is); `src/assets/logon-shop.jpg` (1920 px, about 0.5 MB) is the CSS background, darkened toward the card by two gradients so the words stay readable in the light and dark looks. Nothing loads from the internet (CSP `img-src 'self'`).
+**Rules and checks:** none changed: same words, fields and buttons as their old log on.
+**Why this way:** their own shop, not a stock picture, makes it theirs; the user chose dusk B of four Flow pictures (two day, two dusk). The user agreed to commit it to the public repo (the shop's name, logo and front are public anyway).
+**Where in the code:** `src/features/auth/LogOnScreen.tsx` (`logon__hero`), `src/styles/app.css` (`.logon`), `src/tablet/tablet.css` (`.tlogon`), `src/styles/tokens.css` (`--logon-*`).
+**Tests:** the log on tests are unchanged and pass; checked by screenshots at 1024×768, 1600×900, a tablet and a phone.
+**Commits:** feat/payment-per-invoice-amounts.
+**Guide:** line added to `docs/guide/TODO.md` (retake the Log on screenshots).
+**Open:** none.
+
+---
+
 ## 2026-12-20 · INV REF NO follows the last saved one (blank when the app opens)
 
 **What staff see:** opening Customer Sales Entry (PC) or Sell (tablet) after starting the app, INV REF NO is blank: staff type the first paper's number. After SAVE, the next invoice already holds the next number **with the same mark**: saved 1234567dr// → next shows 1234568dr//. If 1234568dr// is already used, it shows 1234568dr/// instead, and from then on the pattern is dr///. Staff can still type over it. The store asked for this (2026-12-20): their papers run in order every day, and typing each one is a hassle, but guessing from old invoices put a wrong number in the box (it showed 990003 on opening).

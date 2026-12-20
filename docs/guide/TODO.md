@@ -20,6 +20,7 @@ Changes that staff never see (refactors, tests, build) don't go here.
 
 ## Pending
 
+- **Log on** (Lesson 1, Tablet lesson): the Log on window now has the shop photo behind the card; retake the Log on screenshots. log: docs/WORKLOG.md 2026-12-20 · Log on: the shop's photo
 - **Customer Sales Entry and Tablet Sell** (Selling lesson, Tablet lesson): INV REF NO takes letters; a used number is saved with the first free mark (19103dr), shown in the yes/no window; blank when the app opens, then after each SAVE the next number with the same mark (1234567dr// → 1234568dr//). log: docs/WORKLOG.md 2026-12-20 · INV REF NO: letters, and a used number gets the next free mark
 - **Tablet Receive** (Tablet lesson): SUPPLIER opens a list to tap (search, Show more, + Add supplier). log: docs/WORKLOG.md 2026-12-20 · Tablet Receive: a real supplier list
 - **About** (Settings and support lesson): the feature request window, December 18, 2026 to June 18, 2027. log: docs/WORKLOG.md 2026-12-20 · About: feature request window
