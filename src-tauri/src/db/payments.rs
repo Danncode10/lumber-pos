@@ -275,7 +275,12 @@ pub fn save(db: &Db, input: &PaymentInput) -> AppResult<Payment> {
         spread(input.amount_cents, &balances)?
     } else {
         let invoices: Vec<(i64, Cents)> = picked.iter().map(|o| (o.id, o.balance_cents)).collect();
-        by_invoice(input.amount_cents, &invoices, &input.parts)?
+        by_invoice(
+            input.amount_cents,
+            &invoices,
+            &input.parts,
+            input.allow_over,
+        )?
     };
 
     tx.execute(
@@ -463,6 +468,7 @@ pub(crate) mod tests {
             amount_cents: amount,
             invoices,
             parts: vec![],
+            allow_over: false,
         }
     }
 
@@ -561,6 +567,11 @@ pub(crate) mod tests {
         let mut bad = pay(Party::Customer, cid, 76_001, vec![b], "OR-4");
         bad.parts = vec![part(b, 76_001)];
         assert!(save(&db, &bad).is_err());
+        // ...unless the user said yes to "more than the invoice's balance": the supplier/customer is then in credit.
+        bad.allow_over = true;
+        save(&db, &bad).unwrap();
+        assert!(unpaid(&db, Party::Customer, cid).unwrap().is_empty());
+        assert_eq!(owed(&db, Party::Customer, cid).unwrap().balance_cents, -1);
         let mut bad = pay(Party::Customer, cid, 50_000, vec![b], "OR-5");
         bad.parts = vec![part(b, 40_000)];
         assert!(save(&db, &bad).is_err());

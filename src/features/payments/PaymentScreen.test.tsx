@@ -80,25 +80,33 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
     );
   });
 
-  it("an amount typed over an invoice's balance is refused", async () => {
+  it("an amount over an invoice's balance is allowed after a warning, and says so when saved", async () => {
+    payments.save.mockResolvedValue({ id: 7, amountCents: 60_000, partyName: "SAMPLE BUILDERS", pdc: false } as never);
     render(<PaymentScreen party="customer" onExit={() => {}} />);
     await pickBuilders();
     fireEvent.click(screen.getByRole("checkbox", { name: "Pick T0001" }));
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
     fireEvent.change(screen.getByLabelText("Payment on T0001"), { target: { value: "600" } });
+    expect(screen.getByRole("status", { name: "Over the balance" }).textContent).toContain("70.00 above the invoice balance");
+    fireEvent.change(screen.getByLabelText("OR Number"), { target: { value: "OR-1" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(screen.getAllByRole("alert").map((e) => e.textContent).join(" ")).toContain("more than");
-    expect(payments.save).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog").textContent).toContain("MORE than the invoice balance");
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    await screen.findByText(/Payment ID 7 saved/);
+    expect(payments.save).toHaveBeenCalledWith(
+      expect.objectContaining({ amountCents: 60_000, allowOver: true, parts: [{ invoiceId: 10, amountCents: 60_000 }] }),
+    );
   });
 
-  it("Save refuses more than the invoices picked", async () => {
+  it("a TOTAL PAYMENT above everything owed puts the extra on the newest invoice, after a warning", async () => {
     render(<PaymentScreen party="customer" onExit={() => {}} />);
     await pickBuilders();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Pick T0001" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
-    fireEvent.change(screen.getByLabelText("TOTAL PAYMENT"), { target: { value: "600" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(screen.getAllByRole("alert").map((e) => e.textContent).join(" ")).toContain("more than the TOTAL AMOUNT");
+    fireEvent.change(screen.getByLabelText("TOTAL PAYMENT"), { target: { value: "1600" } });
+    const toPay = screen.getByRole("table", { name: "Invoices to pay" });
+    expect(within(toPay).getAllByRole("textbox").map((i) => (i as HTMLInputElement).value)).toEqual(["530.00", "1070.00"]);
+    expect(screen.getByRole("status", { name: "Over the balance" }).textContent).toContain("10.00 above the invoice balance");
   });
 
   it("a supplier check takes the bank's next Check Number", async () => {

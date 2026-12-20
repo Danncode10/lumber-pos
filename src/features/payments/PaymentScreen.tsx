@@ -129,11 +129,16 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
 
   const totalAmount = added.reduce((s, o) => s + o.balanceCents, 0);
   const paying = toCents(payment);
-  const over = added.length > 0 && paying !== null && paying > totalAmount;
-  const spreadSplit = added.length > 0 && paying !== null && paying > 0 && !over ? spread(paying, added) : null;
+  // More than the invoices owe is allowed after a warning: the extra lands on the newest invoice picked.
+  const spreadSplit =
+    added.length > 0 && paying !== null && paying > 0
+      ? spread(Math.min(paying, totalAmount), added).map((part, i, all) => (i === all.length - 1 ? part + Math.max(0, paying - totalAmount) : part))
+      : null;
   const typedParts = typed ? added.map((o) => toCents(typed[o.id] ?? "") ?? 0) : null;
-  const typedOver = typedParts ? added.findIndex((o, i) => (typedParts[i] ?? 0) > o.balanceCents) : -1;
-  const split = typedParts ? (typedOver < 0 && paying !== null && paying > 0 ? typedParts : null) : spreadSplit;
+  const split = typedParts ? (paying !== null && paying > 0 ? typedParts : null) : spreadSplit;
+  /** How much each row pays above its invoice's balance (0 = within it). */
+  const overBy = split ? added.map((o, i) => Math.max(0, (split[i] ?? 0) - o.balanceCents)) : [];
+  const overTotal = overBy.reduce((s, n) => s + n, 0);
 
   /** The user types how much of one invoice this payment pays; the other rows keep what they had. */
   const editPart = (id: number, text: string) => {
@@ -175,13 +180,6 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
     const invalid = (message: string) => setError({ kind: "invalid", message });
     if (added.length === 0) return invalid("Add the invoices to pay first.");
     if (paying === null || paying <= 0) return invalid("Type the TOTAL PAYMENT.");
-    if (typedOver >= 0) {
-      const o = added[typedOver];
-      return invalid(`The payment on INV REF NO ${o?.invRef} is more than its balance (${amount(o?.balanceCents ?? 0)}).`);
-    }
-    if (paying > totalAmount) {
-      return invalid(`The TOTAL PAYMENT ${amount(paying)} is more than the TOTAL AMOUNT of the invoices picked (${amount(totalAmount)}).`);
-    }
     if (mode === "Check" && !bank) return invalid("Choose the Bank of the check.");
     if (mode === "Check" && !checkNo.trim()) return invalid("Type the Check Number.");
     if (isCustomer && !orNo.trim()) return invalid("Type the OR Number (the receipt given to the customer).");
@@ -205,7 +203,8 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
         orNo,
         amountCents: paying,
         invoices: added.map((o) => o.id),
-        parts: typedParts ? added.map((o, i) => ({ invoiceId: o.id, amountCents: typedParts[i] ?? 0 })) : [],
+        parts: split && (typedParts || overTotal > 0) ? added.map((o, i) => ({ invoiceId: o.id, amountCents: split[i] ?? 0 })) : [],
+        allowOver: overTotal > 0,
       });
       cancel();
       setOrNo("");
@@ -439,7 +438,7 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
                       <td className="num strong">
                         <input
                           className="input num"
-                          aria-invalid={typedOver === i}
+                          style={(overBy[i] ?? 0) > 0 ? { borderColor: "var(--warn)" } : undefined}
                           inputMode="decimal"
                           aria-label={`Payment on ${o.invRef}`}
                           value={typed ? (typed[o.id] ?? "") : spreadSplit ? ((spreadSplit[i] ?? 0) / 100).toFixed(2) : ""}
@@ -452,6 +451,11 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
                   ))}
                 </tbody>
               </table>
+              {overTotal > 0 && (
+                <p role="status" aria-label="Over the balance" style={{ color: "var(--warn)", margin: "var(--space-2) 0 0" }}>
+                  ⚠ {amount(overTotal)} above the invoice balance. You will be asked to confirm when you Save.
+                </p>
+              )}
             </div>
 
             <div className="pay__form" role="group" aria-labelledby="pay-band">
@@ -462,7 +466,7 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
                 <Field
                   id="pay-amount"
                   label="TOTAL PAYMENT"
-                  error={over ? `Max ${amount(totalAmount)}` : null}
+                  error={null}
                   hint={leftAfter ? `Still owed: ${amount(leftAfter)}` : undefined}
                 >
                   <input
@@ -538,6 +542,16 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
       {ask === "save" && (
         <Modal title={`${who} - Payment Entry`} onClose={() => setAsk(null)}>
           <p>Are you sure all detail are correct and final?</p>
+          {overTotal > 0 && (
+            <p role="alert" style={{ color: "var(--warn)" }}>
+              ⚠ {amount(overTotal)} is MORE than the invoice balance:{" "}
+              {added
+                .map((o, i) => ((overBy[i] ?? 0) > 0 ? `INV REF NO ${o.invRef} owes ${amount(o.balanceCents)} but gets ${amount(split?.[i] ?? 0)}` : null))
+                .filter(Boolean)
+                .join("; ")}
+              . The {who.toLowerCase()} will be in credit. This is saved in the Activity Log.
+            </p>
+          )}
           <p className="muted">
             {chosen?.name} · {mode}
             {mode === "Check" && ` · ${bank} #${checkNo.trim()} dated ${new Date(`${checkDate}T12:00:00`).toLocaleDateString("en-PH")}`}

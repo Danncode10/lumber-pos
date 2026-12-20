@@ -357,6 +357,8 @@ export type PaymentInput = {
   invoices: number[];
   /** The amount typed for each invoice; empty = spread oldest first. */
   parts?: { invoiceId: number; amountCents: number }[];
+  /** The user confirmed an amount over an invoice's balance. */
+  allowOver?: boolean;
 };
 // ── Transaction → Utang (Charge), and Home's Utang to collect ───────────────
 export type ChargeFilter = "unpaid" | "late" | "paid" | "collect";

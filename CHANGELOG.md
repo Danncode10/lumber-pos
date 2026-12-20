@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Payment ▸ Customer / Supplier: the **Payment** amount of each invoice in "Invoices to pay" can be typed, so one invoice can be paid by several checks or a payment split any way; TOTAL PAYMENT follows the amounts typed
+- Payment ▸ Customer / Supplier: the **Payment** amount of each invoice in "Invoices to pay" can be typed, so one invoice can be paid by several checks or a payment split any way; TOTAL PAYMENT follows the amounts typed; paying more than an invoice owes is allowed after a warning and recorded in the Activity Log
 - Selling (PC and tablet): cashiers save price overrides and discounts directly without a supervisor Username/Password popup (all changes stay recorded in the Activity Log under their name); item Discount has ₱ / % toggle buttons; Override reason sits right below More options with quick chips; whole-invoice discount button stands out above TOTAL DUE
 - Tablet: inline `−` / `+` quantity buttons while choosing items on Sell and Receive (and in the Qty window), big blue Back to items on Receive, and removed the last custom number pad on Invoices
 - Tablet: simpler item window (Qty, Unit, Price with Change pencil, Total, Accept, Cancel stay above the keyboard; Discount, Select Price and Price history sit behind **More options**)

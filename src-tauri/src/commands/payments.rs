@@ -25,6 +25,23 @@ pub async fn payment_save(
     session: State<'_, Session>,
     input: PaymentInput,
 ) -> AppResult<Payment> {
+    // Said yes to "more than the invoice's balance": the Activity Log says so, with how much.
+    let over: i64 = if input.allow_over {
+        let open = payments::unpaid(&db, input.party, input.party_id).unwrap_or_default();
+        input
+            .parts
+            .iter()
+            .map(|p| {
+                let bal = open
+                    .iter()
+                    .find(|o| o.id == p.invoice_id)
+                    .map_or(0, |o| o.balance_cents);
+                (p.amount_cents - bal).max(0)
+            })
+            .sum()
+    } else {
+        0
+    };
     let out = payments::save(&db, &input);
     note(&db, &session, &out, "Payment saved", |p| {
         let to = if p.party == Party::Customer {
@@ -34,11 +51,19 @@ pub async fn payment_save(
         };
         let invoices: Vec<&str> = p.lines.iter().map(|l| l.inv_ref.as_str()).collect();
         let text = format!(
-            "{to} {} · ₱{} {} · INV REF NO {}",
+            "{to} {} · ₱{} {} · INV REF NO {}{}",
             p.party_name,
             pesos(p.amount_cents),
             p.mode,
-            invoices.join(", ")
+            invoices.join(", "),
+            if over > 0 {
+                format!(
+                    " · ₱{} MORE than the invoice balance (confirmed)",
+                    pesos(over)
+                )
+            } else {
+                String::new()
+            }
         );
         look(&db, Thing::Payment(p.id)).added().saying(text)
     });

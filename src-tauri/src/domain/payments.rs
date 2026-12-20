@@ -49,6 +49,10 @@ pub struct PaymentInput {
     /// part of an invoice, or an uneven split). Empty = spread oldest first.
     #[serde(default)]
     pub parts: Vec<InvoicePart>,
+    /// The user saw "more than the invoice's balance" and said yes (a supplier paid in advance, a check that
+    /// covers the next invoice too). Without it, an amount over a balance is refused.
+    #[serde(default)]
+    pub allow_over: bool,
 }
 
 /// One invoice's share of a payment.
@@ -161,12 +165,13 @@ pub fn spread(amount: Cents, balances: &[Cents]) -> AppResult<Vec<Cents>> {
         .collect())
 }
 
-/// Compute: the amounts typed per invoice. Each must be within its balance, and together they must be the TOTAL PAYMENT.
+/// Compute: the amounts typed per invoice. Each must be within its balance (unless `allow_over`), and together they must be the TOTAL PAYMENT.
 /// `invoices` is `(id, balance)` of each picked invoice; returns the amounts in that order (0 for an invoice left out).
 pub fn by_invoice(
     total: Cents,
     invoices: &[(i64, Cents)],
     parts: &[InvoicePart],
+    allow_over: bool,
 ) -> AppResult<Vec<Cents>> {
     let mut out = vec![0; invoices.len()];
     for part in parts {
@@ -182,7 +187,7 @@ pub fn by_invoice(
         out[at] += part.amount_cents;
     }
     for (paid, (_, balance)) in out.iter().zip(invoices) {
-        if paid > balance {
+        if paid > balance && !allow_over {
             return Err(AppError::invalid(format!(
                 "A payment of ₱{} is more than that invoice's balance (₱{}).",
                 super::money::pesos(*paid),
@@ -235,6 +240,7 @@ mod tests {
             amount_cents: 10_000,
             invoices: vec![1],
             parts: vec![],
+            allow_over: false,
         }
     }
 
@@ -246,12 +252,12 @@ mod tests {
             amount_cents: c,
         };
         assert_eq!(
-            by_invoice(60_000, &inv, &[part(1, 10_000), part(2, 50_000)]).unwrap(),
+            by_invoice(60_000, &inv, &[part(1, 10_000), part(2, 50_000)], false).unwrap(),
             vec![10_000, 50_000]
         );
         // one invoice paid by several checks: this check pays only part of it
         assert_eq!(
-            by_invoice(15_000, &inv[..1], &[part(1, 15_000)]).unwrap(),
+            by_invoice(15_000, &inv[..1], &[part(1, 15_000)], false).unwrap(),
             vec![15_000]
         );
     }
@@ -263,10 +269,15 @@ mod tests {
             invoice_id: id,
             amount_cents: c,
         };
-        assert!(by_invoice(100_001, &inv, &[part(1, 100_001)]).is_err());
-        assert!(by_invoice(50_000, &inv, &[part(1, 40_000)]).is_err());
-        assert!(by_invoice(50_000, &inv, &[part(9, 50_000)]).is_err());
-        assert!(by_invoice(50_000, &inv, &[part(1, -1)]).is_err());
+        assert!(by_invoice(100_001, &inv, &[part(1, 100_001)], false).is_err());
+        assert!(by_invoice(50_000, &inv, &[part(1, 40_000)], true).is_err());
+        assert!(by_invoice(50_000, &inv, &[part(9, 50_000)], true).is_err());
+        assert!(by_invoice(50_000, &inv, &[part(1, -1)], true).is_err());
+        // Over the balance is allowed once the user said yes.
+        assert_eq!(
+            by_invoice(100_001, &inv, &[part(1, 100_001)], true).unwrap(),
+            vec![100_001]
+        );
     }
 
     #[test]
