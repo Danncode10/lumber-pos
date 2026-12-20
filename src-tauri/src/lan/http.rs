@@ -560,7 +560,7 @@ async fn run_command<R: Runtime>(
             &arg::<String>(a, "query")?,
             arg::<Option<i64>>(a, "limit")?.unwrap_or(20),
         )),
-        "inv_ref_next" => json(crate::db::inv_ref::next(db)),
+        "inv_ref_next" => json(crate::db::inv_ref::next(db, &arg::<String>(a, "last")?)),
         "inv_ref_help" => json(crate::db::inv_ref::help(db, &arg::<String>(a, "typed")?)),
         "booklet_of" => json(crate::db::invoice_control::booklet_of(
             db,

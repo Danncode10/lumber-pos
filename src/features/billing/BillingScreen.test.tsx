@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { UserContext } from "../auth/AuthGate";
 import { BillingScreen } from "./BillingScreen";
+import { lastInvRef } from "../../lib/lastInvRef";
 import { bookletsApi, invRefApi, itemTermsApi, customersApi, pricesApi, productsApi, salesApi, type Discount, type LineAdjust, type Product, type Quote, type Sale } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
@@ -84,6 +85,7 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     customers.search.mockResolvedValue([]);
     vi.mocked(bookletsApi).of.mockResolvedValue({ controlNo: null, outside: false });
     vi.mocked(invRefApi).next.mockResolvedValue("");
+    lastInvRef.set("");
     vi.mocked(invRefApi).help.mockResolvedValue({ taken: false, free: [] });
     products.list.mockResolvedValue({ items: [coupling, elbow], total: 2 });
     sales.quote.mockImplementation(async (lines, discount) => quoteOf(lines as never, discount));
@@ -91,21 +93,30 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     vi.mocked(itemTermsApi.list).mockResolvedValue([]);
   });
 
-  it("fills INV REF NO with the next number, and offers free marked ones when it is used", async () => {
-    vi.mocked(invRefApi).next.mockResolvedValue("19104");
+  it("INV REF NO starts blank, offers free marked ones when used, and after SAVE follows the saved one's pattern", async () => {
+    vi.mocked(invRefApi).next.mockImplementation(async (last: string) => (last === "19103dr//" ? "19104dr//" : ""));
     vi.mocked(invRefApi).help.mockImplementation(async (typed: string) =>
-      typed === "19103" ? { taken: true, free: ["19103**", "19103dr//"] } : { taken: false, free: [] },
+      typed === "19103" ? { taken: true, free: ["19103dr", "19103dr//"] } : { taken: false, free: [] },
     );
+    sales.checkout.mockResolvedValue(saved({ invRef: "19103dr//" }));
     render(<BillingScreen store={null} onClose={() => {}} />);
-    const box = (await screen.findByLabelText("INV REF NO")) as HTMLInputElement;
-    await waitFor(() => expect(box.value).toBe("19104"));
-    expect(screen.queryByRole("status", { name: "INV REF NO already used" })).toBeNull();
+    await screen.findByText("TEST COUPLING 1");
+    const box = screen.getByLabelText("INV REF NO") as HTMLInputElement;
+    // No pattern yet since the app opened: blank, nothing guessed from old invoices.
+    expect(box.value).toBe("");
+    expect(vi.mocked(invRefApi).next).not.toHaveBeenCalled();
     fireEvent.change(box, { target: { value: "19103" } });
     const note = await screen.findByRole("status", { name: "INV REF NO already used" });
     expect(note.textContent).toContain("19103 is already used");
-    expect(note.textContent).toContain("SAVE will add a mark: 19103**");
+    expect(note.textContent).toContain("SAVE will add a mark: 19103dr");
     fireEvent.click(within(note).getByRole("button", { name: "19103dr//" }));
     expect(box.value).toBe("19103dr//");
+    await addLine("1");
+    fireEvent.click(screen.getByRole("button", { name: "SAVE" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Billing" })).getByRole("button", { name: "Yes" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Next invoice" }));
+    await waitFor(() => expect((screen.getByLabelText("INV REF NO") as HTMLInputElement).value).toBe("19104dr//"));
+    expect(vi.mocked(invRefApi).next).toHaveBeenCalledWith("19103dr//");
   });
 
   it("SAVE keeps a used INV REF NO by adding the first free mark after it", async () => {

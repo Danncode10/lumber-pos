@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { bookletsApi, customersApi, invRefApi, type RefHelp, pricesApi, productsApi, salesApi, type DatedPrices, type Discount, type BookletOf, type Customer, type InvType, type LineAdjust, type PaymentMethod, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
+import { lastInvRef } from "../../lib/lastInvRef";
 import { NOT_COUNTED_HINT, PAYMENT_LABELS, qty as showQty, stockText, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { AddItem, useNoItem } from "../products/AddItem";
@@ -181,10 +182,14 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     return () => window.clearTimeout(t);
   }, [load]);
 
-  /** Put the next INV REF NO in the box (one more than the last invoice saved), if staff haven't typed one. */
+  /**
+   * Put the next INV REF NO in the box, if staff haven't typed one: after the one saved last since the app opened,
+   * with the same mark (1234567dr// → 1234568dr//, or 1234568dr/// when that is used). Blank until then.
+   */
   const fillNextRef = useCallback(() => {
+    if (!lastInvRef.get()) return;
     invRefApi
-      .next()
+      .next(lastInvRef.get())
       .then((n) => setInvRef((cur) => (cur === "" ? n : cur)))
       .catch(() => {});
   }, []);
@@ -424,6 +429,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
           soldAt: date === today() ? null : new Date(`${date}T12:00:00`).getTime(),
         },
       });
+      lastInvRef.set(done.invRef);
       setSale(done);
     } catch (e) {
       setSaveError(e as AppError);

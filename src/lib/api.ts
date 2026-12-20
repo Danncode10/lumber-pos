@@ -232,7 +232,8 @@ export const bookletsApi = {
 /** INV REF NO help in Customer Sales Entry: the next number to type, and free marked versions of a used one. */
 export type RefHelp = { taken: boolean; free: string[] };
 export const invRefApi = {
-  next: () => call<string>("inv_ref_next"),
+  /** The next INV REF NO after `last` (the one saved last): same mark, grown if used. Empty for "". */
+  next: (last: string) => call<string>("inv_ref_next", { last }),
   help: (typed: string) => call<RefHelp>("inv_ref_help", { typed }),
 };
 

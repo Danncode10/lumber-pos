@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { TabletApp } from "./TabletApp";
 import { today } from "../lib/format";
 import { addDays } from "../lib/terms";
+import { lastInvRef } from "../lib/lastInvRef";
 
 // Made-up store data (never real store data).
 const me = { user: { id: 2, username: "ana", staffName: "Sample Ana", level: "cashier" }, storeName: "Sample Store" };
@@ -18,6 +19,7 @@ let routes: Record<string, Route>;
 const calls: { path: string; body: unknown }[] = [];
 
 beforeEach(() => {
+  lastInvRef.set("");
   calls.length = 0;
   routes = {
     "GET /api/me": () => ({ status: 401, json: { kind: "logged_off", message: "Log on first." } }),
@@ -144,16 +146,18 @@ describe("cashier tablet (8.2)", () => {
     expect(screen.getByRole("button", { name: /SUPPLIER/ }).textContent).toContain("NEW HARDWARE");
   });
 
-  it("Sell: INV REF NO takes letters, fills the next number, and a used one is saved with a mark", async () => {
+  it("Sell: INV REF NO takes letters, a used one is saved with a mark, and the next one follows it", async () => {
     routes["GET /api/me"] = () => ({ status: 200, json: me });
-    routes["POST /api/cmd/inv_ref_next"] = () => ({ status: 200, json: "19104" });
+    routes["POST /api/cmd/inv_ref_next"] = (b) => ({ status: 200, json: (b as { last: string }).last === "ALEX 01/" ? "ALEX 02/" : "" });
+    routes["POST /api/checkout"] = (b) => ({ status: 200, json: { invRef: (b as { invoice: { invRef: string } }).invoice.invRef, totals: { totalCents: 5_000 } } });
     routes["POST /api/cmd/inv_ref_help"] = (b) =>
       (b as { typed: string }).typed === "ALEX 01" ? { status: 200, json: { taken: true, free: ["ALEX 01/", "ALEX 01//"] } } : { status: 200, json: { taken: false, free: [] } };
     render(<TabletApp />);
     fireEvent.click(await screen.findByRole("button", { name: /TEST COUPLING 1/ }));
     fireEvent.click(within(screen.getByRole("dialog", { name: "TEST COUPLING 1" })).getByRole("button", { name: "Accept" }));
     const ref = screen.getByLabelText("INV REF NO") as HTMLInputElement;
-    await vi.waitFor(() => expect(ref.value).toBe("19104"));
+    expect(ref.value).toBe("");
+    expect(calls.some((c) => c.path === "/api/cmd/inv_ref_next")).toBe(false);
     expect(ref.getAttribute("inputmode")).toBeNull();
     fireEvent.change(ref, { target: { value: "ALEX 01" } });
     const note = await screen.findByRole("status", { name: "INV REF NO already used" });
@@ -165,6 +169,7 @@ describe("cashier tablet (8.2)", () => {
     fireEvent.click(within(ask).getByRole("button", { name: "Yes" }));
     await vi.waitFor(() => expect(calls.some((c) => c.path === "/api/checkout")).toBe(true));
     expect((calls.find((c) => c.path === "/api/checkout")!.body as { invoice: { invRef: string } }).invoice.invRef).toBe("ALEX 01/");
+    await vi.waitFor(() => expect((screen.getByLabelText("INV REF NO") as HTMLInputElement).value).toBe("ALEX 02/"));
   });
 
   it("CHARGE needs the customer and terms before SAVE", async () => {

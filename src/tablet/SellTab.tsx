@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useCallback, useRef, type ReactNode } from "react";
 import { invRefApi, salesApi, type RefHelp, type Discount, type InvType, type Level, type LineAdjust, type PaymentMethod, type PriceLevel, type Product, type Quote } from "../lib/api";
 import type { AppError } from "../lib/errors";
+import { lastInvRef } from "../lib/lastInvRef";
 import { PAYMENT_LABELS, peso, qty as showQty, today } from "../lib/format";
 import { daysTerms } from "../lib/terms";
 import { ErrorBanner } from "../components/ErrorBanner";
@@ -48,10 +49,11 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
   const [invRef, setInvRef] = useState("");
   /** The typed INV REF NO is already used: the free marked versions (`19103/`, `19103dr//`); SAVE uses the first. */
   const [refHelp, setRefHelp] = useState<RefHelp | null>(null);
-  /** Put the next INV REF NO in the box (one more than the last invoice saved), if nothing is typed yet. */
+  /** Put the next INV REF NO in the box (after the one saved last on this tablet, same mark), if nothing is typed yet. */
   const fillNextRef = useCallback(() => {
+    if (!lastInvRef.get()) return;
     invRefApi
-      .next()
+      .next(lastInvRef.get())
       .then((n) => setInvRef((cur) => (cur === "" ? n : cur)))
       .catch(() => {});
   }, []);
@@ -219,6 +221,7 @@ export function SellTab({ encoder, level }: { encoder: string; level: Level }) {
         invoice: { invRef: saveRef, invType, terms: invType === "CASH" ? "CASH" : terms, poNumber: poNumber.trim(), address: address.trim(), encodedBy: "", soldAt: null },
       });
       setDone(`Saved INV REF NO ${sale.invRef} · ${peso(sale.totals.totalCents)}`);
+      lastInvRef.set(sale.invRef);
       clearAll();
       setAsking(false);
       setShowInvoice(false);

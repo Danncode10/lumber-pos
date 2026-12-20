@@ -51,8 +51,9 @@ Details** (Qty, Sdesc, Uprc, Tamount, Disc); select one for **REMOVE DETAIL** or
 Quantities show as 2 or 0.5 (half and quarter quantities are allowed); money shows with ₱.
 **SAVE** asks "Are you sure all detail are correct and final", re-prices from the database in one
 transaction, refuses a blank INV REF NO, and prints the slip. INV REF NO takes letters too (ALEX 01); one already
-used is saved with the first free mark after it (19103/, 19103//, 19103///, 19103dr, 19103dr/, 19103dr//, then more
-slashes), and the "are you sure" window says so. CASH is paid in full and starts on
+used is saved with the first free mark after it (19103dr, 19103dr/, 19103dr//, 19103dr///, 19103/, 19103//, then more
+slashes), and the "are you sure" window says so. INV REF NO is blank when the app opens; after a SAVE the next invoice
+gets the next number with the same mark (1234567dr// → 1234568dr//; 1234568dr/// if that is used), PC and tablet. CASH is paid in full and starts on
 "Cash / Walk-in", or type any customer name; CHARGE needs TERMS (the list, or **Other days or due date…**: any number of days or a picked due date) and a CUSTOMER and is owed. As you type
 in CUSTOMER, known customers are suggested and picking one fills ADDRESS if it is empty; any new customer
 (other than "Cash / Walk-in") is added to the list with its ADDRESS when the invoice is saved. Like the

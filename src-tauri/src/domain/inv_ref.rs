@@ -35,25 +35,55 @@ pub fn base(inv_ref: &str) -> &str {
         .trim_end_matches(|c: char| matches!(c, '/' | '*' | '.') || c.is_whitespace())
 }
 
-/// The marks they put after a repeated number, in the order we offer them: `/`, `//`, `///`, `dr`, `dr/`, `dr//`,
-/// `*`, `**`, then more and more slashes (`////`, `dr///`, ...) for as long as the INV REF NO fits.
+/// The marks they put after a repeated number, in the order we offer them: `dr`, `dr/`, `dr//`, `dr///`, `/`, `//`,
+/// `///`, `*`, `**`, then more and more slashes (`dr////`, `////`, ...) for as long as the INV REF NO fits.
 pub fn variants(base: &str) -> Vec<String> {
     if base.is_empty() {
         return vec![];
     }
-    let mut marks: Vec<String> = ["/", "//", "///", "dr", "dr/", "dr//", "*", "**"]
+    let mut marks: Vec<String> = ["dr", "dr/", "dr//", "dr///", "/", "//", "///", "*", "**"]
         .iter()
         .map(|m| (*m).to_string())
         .collect();
     for n in 4..=MAX_INV_REF_LEN {
+        marks.push(format!("dr{}", "/".repeat(n)));
         marks.push("/".repeat(n));
-        marks.push(format!("dr{}", "/".repeat(n - 1)));
     }
     marks
         .into_iter()
         .map(|m| format!("{base}{m}"))
         .filter(|v| v.chars().count() <= MAX_INV_REF_LEN)
         .collect()
+}
+
+/// What follows the INV REF NO saved last, in the order to try (the first one not used wins): the next number with
+/// the same mark (`1234567dr//` → `1234568dr//`), then that mark grown by one (`1234568dr///`, `1234568dr////` ...).
+/// A mark ending in `*` or `.` grows by that sign; any other mark, or none, grows by `/`. Empty when the last one
+/// doesn't start with a number (nothing to count on).
+pub fn following(last: &str) -> Vec<String> {
+    let last = last.trim();
+    let Some(digits) = lead_digits(last) else {
+        return vec![];
+    };
+    let Some(n) = bump(digits) else {
+        return vec![];
+    };
+    let mut mark = last[digits.len()..].to_string();
+    let grow = mark
+        .chars()
+        .last()
+        .filter(|c| matches!(c, '*' | '.'))
+        .unwrap_or('/');
+    let mut out = Vec::new();
+    loop {
+        let candidate = format!("{n}{mark}");
+        if candidate.chars().count() > MAX_INV_REF_LEN {
+            break;
+        }
+        out.push(candidate);
+        mark.push(grow);
+    }
+    out
 }
 
 #[cfg(test)]
@@ -88,12 +118,27 @@ mod tests {
     #[test]
     fn variants_are_the_marks_after_the_number_with_more_slashes_as_needed() {
         let v = variants("19103");
-        assert_eq!(&v[..4], ["19103/", "19103//", "19103///", "19103dr"]);
+        assert_eq!(
+            &v[..5],
+            ["19103dr", "19103dr/", "19103dr//", "19103dr///", "19103/"]
+        );
         assert!(v.contains(&"19103dr//".to_string()));
         assert!(v.contains(&"19103////".to_string()));
         assert!(v.contains(&"19103/////".to_string()));
         assert!(v.iter().all(|x| x.len() <= MAX_INV_REF_LEN));
-        assert_eq!(variants("ALEX 01")[0], "ALEX 01/");
+        assert_eq!(variants("ALEX 01")[0], "ALEX 01dr");
         assert!(variants("").is_empty());
+    }
+
+    #[test]
+    fn following_keeps_the_mark_and_grows_it_when_needed() {
+        let f = following("1234567dr//");
+        assert_eq!(&f[..3], ["1234568dr//", "1234568dr///", "1234568dr////"]);
+        assert!(f.iter().all(|x| x.len() <= MAX_INV_REF_LEN));
+        assert_eq!(&following("19103")[..2], ["19104", "19104/"]);
+        assert_eq!(&following("19103**")[..2], ["19104**", "19104***"]);
+        assert_eq!(&following("0099dr")[..2], ["0100dr", "0100dr/"]);
+        assert!(following("ALEX 01").is_empty());
+        assert!(following("").is_empty());
     }
 }

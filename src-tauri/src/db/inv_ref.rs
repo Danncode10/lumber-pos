@@ -1,7 +1,7 @@
 //! INV REF NO help for Customer Sales Entry: the next number to type, and free marked numbers when one is taken.
 
 use super::Db;
-use crate::domain::inv_ref::{base, bump, lead_digits, variants};
+use crate::domain::inv_ref::{base, following, variants};
 use crate::error::AppResult;
 use rusqlite::{Connection, params};
 use serde::Serialize;
@@ -15,26 +15,15 @@ fn taken(conn: &Connection, inv_ref: &str) -> AppResult<bool> {
     )?)
 }
 
-/// The next INV REF NO to type: one more than the last invoice saved with a number, skipping numbers already
-/// used. Empty when nothing was saved yet.
-pub fn next(db: &Db) -> AppResult<String> {
+/// The next INV REF NO after the one saved last on this screen (`last`): the next number with the same mark, grown
+/// when that one is used (`1234567dr//` → `1234568dr//`, or `1234568dr///` if taken). Empty when nothing was saved yet
+/// since the screen opened, or no free one is found.
+pub fn next(db: &Db, last: &str) -> AppResult<String> {
     let conn = db.conn();
-    let last: Option<String> = conn
-        .query_row(
-            "SELECT inv_ref FROM sales WHERE inv_ref GLOB '[0-9]*' ORDER BY id DESC LIMIT 1",
-            [],
-            |r| r.get(0),
-        )
-        .ok();
-    let Some(mut digits) = last.as_deref().and_then(lead_digits).map(str::to_owned) else {
-        return Ok(String::new());
-    };
-    for _ in 0..200 {
-        let Some(n) = bump(&digits) else { break };
-        if !taken(&conn, &n)? {
-            return Ok(n);
+    for candidate in following(last) {
+        if !taken(&conn, &candidate)? {
+            return Ok(candidate);
         }
-        digits = n;
     }
     Ok(String::new())
 }
@@ -84,17 +73,15 @@ mod tests {
     }
 
     #[test]
-    fn next_is_one_more_than_the_last_and_skips_used_numbers() {
+    fn next_follows_the_last_saved_and_its_mark() {
         let db = store();
-        assert_eq!(next(&db).unwrap(), "");
-        charge(&db, "19103", 1.0);
-        assert_eq!(next(&db).unwrap(), "19104");
-        // 19105 was already used by an older paper: skip it.
-        charge(&db, "19105", 1.0);
-        charge(&db, "19103dr", 1.0);
-        assert_eq!(next(&db).unwrap(), "19104");
+        assert_eq!(next(&db, "").unwrap(), "");
+        assert_eq!(next(&db, "1234567dr//").unwrap(), "1234568dr//");
+        charge(&db, "1234568dr//", 1.0);
+        assert_eq!(next(&db, "1234567dr//").unwrap(), "1234568dr///");
         charge(&db, "19104", 1.0);
-        assert_eq!(next(&db).unwrap(), "19106");
+        assert_eq!(next(&db, "19103").unwrap(), "19104/");
+        assert_eq!(next(&db, "ALEX 01").unwrap(), "");
     }
 
     #[test]
@@ -112,7 +99,7 @@ mod tests {
         );
         let h = help(&db, "19103").unwrap();
         assert!(h.taken);
-        assert_eq!(h.free[..3], ["19103/", "19103//", "19103///"]);
+        assert_eq!(h.free[..3], ["19103dr/", "19103dr//", "19103dr///"]);
         assert!(!h.free.contains(&"19103dr".to_string()));
         assert!(!h.free.contains(&"19103*".to_string()));
         // Typing a marked one that is taken offers the same family.
@@ -130,11 +117,14 @@ mod tests {
         charge(&db, "ALEX 01", 1.0);
         let h = help(&db, "ALEX 01").unwrap();
         assert!(h.taken);
-        assert_eq!(h.free[0], "ALEX 01/");
+        assert_eq!(h.free[0], "ALEX 01dr");
         charge(&db, "500", 1.0);
-        for m in ["/", "//", "///", "dr", "dr/", "dr//", "*", "**"] {
+        for m in ["dr", "dr/", "dr//", "dr///", "/", "//", "///", "*", "**"] {
             charge(&db, &format!("500{m}"), 1.0);
         }
-        assert_eq!(help(&db, "500").unwrap().free[..2], ["500////", "500dr///"]);
+        assert_eq!(
+            help(&db, "500").unwrap().free[..2],
+            ["500dr////", "500////"]
+        );
     }
 }

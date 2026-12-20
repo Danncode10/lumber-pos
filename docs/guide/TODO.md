@@ -20,10 +20,10 @@ Changes that staff never see (refactors, tests, build) don't go here.
 
 ## Pending
 
-- **Customer Sales Entry and Tablet Sell** (Selling lesson, Tablet lesson): INV REF NO takes letters; a used number is saved with the first free mark (19103/), shown in the yes/no window; the tablet fills in the next number. log: docs/WORKLOG.md 2026-12-20 · INV REF NO: letters, and a used number gets the next free mark
+- **Customer Sales Entry and Tablet Sell** (Selling lesson, Tablet lesson): INV REF NO takes letters; a used number is saved with the first free mark (19103dr), shown in the yes/no window; blank when the app opens, then after each SAVE the next number with the same mark (1234567dr// → 1234568dr//). log: docs/WORKLOG.md 2026-12-20 · INV REF NO: letters, and a used number gets the next free mark
 - **Tablet Receive** (Tablet lesson): SUPPLIER opens a list to tap (search, Show more, + Add supplier). log: docs/WORKLOG.md 2026-12-20 · Tablet Receive: a real supplier list
 - **About** (Settings and support lesson): the feature request window, December 18, 2026 to June 18, 2027. log: docs/WORKLOG.md 2026-12-20 · About: feature request window
-- **Customer Sales Entry** (Selling lesson): INV REF NO is filled with the next number; a used number offers free marked ones; ↓/↑ move in the Qty window. log: docs/WORKLOG.md 2026-12-20 · Customer Sales Entry: next INV REF NO, used numbers, arrow keys in the Qty window
+- **Customer Sales Entry** (Selling lesson): a used INV REF NO offers free marked ones; ↓/↑ move in the Qty window. log: docs/WORKLOG.md 2026-12-20 · Customer Sales Entry: next INV REF NO, used numbers, arrow keys in the Qty window
 - **Payment ▸ Customer / Supplier** (Payments lesson): the Payment amount of each invoice can be typed (one invoice paid by several checks; TOTAL PAYMENT follows). log: docs/WORKLOG.md 2026-12-20 · Payment ▸ Customer / Supplier: type the amount paid on each invoice
 
 ### Phase 1: the owner's first features

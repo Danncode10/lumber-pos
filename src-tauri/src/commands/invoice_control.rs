@@ -38,10 +38,10 @@ pub async fn booklet_of(db: State<'_, Db>, inv_ref: String) -> AppResult<Booklet
     invoice_control::booklet_of(&db, &inv_ref)
 }
 
-/// The next INV REF NO to type in Customer Sales Entry.
+/// The next INV REF NO to type in Customer Sales Entry, after the one saved last on the screen.
 #[tauri::command]
-pub async fn inv_ref_next(db: State<'_, Db>) -> AppResult<String> {
-    crate::db::inv_ref::next(&db)
+pub async fn inv_ref_next(db: State<'_, Db>, last: String) -> AppResult<String> {
+    crate::db::inv_ref::next(&db, &last)
 }
 
 /// Is the typed INV REF NO used, and which marked versions (`19103*`, `19103dr//`) are free?

@@ -31,6 +31,20 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-20 · INV REF NO follows the last saved one (blank when the app opens)
+
+**What staff see:** opening Customer Sales Entry (PC) or Sell (tablet) after starting the app, INV REF NO is blank: staff type the first paper's number. After SAVE, the next invoice already holds the next number **with the same mark**: saved 1234567dr// → next shows 1234568dr//. If 1234568dr// is already used, it shows 1234568dr/// instead, and from then on the pattern is dr///. Staff can still type over it. The store asked for this (2026-12-20): their papers run in order every day, and typing each one is a hassle, but guessing from old invoices put a wrong number in the box (it showed 990003 on opening).
+**How it works:** the screen remembers the INV REF NO it saved last until the app is closed (each PC and tablet its own). The next one = leading number + 1 (zeros kept), same mark after it; while that is used, the mark grows by one sign: a slash, or the mark's own last sign for `*` and `.` (19103** → 19104**, then 19104***). A mark-less number grows into 19104/. A first number that starts with a letter (ALEX 01) gives no suggestion. A used number typed by hand offers dr, dr/, dr//, dr///, /, //, ///, *, ** and then more slashes; SAVE uses the first free one.
+**Rules and checks:** only a suggestion; never blank on SAVE, one invoice per INV REF NO, as before.
+**Why this way:** the earlier version counted on from the newest invoice in the whole database, which is wrong on opening (old or other machine's numbers); the store's way is "follow the paper I just did".
+**Where in the code:** `domain/inv_ref.rs` (`following`, `variants` order) → `db/inv_ref.rs` (`next(db, last)`) → `commands/invoice_control.rs` (`inv_ref_next` takes `last`) and the tablet's `/api/cmd/inv_ref_next` → `src/lib/lastInvRef.ts` → `BillingScreen.tsx`, `src/tablet/SellTab.tsx`.
+**Tests:** `domain::inv_ref::following_keeps_the_mark_and_grows_it_when_needed`, `db::inv_ref::next_follows_the_last_saved_and_its_mark`, `BillingScreen.test.tsx` (blank on open, 19103dr// → 19104dr//), `TabletApp.test.tsx` (ALEX 01/ → ALEX 02/ shown from the PC's answer).
+**Commits:** feat/payment-per-invoice-amounts.
+**Guide:** line in `docs/guide/TODO.md` updated.
+**Open:** none.
+
+---
+
 ## 2026-12-20 · About: feature request window
 
 **What staff see:** About (top right) says, under the developer's name: "You can suggest new features from December 18, 2026 up to June 18, 2027. After that, you can still keep and use the software, but adding new features is no longer available." Asked for by the user.
