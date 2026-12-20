@@ -73,7 +73,7 @@ export const tabletApi = {
   low: () => call<LowStock>("/api/low"),
   /** The item's Stock Movement, last 90 days. */
   moves: (id: number) => call<StockLedger>(`/api/moves?id=${id}`),
-  suppliers: (search: string) => call<{ items: PartyRow[]; total: number }>(`/api/suppliers${q(search)}`),
+  suppliers: (search: string, offset = 0) => call<{ items: PartyRow[]; total: number }>(`/api/suppliers${q(search, offset)}`),
   addSupplier: (name: string) => call<PartyRow>("/api/suppliers", { method: "POST", body: { name } }),
   /** Receive tab: a delivery from a supplier (Purchase Entry); stock goes up at once. */
   receive: (input: PurchaseInput) => call<Purchase>("/api/purchase", { method: "POST", body: input }),

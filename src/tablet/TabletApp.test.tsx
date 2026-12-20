@@ -110,7 +110,10 @@ describe("cashier tablet (8.2)", () => {
     render(<TabletApp />);
     fireEvent.click(await screen.findByRole("button", { name: "Receive" }));
     fireEvent.click(await screen.findByRole("button", { name: "Receive TEST COUPLING 1" }));
-    fireEvent.change(screen.getByLabelText("SUPPLIER"), { target: { value: "SAMPLE SUPPLY" } });
+    // A real list of suppliers to tap (phones don't show browser suggestion lists).
+    fireEvent.click(screen.getByRole("button", { name: /SUPPLIER/ }));
+    fireEvent.click(await within(screen.getByRole("dialog", { name: "Suppliers" })).findByRole("button", { name: "SAMPLE SUPPLY" }));
+    expect(screen.queryByRole("dialog", { name: "Suppliers" })).toBeNull();
     fireEvent.change(screen.getByLabelText("INV REF NO"), { target: { value: "DR-7" } });
     fireEvent.change(screen.getByLabelText("Qty of TEST COUPLING 1"), { target: { value: "12" } });
     await vi.waitFor(() => expect(screen.getByRole("button", { name: "SAVE" })).toHaveProperty("disabled", false));
@@ -122,6 +125,23 @@ describe("cashier tablet (8.2)", () => {
       invRef: "DR-7",
       lines: [{ productId: 1, qty: 12, costCents: 1_800, retailCents: 2_500, freightCents: 0 }],
     });
+  });
+
+  it("Receive: + Add supplier saves a new one and picks it", async () => {
+    routes["GET /api/me"] = () => ({ status: 200, json: me });
+    routes["GET /api/suppliers"] = () => ({ status: 200, json: { items: [], total: 0 } });
+    routes["POST /api/suppliers"] = (b) => ({ status: 200, json: { id: 4, name: (b as { name: string }).name, code: "2" } });
+    render(<TabletApp />);
+    fireEvent.click(await screen.findByRole("button", { name: "Receive" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Receive TEST COUPLING 1" }));
+    fireEvent.click(screen.getByRole("button", { name: /SUPPLIER/ }));
+    const picker = screen.getByRole("dialog", { name: "Suppliers" });
+    expect(await within(picker).findByText(/No suppliers yet/)).toBeTruthy();
+    fireEvent.change(within(picker).getByLabelText("Search suppliers"), { target: { value: "NEW  HARDWARE" } });
+    fireEvent.click(await within(picker).findByRole("button", { name: /\+ Add supplier: NEW HARDWARE/ }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Suppliers" })).toBeNull());
+    expect(calls.find((c) => c.path === "/api/suppliers" && c.body)!.body).toEqual({ name: "NEW HARDWARE" });
+    expect(screen.getByRole("button", { name: /SUPPLIER/ }).textContent).toContain("NEW HARDWARE");
   });
 
   it("Sell: INV REF NO takes letters, fills the next number, and a used one is saved with a mark", async () => {

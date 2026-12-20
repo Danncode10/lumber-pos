@@ -690,7 +690,7 @@ async fn item_moves<R: Runtime>(
     )?))
 }
 
-/// Receive tab: suppliers by name.
+/// Receive tab: suppliers by name, 30 at a time (`offset` for more).
 async fn find_suppliers<R: Runtime>(
     State(app): State<AppHandle<R>>,
     headers: HeaderMap,
@@ -701,8 +701,8 @@ async fn find_suppliers<R: Runtime>(
         &app.state::<Db>(),
         Party::Supplier,
         &f.q,
-        0,
-        20,
+        f.offset.max(0),
+        30,
     )?))
 }
 

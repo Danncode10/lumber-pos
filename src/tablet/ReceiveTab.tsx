@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { InvType, PartyRow, Product } from "../lib/api";
 import type { AppError } from "../lib/errors";
 import { peso, qty as showQty, toCents } from "../lib/format";
@@ -21,7 +21,7 @@ export function ReceiveTab() {
   const list = useItems(search);
   const [lines, setLines] = useState<Line[]>([]);
   const [supplier, setSupplier] = useState("");
-  const [found, setFound] = useState<PartyRow[]>([]);
+  const [choosingSupplier, setChoosingSupplier] = useState(false);
   const [invRef, setInvRef] = useState("");
   const [invType, setInvType] = useState<InvType>("CASH");
   const [days, setDays] = useState("30");
@@ -32,27 +32,6 @@ export function ReceiveTab() {
   const [error, setError] = useState<AppError | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      tabletApi
-        .suppliers(supplier.trim())
-        .then((p) => setFound(p.items))
-        .catch(() => setFound([]));
-    }, 250);
-    return () => clearTimeout(t);
-  }, [supplier]);
-
-  const known = found.some((s) => s.name.toLowerCase() === supplier.trim().toLowerCase());
-  const addSupplier = async () => {
-    setError(null);
-    try {
-      const s = await tabletApi.addSupplier(supplier.trim());
-      setSupplier(s.name);
-      setFound((f) => [s, ...f]);
-    } catch (e) {
-      setError(e as AppError);
-    }
-  };
 
   const add = (p: Product) => {
     setDone(null);
@@ -77,9 +56,7 @@ export function ReceiveTab() {
 
   const missing = !supplier.trim()
     ? "Pick the SUPPLIER."
-    : !known
-      ? `"${supplier.trim()}" is not in the supplier list yet: tap + Add supplier.`
-      : !invRef.trim()
+    : !invRef.trim()
         ? "Type the INV REF NO (the number on their receipt)."
         : lines.length === 0
           ? "Tap the items that came in."
@@ -196,20 +173,15 @@ export function ReceiveTab() {
           </button>
         </div>
         <div className="tform">
-          <label className="tfield">
-            <span>SUPPLIER</span>
-            <input list="tab-suppliers" value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder="Type to find" />
-            <datalist id="tab-suppliers">
-              {found.map((s) => (
-                <option key={s.id} value={s.name} />
-              ))}
-            </datalist>
-          </label>
-          {supplier.trim() && !known && (
-            <button type="button" className="tbtn tbtn--ghost" onClick={() => void addSupplier()}>
-              + Add supplier “{supplier.trim()}”
+          <div className="tfield">
+            <span id="tab-supplier-label">SUPPLIER</span>
+            <button type="button" className="tpickbox" aria-labelledby="tab-supplier-label" aria-describedby="tab-supplier-now" onClick={() => setChoosingSupplier(true)}>
+              <span id="tab-supplier-now" className={supplier ? "" : "tmuted"}>
+                {supplier || "Tap to pick the supplier"}
+              </span>
+              <span className="tpickbox__go">Suppliers ›</span>
             </button>
-          )}
+          </div>
           <label className="tfield">
             <span>INV REF NO</span>
             <input value={invRef} onChange={(e) => setInvRef(e.target.value)} placeholder="Number on their receipt" />
@@ -298,6 +270,16 @@ export function ReceiveTab() {
         </button>
       )}
 
+      {choosingSupplier && (
+        <SupplierPicker
+          onPick={(name) => {
+            setSupplier(name);
+            setChoosingSupplier(false);
+          }}
+          onClose={() => setChoosingSupplier(false)}
+        />
+      )}
+
       {asking && (
         <div className="tbackdrop" role="dialog" aria-modal="true" aria-label="Save delivery">
           <div className="tpanel tdialog">
@@ -324,6 +306,98 @@ export function ReceiveTab() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * SUPPLIER: the store's suppliers by name, 30 at a time (more with Show more); typing finds them. One that isn't in the
+ * list yet: "+ Add supplier" saves it now (Activity Log: Supplier added) and picks it. A real list, not a browser
+ * suggestion list: those don't show on many phones and tablets (the store, 2026-12-20).
+ */
+function SupplierPicker({ onPick, onClose }: { onPick: (name: string) => void; onClose: () => void }) {
+  const [search, setSearch] = useState("");
+  const [rows, setRows] = useState<PartyRow[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [more, setMore] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<AppError | null>(null);
+  const req = useRef(0);
+
+  const load = useCallback((text: string) => {
+    const n = ++req.current;
+    setError(null);
+    tabletApi
+      .suppliers(text.trim())
+      .then((p) => {
+        if (n !== req.current) return;
+        setRows(p.items);
+        setTotal(p.total);
+      })
+      .catch((e: AppError) => n === req.current && setError(e));
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(() => load(search), search ? 250 : 0);
+    return () => clearTimeout(t);
+  }, [search, load]);
+  const next = () => {
+    if (!rows || more) return;
+    setMore(true);
+    tabletApi
+      .suppliers(search.trim(), rows.length)
+      .then((p) => setRows((old) => [...(old ?? []), ...p.items]))
+      .catch((e: AppError) => setError(e))
+      .finally(() => setMore(false));
+  };
+  const typed = search.trim().replace(/\s+/g, " ");
+  const known = !!rows?.some((s) => s.name.trim().toLowerCase() === typed.toLowerCase());
+  const add = () => {
+    setAdding(true);
+    setError(null);
+    tabletApi
+      .addSupplier(typed)
+      .then((s) => onPick(s.name))
+      .catch((e: AppError) => setError(e))
+      .finally(() => setAdding(false));
+  };
+
+  return (
+    <div className="tbackdrop" role="dialog" aria-modal="true" aria-label="Suppliers" onClick={adding ? undefined : onClose}>
+      <div className="tpanel tpicker" onClick={(e) => e.stopPropagation()}>
+        <div className="tpanel__head">
+          <h2>Suppliers</h2>
+          <button type="button" className="tbtn tbtn--ghost" disabled={adding} onClick={onClose}>
+            Close
+          </button>
+        </div>
+        <SearchBox value={search} onChange={setSearch} label="Search suppliers" placeholder="Type a name to find or add" />
+        <ul className="tpicker__list">
+          {typed && rows && !known && (
+            <li>
+              <button type="button" className="tpicker__row tpicker__row--new" disabled={adding} onClick={add}>
+                <strong>{adding ? "Adding…" : `+ Add supplier: ${typed}`}</strong>
+                <span className="tmuted">Not in the list yet: adds it and picks it</span>
+              </button>
+            </li>
+          )}
+          {rows?.map((s) => (
+            <li key={s.id}>
+              <button type="button" className="tpicker__row" onClick={() => onPick(s.name)}>
+                <strong>{s.name}</strong>
+                {(s.address || s.contact) && <span className="tmuted">{[s.address, s.contact].filter(Boolean).join(" · ")}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {error && <ErrorBanner error={error} onRetry={() => load(search)} />}
+        {!rows && !error && <p className="tmuted tcenter">Loading suppliers…</p>}
+        {rows?.length === 0 && !typed && <p className="tmuted tcenter">No suppliers yet. Type a name to add one.</p>}
+        {rows && rows.length < total && (
+          <button type="button" className="tbtn" disabled={more} onClick={next}>
+            {more ? "Loading…" : "Show more suppliers"}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

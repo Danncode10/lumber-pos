@@ -240,7 +240,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
     (− / +, note optional, **Save count**) and see its **Stock Movement** of the last 90 days. Saved like Product Entry →
     Edit → Stock on Hand (a Count line, an Activity Log line with old → new). Cashiers may count (owner, 2026-12-18).
   - **Receive**: a delivery from a supplier like Purchase Entry: tap an item to add 1 and adjust its Qty right on the
-    list with **− / +** (or type the number), then in **Delivery** pick SUPPLIER (or **+ Add supplier**), INV REF NO,
+    list with **− / +** (or type the number), then in **Delivery** tap SUPPLIER for the list of suppliers (search, Show more, or **+ Add supplier**), INV REF NO,
     CASH / CHARGE with TERMS in days, check Unit Price and Retail (filled from the item); SAVE adds the stock at once.
     Cashiers may receive.
   - **Guide** (top bar): Lesson 11 (The tablet) of the staff guide, the same file the PC's Guide shows.

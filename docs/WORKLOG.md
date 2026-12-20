@@ -31,6 +31,20 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-20 · Tablet Receive: a real supplier list
+
+**What staff see:** on the tablet's Receive → Delivery, SUPPLIER is a box to tap ("Tap to pick the supplier · Suppliers ›"). It opens **Suppliers**: a search box, the suppliers by name (address and contact under each), **Show more suppliers**, and **+ Add supplier: NAME** when the typed name isn't in the list. Tapping one picks it and closes the list. The store said: "walang nagpapakita sa supplier sa web pag add new sa supplier tab" (nothing showed for the supplier on the tablet).
+**How it works:** the old box used the browser's suggestion list (`<datalist>`), which many phone and tablet browsers don't show, so staff saw nothing to pick. The new list loads 30 suppliers at a time from the PC (`/api/suppliers?q=&offset=`); typing searches by name. + Add supplier saves the name on the PC now (Activity Log: Supplier added) and picks it.
+**Rules and checks:** same as before: any staff may add a supplier; SAVE still needs SUPPLIER, INV REF NO and items.
+**Why this way:** the same tap-to-pick list as the Sell tab's Past customers, which works on every browser.
+**Where in the code:** `src/tablet/ReceiveTab.tsx` (`SupplierPicker`), `src/tablet/api.ts` (`suppliers` with offset), `src-tauri/src/lan/http.rs` (`find_suppliers` honours `offset`, 30 a page).
+**Tests:** `TabletApp.test.tsx`: pick a supplier from the list and save; + Add supplier saves a new one and picks it.
+**Commits:** feat/payment-per-invoice-amounts.
+**Guide:** line added to `docs/guide/TODO.md`.
+**Open:** none.
+
+---
+
 ## 2026-12-20 · INV REF NO: letters, and a used number gets the next free mark
 
 **What staff see:** INV REF NO takes letters and numbers on the PC and the tablet (the tablet showed a numbers-only keypad before). Typing one that is already used shows "INV REF NO 19103 is already used. SAVE will add a mark: 19103/. Or pick one:" with other free ones. SAVE then saves it as 19103/, and the "Are you sure" window says "INV REF NO 19103 is already used: this invoice is saved as 19103/". The tablet also fills in the next number, like the PC.
