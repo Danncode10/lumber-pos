@@ -49,6 +49,10 @@ export function AboutDialog({ info, status, onCheck, onClose }: Props) {
         <p className="dialog__text">
           Software Developer: <strong>Lester Dann Lopez</strong>
         </p>
+        <p className="dialog__text" aria-label="Feature requests">
+          You can suggest new features from <strong>December 18, 2026</strong> up to <strong>June 18, 2027</strong>. After that,
+          you can still keep and use the software, but adding new features is no longer available.
+        </p>
         {statusText && (
           <p className="dialog__text" role="status">
             {statusText}

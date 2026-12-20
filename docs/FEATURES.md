@@ -593,7 +593,9 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
   offline too); the bar at the top counts them (kept per staff on that computer). Written from `docs/guide/*.md` (changes waiting to be written up: `docs/guide/TODO.md`).
 
 ## About
-- **About** (top right): version, **Check for updates**, and where the log files are (**Copy log folder** to send when reporting a problem).
+- **About** (top right): version, the feature request window (new features can be suggested from December 18, 2026 up
+  to June 18, 2027; after that the store keeps the software but no new features are added), **Check for updates**, and
+  where the log files are (**Copy log folder** to send when reporting a problem).
 
 ## Always one window
 - Opening the app again brings the open window to the front instead of starting a second copy.

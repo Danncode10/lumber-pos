@@ -31,6 +31,20 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-20 · About: feature request window
+
+**What staff see:** About (top right) says, under the developer's name: "You can suggest new features from December 18, 2026 up to June 18, 2027. After that, you can still keep and use the software, but adding new features is no longer available." Asked for by the user.
+**How it works:** fixed text; nothing turns off on June 18, 2027 (the app keeps working and updating as it is).
+**Rules and checks:** none.
+**Why this way:** the agreement with the store is the period for feature requests, not a licence that stops the app.
+**Where in the code:** `src/features/about/AboutDialog.tsx`.
+**Tests:** `AboutDialog.test.tsx` checks the exact sentence.
+**Commits:** feat/payment-per-invoice-amounts.
+**Guide:** line added to `docs/guide/TODO.md`.
+**Open:** whether bug fixes go on after June 18, 2027 is not written on the screen; say so if it should be.
+
+---
+
 ## 2026-12-20 · Tablet Receive: a real supplier list
 
 **What staff see:** on the tablet's Receive → Delivery, SUPPLIER is a box to tap ("Tap to pick the supplier · Suppliers ›"). It opens **Suppliers**: a search box, the suppliers by name (address and contact under each), **Show more suppliers**, and **+ Add supplier: NAME** when the typed name isn't in the list. Tapping one picks it and closes the list. The store said: "walang nagpapakita sa supplier sa web pag add new sa supplier tab" (nothing showed for the supplier on the tablet).
