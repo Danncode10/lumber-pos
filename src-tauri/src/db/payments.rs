@@ -5,7 +5,9 @@
 use super::{Db, now_ms};
 use crate::domain::money::Cents;
 use crate::domain::parties::Party;
-use crate::domain::payments::{PayMode, PaymentInput, clean, is_pdc, next_check_no, spread};
+use crate::domain::payments::{
+    PayMode, PaymentInput, by_invoice, clean, is_pdc, next_check_no, spread,
+};
 use crate::error::{AppError, AppResult};
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
@@ -268,8 +270,13 @@ pub fn save(db: &Db, input: &PaymentInput) -> AppResult<Payment> {
         }
     }
     picked.sort_by_key(|o| (o.at, o.id));
-    let balances: Vec<Cents> = picked.iter().map(|o| o.balance_cents).collect();
-    let parts = spread(input.amount_cents, &balances)?;
+    let parts = if input.parts.is_empty() {
+        let balances: Vec<Cents> = picked.iter().map(|o| o.balance_cents).collect();
+        spread(input.amount_cents, &balances)?
+    } else {
+        let invoices: Vec<(i64, Cents)> = picked.iter().map(|o| (o.id, o.balance_cents)).collect();
+        by_invoice(input.amount_cents, &invoices, &input.parts)?
+    };
 
     tx.execute(
         "INSERT INTO payments (party, party_id, party_name, paid_at, mode, bank, check_no, check_date, or_no, amount_cents, created_at)
@@ -455,6 +462,7 @@ pub(crate) mod tests {
             or_no: or_no.into(),
             amount_cents: amount,
             invoices,
+            parts: vec![],
         }
     }
 
@@ -513,6 +521,49 @@ pub(crate) mod tests {
             79_000
         );
         assert_eq!(next_id(&db).unwrap(), p.id + 1);
+    }
+
+    #[test]
+    fn one_invoice_paid_by_three_checks_and_an_uneven_split() {
+        use crate::domain::payments::InvoicePart;
+        let db = store();
+        let (a, cid) = charge(&db, "T0001", 2.0); // 530
+        let (b, _) = charge(&db, "T0002", 4.0); // 1,060
+        let part = |invoice_id, amount_cents| InvoicePart {
+            invoice_id,
+            amount_cents,
+        };
+        // Uneven split: ₱100 on the old one, ₱300 on the new one.
+        let mut one = pay(Party::Customer, cid, 40_000, vec![a, b], "OR-1");
+        one.parts = vec![part(b, 30_000), part(a, 10_000)];
+        let p = save(&db, &one).unwrap();
+        assert_eq!(
+            p.lines
+                .iter()
+                .map(|l| (l.inv_ref.as_str(), l.amount_cents))
+                .collect::<Vec<_>>(),
+            vec![("T0001", 10_000), ("T0002", 30_000)]
+        );
+        // The rest of T0001 (₱430) in two more checks; each pays only part of it.
+        for (or, c) in [("OR-2", 20_000), ("OR-3", 23_000)] {
+            let mut x = pay(Party::Customer, cid, c, vec![a], or);
+            x.parts = vec![part(a, c)];
+            save(&db, &x).unwrap();
+        }
+        let open = unpaid(&db, Party::Customer, cid).unwrap();
+        assert_eq!(
+            open.iter()
+                .map(|o| (o.id, o.balance_cents))
+                .collect::<Vec<_>>(),
+            vec![(b, 76_000)]
+        );
+        // Over a balance, or not adding up to the total: refused, nothing saved.
+        let mut bad = pay(Party::Customer, cid, 76_001, vec![b], "OR-4");
+        bad.parts = vec![part(b, 76_001)];
+        assert!(save(&db, &bad).is_err());
+        let mut bad = pay(Party::Customer, cid, 50_000, vec![b], "OR-5");
+        bad.parts = vec![part(b, 40_000)];
+        assert!(save(&db, &bad).is_err());
     }
 
     #[test]

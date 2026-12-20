@@ -45,6 +45,18 @@ pub struct PaymentInput {
     pub amount_cents: Cents,
     /// The invoices (sales) or deliveries (purchases) picked, by id.
     pub invoices: Vec<i64>,
+    /// How much of the TOTAL PAYMENT goes to each invoice, when the user typed it per invoice (one check paying
+    /// part of an invoice, or an uneven split). Empty = spread oldest first.
+    #[serde(default)]
+    pub parts: Vec<InvoicePart>,
+}
+
+/// One invoice's share of a payment.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InvoicePart {
+    pub invoice_id: i64,
+    pub amount_cents: Cents,
 }
 
 /// A payment's details, checked.
@@ -149,6 +161,46 @@ pub fn spread(amount: Cents, balances: &[Cents]) -> AppResult<Vec<Cents>> {
         .collect())
 }
 
+/// Compute: the amounts typed per invoice. Each must be within its balance, and together they must be the TOTAL PAYMENT.
+/// `invoices` is `(id, balance)` of each picked invoice; returns the amounts in that order (0 for an invoice left out).
+pub fn by_invoice(
+    total: Cents,
+    invoices: &[(i64, Cents)],
+    parts: &[InvoicePart],
+) -> AppResult<Vec<Cents>> {
+    let mut out = vec![0; invoices.len()];
+    for part in parts {
+        let at = invoices
+            .iter()
+            .position(|(id, _)| *id == part.invoice_id)
+            .ok_or_else(|| {
+                AppError::invalid("A payment amount belongs to an invoice that is not picked.")
+            })?;
+        if part.amount_cents < 0 {
+            return Err(AppError::invalid("A payment amount cannot be negative."));
+        }
+        out[at] += part.amount_cents;
+    }
+    for (paid, (_, balance)) in out.iter().zip(invoices) {
+        if paid > balance {
+            return Err(AppError::invalid(format!(
+                "A payment of ₱{} is more than that invoice's balance (₱{}).",
+                super::money::pesos(*paid),
+                super::money::pesos(*balance)
+            )));
+        }
+    }
+    let sum: Cents = out.iter().sum();
+    if sum != total {
+        return Err(AppError::invalid(format!(
+            "The amounts per invoice add up to ₱{}, not the TOTAL PAYMENT ₱{}.",
+            super::money::pesos(sum),
+            super::money::pesos(total)
+        )));
+    }
+    Ok(out)
+}
+
 /// A check dated after the day of payment is a post-dated check (PDC).
 pub fn is_pdc(paid_at: i64, check_date: Option<i64>) -> bool {
     check_date.is_some_and(|d| d / 86_400_000 > paid_at / 86_400_000)
@@ -182,7 +234,39 @@ mod tests {
             or_no: " OR-55 ".into(),
             amount_cents: 10_000,
             invoices: vec![1],
+            parts: vec![],
         }
+    }
+
+    #[test]
+    fn typed_amounts_may_split_a_payment_unevenly() {
+        let inv = [(1, 100_000), (2, 80_000)];
+        let part = |id, c| InvoicePart {
+            invoice_id: id,
+            amount_cents: c,
+        };
+        assert_eq!(
+            by_invoice(60_000, &inv, &[part(1, 10_000), part(2, 50_000)]).unwrap(),
+            vec![10_000, 50_000]
+        );
+        // one invoice paid by several checks: this check pays only part of it
+        assert_eq!(
+            by_invoice(15_000, &inv[..1], &[part(1, 15_000)]).unwrap(),
+            vec![15_000]
+        );
+    }
+
+    #[test]
+    fn typed_amounts_are_refused_over_a_balance_or_off_the_total() {
+        let inv = [(1, 100_000)];
+        let part = |id, c| InvoicePart {
+            invoice_id: id,
+            amount_cents: c,
+        };
+        assert!(by_invoice(100_001, &inv, &[part(1, 100_001)]).is_err());
+        assert!(by_invoice(50_000, &inv, &[part(1, 40_000)]).is_err());
+        assert!(by_invoice(50_000, &inv, &[part(9, 50_000)]).is_err());
+        assert!(by_invoice(50_000, &inv, &[part(1, -1)]).is_err());
     }
 
     #[test]

@@ -186,6 +186,7 @@ pub fn update(db: &Db, party: Party, edit: &PaidEdit) -> AppResult<PaidRow> {
             or_no: edit.or_no.clone(),
             amount_cents: edit.amount_cents,
             invoices: vec![edit.line_id],
+            parts: vec![],
         },
         now_ms(),
     )

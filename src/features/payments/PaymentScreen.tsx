@@ -50,6 +50,8 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
   const [orNo, setOrNo] = useState("");
   const [nextId, setNextId] = useState<number | null>(null);
   const [payment, setPayment] = useState("");
+  /** Amounts typed per invoice (id → text). `null` = TOTAL PAYMENT is spread oldest first. */
+  const [typed, setTyped] = useState<Record<number, string> | null>(null);
   const [ask, setAsk] = useState<"save" | "exit" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<AppError | null>(null);
@@ -120,6 +122,7 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
     setAdded([]);
     setTicked(new Set());
     setPayment("");
+    setTyped(null);
     setPickedAdded(null);
     setError(null);
   };
@@ -127,7 +130,20 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
   const totalAmount = added.reduce((s, o) => s + o.balanceCents, 0);
   const paying = toCents(payment);
   const over = added.length > 0 && paying !== null && paying > totalAmount;
-  const split = added.length > 0 && paying !== null && paying > 0 && !over ? spread(paying, added) : null;
+  const spreadSplit = added.length > 0 && paying !== null && paying > 0 && !over ? spread(paying, added) : null;
+  const typedParts = typed ? added.map((o) => toCents(typed[o.id] ?? "") ?? 0) : null;
+  const typedOver = typedParts ? added.findIndex((o, i) => (typedParts[i] ?? 0) > o.balanceCents) : -1;
+  const split = typedParts ? (typedOver < 0 && paying !== null && paying > 0 ? typedParts : null) : spreadSplit;
+
+  /** The user types how much of one invoice this payment pays; the other rows keep what they had. */
+  const editPart = (id: number, text: string) => {
+    const base = typed ?? Object.fromEntries(added.map((o, i) => [o.id, ((spreadSplit?.[i] ?? 0) / 100).toFixed(2)]));
+    const next = { ...base, [id]: text };
+    setTyped(next);
+    const sum = added.reduce((s, o) => s + (toCents(next[o.id] ?? "") ?? 0), 0);
+    setPayment((sum / 100).toFixed(2));
+    setError(null);
+  };
   const leftAfter = split && paying !== null ? totalAmount - paying : null;
 
   const add = () => {
@@ -139,6 +155,7 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
     const next = [...added, ...more].sort((a, b) => a.at - b.at || a.id - b.id);
     const nextTotal = next.reduce((s, o) => s + o.balanceCents, 0);
     setAdded(next);
+    setTyped(null);
     setTicked(new Set());
     setError(null);
     if (!payment || paying === totalAmount) setPayment((nextTotal / 100).toFixed(2));
@@ -148,6 +165,7 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
     const next = added.filter((o) => o.id !== id);
     const nextTotal = next.reduce((s, o) => s + o.balanceCents, 0);
     setAdded(next);
+    setTyped(null);
     setPickedAdded(null);
     if (next.length === 0) setPayment("");
     else if (paying === totalAmount || (paying !== null && paying > nextTotal)) setPayment((nextTotal / 100).toFixed(2));
@@ -157,6 +175,10 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
     const invalid = (message: string) => setError({ kind: "invalid", message });
     if (added.length === 0) return invalid("Add the invoices to pay first.");
     if (paying === null || paying <= 0) return invalid("Type the TOTAL PAYMENT.");
+    if (typedOver >= 0) {
+      const o = added[typedOver];
+      return invalid(`The payment on INV REF NO ${o?.invRef} is more than its balance (${amount(o?.balanceCents ?? 0)}).`);
+    }
     if (paying > totalAmount) {
       return invalid(`The TOTAL PAYMENT ${amount(paying)} is more than the TOTAL AMOUNT of the invoices picked (${amount(totalAmount)}).`);
     }
@@ -183,6 +205,7 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
         orNo,
         amountCents: paying,
         invoices: added.map((o) => o.id),
+        parts: typedParts ? added.map((o, i) => ({ invoiceId: o.id, amountCents: typedParts[i] ?? 0 })) : [],
       });
       cancel();
       setOrNo("");
@@ -413,7 +436,18 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
                       <td className="strong">{o.invRef}</td>
                       <td>{day(o.at)}</td>
                       <td className="num">{plain(o.balanceCents)}</td>
-                      <td className="num strong">{split ? plain(split[i] ?? 0) : ""}</td>
+                      <td className="num strong">
+                        <input
+                          className="input num"
+                          aria-invalid={typedOver === i}
+                          inputMode="decimal"
+                          aria-label={`Payment on ${o.invRef}`}
+                          value={typed ? (typed[o.id] ?? "") : spreadSplit ? ((spreadSplit[i] ?? 0) / 100).toFixed(2) : ""}
+                          onClick={(e) => e.stopPropagation()}
+                          onFocus={(e) => e.currentTarget.select()}
+                          onChange={(e) => editPart(o.id, e.target.value)}
+                        />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -438,6 +472,7 @@ export function PaymentScreen({ party, mayAddBank = true, onExit, onDirty }: { p
                     value={payment}
                     onChange={(e) => {
                       setPayment(e.target.value);
+                      setTyped(null);
                       setError(null);
                     }}
                   />

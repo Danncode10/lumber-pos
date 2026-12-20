@@ -20,6 +20,8 @@ Changes that staff never see (refactors, tests, build) don't go here.
 
 ## Pending
 
+- **Payment ▸ Customer / Supplier** (Payments lesson): the Payment amount of each invoice can be typed (one invoice paid by several checks; TOTAL PAYMENT follows). log: docs/WORKLOG.md 2026-12-20 · Payment ▸ Customer / Supplier: type the amount paid on each invoice
+
 ### Phase 1: the owner's first features
 
 **How to get around.** Everything is in the old menus along the top.

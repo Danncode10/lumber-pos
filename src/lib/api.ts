@@ -355,6 +355,8 @@ export type PaymentInput = {
   orNo: string;
   amountCents: number;
   invoices: number[];
+  /** The amount typed for each invoice; empty = spread oldest first. */
+  parts?: { invoiceId: number; amountCents: number }[];
 };
 // ── Transaction → Utang (Charge), and Home's Utang to collect ───────────────
 export type ChargeFilter = "unpaid" | "late" | "paid" | "collect";

@@ -48,7 +48,7 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
     fireEvent.change(screen.getByLabelText("TOTAL PAYMENT"), { target: { value: "800" } });
     // Split updates automatically oldest first (no Compute button needed).
     const toPay = screen.getByRole("table", { name: "Invoices to pay" });
-    expect(within(toPay).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[3]!.textContent)).toEqual(["530.00", "270.00"]);
+    expect(within(toPay).getAllByRole("row").slice(1).map((r) => (within(r).getByRole("textbox") as HTMLInputElement).value)).toEqual(["530.00", "270.00"]);
     // Cash is selected by default; missing OR Number says so.
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByRole("alert").textContent).toContain("OR Number");
@@ -60,6 +60,35 @@ describe("PaymentScreen (Transaction → Payment ▸ Customer)", () => {
     expect(payments.save).toHaveBeenCalledWith(
       expect.objectContaining({ party: "customer", partyId: 2, mode: "Cash", orNo: "OR-55", amountCents: 80_000, invoices: [10, 11], checkDate: null }),
     );
+  });
+
+  it("typing an amount on one invoice pays only that part (one invoice, three checks)", async () => {
+    payments.save.mockResolvedValue({ id: 7, amountCents: 20_000, partyName: "SAMPLE BUILDERS", pdc: false } as never);
+    render(<PaymentScreen party="customer" onExit={() => {}} />);
+    await pickBuilders();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pick T0001" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    fireEvent.change(screen.getByLabelText("Payment on T0001"), { target: { value: "200" } });
+    // TOTAL PAYMENT follows the typed amounts.
+    expect((screen.getByLabelText("TOTAL PAYMENT") as HTMLInputElement).value).toBe("200.00");
+    fireEvent.change(screen.getByLabelText("OR Number"), { target: { value: "OR-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes" }));
+    await screen.findByText(/Payment ID 7 saved/);
+    expect(payments.save).toHaveBeenCalledWith(
+      expect.objectContaining({ amountCents: 20_000, invoices: [10], parts: [{ invoiceId: 10, amountCents: 20_000 }] }),
+    );
+  });
+
+  it("an amount typed over an invoice's balance is refused", async () => {
+    render(<PaymentScreen party="customer" onExit={() => {}} />);
+    await pickBuilders();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pick T0001" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    fireEvent.change(screen.getByLabelText("Payment on T0001"), { target: { value: "600" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getAllByRole("alert").map((e) => e.textContent).join(" ")).toContain("more than");
+    expect(payments.save).not.toHaveBeenCalled();
   });
 
   it("Save refuses more than the invoices picked", async () => {

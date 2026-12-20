@@ -31,6 +31,20 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-20 · Payment ▸ Customer / Supplier: type the amount paid on each invoice
+
+**What staff see:** in Transaction → Payment ▸ Supplier (and Customer), the **Payment** column of "Invoices to pay" is now a box they can type in. Asked for by the store: one supplier invoice is often paid with 3 checks, so each check must pay only part of it.
+**How it works:** by default TOTAL PAYMENT is still spread oldest first and shown in the Payment column. Typing in a row's Payment box switches to "typed amounts": TOTAL PAYMENT becomes the sum of the rows. Typing in TOTAL PAYMENT again goes back to the oldest-first spread. Example: invoice 9361 owes ₱45,235.00. Check 1: type 15,000.00 → saved as Payment ID 1; the invoice still owes ₱30,235.00. Check 2 and 3 are saved the same way, each with its own check number.
+**Rules and checks:** a row over its invoice's balance is refused ("The payment on INV REF NO … is more than its balance"); the server refuses amounts that are over a balance, negative, for an invoice not picked, or that do not add up to TOTAL PAYMENT, and saves nothing.
+**Why this way:** each check stays its own payment (its own check no., bank and date), so the ledger and Edit/Delete Payment keep working with no new tables. The old oldest-first spread stays the default and the old call (no amounts per invoice) still works.
+**Where in the code:** `domain/payments.rs` (`InvoicePart`, `by_invoice`) → `db/payments.rs` (`save`) → `src/lib/api.ts` (`parts`) → `src/features/payments/PaymentScreen.tsx`. No migration.
+**Tests:** `domain::payments` (typed split, refusals), `db::payments::one_invoice_paid_by_three_checks_and_an_uneven_split`, `PaymentScreen.test.tsx` (typed amount saved with `parts`, over-balance refused).
+**Commits:** feat/payment-per-invoice-amounts.
+**Guide:** line added to `docs/guide/TODO.md`.
+**Open:** none.
+
+---
+
 ## 2026-12-18 · Tablet: inline − / + qty steppers on Sell & Receive, drop last number pad
 
 **What staff see:** while choosing items on the tablet:
