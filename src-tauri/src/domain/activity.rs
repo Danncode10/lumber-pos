@@ -411,6 +411,8 @@ mod tests {
             "booklets_plan",
             "booklets_list",
             "booklet_of",
+            "inv_ref_next",
+            "inv_ref_help",
             "item_terms_list",
             "lan_status",
             "lan_history",

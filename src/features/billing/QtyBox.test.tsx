@@ -25,6 +25,19 @@ describe("QtyBox terms prices", () => {
     expect((screen.getByLabelText("Unit") as HTMLInputElement).value).toBe(cement.unit);
   });
 
+  it("↓ moves from Qty to Price, ↑ goes back; Enter accepts", () => {
+    const onAccept = vi.fn();
+    render(<QtyBox product={cement} date="2026-12-16" mayEditPrices onAccept={onAccept} onCancel={() => {}} />);
+    const qty = screen.getByLabelText("Qty");
+    expect(document.activeElement).toBe(qty);
+    fireEvent.keyDown(qty, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(document.getElementById("qb-price"));
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(qty);
+    fireEvent.submit(qty.closest("form")!);
+    expect(onAccept).toHaveBeenCalled();
+  });
+
   it("Other terms: days and due date follow each other; Accept remembers the price and sends the days", async () => {
     vi.mocked(itemTermsApi.save).mockResolvedValue([{ days: 12, priceCents: 27_500 }]);
     const onAccept = vi.fn();

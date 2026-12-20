@@ -37,3 +37,18 @@ pub async fn booklets_list(db: State<'_, Db>, offset: i64, limit: i64) -> AppRes
 pub async fn booklet_of(db: State<'_, Db>, inv_ref: String) -> AppResult<BookletOf> {
     invoice_control::booklet_of(&db, &inv_ref)
 }
+
+/// The next INV REF NO to type in Customer Sales Entry.
+#[tauri::command]
+pub async fn inv_ref_next(db: State<'_, Db>) -> AppResult<String> {
+    crate::db::inv_ref::next(&db)
+}
+
+/// Is the typed INV REF NO used, and which marked versions (`19103*`, `19103dr//`) are free?
+#[tauri::command]
+pub async fn inv_ref_help(
+    db: State<'_, Db>,
+    typed: String,
+) -> AppResult<crate::db::inv_ref::RefHelp> {
+    crate::db::inv_ref::help(&db, &typed)
+}

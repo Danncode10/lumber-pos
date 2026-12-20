@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { UserContext } from "../auth/AuthGate";
 import { BillingScreen } from "./BillingScreen";
-import { bookletsApi, itemTermsApi, customersApi, pricesApi, productsApi, salesApi, type Discount, type LineAdjust, type Product, type Quote, type Sale } from "../../lib/api";
+import { bookletsApi, invRefApi, itemTermsApi, customersApi, pricesApi, productsApi, salesApi, type Discount, type LineAdjust, type Product, type Quote, type Sale } from "../../lib/api";
 
 vi.mock("../../lib/api", () => ({
   customersApi: { search: vi.fn() },
@@ -11,6 +11,7 @@ vi.mock("../../lib/api", () => ({
   stockApi: { ledger: vi.fn(), exportCsv: vi.fn() },
   pricesApi: { history: vi.fn(), at: vi.fn(), set: vi.fn() },
   bookletsApi: { of: vi.fn() },
+  invRefApi: { next: vi.fn(), help: vi.fn() },
   itemTermsApi: { list: vi.fn(), save: vi.fn(), remove: vi.fn() },
 }));
 const customers = vi.mocked(customersApi);
@@ -82,10 +83,28 @@ describe("BillingScreen (Customer Query & Billing Window)", () => {
     vi.resetAllMocks();
     customers.search.mockResolvedValue([]);
     vi.mocked(bookletsApi).of.mockResolvedValue({ controlNo: null, outside: false });
+    vi.mocked(invRefApi).next.mockResolvedValue("");
+    vi.mocked(invRefApi).help.mockResolvedValue({ taken: false, free: [] });
     products.list.mockResolvedValue({ items: [coupling, elbow], total: 2 });
     sales.quote.mockImplementation(async (lines, discount) => quoteOf(lines as never, discount));
     vi.mocked(pricesApi.at).mockResolvedValue([]);
     vi.mocked(itemTermsApi.list).mockResolvedValue([]);
+  });
+
+  it("fills INV REF NO with the next number, and offers free marked ones when it is used", async () => {
+    vi.mocked(invRefApi).next.mockResolvedValue("19104");
+    vi.mocked(invRefApi).help.mockImplementation(async (typed: string) =>
+      typed === "19103" ? { taken: true, free: ["19103**", "19103dr//"] } : { taken: false, free: [] },
+    );
+    render(<BillingScreen store={null} onClose={() => {}} />);
+    const box = (await screen.findByLabelText("INV REF NO")) as HTMLInputElement;
+    await waitFor(() => expect(box.value).toBe("19104"));
+    expect(screen.queryByRole("status", { name: "INV REF NO already used" })).toBeNull();
+    fireEvent.change(box, { target: { value: "19103" } });
+    const note = await screen.findByRole("status", { name: "INV REF NO already used" });
+    expect(note.textContent).toContain("19103 is already used");
+    fireEvent.click(within(note).getByRole("button", { name: "19103dr//" }));
+    expect(box.value).toBe("19103dr//");
   });
 
   it("has the old window's columns, fields and buttons", async () => {

@@ -229,6 +229,12 @@ export const bookletsApi = {
   list: (offset: number, limit: number) => call<{ items: Booklet[]; total: number }>("booklets_list", { offset, limit }),
   of: (invRef: string) => call<BookletOf>("booklet_of", { invRef }),
 };
+/** INV REF NO help in Customer Sales Entry: the next number to type, and free marked versions of a used one. */
+export type RefHelp = { taken: boolean; free: string[] };
+export const invRefApi = {
+  next: () => call<string>("inv_ref_next"),
+  help: (typed: string) => call<RefHelp>("inv_ref_help", { typed }),
+};
 
 // ── Transaction → Edit/Delete Cust. Sales Entry ─────────────────────────────
 export type EditLine = { id: number; productId: number; sku: string; name: string; unit: string; qty: number; priceCents: number; discountCents: number; amountCents: number };

@@ -20,6 +20,7 @@ Changes that staff never see (refactors, tests, build) don't go here.
 
 ## Pending
 
+- **Customer Sales Entry** (Selling lesson): INV REF NO is filled with the next number; a used number offers free marked ones; ↓/↑ move in the Qty window. log: docs/WORKLOG.md 2026-12-20 · Customer Sales Entry: next INV REF NO, used numbers, arrow keys in the Qty window
 - **Payment ▸ Customer / Supplier** (Payments lesson): the Payment amount of each invoice can be typed (one invoice paid by several checks; TOTAL PAYMENT follows). log: docs/WORKLOG.md 2026-12-20 · Payment ▸ Customer / Supplier: type the amount paid on each invoice
 
 ### Phase 1: the owner's first features

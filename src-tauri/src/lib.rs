@@ -170,6 +170,8 @@ pub fn run() {
             commands::invoice_control::booklets_save,
             commands::invoice_control::booklets_list,
             commands::invoice_control::booklet_of,
+            commands::invoice_control::inv_ref_next,
+            commands::invoice_control::inv_ref_help,
             commands::sale_edit::sale_edit_find,
             commands::sale_edit::sale_edit_line,
             commands::sale_edit::sale_edit_delete_line,

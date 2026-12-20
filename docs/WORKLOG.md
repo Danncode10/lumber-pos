@@ -31,6 +31,20 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-20 · Customer Sales Entry: next INV REF NO, used numbers, arrow keys in the Qty window
+
+**What staff see:** opening Transaction → Customer Sales Entry (and after each saved invoice) INV REF NO already holds the next number: if the last invoice was 19103, it shows 19104. Typing a number that is already on an invoice shows "INV REF NO 19103 is already used. Use one that is free:" with buttons such as `19103**`, `19103/`, `19103dr//`; one click puts it in the box. In the Qty window, **↓ / ↑** move between Qty, Price and Discount like Tab; **Enter** accepts. Asked for by the store.
+**How it works:** the last invoice saved with a number is read; its leading digits count up by one (zeros kept: 0099 → 0100) and numbers already used are skipped. A used number is offered again with the marks their old papers use (`*`, `**`, `/`, `//`, `///`, `dr`, `dr/`, `dr//`, `dr///`, `si`), first five that are free. Example: 19103, 19103* and 19103dr exist → typing 19103 offers 19103**, 19103/, 19103//, 19103///, 19103dr/.
+**Rules and checks:** only a suggestion: staff can type any number, and the old rules stay (not blank, one invoice per number; the booklet check is unchanged).
+**Why this way:** the old data repeats numbers by adding marks, and the unique index only said "already used" when saving.
+**Where in the code:** `domain/inv_ref.rs` → `db/inv_ref.rs` → `commands/invoice_control.rs` (`inv_ref_next`, `inv_ref_help`, level in `domain/access.rs`) → `src/lib/api.ts` (`invRefApi`) → `BillingScreen.tsx`, `QtyBox.tsx` (`arrowBetweenBoxes`). No migration.
+**Tests:** `domain::inv_ref`, `db::inv_ref`, `BillingScreen.test.tsx` (next number, used number buttons), `QtyBox.test.tsx` (arrows).
+**Commits:** feat/payment-per-invoice-amounts (same branch).
+**Guide:** line added to `docs/guide/TODO.md`.
+**Open:** the store said arrows in Search Stock Description did not work on their Windows PC; the code uses the same keys on every system, so it needs a test on that PC.
+
+---
+
 ## 2026-12-20 · Payment ▸ Customer / Supplier: type the amount paid on each invoice
 
 **What staff see:** in Transaction → Payment ▸ Supplier (and Customer), the **Payment** column of "Invoices to pay" is now a box they can type in. Asked for by the store: one supplier invoice is often paid with 3 checks, so each check must pay only part of it.

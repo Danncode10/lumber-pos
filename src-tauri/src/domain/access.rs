@@ -61,6 +61,8 @@ pub fn need(command: &str) -> Option<Need> {
         | "booklets_plan"
         | "booklets_list"
         | "booklet_of"
+        | "inv_ref_next"
+        | "inv_ref_help"
         | "purchase_save"
         | "purchase_ref_used"
         | "payments_unpaid"

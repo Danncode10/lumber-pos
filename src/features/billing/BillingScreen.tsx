@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { bookletsApi, customersApi, pricesApi, productsApi, salesApi, type DatedPrices, type Discount, type BookletOf, type Customer, type InvType, type LineAdjust, type PaymentMethod, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
+import { bookletsApi, customersApi, invRefApi, type RefHelp, pricesApi, productsApi, salesApi, type DatedPrices, type Discount, type BookletOf, type Customer, type InvType, type LineAdjust, type PaymentMethod, type PriceLevel, type Product, type Quote, type Sale, type StoreSettings } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { NOT_COUNTED_HINT, PAYMENT_LABELS, qty as showQty, stockText, toCents, today } from "../../lib/format";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -119,6 +119,8 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
 
   const [invType, setInvType] = useState<InvType>("CASH");
   const [invRef, setInvRef] = useState("");
+  /** The typed INV REF NO is already used: the free marked versions of it (`19103*`, `19103dr//`). */
+  const [refHelp, setRefHelp] = useState<RefHelp | null>(null);
   const [booklet, setBooklet] = useState<BookletOf | null>(null);
   const [terms, setTerms] = useState("CASH");
   const [poNumber, setPoNumber] = useState("");
@@ -176,6 +178,31 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     const t = window.setTimeout(() => void load(), 120);
     return () => window.clearTimeout(t);
   }, [load]);
+
+  /** Put the next INV REF NO in the box (one more than the last invoice saved), if staff haven't typed one. */
+  const fillNextRef = useCallback(() => {
+    invRefApi
+      .next()
+      .then((n) => setInvRef((cur) => (cur === "" ? n : cur)))
+      .catch(() => {});
+  }, []);
+
+  useEffect(fillNextRef, [fillNextRef]);
+
+  // A used INV REF NO says so and offers the free marked ones.
+  useEffect(() => {
+    let live = true;
+    const t = window.setTimeout(() => {
+      invRefApi
+        .help(invRef)
+        .then((h) => live && setRefHelp(h.taken ? h : null))
+        .catch(() => live && setRefHelp(null));
+    }, 200);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [invRef]);
 
   // Suggestions for CUSTOMER as staff type (and fresh after saving an invoice).
   useEffect(() => {
@@ -356,6 +383,7 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
     setInvDisc(undefined);
     setInvType("CASH");
     setInvRef("");
+    fillNextRef();
     setTerms("CASH");
     setPoNumber("");
     setCustomer(WALK_IN);
@@ -772,6 +800,17 @@ export function BillingScreen({ store, onClose, onDirty }: Props) {
                 }
               }}
             />
+            {refHelp && (
+              <div className="billing__wide billing__refhelp" role="status" aria-label="INV REF NO already used">
+                <span className="is-low">INV REF NO {invRef.trim()} is already used.</span>
+                {refHelp.free.length > 0 && <span className="muted"> Use one that is free:</span>}
+                {refHelp.free.map((f) => (
+                  <button key={f} type="button" className="btn btn--small" onClick={() => setInvRef(f)}>
+                    {f}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <label htmlFor="bill-terms">TERMS</label>
             <TermsBox id="bill-terms" inputClass="input" value={terms} cash={invType === "CASH"} date={date} onChange={setTerms} />

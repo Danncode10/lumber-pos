@@ -14,6 +14,7 @@ pub mod charges;
 pub mod customers;
 pub mod expenses;
 pub mod export;
+pub mod inv_ref;
 pub mod inventory_list;
 pub mod invoice_control;
 pub mod item_terms;

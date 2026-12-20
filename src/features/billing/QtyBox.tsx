@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { itemTermsApi, type Discount, type ItemTerms, type PriceLevel, type Product } from "../../lib/api";
 import type { AppError } from "../../lib/errors";
 import { NOT_COUNTED_HINT, toCents } from "../../lib/format";
@@ -64,6 +64,22 @@ const REASON_EXAMPLES = ["New price", "Suki", "Damaged", "Bulk order"] as const;
  * price, with a reason; below the
  * Unit Price (cost) asks for a tick. The database checks it all again on SAVE.
  */
+/** ↓ / ↑ move between the typing boxes of the window (Qty → Price → Discount ...), like Tab; Enter still accepts. */
+function arrowBetweenBoxes(e: KeyboardEvent<HTMLFormElement>) {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  const here = e.target as HTMLElement;
+  if (here.tagName !== "INPUT" || ["radio", "checkbox", "button"].includes((here as HTMLInputElement).type)) return;
+  const boxes = Array.from(e.currentTarget.querySelectorAll<HTMLInputElement>("input:not([readonly]):not([disabled]):not([tabindex='-1'])")).filter(
+    (b) => !["radio", "checkbox", "button", "hidden"].includes(b.type),
+  );
+  const at = boxes.indexOf(here as HTMLInputElement);
+  const next = boxes[at + (e.key === "ArrowDown" ? 1 : -1)];
+  if (at < 0 || !next) return;
+  e.preventDefault();
+  next.focus();
+  next.select();
+}
+
 export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPrices = false, onPriceSaved, onAccept, onCancel, simple = false }: Props) {
   // Most sales are one of something (their delivery receipts): Qty starts at 1, selected, so typing replaces it.
   const [qtyText, setQtyText] = useState(start ? String(start.qty) : "1");
@@ -544,6 +560,7 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
         <form
           className="qtybox qtybox--simple"
           noValidate
+          onKeyDown={arrowBetweenBoxes}
           onSubmit={(e) => {
             e.preventDefault();
             void accept();
@@ -664,6 +681,7 @@ export function QtyBox({ product, start, allowNewRetail = true, date, mayEditPri
       <form
         className="qtybox"
         noValidate
+        onKeyDown={arrowBetweenBoxes}
         onSubmit={(e) => {
           e.preventDefault();
           void accept();

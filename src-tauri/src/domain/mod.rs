@@ -8,6 +8,7 @@ pub mod catalog;
 pub mod customers;
 pub mod expenses;
 pub mod export;
+pub mod inv_ref;
 pub mod invoice;
 pub mod invoice_control;
 pub mod legacy;
