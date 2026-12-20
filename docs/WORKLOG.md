@@ -39,7 +39,7 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 **Why this way:** their own shop, not a stock picture, makes it theirs; the user chose dusk B of four Flow pictures (two day, two dusk). The user agreed to commit it to the public repo (the shop's name, logo and front are public anyway).
 **Where in the code:** `src/features/auth/LogOnScreen.tsx` (`logon__hero`), `src/styles/app.css` (`.logon`), `src/tablet/tablet.css` (`.tlogon`), `src/styles/tokens.css` (`--logon-*`).
 **Tests:** the log on tests are unchanged and pass; checked by screenshots at 1024×768, 1600×900, a tablet and a phone.
-**Commits:** feat/payment-per-invoice-amounts.
+**Commits:** 5fad5c2 feat: new log on look with a photo of the Big A shop; 442f006 feat: log on opens on the shop photo, then a glass card pops up (feat/payment-per-invoice-amounts)
 **Guide:** line added to `docs/guide/TODO.md` (retake the Log on screenshots).
 **Open:** none.
 
@@ -53,7 +53,7 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 **Why this way:** the earlier version counted on from the newest invoice in the whole database, which is wrong on opening (old or other machine's numbers); the store's way is "follow the paper I just did".
 **Where in the code:** `domain/inv_ref.rs` (`following`, `variants` order) → `db/inv_ref.rs` (`next(db, last)`) → `commands/invoice_control.rs` (`inv_ref_next` takes `last`) and the tablet's `/api/cmd/inv_ref_next` → `src/lib/lastInvRef.ts` → `BillingScreen.tsx`, `src/tablet/SellTab.tsx`.
 **Tests:** `domain::inv_ref::following_keeps_the_mark_and_grows_it_when_needed`, `db::inv_ref::next_follows_the_last_saved_and_its_mark`, `BillingScreen.test.tsx` (blank on open, 19103dr// → 19104dr//), `TabletApp.test.tsx` (ALEX 01/ → ALEX 02/ shown from the PC's answer).
-**Commits:** feat/payment-per-invoice-amounts.
+**Commits:** 32ea666 fix: INV REF NO starts blank and follows the last saved number's mark (feat/payment-per-invoice-amounts)
 **Guide:** line in `docs/guide/TODO.md` updated.
 **Open:** none.
 
@@ -67,7 +67,7 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 **Why this way:** the agreement with the store is the period for feature requests, not a licence that stops the app.
 **Where in the code:** `src/features/about/AboutDialog.tsx`.
 **Tests:** `AboutDialog.test.tsx` checks the exact sentence.
-**Commits:** feat/payment-per-invoice-amounts.
+**Commits:** f188730 feat: About shows the feature request window, Dec 18 2026 to Jun 18 2027 (feat/payment-per-invoice-amounts)
 **Guide:** line added to `docs/guide/TODO.md`.
 **Open:** whether bug fixes go on after June 18, 2027 is not written on the screen; say so if it should be.
 
@@ -81,7 +81,7 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 **Why this way:** the same tap-to-pick list as the Sell tab's Past customers, which works on every browser.
 **Where in the code:** `src/tablet/ReceiveTab.tsx` (`SupplierPicker`), `src/tablet/api.ts` (`suppliers` with offset), `src-tauri/src/lan/http.rs` (`find_suppliers` honours `offset`, 30 a page).
 **Tests:** `TabletApp.test.tsx`: pick a supplier from the list and save; + Add supplier saves a new one and picks it.
-**Commits:** feat/payment-per-invoice-amounts.
+**Commits:** 10827bd fix: tablet Receive shows a real supplier list to tap, with + Add supplier (feat/payment-per-invoice-amounts)
 **Guide:** line added to `docs/guide/TODO.md`.
 **Open:** none.
 
@@ -95,7 +95,7 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 **Why this way:** the store's data repeats numbers with marks (thousands of 19103*, 19103/, 19103//, 19103dr…), and the user asked that a used number simply gets a mark instead of staff having to invent one.
 **Where in the code:** `domain/inv_ref.rs` (`base`, `variants`) → `db/inv_ref.rs` (`help`, 6 free ones) → tablet `lan/http.rs` (`inv_ref_next`, `inv_ref_help` in `/api/cmd`) → `BillingScreen.tsx` (`saveAs`), `src/tablet/SellTab.tsx` (`saveRef`).
 **Tests:** `domain::inv_ref` (base, endless slashes), `db::inv_ref` (letters, more slashes), `BillingScreen.test.tsx` (SAVE uses ALEX 01/), `TabletApp.test.tsx` (letters keypad, next number, saved as ALEX 01/).
-**Commits:** feat/payment-per-invoice-amounts.
+**Commits:** d6dc9ce feat: INV REF NO takes letters and a used number gets the next free mark (feat/payment-per-invoice-amounts)
 **Guide:** line added to `docs/guide/TODO.md`.
 **Open:** none.
 
@@ -109,7 +109,7 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 **Why this way:** the old data repeats numbers by adding marks, and the unique index only said "already used" when saving.
 **Where in the code:** `domain/inv_ref.rs` → `db/inv_ref.rs` → `commands/invoice_control.rs` (`inv_ref_next`, `inv_ref_help`, level in `domain/access.rs`) → `src/lib/api.ts` (`invRefApi`) → `BillingScreen.tsx`, `QtyBox.tsx` (`arrowBetweenBoxes`). No migration.
 **Tests:** `domain::inv_ref`, `db::inv_ref`, `BillingScreen.test.tsx` (next number, used number buttons), `QtyBox.test.tsx` (arrows).
-**Commits:** feat/payment-per-invoice-amounts (same branch).
+**Commits:** a611292 feat: suggest the next INV REF NO and free marked ones, arrow keys in Qty window (feat/payment-per-invoice-amounts)
 **Guide:** line added to `docs/guide/TODO.md`.
 **Open:** the store said arrows in Search Stock Description did not work on their Windows PC; the code uses the same keys on every system, so it needs a test on that PC.
 
@@ -123,7 +123,7 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 **Why this way:** each check stays its own payment (its own check no., bank and date), so the ledger and Edit/Delete Payment keep working with no new tables. The old oldest-first spread stays the default and the old call (no amounts per invoice) still works.
 **Where in the code:** `domain/payments.rs` (`InvoicePart`, `by_invoice`) → `db/payments.rs` (`save`) → `src/lib/api.ts` (`parts`) → `src/features/payments/PaymentScreen.tsx`. No migration.
 **Tests:** `domain::payments` (typed split, refusals), `db::payments::one_invoice_paid_by_three_checks_and_an_uneven_split`, `PaymentScreen.test.tsx` (typed amount saved with `parts`, over-balance refused).
-**Commits:** feat/payment-per-invoice-amounts.
+**Commits:** 86c9089 feat: type the amount paid on each invoice in Payment (customer and supplier); fbd2ff5 feat: allow paying more than an invoice owes after a warning (feat/payment-per-invoice-amounts)
 **Guide:** line added to `docs/guide/TODO.md`.
 **Open:** none.
 
