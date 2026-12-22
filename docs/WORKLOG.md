@@ -40,7 +40,7 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 **Why this way:** the store showed their old Edit Delete Stock Transfer screen: its Update saves code, description, qty in, qty out and note. Inv. Type and Terms are left out: their Update doesn't save them, and Qty In / Qty Out does that job. The REF. NO keeps its DLR / STK even when an item goes the other way.
 **Where in the code:** migration v36 (`stock_transfer_items.note`, `.direction`), `domain/transfers.rs` (`check_in_out`) → `db/transfers.rs` (`update_line`) → `commands/transfers.rs`; `db/activity.rs`, `db/views.rs`; `src/features/transfers/{EditTransferScreen,ItemPicker}.tsx`.
 **Tests:** both items' stock, refused changes nothing, Out → In and delete, who is on each stock line, every box in the log; the screen's window, question and refusal.
-**Commits:** fix/edit-delete-transfers-in-menu.
+**Commits:** 9c1ebd0 feat: change everything on a saved stock transfer's item (fix/edit-delete-transfers-in-menu).
 **Guide:** line added to `docs/guide/TODO.md` (Lesson 8). **Open:** transfers made in the old program are in Stock Movement only, not in this list, so they can't be edited here.
 
 ## 2026-12-22 · Edit / Delete on an item you added (Stock Transfer, returns)
@@ -51,7 +51,7 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 **Why this way:** this is what the store meant by "Edit/Delete sa item in/out": a wrong Qty could only be removed and typed again. Same window and words as Edit/Delete Stock Transfer.
 **Where in the code:** `src/components/RowEdit.tsx`, `.rowedit__chip` in `src/styles/app.css`, `src/features/transfers/{TransferScreen,EditTransferScreen}.tsx`, `src/features/returns/{ReturnScreen,EditReturnScreen}.tsx`.
 **Tests:** `TransferScreen.test.tsx` and `ReturnScreen.test.tsx` (change the Qty, delete the item, the total follows).
-**Commits:** fix/edit-delete-transfers-in-menu.
+**Commits:** f93be9e feat: edit or delete an item you added in Stock Transfer and returns (fix/edit-delete-transfers-in-menu).
 **Guide:** line added to `docs/guide/TODO.md` (Lesson 8). **Open:** none.
 
 ## 2026-12-22 · Edit/Delete for stock transfers and returns, right in the menu
@@ -62,7 +62,7 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 **Why this way:** the store asked for Edit/Delete on Item In / Out although it was already there: the tab's name didn't say so, and Sales, Purchase and Payment all have their own Edit/Delete item, so that is where they look. The returns had the same problem. This brings back the three items of the old program's menu dropped on 2026-12-17, now with a list instead of an empty box to type a number in.
 **Where in the code:** `src/features/shell/{menus,menuHelp}.ts`, `src/App.tsx` (full-width screens), `src/features/transfers/{TransferScreen,EditTransferScreen}.tsx`, `src/features/returns/{ReturnScreen,EditReturnScreen}.tsx`.
 **Tests:** `MenuBar.test.tsx` (the three items open their screens, hidden from cashiers), `EditTransferScreen.test.tsx` (both directions listed, In / Out shown).
-**Commits:** fix/edit-delete-transfers-in-menu.
+**Commits:** adad025 feat: Edit/Delete for stock transfers and returns in the menu (fix/edit-delete-transfers-in-menu).
 **Guide:** line added to `docs/guide/TODO.md` (Lesson 8). **Open:** none.
 
 ## 2026-12-20 · Log on: the shop's photo
