@@ -4,6 +4,7 @@ import { qty as showQty, toCents, today } from "../../lib/format";
 import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
 import { Pager } from "../../components/Pager";
+import { RowEdit } from "../../components/RowEdit";
 import { WorkSay } from "../../components/Work";
 import { amount } from "../billing/format";
 import type { ReturnAdapter, Saved, SavedLine, SavedRow } from "./adapters";
@@ -298,7 +299,10 @@ export function EditReturnScreen({
                           }}
                         >
                           <td>{l.sku}</td>
-                          <td className="work__name strong">{l.name}</td>
+                          <td className="work__name strong rowedit__cell">
+                            {l.name}
+                            <RowEdit name={l.name} disabled={busy} />
+                          </td>
                           <td className="num">
                             {showQty(l.qty)} {l.unit}
                           </td>

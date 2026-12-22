@@ -6,6 +6,7 @@ import { ErrorBanner } from "../../components/ErrorBanner";
 import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
 import { Pager } from "../../components/Pager";
+import { RowEdit } from "../../components/RowEdit";
 import { WorkSay } from "../../components/Work";
 import { AddItem, useNoItem } from "../products/AddItem";
 import { EditTransferScreen } from "./EditTransferScreen";
@@ -20,9 +21,9 @@ export const TRANSFER_WORDS: Record<TransferDirection, { title: string; invType:
   out: { title: "Stock Transfer Qty-out", invType: "STK TRA" },
 };
 
-/** Qty box for one item moved in or out. */
-function QtyBox({ product, out, onAccept, onCancel }: { product: Product; out: boolean; onAccept: (qty: number) => void; onCancel: () => void }) {
-  const [value, setValue] = useState("1");
+/** Qty box for one item moved in or out; with `line`, one already added: change its Qty or delete it. */
+function QtyBox({ product, out, line, onAccept, onDelete, onCancel }: { product: Product; out: boolean; line?: Line; onAccept: (qty: number) => void; onDelete?: () => void; onCancel: () => void }) {
+  const [value, setValue] = useState(String(line?.qty ?? 1));
   const [error, setError] = useState<string | null>(null);
   const accept = () => {
     const q = Number(value);
@@ -54,11 +55,16 @@ function QtyBox({ product, out, onAccept, onCancel }: { product: Product; out: b
           </p>
         )}
         <div className="dialog__actions lineedit__all">
+          {line && (
+            <button type="button" className="btn btn--danger-quiet dialog__remove" onClick={onDelete}>
+              Delete Item
+            </button>
+          )}
           <button type="button" className="btn" onClick={onCancel}>
             Cancel
           </button>
           <button type="submit" className="btn btn--primary">
-            Accept
+            {line ? "Update" : "Accept"}
           </button>
         </div>
       </form>
@@ -92,7 +98,8 @@ export function TransferScreen({
   const [loadError, setLoadError] = useState<AppError | null>(null);
   const [adding, setAdding] = useState<Product | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
-  const [pickedLine, setPickedLine] = useState<number | null>(null);
+  /** A line already added, open in its Edit / Delete window. */
+  const [changing, setChanging] = useState<Line | null>(null);
   const [date, setDate] = useState(today());
   const [invRef, setInvRef] = useState("");
   const [refNo, setRefNo] = useState("");
@@ -145,7 +152,7 @@ export function TransferScreen({
 
   const reset = () => {
     setLines([]);
-    setPickedLine(null);
+    setChanging(null);
     setDate(today());
     setInvRef("");
     setReason("");
@@ -311,19 +318,7 @@ export function TransferScreen({
 
             <div className="work__subbar">
               <h3>Items to move {direction === "in" ? "in" : "out"}</h3>
-              {pickedLine !== null && (
-                <button
-                  type="button"
-                  className="btn btn--danger-quiet"
-                  disabled={busy}
-                  onClick={() => {
-                    setLines((ls) => ls.filter((l) => l.key !== pickedLine));
-                    setPickedLine(null);
-                  }}
-                >
-                  Remove Detail
-                </button>
-              )}
+              {lines.length > 0 && <span className="muted pay__note">Click an item to edit or delete it</span>}
             </div>
             <div className="work__list work__list--dense">
               <table className="table table--click" aria-label="Transfer details">
@@ -343,8 +338,11 @@ export function TransferScreen({
                     </tr>
                   )}
                   {lines.map((l) => (
-                    <tr key={l.key} className={pickedLine === l.key ? "is-pick" : undefined} aria-selected={pickedLine === l.key} onClick={() => setPickedLine(l.key)}>
-                      <td className="work__name strong">{l.product.name}</td>
+                    <tr key={l.key} tabIndex={0} title="Click to edit or delete it" onClick={() => !busy && setChanging(l)} onKeyDown={(e) => e.key === "Enter" && !busy && setChanging(l)}>
+                      <td className="work__name strong rowedit__cell">
+                        {l.product.name}
+                        <RowEdit name={l.product.name} disabled={busy} />
+                      </td>
                       <td>{l.product.sku}</td>
                       <td className="num strong">
                         {showQty(l.qty)} {l.product.unit}
@@ -384,6 +382,22 @@ export function TransferScreen({
             setLines((ls) => [...ls, { key: keyRef.current++, product: adding, qty: q }]);
             setAdding(null);
             setSaved(null);
+          }}
+        />
+      )}
+      {changing && (
+        <QtyBox
+          product={changing.product}
+          out={direction === "out"}
+          line={changing}
+          onCancel={() => setChanging(null)}
+          onDelete={() => {
+            setLines((ls) => ls.filter((l) => l.key !== changing.key));
+            setChanging(null);
+          }}
+          onAccept={(q) => {
+            setLines((ls) => ls.map((l) => (l.key === changing.key ? { ...l, qty: q } : l)));
+            setChanging(null);
           }}
         />
       )}

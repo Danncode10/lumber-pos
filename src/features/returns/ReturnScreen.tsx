@@ -5,6 +5,7 @@ import { qty as showQty, toCents, today } from "../../lib/format";
 import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
 import { Pager } from "../../components/Pager";
+import { RowEdit } from "../../components/RowEdit";
 import { WorkSay } from "../../components/Work";
 import { amount } from "../billing/format";
 import type { ReturnAdapter, Source, SourceLine } from "./adapters";
@@ -17,10 +18,10 @@ const left = (l: SourceLine) => Math.round((l.qty - l.backQty) * 1000) / 1000;
 
 type Line = { key: number; src: SourceLine; qty: number; priceCents: number };
 
-/** Qty and Price box for one returned item. */
-function QtyBox({ src, room, canBack, onAccept, onCancel }: { src: SourceLine; room: number; canBack: string; onAccept: (qty: number, priceCents: number) => void; onCancel: () => void }) {
-  const [value, setValue] = useState(String(room));
-  const [price, setPrice] = useState((src.priceCents / 100).toFixed(2));
+/** Qty and Price box for one returned item; with `line`, one already added: change it or delete it. */
+function QtyBox({ src, room, canBack, line, onAccept, onDelete, onCancel }: { src: SourceLine; room: number; canBack: string; line?: Line; onAccept: (qty: number, priceCents: number) => void; onDelete?: () => void; onCancel: () => void }) {
+  const [value, setValue] = useState(String(line?.qty ?? room));
+  const [price, setPrice] = useState(((line?.priceCents ?? src.priceCents) / 100).toFixed(2));
   const [error, setError] = useState<string | null>(null);
   const q = Number(value);
   const cents = toCents(price);
@@ -62,11 +63,16 @@ function QtyBox({ src, room, canBack, onAccept, onCancel }: { src: SourceLine; r
           </p>
         )}
         <div className="dialog__actions lineedit__all">
+          {line && (
+            <button type="button" className="btn btn--danger-quiet dialog__remove" onClick={onDelete}>
+              Delete Item
+            </button>
+          )}
           <button type="button" className="btn" onClick={onCancel}>
             Cancel
           </button>
           <button type="submit" className="btn btn--primary">
-            Accept
+            {line ? "Update" : "Accept"}
           </button>
         </div>
       </form>
@@ -99,7 +105,8 @@ export function ReturnScreen({
   const [src, setSrc] = useState<Source | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [adding, setAdding] = useState<SourceLine | null>(null);
-  const [pickedLine, setPickedLine] = useState<number | null>(null);
+  /** A line already added, open in its Edit / Delete window. */
+  const [changing, setChanging] = useState<Line | null>(null);
   const [date, setDate] = useState(today());
   const [reason, setReason] = useState("");
   const [refNo, setRefNo] = useState("");
@@ -163,7 +170,7 @@ export function ReturnScreen({
     setInvRef("");
     setSrc(null);
     setLines([]);
-    setPickedLine(null);
+    setChanging(null);
     setDate(today());
     setReason("");
     setError(null);
@@ -375,19 +382,7 @@ export function ReturnScreen({
 
             <div className="work__subbar">
               <h3>Items being returned</h3>
-              {pickedLine !== null && (
-                <button
-                  type="button"
-                  className="btn btn--danger-quiet"
-                  disabled={busy}
-                  onClick={() => {
-                    setLines((ls) => ls.filter((l) => l.key !== pickedLine));
-                    setPickedLine(null);
-                  }}
-                >
-                  Remove Detail
-                </button>
-              )}
+              {lines.length > 0 && <span className="muted pay__note">Click an item to edit or delete it</span>}
             </div>
             <div className="work__list work__list--dense work__list--short">
               <table className="table table--click" aria-label="Return details">
@@ -408,8 +403,11 @@ export function ReturnScreen({
                     </tr>
                   )}
                   {lines.map((l) => (
-                    <tr key={l.key} className={pickedLine === l.key ? "is-pick" : undefined} aria-selected={pickedLine === l.key} onClick={() => setPickedLine(l.key)}>
-                      <td className="work__name strong">{l.src.name}</td>
+                    <tr key={l.key} tabIndex={0} title="Click to edit or delete it" onClick={() => !busy && setChanging(l)} onKeyDown={(e) => e.key === "Enter" && !busy && setChanging(l)}>
+                      <td className="work__name strong rowedit__cell">
+                        {l.src.name}
+                        <RowEdit name={l.src.name} disabled={busy} />
+                      </td>
                       <td className="num">
                         {showQty(l.qty)} {l.src.unit}
                       </td>
@@ -461,6 +459,24 @@ export function ReturnScreen({
             setLines((ls) => [...ls, { key: keyRef.current++, src: adding, qty: q, priceCents: price }]);
             setAdding(null);
             setSaved(null);
+            setError(null);
+          }}
+        />
+      )}
+      {changing && (
+        <QtyBox
+          src={changing.src}
+          room={roomOf(changing.src) + changing.qty}
+          canBack={adapter.canBack}
+          line={changing}
+          onCancel={() => setChanging(null)}
+          onDelete={() => {
+            setLines((ls) => ls.filter((l) => l.key !== changing.key));
+            setChanging(null);
+          }}
+          onAccept={(q, price) => {
+            setLines((ls) => ls.map((l) => (l.key === changing.key ? { ...l, qty: q, priceCents: price } : l)));
+            setChanging(null);
             setError(null);
           }}
         />

@@ -5,6 +5,7 @@ import { qty as showQty, today } from "../../lib/format";
 import { Field } from "../../components/Field";
 import { Modal } from "../../components/Modal";
 import { Pager } from "../../components/Pager";
+import { RowEdit } from "../../components/RowEdit";
 import { WorkSay } from "../../components/Work";
 
 const PAGE = 50;
@@ -295,7 +296,10 @@ export function EditTransferScreen({
                           }}
                         >
                           <td>{l.sku}</td>
-                          <td className="work__name strong">{l.name}</td>
+                          <td className="work__name strong rowedit__cell">
+                            {l.name}
+                            <RowEdit name={l.name} disabled={busy} />
+                          </td>
                           <td>{l.unit}</td>
                           <td className="num strong">{showQty(l.qty)}</td>
                         </tr>

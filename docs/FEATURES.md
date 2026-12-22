@@ -390,7 +390,7 @@ the invoice for the picked line (or the highlighted item); Exit goes back to the
 
 ## Stock Transfer (Transaction menu)
 - **Stock Transfer - Delivery Item In** ("Display / Deliveries Entry - For Retail", `DELIVER` / `DLR…`, Stock Movement `STK-+`) and **Stock Transfer - Item Out** ("Stock Transfer Qty-out", `STK TRA` / `STK…`, Stock Movement `STK--`), each unified with **New transfer | Edit/Delete saved** tabs (the second for encoders & admins):
-  - **New transfer:** searchable item list on the left (with **+ Add new item**); click an item → Qty → Accept; Date, Inv. Ref. No. (optional), Supplier (optional), Reason → **Save** → stock moves with ₱0 bill/sale.
+  - **New transfer:** searchable item list on the left (with **+ Add new item**); click an item → Qty → Accept; point at an added item and **Edit / Delete** shows → change its Qty (**Update**) or **Delete Item**; Date, Inv. Ref. No. (optional), Supplier (optional), Reason → **Save** → stock moves with ₱0 bill/sale.
   - **Edit/Delete saved** (also **Transaction → Edit/Delete Stock Transfer**, which lists Item In and Item Out together)**:** searchable, paginated list of saved transfers on the left (newest first); click one to edit Qty, Delete Item, Update Header, or Delete All. Stock follows (`STK edited` / `STK deleted`).
 - Item Out never takes more than a counted item has ("Only 5 BAG of TEST CEMENT is in stock.").
 

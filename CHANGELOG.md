@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stock Transfer (Item In / Item Out), Sales Return and Purchase Return: point at an item you added and **Edit / Delete** shows; click it to change its Qty (and Price on a return) or delete it, before or after Save
 - Transaction menu: **Edit/Delete Stock Transfer** (saved Item In and Item Out in one list), **Edit/Delete Sales Return** and **Edit/Delete Purchase Return** have their own items; on the entry screens the tab is now called **Edit/Delete saved**
 - A new look for the Log on window, on the PC and the tablet: a photo of the Big A shop at dusk, then the User Validation card pops up over it as glass
 - INV REF NO takes letters as well as numbers (PC and tablet); a number already used is saved with the next free mark after it (19103dr, 19103dr/, 19103dr//, then more slashes), and the confirm window says so

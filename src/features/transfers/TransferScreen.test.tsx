@@ -54,13 +54,21 @@ describe("TransferScreen (Stock Transfer - Item Out / Delivery Item In)", () => 
     expect(api.save).toHaveBeenCalledWith({ direction: "out", at: null, invRef: "", reason: "REPACKED", supplier: "", lines: [{ productId: 1, qty: 2 }] });
   });
 
-  it("Delivery Item In: DELIVER, any Qty, Remove Detail", async () => {
+  it("Delivery Item In: DELIVER, any Qty; Edit / Delete on an added item changes its Qty or deletes it", async () => {
     render(<TransferScreen direction="in" onClose={() => {}} onEdit={() => {}} />);
     await screen.findByText("DELIVER · DLR7");
     await add("12");
     const details = screen.getByRole("table", { name: "Transfer details" });
-    fireEvent.click(within(details).getByText("TEST CEMENT"));
-    fireEvent.click(screen.getByRole("button", { name: "Remove Detail" }));
+    fireEvent.click(within(details).getByRole("button", { name: "Edit or delete TEST CEMENT" }));
+    let box = screen.getByRole("dialog", { name: "TEST CEMENT" });
+    expect((within(box).getByLabelText("Qty to move in") as HTMLInputElement).value).toBe("12");
+    fireEvent.change(within(box).getByLabelText("Qty to move in"), { target: { value: "20" } });
+    fireEvent.click(within(box).getByRole("button", { name: "Update" }));
+    expect(within(details).getByText("20 BAG")).toBeTruthy();
+    expect(within(details).queryByText("12 BAG")).toBeNull();
+    fireEvent.click(within(details).getByText("TEST CEMENT")); // the whole line opens it too
+    box = screen.getByRole("dialog", { name: "TEST CEMENT" });
+    fireEvent.click(within(box).getByRole("button", { name: "Delete Item" }));
     expect(within(details).queryByText("TEST CEMENT")).toBeNull();
   });
 });

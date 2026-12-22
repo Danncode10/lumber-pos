@@ -46,6 +46,15 @@ describe("Sales Return", () => {
     fireEvent.change(within(box).getByLabelText("Qty"), { target: { value: "2" } });
     fireEvent.click(within(box).getByRole("button", { name: "Accept" }));
     expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("530.00");
+    // Edit / Delete on the added item: up to all 3 again, not only the 1 that is left.
+    fireEvent.click(screen.getByRole("button", { name: "Edit or delete TEST CEMENT" }));
+    const edit = screen.getByRole("dialog", { name: "TEST CEMENT" });
+    fireEvent.change(within(edit).getByLabelText("Qty"), { target: { value: "3" } });
+    fireEvent.click(within(edit).getByRole("button", { name: "Update" }));
+    expect(screen.getByLabelText("TOTAL DUE").textContent).toBe("795.00");
+    fireEvent.click(screen.getByRole("button", { name: "Edit or delete TEST CEMENT" }));
+    fireEvent.change(within(screen.getByRole("dialog")).getByLabelText("Qty"), { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Update" }));
     fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Wrong item" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(screen.getByRole("dialog").textContent).toContain("Are you sure all detail are correct and final?");

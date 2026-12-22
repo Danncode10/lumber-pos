@@ -3451,10 +3451,57 @@ tr:hover .rowedit__btn,
 .rowedit__btn:focus-visible {
   outline: 2px solid var(--focus);
 }
+/* "Edit / Delete" over the end of a line's description (the store asked, 2026-12-22). */
+.rowedit__cell {
+  position: relative;
+}
+.rowedit__chip {
+  position: absolute;
+  top: 50%;
+  right: var(--s-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 2px var(--s-2);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+tr:hover .rowedit__chip,
+tr:focus-visible .rowedit__chip,
+.rowedit__chip:focus-visible {
+  opacity: 1;
+}
+/* The store's square monitor: only the pencil, so the name stays readable. */
+@media (max-width: 1400px) {
+  .rowedit__words {
+    display: none;
+  }
+}
+.rowedit__chip:hover {
+  background: var(--accent-soft);
+}
+.rowedit__chip:focus-visible {
+  outline: 2px solid var(--focus);
+}
 /* No mouse to point with (a touch screen): the pencils always show. */
 @media (hover: none) {
-  .rowedit__btn {
+  .rowedit__btn,
+  .rowedit__chip {
     opacity: 1;
+  }
+  .rowedit__chip {
+    position: static;
+    margin-left: var(--s-2);
+    transform: none;
   }
 }
 .dialog__remove {

@@ -31,6 +31,17 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-22 · Edit / Delete on an item you added (Stock Transfer, returns)
+
+**What staff see:** in **Stock Transfer - Delivery Item In / Item Out**, pointing at an item under "Items to move in / out" shows a small **Edit / Delete** button at the end of its description. Clicking it (or the line) opens a window with its Qty, **Delete Item**, Cancel and **Update**. **Sales Return** and **Purchase Return** have the same on "Items being returned" (Qty and Price), and so do the items of a saved one. On a small monitor (1400 wide or less) the button is only a pencil, so it doesn't cover the name. On a touch screen it always shows. It takes the place of the **Remove Detail** button.
+**How it works:** nothing is saved yet at this point, so only the list on the screen changes; stock moves on Save. Example: 1 pc typed instead of 10 → Edit / Delete → Qty 10 → Update.
+**Rules and checks:** the same as when adding: Qty more than 0; Item Out not more than a counted item has; a return not more than what is left, counting the line being changed as free again (3 sold, 2 typed → may become 3).
+**Why this way:** this is what the store meant by "Edit/Delete sa item in/out": a wrong Qty could only be removed and typed again. Same window and words as Edit/Delete Stock Transfer.
+**Where in the code:** `src/components/RowEdit.tsx`, `.rowedit__chip` in `src/styles/app.css`, `src/features/transfers/{TransferScreen,EditTransferScreen}.tsx`, `src/features/returns/{ReturnScreen,EditReturnScreen}.tsx`.
+**Tests:** `TransferScreen.test.tsx` and `ReturnScreen.test.tsx` (change the Qty, delete the item, the total follows).
+**Commits:** fix/edit-delete-transfers-in-menu.
+**Guide:** line added to `docs/guide/TODO.md` (Lesson 8). **Open:** none.
+
 ## 2026-12-22 · Edit/Delete for stock transfers and returns, right in the menu
 
 **What staff see:** the **Transaction** menu has **Edit/Delete Stock Transfer** under Delivery Item In and Item Out, **Edit/Delete Sales Return** under Sales Return and **Edit/Delete Purchase Return** under Purchase Return (encoders and admins). Each opens straight on the list of saved ones. On the entry screens the tab **Saved transfers** / **Saved returns** is now called **Edit/Delete saved**.
