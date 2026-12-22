@@ -214,7 +214,7 @@ export function ReturnScreen({
         New return
       </button>
       <button type="button" role="tab" aria-selected={mode === "saved"} className={`segmented__item${mode === "saved" ? " is-on" : ""}`} onClick={() => (mode === "new" && dirty ? setAsk("edit") : setMode("saved"))}>
-        Saved returns
+        Edit/Delete saved
       </button>
     </div>
   ) : null;

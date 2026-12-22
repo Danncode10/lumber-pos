@@ -39,6 +39,13 @@ describe("EditTransferScreen (Edit /Delete Stock Transfer)", () => {
     expect(api.line).toHaveBeenCalledWith(1, 1);
   });
 
+  it("opened from the menu lists Item In and Item Out together and says which is which", async () => {
+    render(<EditTransferScreen onExit={() => {}} />);
+    const list = await screen.findByRole("table", { name: "Saved transfers" });
+    expect(await within(list).findByText("Item Out")).toBeTruthy();
+    expect(api.list).toHaveBeenCalledWith(null, "", 0, 50);
+  });
+
   it("Delete All asks and clears the screen", async () => {
     api.deleteAll.mockResolvedValue(undefined);
     await findIt();

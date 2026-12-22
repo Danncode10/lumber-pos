@@ -196,7 +196,7 @@ export function TransferScreen({
         New transfer
       </button>
       <button type="button" role="tab" aria-selected={mode === "saved"} className={`segmented__item${mode === "saved" ? " is-on" : ""}`} onClick={() => (mode === "new" && dirty ? setAsk("edit") : setMode("saved"))}>
-        Saved transfers
+        Edit/Delete saved
       </button>
     </div>
   ) : null;

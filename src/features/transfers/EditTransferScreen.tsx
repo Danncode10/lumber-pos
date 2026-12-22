@@ -167,6 +167,7 @@ export function EditTransferScreen({
                   <tr>
                     <th>Date</th>
                     <th>REF. NO</th>
+                    {!direction && <th>In / Out</th>}
                     <th>Inv No</th>
                     <th>Reason / Supplier</th>
                     <th className="num">Items</th>
@@ -175,14 +176,14 @@ export function EditTransferScreen({
                 <tbody>
                   {rows === null && (
                     <tr>
-                      <td colSpan={5} className="muted">
+                      <td colSpan={direction ? 5 : 6} className="muted">
                         Loading…
                       </td>
                     </tr>
                   )}
                   {rows?.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="muted">
+                      <td colSpan={direction ? 5 : 6} className="muted">
                         {no ? `No saved transfer matches "${no}".` : "No saved transfers yet."}
                       </td>
                     </tr>
@@ -198,6 +199,7 @@ export function EditTransferScreen({
                     >
                       <td>{day(row.at)}</td>
                       <td className="strong">{row.refNo}</td>
+                      {!direction && <td>{row.direction === "in" ? "Item In" : "Item Out"}</td>}
                       <td>{row.invRef || "—"}</td>
                       <td className="work__name">{row.reason || row.supplier || "—"}</td>
                       <td className="num">{row.itemCount}</td>
@@ -213,7 +215,7 @@ export function EditTransferScreen({
             {!t ? (
               <>
                 <div className="work__head">
-                  <h2>Saved Stock Transfers</h2>
+                  <h2>Edit/Delete Stock Transfer</h2>
                 </div>
                 <p className="muted pay__note">
                   Click any saved transfer on the left to fix a wrong Qty, edit its header, or delete it (Stock on Hand adjusts automatically).

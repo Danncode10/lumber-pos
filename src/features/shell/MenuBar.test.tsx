@@ -31,6 +31,20 @@ describe("docs/NAVIGATION.md", () => {
 });
 
 describe("MenuBar", () => {
+  it("has Edit/Delete right in the menu for stock transfers and returns (the store asked, 2026-12-22)", () => {
+    const onPick = vi.fn();
+    render(<MenuBar current={null} onPick={onPick} />);
+    for (const [name, screenName] of [
+      [/Edit\/Delete Stock Transfer/, "editTransfer"],
+      [/Edit\/Delete Sales Return/, "editSalesReturn"],
+      [/Edit\/Delete Purchase Return/, "editPurchaseReturn"],
+    ] as const) {
+      fireEvent.click(screen.getByRole("menuitem", { name: "Transaction" }));
+      fireEvent.click(screen.getByRole("menuitem", { name }));
+      expect(onPick).toHaveBeenLastCalledWith(expect.objectContaining({ go: { screen: screenName } }));
+    }
+  });
+
   it("opens a menu, picks an item, and closes", () => {
     const onPick = vi.fn();
     render(<MenuBar current={null} onPick={onPick} />);
@@ -87,6 +101,7 @@ describe("menus by level (8.1)", () => {
     const ids = (level: "admin" | "encoder" | "cashier") => menusFor(level).flatMap((m) => itemsOf(m).map((x) => x.item.id));
     expect(ids("cashier")).toContain("sales-entry");
     expect(ids("cashier")).not.toContain("edit-sales");
+    expect(ids("cashier")).not.toContain("edit-transfer");
     expect(ids("cashier")).not.toContain("employee");
     expect(ids("encoder")).toContain("edit-sales");
     expect(ids("encoder")).not.toContain("activity-log");

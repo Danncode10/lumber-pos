@@ -31,6 +31,17 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-22 · Edit/Delete for stock transfers and returns, right in the menu
+
+**What staff see:** the **Transaction** menu has **Edit/Delete Stock Transfer** under Delivery Item In and Item Out, **Edit/Delete Sales Return** under Sales Return and **Edit/Delete Purchase Return** under Purchase Return (encoders and admins). Each opens straight on the list of saved ones. On the entry screens the tab **Saved transfers** / **Saved returns** is now called **Edit/Delete saved**.
+**How it works:** the same edit screens as before, opened directly. From the menu, Edit/Delete Stock Transfer lists Item In (`DLR…`) and Item Out (`STK…`) together, with an **In / Out** column. Example: 20 bags typed out instead of 2 → click the transfer, click the item, Qty 2, Update → 18 bags go back into stock.
+**Rules and checks:** none changed; cashiers don't see these items, and the backend refuses them as before.
+**Why this way:** the store asked for Edit/Delete on Item In / Out although it was already there: the tab's name didn't say so, and Sales, Purchase and Payment all have their own Edit/Delete item, so that is where they look. The returns had the same problem. This brings back the three items of the old program's menu dropped on 2026-12-17, now with a list instead of an empty box to type a number in.
+**Where in the code:** `src/features/shell/{menus,menuHelp}.ts`, `src/App.tsx` (full-width screens), `src/features/transfers/{TransferScreen,EditTransferScreen}.tsx`, `src/features/returns/{ReturnScreen,EditReturnScreen}.tsx`.
+**Tests:** `MenuBar.test.tsx` (the three items open their screens, hidden from cashiers), `EditTransferScreen.test.tsx` (both directions listed, In / Out shown).
+**Commits:** fix/edit-delete-transfers-in-menu.
+**Guide:** line added to `docs/guide/TODO.md` (Lesson 8). **Open:** none.
+
 ## 2026-12-20 · Log on: the shop's photo
 
 **What staff see:** the Log on window (PC) opens on a clear, full-window photo of the Big A shop at dusk that slowly zooms out; after about a second it dims and the same User Validation card (Username, Password, OK, Exit) pops up in the middle as see-through glass. Typing can start at once (Username has the cursor from the start). The tablet's log on has the same photo and glass card, popping up straight away. Asked for by the user: the store's log on should look professional; a first try with the card on the right and the store's name big at the bottom looked odd (2026-12-20), so the name was taken off the photo (the card has it). Computers set to reduce motion get no animation.

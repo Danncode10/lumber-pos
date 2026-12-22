@@ -221,7 +221,7 @@ export function EditReturnScreen({
             {!r ? (
               <>
                 <div className="work__head">
-                  <h2>Saved {adapter.title}s</h2>
+                  <h2>Edit/Delete {adapter.title}</h2>
                 </div>
                 <p className="muted pay__note">
                   Click any saved return on the left to fix a wrong Qty or price, edit its date/reason, or delete it (stock and balance adjust automatically).
