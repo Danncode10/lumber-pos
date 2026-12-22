@@ -278,6 +278,8 @@ pub enum Thing {
     StockCheck(i64),
 }
 
+/// Which way a transfer's item goes: Edit can move it to the other box (Qty In / Qty Out).
+const TRANSFER_WAY: &str = "CASE i.direction WHEN '' THEN t.direction ELSE i.direction END";
 const TRANSFER_NO: &str = "CASE t.direction WHEN 'in' THEN 'DLR' ELSE 'STK' END || t.id";
 
 impl Thing {
@@ -376,7 +378,9 @@ impl Thing {
             ),
             Self::TransferLine(id) => (
                 format!(
-                    "SELECT {TRANSFER_NO} || ' · ' || i.name, i.qty AS 'Qty'
+                    "SELECT {TRANSFER_NO} || ' · ' || i.name, i.sku AS 'Code', i.name AS 'Description', i.unit AS 'Um',
+                            CASE {TRANSFER_WAY} WHEN 'in' THEN i.qty ELSE 0 END AS 'Qty In',
+                            CASE {TRANSFER_WAY} WHEN 'out' THEN i.qty ELSE 0 END AS 'Qty Out', i.note AS 'Note'
                        FROM stock_transfer_items i JOIN stock_transfers t ON t.id = i.transfer_id WHERE i.id = ?1"
                 ),
                 vec![id],
@@ -428,7 +432,12 @@ impl Thing {
             Self::Purchase(id) => ("SELECT name, qty, unit, unit_cost_cents, amount_cents FROM purchase_items WHERE purchase_id = ?1 ORDER BY id", id),
             Self::SalesReturn(id) => ("SELECT name, qty, unit, price_cents, amount_cents FROM sales_return_items WHERE return_id = ?1 ORDER BY id", id),
             Self::PurchaseReturn(id) => ("SELECT name, qty, unit, price_cents, amount_cents FROM purchase_return_items WHERE return_id = ?1 ORDER BY id", id),
-            Self::Transfer(id) => ("SELECT name, qty, unit, NULL, NULL FROM stock_transfer_items WHERE transfer_id = ?1 ORDER BY id", id),
+            Self::Transfer(id) => (
+                "SELECT i.name || CASE WHEN i.direction IN ('', t.direction) THEN '' WHEN i.direction = 'in' THEN ' · Qty In' ELSE ' · Qty Out' END,
+                        i.qty, i.unit, NULL, NULL
+                   FROM stock_transfer_items i JOIN stock_transfers t ON t.id = i.transfer_id WHERE i.transfer_id = ?1 ORDER BY i.id",
+                id,
+            ),
             Self::Payment(id) => (
                 "SELECT 'INV REF NO ' || COALESCE(s.inv_ref, d.inv_ref, ''), NULL, '', NULL, l.amount_cents
                    FROM payment_lines l LEFT JOIN sales s ON s.id = l.sale_id LEFT JOIN purchases d ON d.id = l.purchase_id

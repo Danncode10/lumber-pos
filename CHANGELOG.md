@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Edit/Delete Stock Transfer changes everything on an item, like the old program: the item itself (Code, Description, Um), Qty In, Qty Out and a Note; stock follows, and the Activity Log says who changed what, old → new
+- Stock Movement shows who saved, edited or deleted a stock transfer
 - Stock Transfer (Item In / Item Out), Sales Return and Purchase Return: point at an item you added and **Edit / Delete** shows; click it to change its Qty (and Price on a return) or delete it, before or after Save
 - Transaction menu: **Edit/Delete Stock Transfer** (saved Item In and Item Out in one list), **Edit/Delete Sales Return** and **Edit/Delete Purchase Return** have their own items; on the entry screens the tab is now called **Edit/Delete saved**
 - A new look for the Log on window, on the PC and the tablet: a photo of the Big A shop at dusk, then the User Validation card pops up over it as glass

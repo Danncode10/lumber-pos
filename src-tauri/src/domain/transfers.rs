@@ -112,6 +112,23 @@ pub fn check_qty(qty: f64) -> AppResult<f64> {
     Ok((qty * 1000.0).round() / 1000.0)
 }
 
+/// Edit's Qty In and Qty Out boxes: exactly one of them has a number, and says which way the item goes.
+pub fn check_in_out(qty_in: f64, qty_out: f64) -> AppResult<(Direction, f64)> {
+    match (qty_in == 0.0, qty_out == 0.0) {
+        (true, true) => Err(AppError::invalid("Type a Qty In or a Qty Out more than 0.")),
+        (false, true) => Ok((Direction::In, check_qty(qty_in)?)),
+        (true, false) => Ok((Direction::Out, check_qty(qty_out)?)),
+        (false, false) => Err(AppError::invalid(
+            "Type a Qty In or a Qty Out, not both: the other one stays 0.",
+        )),
+    }
+}
+
+/// Edit's Note on one item.
+pub fn clean_note(note: &str) -> AppResult<String> {
+    tidy(note, 200, "Note")
+}
+
 /// The header boxes (Date, Inv. Ref. No., Reason, Supplier), checked.
 pub fn clean_head(
     at: Option<i64>,
@@ -190,6 +207,17 @@ mod tests {
             (Direction::In.signed(2.0), Direction::Out.signed(2.0)),
             (2.0, -2.0)
         );
+    }
+
+    #[test]
+    fn one_of_qty_in_and_qty_out_is_typed() {
+        assert_eq!(check_in_out(5.0, 0.0).unwrap(), (Direction::In, 5.0));
+        assert_eq!(check_in_out(0.0, 1.5).unwrap(), (Direction::Out, 1.5));
+        let msg = |i, o| check_in_out(i, o).unwrap_err().user_message();
+        assert_eq!(msg(0.0, 0.0), "Type a Qty In or a Qty Out more than 0.");
+        assert!(msg(1.0, 1.0).contains("not both"));
+        assert_eq!(msg(-1.0, 0.0), "Type a Qty more than 0.");
+        assert_eq!(msg(0.0, f64::NAN), "Type a Qty more than 0.");
     }
 
     #[test]

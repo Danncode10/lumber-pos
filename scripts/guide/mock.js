@@ -285,7 +285,7 @@
     }),
     transfer_find: () => ({
       id: 1, direction: "out", invType: "STK TRA", refNo: "STK1", invRef: "", reason: "Damaged / wet bag", supplier: "", at: now - DAY,
-      lines: [{ id: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", qty: 1 }],
+      lines: [{ id: 1, productId: 1, sku: "CEM-0001", name: "SAMPLE CEMENT 40KG", unit: "bag", direction: "out", qty: 1, note: "" }],
     }),
     view_purchase_insights: () => ({
       summary: { spendCents: 6150000, cashCents: 1650000, creditCents: 4500000, freightCents: 185000, freightPct: 3.0, deliveriesCount: 14, qtyReceived: 420, uniqueItems: 12, suppliersCount: 3 },

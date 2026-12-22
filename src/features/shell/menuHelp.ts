@@ -157,7 +157,7 @@ export const MENU_HELP: Record<string, MenuHelp> = {
   },
   "edit-transfer": {
     title: "Fix or delete a saved Item In or Item Out",
-    text: "Click a saved transfer in the list (DLR… = Item In, STK… = Item Out), then change a Qty, the date or the reason, or delete it. Stock on Hand follows.",
+    text: "Click a saved transfer in the list (DLR… = Item In, STK… = Item Out), then change the item, Qty In, Qty Out, Note, date or reason, or delete it. Stock on Hand follows, and the Activity Log keeps who changed what.",
     example: "Example: typed 20 bags out but it was only 2 → change the Qty to 2 and 18 bags go back into stock.",
   },
   "sales-return": {

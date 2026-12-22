@@ -31,6 +31,18 @@ This repo is public: sample numbers only, no real customers, items, prices or st
 
 ---
 
+## 2026-12-22 · Edit/Delete Stock Transfer: change everything on an item, like theirs
+
+**What staff see:** **Transaction → Edit/Delete Stock Transfer** → click a transfer → its items now show **Qty In**, **Qty Out** and **Note** → click an item: **Code, Description, Um** with **Change item** (find another one by name or code), **Qty In**, **Qty Out**, **Note**, Delete Item, Cancel, **Update**. Before saving, the question lists each change ("Qty Out: 3 → 2"). If it is refused, the window stays with what was typed.
+**How it works:** only the Qty changed → stock moves by the difference. Another item, or the Qty moved to the other box → the old item's stock goes back first, then the new one moves. Example: 3 bags of cement typed out, but it was 2 kg of nails: Change item → nails, Qty Out 2 → cement +3, nails −2.
+**Rules and checks:** exactly one of Qty In and Qty Out ("Type a Qty In or a Qty Out, not both: the other one stays 0."); a counted item never goes below 0 (then nothing changes); a hidden item is refused. Code and Um can't be typed: they come with the item, so a line can't say one item and move another's stock.
+**Who changed what:** the Activity Log line "Stock Transfer item changed" shows Code, Description, Um, Qty In, Qty Out and Note, old → new, with the staff and time; a deleted item shows the same boxes. Stock Movement's Encoder now has the name for transfers too (blank on ones from before).
+**Why this way:** the store showed their old Edit Delete Stock Transfer screen: its Update saves code, description, qty in, qty out and note. Inv. Type and Terms are left out: their Update doesn't save them, and Qty In / Qty Out does that job. The REF. NO keeps its DLR / STK even when an item goes the other way.
+**Where in the code:** migration v36 (`stock_transfer_items.note`, `.direction`), `domain/transfers.rs` (`check_in_out`) → `db/transfers.rs` (`update_line`) → `commands/transfers.rs`; `db/activity.rs`, `db/views.rs`; `src/features/transfers/{EditTransferScreen,ItemPicker}.tsx`.
+**Tests:** both items' stock, refused changes nothing, Out → In and delete, who is on each stock line, every box in the log; the screen's window, question and refusal.
+**Commits:** fix/edit-delete-transfers-in-menu.
+**Guide:** line added to `docs/guide/TODO.md` (Lesson 8). **Open:** transfers made in the old program are in Stock Movement only, not in this list, so they can't be edited here.
+
 ## 2026-12-22 · Edit / Delete on an item you added (Stock Transfer, returns)
 
 **What staff see:** in **Stock Transfer - Delivery Item In / Item Out**, pointing at an item under "Items to move in / out" shows a small **Edit / Delete** button at the end of its description. Clicking it (or the line) opens a window with its Qty, **Delete Item**, Cancel and **Update**. **Sales Return** and **Purchase Return** have the same on "Items being returned" (Qty and Price), and so do the items of a saved one. On a small monitor (1400 wide or less) the button is only a pencil, so it doesn't cover the name. On a touch screen it always shows. It takes the place of the **Remove Detail** button.

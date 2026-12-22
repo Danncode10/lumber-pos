@@ -477,7 +477,10 @@ export const adjustmentsApi = {
 // ── Transaction → Stock Transfer ────────────────────────────────────────────
 /** in = Delivery Item In (INV TYPE DELIVER); out = Item Out (STK TRA). */
 export type TransferDirection = "in" | "out";
-export type TransferItem = { id: number; productId: number; sku: string; name: string; unit: string; qty: number };
+/** `direction`: its Qty is a Qty In or a Qty Out (most often the transfer's own way). */
+export type TransferItem = { id: number; productId: number; sku: string; name: string; unit: string; direction: TransferDirection; qty: number; note: string };
+/** Edit's item boxes; one of qtyIn and qtyOut is 0. */
+export type TransferLineInput = { itemId: number; productId: number; qtyIn: number; qtyOut: number; note: string };
 export type Transfer = {
   id: number;
   direction: TransferDirection;
@@ -519,7 +522,8 @@ export const transfersApi = {
     call<TransferPage>("transfer_list", { direction, query, offset, limit }),
   /** By REF. NO (DLR12 / STK12) or Inv. Ref. No. */
   find: (no: string) => call<Transfer>("transfer_find", { no }),
-  line: (itemId: number, qty: number) => call<Transfer>("transfer_line", { itemId, qty }),
+  /** Edit one item: another item, Qty In or Qty Out, Note; stock follows. */
+  line: (line: TransferLineInput) => call<Transfer>("transfer_line", { line }),
   /** Delete Item; null when it was the last one (the transfer is gone). */
   deleteLine: (itemId: number) => call<Transfer | null>("transfer_delete_line", { itemId }),
   deleteAll: (transferId: number) => call<void>("transfer_delete_all", { transferId }),

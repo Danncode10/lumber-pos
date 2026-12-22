@@ -3746,6 +3746,65 @@ tr:focus-visible .rowedit__chip,
   grid-column: 1 / -1;
   margin: 0;
 }
+.lineedit__half {
+  grid-column: span 2;
+}
+.lineedit__changes {
+  margin: 0;
+  padding-left: var(--s-5);
+}
+/* The item a saved line is for, and finding another one (Edit/Delete Stock Transfer). */
+.itempick {
+  display: grid;
+  gap: var(--s-2);
+}
+.itempick__now {
+  display: flex;
+  align-items: end;
+  gap: var(--s-4);
+  margin: 0;
+}
+.itempick__now dt {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.itempick__now dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.itempick__name {
+  flex: 1;
+  min-width: 0;
+}
+.itempick__now .btn {
+  white-space: nowrap;
+}
+.itempick__list {
+  max-height: 13rem;
+  margin: 0;
+  padding: var(--s-1);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  list-style: none;
+}
+.itempick__item {
+  display: grid;
+  width: 100%;
+  padding: var(--s-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.itempick__item:hover,
+.itempick__item:focus-visible {
+  background: var(--accent-soft);
+}
 /* Only shown, never typed: text as tall as a box, so it lines up with the boxes beside it. */
 .field__text {
   display: block;

@@ -190,8 +190,8 @@ fn spec(kind: ViewKind) -> Spec {
             columns: &[("Trandate", D), ("Ref No", T), ("Description", T), ("Um", T), ("Qty Out", Q), ("Qty In", Q), ("INV TYPE", T), ("Inv. Ref", T), ("Supplier / Reason", T)],
             base: "SELECT t.at AS at, NULL AS link, '' AS fk, t.at AS c0,
                           CASE t.direction WHEN 'in' THEN 'DLR' ELSE 'STK' END || t.id AS c1, i.name AS c2, i.unit AS c3,
-                          CASE WHEN t.direction = 'out' THEN i.qty ELSE 0 END AS c4,
-                          CASE WHEN t.direction = 'in' THEN i.qty ELSE 0 END AS c5,
+                          CASE WHEN CASE i.direction WHEN '' THEN t.direction ELSE i.direction END = 'out' THEN i.qty ELSE 0 END AS c4,
+                          CASE WHEN CASE i.direction WHEN '' THEN t.direction ELSE i.direction END = 'in' THEN i.qty ELSE 0 END AS c5,
                           CASE t.direction WHEN 'in' THEN 'DELIVER' ELSE 'STK TRA' END AS c6, t.inv_ref AS c7,
                           CASE t.direction WHEN 'in' THEN t.supplier ELSE t.reason END AS c8, t.id AS ord
                      FROM stock_transfer_items i JOIN stock_transfers t ON t.id = i.transfer_id",

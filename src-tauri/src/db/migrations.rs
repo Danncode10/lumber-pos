@@ -471,6 +471,10 @@ const MIGRATIONS: &[&str] = &[
     "ALTER TABLE activity ADD COLUMN sheet TEXT NOT NULL DEFAULT '';",
     // v35: "Warn when stock is at or below" can be NaN (not set yet), like Stock on Hand: 0 = staff still have to type it.
     "ALTER TABLE products ADD COLUMN reorder_set INTEGER NOT NULL DEFAULT 1;",
+    // v36: Edit/Delete Stock Transfer changes everything on an item, like theirs: a Note, and Qty In or Qty Out
+    // ('' = the way the transfer itself goes).
+    "ALTER TABLE stock_transfer_items ADD COLUMN note TEXT NOT NULL DEFAULT '';
+    ALTER TABLE stock_transfer_items ADD COLUMN direction TEXT NOT NULL DEFAULT '' CHECK (direction IN ('', 'in', 'out'));",
 ];
 
 #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]

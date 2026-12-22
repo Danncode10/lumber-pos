@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { transfersApi, type Transfer, type TransferDirection, type TransferItem, type TransferRow } from "../../lib/api";
+import { ItemPicker, type PickedItem } from "./ItemPicker";
 import type { AppError } from "../../lib/errors";
 import { qty as showQty, today } from "../../lib/format";
 import { Field } from "../../components/Field";
@@ -16,12 +17,34 @@ function ymd(ms: number): string {
 }
 
 type Head = { date: string; invRef: string; reason: string; supplier: string };
+/** The boxes of the item being changed, as typed. */
+type Draft = { item: PickedItem; qtyIn: string; qtyOut: string; note: string };
+const draftOf = (l: TransferItem): Draft => ({
+  item: { id: l.productId, sku: l.sku, name: l.name, unit: l.unit },
+  qtyIn: l.direction === "in" ? String(l.qty) : "0",
+  qtyOut: l.direction === "out" ? String(l.qty) : "0",
+  note: l.note,
+});
+const num = (s: string) => (s.trim() === "" ? 0 : Number(s));
+/** "Qty Out 3 → 2": every box that is different, for the question before Update. */
+function changes(l: TransferItem, d: Draft): string[] {
+  const was = draftOf(l);
+  const row = (label: string, a: string, b: string) => (a === b ? [] : [`${label}: ${a || "(blank)"} → ${b || "(blank)"}`]);
+  return [
+    ...row("Code", was.item.sku, d.item.sku),
+    ...row("Description", was.item.name, d.item.name),
+    ...row("Um", was.item.unit, d.item.unit),
+    ...row("Qty In", showQty(num(was.qtyIn)), showQty(num(d.qtyIn))),
+    ...row("Qty Out", showQty(num(was.qtyOut)), showQty(num(d.qtyOut))),
+    ...row("Note", was.note, d.note.trim()),
+  ];
+}
 type Ask = "update" | "deleteItem" | "deleteAll" | "header" | "exit";
 
 /**
  * Saved Stock Transfers (two-pane desk): pick a saved transfer from the searchable list on the left (newest first)
- * or type a Ref no (DLR… / STK…) and press Enter; on the right, click an item to change its Qty or delete it,
- * edit Date / Inv No / Reason / Supplier, or Delete All.
+ * or type a Ref no (DLR… / STK…) and press Enter; on the right, click an item to change everything on it
+ * (the item itself, Qty In, Qty Out, Note) or delete it, edit Date / Inv No / Reason / Supplier, or Delete All.
  */
 export function EditTransferScreen({
   direction,
@@ -40,7 +63,8 @@ export function EditTransferScreen({
   const [offset, setOffset] = useState(0);
   const [t, setT] = useState<Transfer | null>(null);
   const [picked, setPicked] = useState<TransferItem | null>(null);
-  const [qty, setQty] = useState("");
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [picking, setPicking] = useState(false);
   const [editingLine, setEditingLine] = useState(false);
   const [lineError, setLineError] = useState<string | null>(null);
   const [head, setHead] = useState<Head | null>(null);
@@ -71,7 +95,8 @@ export function EditTransferScreen({
   const show = (next: Transfer | null) => {
     setT(next);
     setPicked(null);
-    setQty("");
+    setDraft(null);
+    setPicking(false);
     setEditingLine(false);
     setLineError(null);
     setHead(null);
@@ -85,9 +110,9 @@ export function EditTransferScreen({
     try {
       await work();
     } catch (e) {
-      setError(e as AppError);
-      setPicked(null);
-      setEditingLine(false);
+      // An item's window stays open with what was typed, and says why.
+      if (picked) setLineError((e as AppError).message);
+      else setError(e as AppError);
     } finally {
       setBusy(false);
     }
@@ -101,8 +126,16 @@ export function EditTransferScreen({
     });
   };
 
-  const editLine = (v: string) => {
-    setQty(v);
+  const openLine = (l: TransferItem) => {
+    if (head) return setError({ kind: "invalid", message: "Press Update Header or Cancel Header first." });
+    setError(null);
+    setLineError(null);
+    setPicking(false);
+    setPicked(l);
+    setDraft(draftOf(l));
+  };
+  const editLine = (patch: Partial<Draft>) => {
+    setDraft((d) => d && { ...d, ...patch });
     setEditingLine(true);
     setLineError(null);
     setDone(null);
@@ -116,15 +149,19 @@ export function EditTransferScreen({
   };
 
   const askUpdate = () => {
-    const q = Number(qty);
-    if (!editingLine) return setLineError("Change the Qty first.");
-    if (!Number.isFinite(q) || q <= 0) return setLineError("Type a Qty more than 0.");
+    if (!picked || !draft) return;
+    const [qin, qout] = [num(draft.qtyIn), num(draft.qtyOut)];
+    if (!Number.isFinite(qin) || !Number.isFinite(qout) || qin < 0 || qout < 0 || (qin === 0 && qout === 0)) return setLineError("Type a Qty In or a Qty Out more than 0.");
+    if (qin > 0 && qout > 0) return setLineError("Type a Qty In or a Qty Out, not both: the other one stays 0.");
+    if (changes(picked, draft).length === 0) return setLineError("Nothing is changed yet.");
     setLineError(null);
     setAsk("update");
   };
 
   const closeLine = () => {
     setPicked(null);
+    setDraft(null);
+    setPicking(false);
     setEditingLine(false);
     setLineError(null);
     mark(head !== null);
@@ -219,7 +256,7 @@ export function EditTransferScreen({
                   <h2>Edit/Delete Stock Transfer</h2>
                 </div>
                 <p className="muted pay__note">
-                  Click any saved transfer on the left to fix a wrong Qty, edit its header, or delete it (Stock on Hand adjusts automatically).
+                  Click any saved transfer on the left to fix an item, its Qty In or Qty Out, its Note, date or reason, or to delete it (Stock on Hand adjusts automatically).
                 </p>
               </>
             ) : (
@@ -272,7 +309,9 @@ export function EditTransferScreen({
                         <th>Stock Code</th>
                         <th>Description</th>
                         <th>Um</th>
-                        <th className="num">Qty</th>
+                        <th className="num">Qty In</th>
+                        <th className="num">Qty Out</th>
+                        <th>Note</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -281,18 +320,11 @@ export function EditTransferScreen({
                           key={l.id}
                           tabIndex={0}
                           title="Click to change or delete it"
-                          onClick={() => {
-                            if (head) return setError({ kind: "invalid", message: "Press Update Header or Cancel Header first." });
-                            setError(null);
-                            setLineError(null);
-                            setPicked(l);
-                            setQty(String(l.qty));
-                          }}
+                          onClick={() => openLine(l)}
                           onKeyDown={(e) => {
-                            if (e.key === "Enter" && !head) {
-                              setPicked(l);
-                              setQty(String(l.qty));
-                            }
+                            if (e.key !== "Enter") return;
+                            e.preventDefault(); // or this Enter also presses Update in the window it opens
+                            openLine(l);
                           }}
                         >
                           <td>{l.sku}</td>
@@ -301,13 +333,15 @@ export function EditTransferScreen({
                             <RowEdit name={l.name} disabled={busy} />
                           </td>
                           <td>{l.unit}</td>
-                          <td className="num strong">{showQty(l.qty)}</td>
+                          <td className="num strong">{l.direction === "in" ? showQty(l.qty) : ""}</td>
+                          <td className="num strong">{l.direction === "out" ? showQty(l.qty) : ""}</td>
+                          <td className="work__name">{l.note}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <p className="muted work__count">Click an item to change its Qty or delete it.</p>
+                <p className="muted work__count">Click an item to change it (Description, Qty In, Qty Out, Note) or delete it.</p>
               </>
             )}
 
@@ -328,8 +362,8 @@ export function EditTransferScreen({
         </div>
       </div>
 
-      {picked && !ask && !busy && (
-        <Modal title={picked.name} onClose={closeLine}>
+      {picked && draft && !ask && !busy && (
+        <Modal title={`${t?.refNo ?? ""} · Edit item`} onClose={closeLine}>
           <form
             className="lineedit"
             noValidate
@@ -338,12 +372,28 @@ export function EditTransferScreen({
               askUpdate();
             }}
           >
-            <p className="muted lineedit__all">
-              {picked.sku} · {picked.unit}
-            </p>
+            <ItemPicker
+              item={draft.item}
+              open={picking}
+              onOpen={setPicking}
+              onPick={(item) => {
+                setPicking(false);
+                editLine({ item });
+              }}
+            />
+            <div className="lineedit__half">
+              <Field id="et-in" label="Qty In">
+                <input id="et-in" className="input num" inputMode="decimal" autoFocus={picked.direction === "in"} onFocus={(e) => e.target.select()} value={draft.qtyIn} onChange={(e) => editLine({ qtyIn: e.target.value })} />
+              </Field>
+            </div>
+            <div className="lineedit__half">
+              <Field id="et-out" label="Qty Out">
+                <input id="et-out" className="input num" inputMode="decimal" autoFocus={picked.direction === "out"} onFocus={(e) => e.target.select()} value={draft.qtyOut} onChange={(e) => editLine({ qtyOut: e.target.value })} />
+              </Field>
+            </div>
             <div className="lineedit__all">
-              <Field id={out ? "et-out" : "et-in"} label={out ? "Qty Out" : "Qty In"}>
-                <input id={out ? "et-out" : "et-in"} className="input num" inputMode="decimal" autoFocus onFocus={(e) => e.target.select()} value={qty} onChange={(e) => editLine(e.target.value)} />
+              <Field id="et-note" label="Note">
+                <input id="et-note" className="input" maxLength={200} placeholder="Optional" value={draft.note} onChange={(e) => editLine({ note: e.target.value })} />
               </Field>
             </div>
             {lineError && (
@@ -366,12 +416,15 @@ export function EditTransferScreen({
         </Modal>
       )}
 
-      {ask === "update" && picked && (
+      {ask === "update" && picked && draft && (
         <Modal title="Update item" onClose={() => setAsk(null)}>
           <p>Are you sure you want to Update this item?</p>
-          <p className="muted">
-            {picked.name}: {showQty(picked.qty)} → {showQty(Number(qty))} {picked.unit}. Stock follows.
-          </p>
+          <ul className="muted lineedit__changes">
+            {changes(picked, draft).map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+          <p className="muted">Stock on Hand follows. The Activity Log keeps who changed it.</p>
           <div className="dialog__actions">
             <button className="btn" onClick={() => setAsk(null)} autoFocus>
               No
@@ -380,7 +433,7 @@ export function EditTransferScreen({
               className="btn btn--primary"
               onClick={() =>
                 void run(async () => {
-                  show(await transfersApi.line(picked.id, Number(qty)));
+                  show(await transfersApi.line({ itemId: picked.id, productId: draft.item.id, qtyIn: num(draft.qtyIn), qtyOut: num(draft.qtyOut), note: draft.note }));
                   setDone("Successfully Updated");
                   await loadList();
                 })
@@ -395,7 +448,7 @@ export function EditTransferScreen({
         <Modal title="Delete Item" onClose={() => setAsk(null)}>
           <p>Delete {picked.name} from this transfer?</p>
           <p className="muted">
-            {showQty(picked.qty)} {picked.unit} {out ? "go back into" : "come out of"} stock.
+            {showQty(picked.qty)} {picked.unit} {picked.direction === "out" ? "go back into" : "come out of"} stock.
           </p>
           <div className="dialog__actions">
             <button className="btn" onClick={() => setAsk(null)} autoFocus>
@@ -421,7 +474,9 @@ export function EditTransferScreen({
         <Modal title="Delete All" onClose={() => setAsk(null)}>
           <p>Delete all of {t.refNo}?</p>
           <p className="muted">
-            Its {t.lines.length} {t.lines.length === 1 ? "item" : "items"} {out ? "go back into" : "come out of"} stock.
+            {t.lines.every((l) => l.direction === t.direction)
+              ? `Its ${t.lines.length} ${t.lines.length === 1 ? "item" : "items"} ${out ? "go back into" : "come out of"} stock.`
+              : `Its ${t.lines.length} items: each Qty Out goes back into stock, each Qty In comes out.`}
           </p>
           <div className="dialog__actions">
             <button className="btn" onClick={() => setAsk(null)} autoFocus>

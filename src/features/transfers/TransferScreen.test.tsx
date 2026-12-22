@@ -34,7 +34,7 @@ describe("TransferScreen (Stock Transfer - Item Out / Delivery Item In)", () => 
   });
 
   it("Item Out: STK TRA, the REF. NO, Qty refused above stock, then Save asks and saves", async () => {
-    api.save.mockResolvedValue({ id: 7, direction: "out", invType: "STK TRA", refNo: "STK7", invRef: "", reason: "REPACKED", supplier: "", at: 0, lines: [{ id: 1, productId: 1, sku: "CEM-40", name: "TEST CEMENT", unit: "BAG", qty: 2 }] });
+    api.save.mockResolvedValue({ id: 7, direction: "out", invType: "STK TRA", refNo: "STK7", invRef: "", reason: "REPACKED", supplier: "", at: 0, lines: [{ id: 1, productId: 1, sku: "CEM-40", name: "TEST CEMENT", unit: "BAG", direction: "out", qty: 2, note: "" }] });
     render(<TransferScreen direction="out" onClose={() => {}} onEdit={() => {}} />);
     await screen.findByText("STK TRA · STK7");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
